@@ -1,0 +1,14 @@
+﻿# бинарники сборки
+bin/
+obj/
+.vs/
+packages/
+TestResults/
+# пользовательские файлы VS
+*.user
+*.suo
+*.cache
+*.lock
+# временное
+_probe/
+*.zip

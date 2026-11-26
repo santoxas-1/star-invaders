@@ -1,0 +1,75 @@
+# Как собрать и запустить
+
+## Что нужно установить
+
+1. **Visual Studio 2022** (Community хватает) с рабочей нагрузкой **«Разработка мобильных приложений на .NET»** (внутри — Xamarin и Android SDK).
+   Путь на учебной машине: `C:\Program Files\Microsoft Visual Studio\2022\Community`.
+2. **JDK** — ставится вместе с Xamarin-нагрузкой; `java` должен быть в `PATH`.
+3. **Android SDK** с платформой API 28+ и эмулятором.
+
+## Эмулятор
+
+На учебной машине уже есть готовый AVD:
+
+```
+pixel_5_-_api_28
+```
+
+Запуск:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd pixel_5_-_api_28
+```
+
+Проверка, что устройство видно:
+
+```powershell
+adb devices
+```
+
+> ⚠️ AVD `New_Device_2` не трогать — он используется под другие лабораторные. Для экспериментов создавать отдельный AVD.
+
+## Сборка и запуск
+
+Пока кода нет: решение `SpaceInvaders.sln` появится на этапе 1. Дальше порядок такой:
+
+1. Открыть `Project\SpaceInvaders.sln` в Visual Studio 2022.
+2. Восстановить NuGet-пакеты (сделается автоматически при первой сборке).
+3. Выбрать стартовым проектом `SpaceInvaders.Android`.
+4. Выбрать устройство `pixel_5_-_api_28`.
+5. `F5` (Debug) или `Ctrl+F5`.
+
+Из консоли:
+
+```powershell
+dotnet build Project\SpaceInvaders.sln -c Debug
+```
+
+Запуск на устройстве из консоли — штатный путь Visual Studio; через `adb install` тоже можно, но тогда APK нужно собрать вручную.
+
+## Пакеты
+
+| Пакет | Зачем |
+|---|---|
+| `Xamarin.Forms` 5.0.0.2196 | UI-фреймворк |
+| `Xamarin.Essentials` 1.7.0 | Preferences, lifecycle, файлы |
+| `SkiaSharp.Views.Forms` | игровой холст `SKCanvasView` |
+| `CommunityToolkit.Mvvm` 8.x | наблюдаемые свойства и команды |
+| `Microsoft.Extensions.DependencyInjection` | DI-контейнер |
+| `sqlite-net-pcl` + `SQLitePCLRaw.bundle_green` | локальная БД |
+
+## Типовые проблемы
+
+| Симптом | Причина | Что делать |
+|---|---|---|
+| Xamarin-нагрузка не видна в установщике VS | установка VS без мобильной нагрузки | Изменить установку VS → добавить «Разработка мобильных приложений на .NET» |
+| `AndroidUseLatestPlatformSdk` и ошибка про версию Android | выставлен последний SDK вместо `v13.0` | `AndroidUseLatestPlatformSdk=false`, `TargetFrameworkVersion=v13.0` (как в лабораторных) |
+| Эмулятор не появляется в списке устройств | не запущен или `adb` не видит | Запустить эмулятор, `adb devices`, `adb kill-server` + `adb start-server` |
+| SkiaSharp падает при старте | не подтянулась нативная библиотека | Очистить `bin`/`obj`, перестроить решение |
+| Тема/язык меняются только после перезапуска | сервис не уведомил привязки | Проверить событие `PropertyChanged` у `LocalizationResourceManager`/темы |
+| Черновик не восстанавливается | не вызывается сохранение в `OnDisappearing`/`OnSleep` | Проверить жизненный цикл `MainActivity` и подписку на `Application` |
+
+## Где смотреть текущее состояние
+
+- [`00-status.md`](00-status.md) — этап и ближайшая задача.
+- [`assignment-checklist.md`](assignment-checklist.md) — что уже закрыто по заданию.
