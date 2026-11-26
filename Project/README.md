@@ -30,6 +30,7 @@
 | [`docs/00-status.md`](docs/00-status.md) | Где мы сейчас и что делать дальше |
 | [`docs/plan.md`](docs/plan.md) | План работ по этапам с критериями готовности |
 | [`docs/architecture.md`](docs/architecture.md) | Слои, экраны, навигация, БД, темы, локализация, игровой цикл |
+| [`docs/assignment.md`](docs/assignment.md) | Дословный текст задания |
 | [`docs/assignment-checklist.md`](docs/assignment-checklist.md) | Требования задания → где реализуется → статус |
 | [`docs/decisions.md`](docs/decisions.md) | Принятые решения и почему именно так |
 | [`docs/setup.md`](docs/setup.md) | Как собрать и запустить на своём компьютере |
