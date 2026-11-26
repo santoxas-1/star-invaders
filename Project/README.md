@@ -59,3 +59,10 @@ git clone https://github.com/santoxas-1/star-invaders.git
 4. Build → Run.
 
 Подробности и типовые проблемы — [`docs/setup.md`](docs/setup.md).
+
+## Как установить на свой телефон (.apk)
+
+Готовый установочный файл будет выкладываться прямо в папку:
+📂 **[`Project/APK/`](APK/README.md)** (файл `StarInvaders.apk`).
+
+Его можно скачать, перекинуть на свой телефон через провод или Telegram и установить в два клика. Подробная пошаговая инструкция — в [`Project/APK/README.md`](APK/README.md).
