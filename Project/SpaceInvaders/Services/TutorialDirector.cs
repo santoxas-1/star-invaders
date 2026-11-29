@@ -576,7 +576,7 @@ namespace SpaceInvaders.Services
                 angle += (_rng.NextDouble() - 0.5) * 0.45;
                 double speed = 38 + _rng.NextDouble() * 28;
 
-                var frag = new Enemy(1, _rng.Next(0, 3), EnemyType.Asteroid, cx - w * 0.5, cy - h * 0.5, w, h, 20, 35)
+                var frag = new Enemy(1, _rng.Next(0, 4), EnemyType.Asteroid, cx - w * 0.5, cy - h * 0.5, w, h, 20, 35)
                 {
                     BehaviorState = EnemyBehaviorState.Patrol,
                     Vx = Math.Cos(angle) * speed,

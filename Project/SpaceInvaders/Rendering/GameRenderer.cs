@@ -89,7 +89,8 @@ namespace SpaceInvaders.Rendering
             {
                 TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_1.png"),
                 TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_2.png"),
-                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_3.png")
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_3.png"),
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_4.png")
             };
             _scoutBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.enemy_scout.png");
             _diverBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.enemy_diver.png");
