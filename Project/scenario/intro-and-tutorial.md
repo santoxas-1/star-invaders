@@ -82,7 +82,7 @@
 | Триггер | Событие в игре | Реплика Ареса-2 (RU) | Реплика Ареса-2 (EN) |
 |---|---|---|---|
 | `tut_step1_start` | Старт полёта на «Авангарде» (орудия на предохранителе) | *«Веди пальцем по экрану — проверим маневровые сопла. Орудия пока на предохранителе, курсант.»* | *"Drag your finger across the screen—let's test RCS thrusters. Weapons are on safety for now, cadet."* |
-| `tut_step1_moved` | Игрок подвигался; сверху выплывает тренировочный астероид (~10–12 попаданий), миниганы разблокируются | *«Отклик отличный! Впереди булыжник — зажми палец на экране и проверь оба лазерных минигана.»* | *"Crisp response! Rock ahead—hold your finger on screen to test both laser miniguns."* |
+| `tut_step1_moved` | Игрок подвигался; сверху выплывают 3 больших астероида (каждый при разрушении распадается на 2–4 маленьких осколка), миниганы разблокируются | *«Отклик отличный! Впереди пояс астероидов — зажми палец на экране и раскроши их лазерными миниганами.»* | *"Crisp response! Asteroid cluster ahead—hold your finger on screen and blast them with both laser miniguns."* |
 | `tut_step1_rock_broken` | Астероид разбит мощными очередями миниганов | *«Бам! Вот это я понимаю — калибр! В боевом кресле мне нравится куда больше, чем на складе.»* | *"Boom! Now that's firepower! Gotta admit, a combat cockpit beats warehouse duty any day."* |
 | `tut_step1_hud_shield` | Подсветка левой шкалы (HP) и правой шкалы (Щит) на ~3.5 сек до появления врагов | *«Глянь на приборы: слева — броня корпуса, справа — силовой щит. Щит гасит первые удары и перезаряжается спустя пару секунд без урона.»* | *"Check your HUD: left is hull integrity, right is energy shield. Shield absorbs hits first and recharges shortly after avoiding fire."* |
 

@@ -12,6 +12,7 @@ namespace SpaceInvaders.Services
         RockBrokenPause,
         HudShieldExplain,
         Wave1Scouts,
+        Wave1ClearedPause,
         Wave2Divers,
         Wave2ClearedPause,
         BossFight,
@@ -122,7 +123,7 @@ namespace SpaceInvaders.Services
             if (isTutorial)
             {
                 Stage = TutorialStage.FlightCheck;
-                SetDialog("Tut_Step1_Start", SlideMood.Prototype, 6.0);
+                SetDialog("Tut_Step1_Start", SlideMood.Prototype, 6.5);
             }
             else
             {
@@ -192,22 +193,22 @@ namespace SpaceInvaders.Services
 
             if (IsTutorial)
             {
-                // Скорострельные парные лазерные миниганы «Авангарда»
-                _playerFireTimer = 0.11;
+                // Скорострельные парные лазерные миниганы «Авангарда» (темп -20%, урон -10%)
+                _playerFireTimer = 0.1375;
                 double leftX = player.X + player.Width * 0.21 - 1.6;
                 double rightX = player.X + player.Width * 0.79 - 1.6;
                 double muzzleY = player.Y + player.Height * 0.12;
 
-                Bullets.Add(new Bullet(leftX, muzzleY, 3.2, 14, -460, true, 0, 1, BulletKind.PlayerLaser));
-                Bullets.Add(new Bullet(rightX, muzzleY, 3.2, 14, -460, true, 0, 1, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(leftX, muzzleY, 3.2, 14, -460, true, 0, 9, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(rightX, muzzleY, 3.2, 14, -460, true, 0, 9, BulletKind.PlayerLaser));
             }
             else
             {
-                // Базовый курсовой бластер «Стрижа-1»
-                _playerFireTimer = 0.20;
+                // Базовый курсовой бластер «Стрижа-1» (темп -20%, урон -10%)
+                _playerFireTimer = 0.25;
                 double centerX = player.X + player.Width * 0.5 - 2.0;
                 double muzzleY = player.Y + 2;
-                Bullets.Add(new Bullet(centerX, muzzleY, 4.0, 14, -420, true, 0, 1, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(centerX, muzzleY, 4.0, 14, -420, true, 0, 9, BulletKind.PlayerLaser));
             }
 
             MuzzleFlashTimer = 0.05;
@@ -236,13 +237,13 @@ namespace SpaceInvaders.Services
                     _lastPlayerX = player.X;
                     _lastPlayerY = player.Y;
 
-                    if (_flightDistance >= 65 && _stageTimer >= 1.2)
+                    if (_flightDistance >= 65 && _stageTimer >= 2.4)
                     {
                         Stage = TutorialStage.AsteroidTest;
                         _stageTimer = 0;
                         player.WeaponsEnabled = true;
-                        SpawnAsteroid();
-                        SetDialog("Tut_Step1_Moved", SlideMood.Launch, 5.0);
+                        SpawnInitialAsteroids();
+                        SetDialog("Tut_Step1_Moved", SlideMood.Launch, 6.5);
                     }
                     break;
 
@@ -251,38 +252,46 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.RockBrokenPause;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_RockBroken", SlideMood.Prototype, 3.0);
+                        SetDialog("Tut_Step1_RockBroken", SlideMood.Prototype, 4.3);
                     }
                     break;
 
                 case TutorialStage.RockBrokenPause:
-                    if (_stageTimer >= 2.5)
+                    if (_stageTimer >= 4.5)
                     {
                         Stage = TutorialStage.HudShieldExplain;
                         _stageTimer = 0;
                         HighlightHudBars = true;
-                        SetDialog("Tut_Step1_HudShield", SlideMood.Prototype, 4.5);
+                        SetDialog("Tut_Step1_HudShield", SlideMood.Prototype, 6.6);
                     }
                     break;
 
                 case TutorialStage.HudShieldExplain:
-                    if (_stageTimer >= 4.2)
+                    if (_stageTimer >= 6.8)
                     {
                         HighlightHudBars = false;
                         Stage = TutorialStage.Wave1Scouts;
                         _stageTimer = 0;
                         SpawnWave1Scouts();
-                        SetDialog("Tut_Step2_Spawn", SlideMood.Alert, 4.5);
+                        SetDialog("Tut_Step2_Spawn", SlideMood.Alert, 6.0);
                     }
                     break;
 
                 case TutorialStage.Wave1Scouts:
                     if (!HasAliveEnemies())
                     {
+                        Stage = TutorialStage.Wave1ClearedPause;
+                        _stageTimer = 0;
+                    }
+                    break;
+
+                case TutorialStage.Wave1ClearedPause:
+                    if (_stageTimer >= 2.2)
+                    {
                         Stage = TutorialStage.Wave2Divers;
                         _stageTimer = 0;
                         SpawnWave2Divers();
-                        SetDialog("Tut_Step2_Wave2", SlideMood.Irritated, 4.0);
+                        SetDialog("Tut_Step2_Wave2", SlideMood.Irritated, 5.5);
                     }
                     break;
 
@@ -291,17 +300,17 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.Wave2ClearedPause;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step2_Cleared", SlideMood.Launch, 3.0);
+                        SetDialog("Tut_Step2_Cleared", SlideMood.Launch, 4.6);
                     }
                     break;
 
                 case TutorialStage.Wave2ClearedPause:
-                    if (_stageTimer >= 2.6)
+                    if (_stageTimer >= 4.8)
                     {
                         Stage = TutorialStage.BossFight;
                         _stageTimer = 0;
                         SpawnTutorialBoss();
-                        SetDialog("Tut_Step3_BossSpawn", SlideMood.Alert, 4.5);
+                        SetDialog("Tut_Step3_BossSpawn", SlideMood.Alert, 6.0);
                     }
                     break;
 
@@ -350,7 +359,7 @@ namespace SpaceInvaders.Services
             if (!_saidBoss75 && hpRatio <= 0.75)
             {
                 _saidBoss75 = true;
-                SetDialog("Tut_Step3_Boss75", SlideMood.Launch, 3.5);
+                SetDialog("Tut_Step3_Boss75", SlideMood.Launch, 5.0);
             }
 
             // Перелом боя на ~50% HP босса
@@ -375,7 +384,7 @@ namespace SpaceInvaders.Services
 
                 Stage = TutorialStage.BossOvercharge;
                 _stageTimer = 0;
-                SetDialog("Tut_Step3_Boss50", SlideMood.Alert, 4.5);
+                SetDialog("Tut_Step3_Boss50", SlideMood.Alert, 5.5);
             }
         }
 
@@ -411,26 +420,62 @@ namespace SpaceInvaders.Services
                     Explosions.Add(new Explosion(player.X - 6, player.Y - 6, player.Width + 12, player.Height + 12, 0.5));
                 }
             }
-            else if (_stageTimer >= chargeDuration + 1.15)
+            else if (_stageTimer >= chargeDuration + 2.2)
             {
                 Stage = TutorialStage.Hyperjump;
                 _stageTimer = 0;
                 HyperjumpProgress = 0;
-                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, 3.0);
+                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, 3.5);
             }
         }
 
-        private void SpawnAsteroid()
+        // Спавн 3 больших тренировочных астероидов (Row = 0 -> при разрушении дробятся на 2..4 мелких)
+        private void SpawnInitialAsteroids()
         {
-            double w = 54;
-            double h = 54;
-            var rock = new Enemy(0, 0, EnemyType.Asteroid, (GameConfig.VirtualWidth - w) * 0.5, -60, w, h, 50, 12)
+            double[] xs = { 78, 180, 282 };
+            double[] ys = { 196, 224, 196 };
+            double[] speeds = { 38, -46, 42 };
+
+            for (int i = 0; i < xs.Length; i++)
             {
-                BehaviorState = EnemyBehaviorState.Entering,
-                TargetY = 195,
-                RotationSpeed = 42
-            };
-            Enemies.Add(rock);
+                double w = 50;
+                double h = 50;
+                var rock = new Enemy(0, i, EnemyType.Asteroid, xs[i] - w * 0.5, -60 - i * 20, w, h, 50, 100)
+                {
+                    BehaviorState = EnemyBehaviorState.Entering,
+                    TargetX = xs[i] - w * 0.5,
+                    TargetY = ys[i],
+                    StateTimer = i * 1.1,
+                    RotationSpeed = speeds[i]
+                };
+                Enemies.Add(rock);
+            }
+        }
+
+        // Раскалывает большой астероид на 2..4 случайных маленьких осколка
+        private void SplitAsteroid(Enemy bigRock)
+        {
+            int count = _rng.Next(2, 5);
+            double cx = bigRock.X + bigRock.Width * 0.5;
+            double cy = bigRock.Y + bigRock.Height * 0.5;
+
+            for (int i = 0; i < count; i++)
+            {
+                double w = 25;
+                double h = 25;
+                double angle = -Math.PI * 0.85 + (count > 1 ? (i / (double)(count - 1)) * Math.PI * 0.70 : Math.PI * 0.35);
+                angle += (_rng.NextDouble() - 0.5) * 0.35;
+                double speed = 42 + _rng.NextDouble() * 34;
+
+                var frag = new Enemy(1, i, EnemyType.Asteroid, cx - w * 0.5, cy - h * 0.5, w, h, 20, 35)
+                {
+                    BehaviorState = EnemyBehaviorState.Patrol,
+                    Vx = Math.Cos(angle) * speed,
+                    Vy = Math.Sin(angle) * speed * 0.65,
+                    RotationSpeed = (_rng.NextDouble() < 0.5 ? -1 : 1) * (55 + _rng.NextDouble() * 50)
+                };
+                Enemies.Add(frag);
+            }
         }
 
         private void SpawnWave1Scouts()
@@ -441,7 +486,7 @@ namespace SpaceInvaders.Services
             {
                 double w = 34;
                 double h = 30;
-                var scout = new Enemy(0, i, EnemyType.Scout, xs[i] - w * 0.5, -40 - i * 16, w, h, 20, 6)
+                var scout = new Enemy(0, i, EnemyType.Scout, xs[i] - w * 0.5, -40 - i * 16, w, h, 20, 60)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
                     TargetX = xs[i] - w * 0.5,
@@ -460,7 +505,7 @@ namespace SpaceInvaders.Services
             {
                 double w = 34;
                 double h = 30;
-                Enemies.Add(new Enemy(0, i, EnemyType.Scout, scoutXs[i] - w * 0.5, -40, w, h, 20, 6)
+                Enemies.Add(new Enemy(0, i, EnemyType.Scout, scoutXs[i] - w * 0.5, -40, w, h, 20, 60)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
                     TargetX = scoutXs[i] - w * 0.5,
@@ -474,7 +519,7 @@ namespace SpaceInvaders.Services
             {
                 double w = 32;
                 double h = 34;
-                Enemies.Add(new Enemy(1, i, EnemyType.Diver, diverXs[i] - w * 0.5, -70 - i * 24, w, h, 35, 5)
+                Enemies.Add(new Enemy(1, i, EnemyType.Diver, diverXs[i] - w * 0.5, -70 - i * 24, w, h, 35, 50)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
                     TargetX = diverXs[i] - w * 0.5,
@@ -488,7 +533,7 @@ namespace SpaceInvaders.Services
         {
             double w = 98;
             double h = 76;
-            var boss = new Enemy(0, 0, EnemyType.TutorialBoss, (GameConfig.VirtualWidth - w) * 0.5, -90, w, h, 500, 180)
+            var boss = new Enemy(0, 0, EnemyType.TutorialBoss, (GameConfig.VirtualWidth - w) * 0.5, -90, w, h, 500, 1800)
             {
                 BehaviorState = EnemyBehaviorState.Entering,
                 TargetX = (GameConfig.VirtualWidth - w) * 0.5,
@@ -510,7 +555,7 @@ namespace SpaceInvaders.Services
             {
                 double x = 30 + i * spacing - 17;
                 double y = 178 + (i % 2) * 32;
-                Enemies.Add(new Enemy(0, i, EnemyType.Scout, x, -45 - i * 12, 34, 30, 25, 4 + ArcadeWaveNumber / 2)
+                Enemies.Add(new Enemy(0, i, EnemyType.Scout, x, -45 - i * 12, 34, 30, 25, (4 + ArcadeWaveNumber / 2) * 10)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
                     TargetX = x,
@@ -525,7 +570,7 @@ namespace SpaceInvaders.Services
                 for (int i = 0; i < diverCount; i++)
                 {
                     double x = 70 + i * 95;
-                    Enemies.Add(new Enemy(1, i, EnemyType.Diver, x, -80 - i * 25, 32, 34, 40, 4)
+                    Enemies.Add(new Enemy(1, i, EnemyType.Diver, x, -80 - i * 25, 32, 34, 40, 40)
                     {
                         BehaviorState = EnemyBehaviorState.Entering,
                         TargetX = x,
@@ -574,21 +619,41 @@ namespace SpaceInvaders.Services
         {
             rock.RotationAngle = (rock.RotationAngle + rock.RotationSpeed * dt) % 360.0;
 
-            if (rock.BehaviorState == EnemyBehaviorState.Entering)
+            if (rock.Row == 0)
             {
-                rock.Y += 95 * dt;
-                if (rock.Y >= rock.TargetY)
+                // Большой астероид: плавный вылет сверху и лёгкое парение на своей позиции
+                if (rock.BehaviorState == EnemyBehaviorState.Entering)
                 {
-                    rock.Y = rock.TargetY;
-                    rock.BehaviorState = EnemyBehaviorState.Patrol;
-                    rock.StateTimer = 0;
+                    rock.Y += 95 * dt;
+                    if (rock.Y >= rock.TargetY)
+                    {
+                        rock.Y = rock.TargetY;
+                        rock.BehaviorState = EnemyBehaviorState.Patrol;
+                    }
+                }
+                else
+                {
+                    rock.StateTimer += dt;
+                    rock.X = rock.TargetX + Math.Sin(rock.StateTimer * 0.9 + rock.Column) * 14;
+                    rock.Y = rock.TargetY + Math.Sin(rock.StateTimer * 1.3 + rock.Column) * 7;
                 }
             }
             else
             {
-                rock.StateTimer += dt;
-                rock.X = (GameConfig.VirtualWidth - rock.Width) * 0.5 + Math.Sin(rock.StateTimer * 0.9) * 38;
-                rock.Y = rock.TargetY + Math.Sin(rock.StateTimer * 1.4) * 8;
+                // Маленький осколок: разлёт и мягкий отскок внутри верхней зоны боя
+                rock.X += rock.Vx * dt;
+                rock.Y += rock.Vy * dt;
+
+                double minX = 24;
+                double maxX = GameConfig.VirtualWidth - 24 - rock.Width;
+                double minY = 175;
+                double maxY = 335;
+
+                if (rock.X < minX) { rock.X = minX; rock.Vx = Math.Abs(rock.Vx); }
+                else if (rock.X > maxX) { rock.X = maxX; rock.Vx = -Math.Abs(rock.Vx); }
+
+                if (rock.Y < minY) { rock.Y = minY; rock.Vy = Math.Abs(rock.Vy); }
+                else if (rock.Y > maxY) { rock.Y = maxY; rock.Vy = -Math.Abs(rock.Vy); }
             }
 
             if (player.IsAlive && rock.Intersects(player.X + 6, player.Y + 6, player.Width - 12, player.Height - 12))
@@ -655,7 +720,7 @@ namespace SpaceInvaders.Services
                         if (IsTutorial && !_saidDiverWarning)
                         {
                             _saidDiverWarning = true;
-                            SetDialog("Tut_Step2_Diver", SlideMood.Alert, 3.2);
+                            SetDialog("Tut_Step2_Diver", SlideMood.Alert, 4.5);
                         }
                     }
                     break;
@@ -802,6 +867,10 @@ namespace SpaceInvaders.Services
                             if (killed)
                             {
                                 Explosions.Add(new Explosion(enemy.X - 6, enemy.Y - 6, enemy.Width + 12, enemy.Height + 12, 0.36));
+                                if (enemy.Type == EnemyType.Asteroid && enemy.Row == 0)
+                                {
+                                    SplitAsteroid(enemy);
+                                }
                             }
                             break;
                         }
