@@ -59,6 +59,9 @@ namespace SpaceInvaders.Services
 
         private const double DialogHoldSeconds = 5.5;
         private const double QuietGapSeconds = 3.0;
+        private const double ReinforcementKilledRatio = 0.70;
+        private const int Wave1InitialCount = 4;
+        private const int Wave2InitialCount = 4;
 
         private double _stageTimer;
         private double _quietAfterDialogTimer;
@@ -378,7 +381,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.Wave1Scouts:
-                    if (!_wave1Reinforced && (_stageTimer >= 3.4 || CountAliveEnemies() <= 2))
+                    if (!_wave1Reinforced && IsInitialGroupCleared(Wave1InitialCount))
                     {
                         _wave1Reinforced = true;
                         SpawnWave1Reinforcement();
@@ -401,7 +404,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.Wave2Divers:
-                    if (!_wave2Reinforced && (_stageTimer >= 3.8 || CountAliveEnemies() <= 2))
+                    if (!_wave2Reinforced && IsInitialGroupCleared(Wave2InitialCount))
                     {
                         _wave2Reinforced = true;
                         SpawnWave2Reinforcement();
@@ -433,7 +436,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.Hyperjump:
-                    HyperjumpProgress = Math.Min(1.0, _stageTimer / 2.0);
+                    HyperjumpProgress = Math.Min(1.0, _stageTimer / 3.0);
                     if (HyperjumpProgress >= 1.0)
                     {
                         Stage = TutorialStage.Completed;
@@ -544,7 +547,7 @@ namespace SpaceInvaders.Services
                 Stage = TutorialStage.Hyperjump;
                 _stageTimer = 0;
                 HyperjumpProgress = 0;
-                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, 2.5);
+                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, 3.0);
             }
         }
 
@@ -1257,6 +1260,9 @@ namespace SpaceInvaders.Services
                 }
             }
         }
+
+        private bool IsInitialGroupCleared(int initialCount) =>
+            (initialCount - CountAliveEnemies()) >= initialCount * ReinforcementKilledRatio;
 
         private bool HasAliveEnemies() => CountAliveEnemies() > 0;
 

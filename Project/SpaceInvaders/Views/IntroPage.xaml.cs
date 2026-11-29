@@ -84,8 +84,8 @@ namespace SpaceInvaders.Views
             bool isEpilogue = _viewModel.IsEpilogue;
             _viewModel.DisposeResources();
 
-            // После вступления запускаем обучение на «Авангарде»; после эпилога — полёт на «Стриже-1»
-            Navigation.InsertPageBefore(new GamePage(!isEpilogue), this);
+            // После вступления запускаем обучение на «Авангарде»; после эпилога — бесконечный режим с окном завершения
+            Navigation.InsertPageBefore(new GamePage(!isEpilogue, showCompletionModal: isEpilogue), this);
             await Navigation.PopAsync(false);
         }
     }

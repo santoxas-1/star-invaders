@@ -4,6 +4,7 @@ using SkiaSharp;
 using SpaceInvaders.Models;
 using SpaceInvaders.Rendering;
 using SpaceInvaders.Services;
+using Xamarin.Essentials;
 using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
@@ -165,11 +166,11 @@ namespace SpaceInvaders.ViewModels
         public ICommand RetryCommand { get; }
         public ICommand ContinueCommand { get; }
 
-        public GameViewModel() : this(true)
+        public GameViewModel() : this(true, false)
         {
         }
 
-        public GameViewModel(bool isTutorial)
+        public GameViewModel(bool isTutorial, bool showCompletionModal = false)
         {
             IsTutorial = isTutorial;
             Title = "Игра";
@@ -200,8 +201,8 @@ namespace SpaceInvaders.ViewModels
             RetryCommand = new Command(OnRetryPressed);
             ContinueCommand = new Command(OnContinuePressed);
 
-            _pendingTutorialCompletedModal = !isTutorial;
-            Director.Reset(Player, isTutorial, deferArcadeStart: !isTutorial);
+            _pendingTutorialCompletedModal = !isTutorial && showCompletionModal;
+            Director.Reset(Player, isTutorial, deferArcadeStart: _pendingTutorialCompletedModal);
         }
 
         private void HandleDialogChanged(string key, SlideMood mood)
@@ -238,6 +239,7 @@ namespace SpaceInvaders.ViewModels
 
         private void HandleTutorialCompleted()
         {
+            Preferences.Set(GameConfig.TutorialCompletedKey, true);
             StopGameLoop();
             OnPropertyChanged(nameof(ShowPauseButton));
             RequestOpenEpilogue?.Invoke();
