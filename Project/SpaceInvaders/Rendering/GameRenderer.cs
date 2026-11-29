@@ -82,7 +82,25 @@ namespace SpaceInvaders.Rendering
             _background.WarpStreakStrength = warpStreakStrength;
         }
 
-        // Передача фактического сдвига корабля за кадр для крена, тяги и микродвигателей
+        // Передача скорости и состояния торможения корабля для крена, тяги и маневровых RCS
+        public void NotifyPlayerPhysics(float vx, float vy, float maxSpeed, bool isCoasting)
+        {
+            float refSpeed = maxSpeed > 20f ? maxSpeed : 240f;
+
+            // При свободном выкате лёгкий обратный импульс RCS показывает гашение инерции
+            float tiltSource = isCoasting ? -vx * 0.45f : vx;
+            float tiltImpulse = tiltSource / (refSpeed * 0.55f);
+            if (tiltImpulse > 1f) tiltImpulse = 1f;
+            else if (tiltImpulse < -1f) tiltImpulse = -1f;
+            _targetTiltX = tiltImpulse;
+
+            float thrustImpulse = -vy / (refSpeed * 0.65f);
+            if (thrustImpulse > 1f) thrustImpulse = 1f;
+            else if (thrustImpulse < -1f) thrustImpulse = -1f;
+            _targetThrustY = thrustImpulse;
+        }
+
+        // Передача фактического сдвига корабля за кадр для обратной совместимости
         public void NotifyPlayerMove(float stepDx, float stepDy)
         {
             float tiltImpulse = stepDx / 4.2f;
@@ -235,8 +253,8 @@ namespace SpaceInvaders.Rendering
             canvas.Save();
 
             canvas.Translate(cx, cy);
-            canvas.RotateDegrees(_tiltX * 5.8f + idleRoll);
-            canvas.Scale(1f - Math.Abs(_tiltX) * 0.05f, 1f);
+            canvas.RotateDegrees(_tiltX * 6.5f + idleRoll);
+            canvas.Scale(1f - Math.Abs(_tiltX) * 0.055f, 1f);
             canvas.Translate(-cx, -cy);
 
             float nozzleY = py + ph * 0.94f;

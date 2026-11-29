@@ -6,7 +6,7 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Модель представления для управления звездолётом и базовой анимации прилёта в бой
+    // Модель представления для упругого управления звездолётом с инерцией и масштабированием под прокачку
     public class GameViewModel : BaseViewModel
     {
         public Player Player { get; }
@@ -17,10 +17,13 @@ namespace SpaceInvaders.ViewModels
         private bool _isPlaying = false;
         private DateTime _lastFrameTime;
 
-        // Целевая позиция пальца, к которой корабль летит в пределах своей максимальной скорости
+        // Целевая точка пальца и физическая скорость корабля (Vx, Vy)
         private double _targetX;
         private double _targetY;
-        private double _moveBudget;
+        private double _vx;
+        private double _vy;
+        private bool _isTouching;
+        private double _acceleration = GameConfig.PlayerBaseAcceleration;
 
         // Базовая анимация прилёта снизу с инерцией и торможением форсажа (1.3 сек)
         private bool _isArriving = false;
@@ -29,6 +32,7 @@ namespace SpaceInvaders.ViewModels
         private const double OvershootOffsetY = 58.0;
 
         public bool IsArriving => _isArriving;
+        public int EngineUpgradeLevel { get; private set; } = 3;
 
         public GameViewModel()
         {
@@ -40,7 +44,33 @@ namespace SpaceInvaders.ViewModels
             _targetX = startX;
             _targetY = startY;
 
+            // Прототип «Авангард» в2 сразу оснащён двигателями 3-го уровня скорости (120% -> 288 ед./сек)
+            SetEngineUpgradeLevel(3);
+
             Renderer = new GameRenderer();
+        }
+
+        // Применение уровня прокачки двигателей (1..5 -> 100%..145% скорости и ускорения)
+        public void SetEngineUpgradeLevel(int level)
+        {
+            if (level < 1) level = 1;
+            else if (level > 5) level = 5;
+
+            EngineUpgradeLevel = level;
+            double mult = GameConfig.GetEngineUpgradeMultiplier(level);
+            Player.Speed = GameConfig.PlayerBaseSpeed * mult;
+            _acceleration = GameConfig.PlayerBaseAcceleration * mult;
+        }
+
+        // Изменение максимальной скорости корабля с пропорциональным ростом резкости разгона
+        public void SetPlayerMaxSpeed(double speed)
+        {
+            if (speed > 20)
+            {
+                Player.Speed = speed;
+                double ratio = speed / GameConfig.PlayerBaseSpeed;
+                _acceleration = GameConfig.PlayerBaseAcceleration * ratio;
+            }
         }
 
         // Запуск базовой анимации входа корабля в бой: влёт снизу, перелёт и посадка на позицию
@@ -48,7 +78,9 @@ namespace SpaceInvaders.ViewModels
         {
             _isArriving = true;
             _arrivalElapsed = 0;
-            _moveBudget = 0;
+            _vx = 0;
+            _vy = 0;
+            _isTouching = false;
 
             double centerX = (GameConfig.VirtualWidth - Player.Width) / 2;
             double offscreenY = Math.Max(780, GameConfig.VirtualHeight + 90);
@@ -57,15 +89,6 @@ namespace SpaceInvaders.ViewModels
             _targetY = GameConfig.PlayerStartY;
 
             Renderer.SetArrivalEffects(1.6f, 4.2f, 1.0f);
-        }
-
-        // Изменение максимальной скорости корабля (для будущих улучшений)
-        public void SetPlayerMaxSpeed(double speed)
-        {
-            if (speed > 20)
-            {
-                Player.Speed = speed;
-            }
         }
 
         // Запуск игрового цикла с частотой ~60 FPS
@@ -92,9 +115,7 @@ namespace SpaceInvaders.ViewModels
                 }
                 else
                 {
-                    // Пополняем запас хода на кадр в пределах максимальной скорости
-                    _moveBudget = Math.Min(_moveBudget + Player.Speed * dt, Player.Speed * 0.032);
-                    UpdatePlayerFlight();
+                    UpdatePlayerPhysics(dt);
                 }
 
                 Renderer.Update(dt, Player);
@@ -104,7 +125,7 @@ namespace SpaceInvaders.ViewModels
             });
         }
 
-        // Пошаговый расчёт траектории прилёта: разгон снизу → перелёт до Y-38 → мягкая посадка
+        // Пошаговый расчёт траектории прилёта: разгон снизу -> перелёт до Y-58 -> мягкая посадка
         private void UpdateArrival(double dt)
         {
             _arrivalElapsed += dt;
@@ -121,12 +142,12 @@ namespace SpaceInvaders.ViewModels
                 Player.SetPosition(centerX, targetY, 0, GameConfig.VirtualWidth, 0, GameConfig.VirtualHeight);
                 _targetX = Player.X;
                 _targetY = Player.Y;
-                _moveBudget = 0;
+                _vx = 0;
+                _vy = 0;
                 Renderer.SetArrivalEffects(0f, 1.0f, 0f);
                 return;
             }
 
-            // 1. Вертикальная траектория корабля: влёт снизу -> перелёт до Y-58 -> мягкая посадка
             double curY;
             const double peakT = 0.64;
             if (t < peakT)
@@ -144,13 +165,11 @@ namespace SpaceInvaders.ViewModels
 
             Player.SetPosition(centerX, curY, 0, GameConfig.VirtualWidth, 0, startY + 120);
 
-            // 2. Плавное торможение звёздного фона от 4.2x до 1.0x и угасание звёздных штрихов
             double bgT = Math.Min(1.0, t / 0.90);
             double bgDecel = Math.Pow(1.0 - bgT, 2.2);
             float bgSpeed = (float)(1.0 + 3.2 * bgDecel);
             float warpStrength = (float)Math.Max(0.0, 1.0 - t / 0.72);
 
-            // 3. Сброс форсажа двигателей: сначала мощный выхлоп, затем лёгкий сброс при торможении
             float thrustBoost;
             if (t < peakT)
             {
@@ -166,14 +185,9 @@ namespace SpaceInvaders.ViewModels
             Renderer.SetArrivalEffects(thrustBoost, bgSpeed, warpStrength);
         }
 
-        // Движение корабля к цели в рамках доступного запаса скорости
-        private void UpdatePlayerFlight()
+        // Упругая физика полёта: быстрый разгон к цели, резкий разворот и плавный инерционный выкат (~0.28 сек)
+        private void UpdatePlayerPhysics(double dt)
         {
-            if (_moveBudget <= 0.01)
-            {
-                return;
-            }
-
             double maxX = GameConfig.VirtualWidth - Player.Width;
             double maxY = GameConfig.VirtualHeight - Player.Height;
 
@@ -183,23 +197,92 @@ namespace SpaceInvaders.ViewModels
             if (_targetY < 0) _targetY = 0;
             else if (_targetY > maxY) _targetY = maxY;
 
-            double dx = _targetX - Player.X;
-            double dy = _targetY - Player.Y;
-            double dist = Math.Sqrt(dx * dx + dy * dy);
-
-            if (dist < 0.05)
+            if (_isTouching)
             {
-                return;
+                double dx = _targetX - Player.X;
+                double dy = _targetY - Player.Y;
+                double dist = Math.Sqrt(dx * dx + dy * dy);
+
+                double desiredVx = 0;
+                double desiredVy = 0;
+                if (dist > 0.05)
+                {
+                    const double arriveRadius = 18.0;
+                    double desiredSpeed = dist < arriveRadius
+                        ? Player.Speed * (dist / arriveRadius)
+                        : Player.Speed;
+                    desiredVx = (dx / dist) * desiredSpeed;
+                    desiredVy = (dy / dist) * desiredSpeed;
+                }
+
+                // При смене направления торможение встречной скорости в 1.7x быстрее для плавного, но чёткого разворота
+                double accelX = (desiredVx * _vx < -10) ? _acceleration * 1.7 : _acceleration;
+                double accelY = (desiredVy * _vy < -10) ? _acceleration * 1.7 : _acceleration;
+
+                _vx = StepToward(_vx, desiredVx, accelX * dt);
+                _vy = StepToward(_vy, desiredVy, accelY * dt);
+
+                double speed = Math.Sqrt(_vx * _vx + _vy * _vy);
+                if (speed > Player.Speed)
+                {
+                    double k = Player.Speed / speed;
+                    _vx *= k;
+                    _vy *= k;
+                }
+            }
+            else
+            {
+                // Свободный инерционный выкат при отпускании пальца (~0.28 сек до остановки)
+                double damp = Math.Exp(-dt * 8.5);
+                _vx *= damp;
+                _vy *= damp;
+
+                double speed = Math.Sqrt(_vx * _vx + _vy * _vy);
+                if (speed <= 6.0)
+                {
+                    _vx = 0;
+                    _vy = 0;
+                }
+                else
+                {
+                    double drop = Math.Max(0, speed - 55.0 * dt) / speed;
+                    _vx *= drop;
+                    _vy *= drop;
+                }
+
+                _targetX = Player.X;
+                _targetY = Player.Y;
             }
 
-            double step = Math.Min(dist, _moveBudget);
-            double k = step / dist;
-            double stepX = dx * k;
-            double stepY = dy * k;
+            if (Math.Abs(_vx) > 0.01 || Math.Abs(_vy) > 0.01)
+            {
+                double prevX = Player.X;
+                double prevY = Player.Y;
+                Player.MoveDelta(_vx * dt, _vy * dt, 0, GameConfig.VirtualWidth, 0, GameConfig.VirtualHeight);
 
-            _moveBudget -= step;
-            Player.MoveDelta(stepX, stepY, 0, GameConfig.VirtualWidth, 0, GameConfig.VirtualHeight);
-            Renderer.NotifyPlayerMove((float)stepX, (float)stepY);
+                // Если упёрлись в границу экрана — гасим скорость в эту стену
+                if (Math.Abs(Player.X - prevX) < 0.001 && ((_vx < 0 && prevX <= 0.01) || (_vx > 0 && prevX >= maxX - 0.01)))
+                {
+                    _vx = 0;
+                }
+                if (Math.Abs(Player.Y - prevY) < 0.001 && ((_vy < 0 && prevY <= 0.01) || (_vy > 0 && prevY >= maxY - 0.01)))
+                {
+                    _vy = 0;
+                }
+            }
+
+            bool isCoasting = !_isTouching && (Math.Abs(_vx) > 12.0 || Math.Abs(_vy) > 12.0);
+            Renderer.NotifyPlayerPhysics((float)_vx, (float)_vy, (float)Player.Speed, isCoasting);
+        }
+
+        private static double StepToward(double current, double target, double maxDelta)
+        {
+            double diff = target - current;
+            if (Math.Abs(diff) <= maxDelta)
+            {
+                return target;
+            }
+            return current + Math.Sign(diff) * maxDelta;
         }
 
         // Остановка цикла анимации
@@ -208,37 +291,54 @@ namespace SpaceInvaders.ViewModels
             _isPlaying = false;
         }
 
-        // Сброс цели при отпускании пальца, чтобы корабль останавливался сразу
+        // Отпускание пальца: оставляем текущую скорость для плавного инерционного выката
         public void ResetMoveTarget()
         {
             if (_isArriving) return;
+            _isTouching = false;
             _targetX = Player.X;
             _targetY = Player.Y;
         }
 
-        // Сенсорное смещение цели с чувствительностью 1.6 (заблокировано на время прилёта)
+        // Сенсорное смещение цели с чувствительностью 1.4 и мгновенным срывом при смене направления
         public void MovePlayerDelta(float dx, float dy, float canvasPixelWidth, float canvasPixelHeight)
         {
             if (_isArriving || canvasPixelWidth <= 0 || canvasPixelHeight <= 0) return;
 
+            _isTouching = true;
+
             float scale = canvasPixelWidth / (float)GameConfig.VirtualWidth;
             if (scale <= 0) scale = 1f;
 
-            // Чувствительность отклика 1.6
-            const double sensitivity = 1.6;
+            const double sensitivity = 1.25;
             double virtualDx = (dx / scale) * sensitivity;
             double virtualDy = (dy / scale) * sensitivity;
 
-            // Защита от аномальных скачков за одно событие
-            const double maxEventStep = 90;
+            const double maxEventStep = 100;
             if (virtualDx > maxEventStep) virtualDx = maxEventStep;
             else if (virtualDx < -maxEventStep) virtualDx = -maxEventStep;
 
             if (virtualDy > maxEventStep) virtualDy = maxEventStep;
             else if (virtualDy < -maxEventStep) virtualDy = -maxEventStep;
 
-            _targetX += virtualDx;
-            _targetY += virtualDy;
+            // Если палец резко развернулся по оси — сразу сбрасываем старый выбег цели по этой оси
+            if (virtualDx * (_targetX - Player.X) < -0.5)
+            {
+                _targetX = Player.X + virtualDx;
+            }
+            else
+            {
+                _targetX += virtualDx;
+            }
+
+            if (virtualDy * (_targetY - Player.Y) < -0.5)
+            {
+                _targetY = Player.Y + virtualDy;
+            }
+            else
+            {
+                _targetY += virtualDy;
+            }
 
             double maxX = GameConfig.VirtualWidth - Player.Width;
             double maxY = GameConfig.VirtualHeight - Player.Height;
@@ -247,8 +347,8 @@ namespace SpaceInvaders.ViewModels
             if (_targetY < 0) _targetY = 0;
             else if (_targetY > maxY) _targetY = maxY;
 
-            // Ограничение максимального поводка, чтобы цель не уходила слишком далеко при резком свайпе
-            const double maxLead = 75;
+            // Ограничение поводка, чтобы цель не уходила слишком далеко вперёд от корабля
+            const double maxLead = 85;
             double leadX = _targetX - Player.X;
             double leadY = _targetY - Player.Y;
             double leadDist = Math.Sqrt(leadX * leadX + leadY * leadY);
@@ -258,9 +358,6 @@ namespace SpaceInvaders.ViewModels
                 _targetX = Player.X + leadX * k;
                 _targetY = Player.Y + leadY * k;
             }
-
-            // Мгновенно тратим накопленный запас хода без ожидания следующего тика таймера
-            UpdatePlayerFlight();
         }
 
         // Отрисовка кадра

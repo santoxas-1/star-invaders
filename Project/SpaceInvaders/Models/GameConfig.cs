@@ -11,7 +11,21 @@ namespace SpaceInvaders.Models
         public const double PlayerWidth = 62;
         public const double PlayerHeight = 44.3;
         public const double PlayerStartY = 480;
-        public const double PlayerBaseSpeed = 165;
+        public const double PlayerBaseSpeed = 195;
+        public const double PlayerBaseAcceleration = 1350;
+
+        // Множители маневровых двигателей для 5 уровней прокачки в ангаре (100% -> 145%)
+        public static double GetEngineUpgradeMultiplier(int level)
+        {
+            switch (level)
+            {
+                case 2: return 1.10;
+                case 3: return 1.20;
+                case 4: return 1.30;
+                case 5: return 1.45;
+                default: return 1.00;
+            }
+        }
 
         // Размеры снарядов
         public const double PlayerBulletWidth = 4;
