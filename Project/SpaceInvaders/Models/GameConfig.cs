@@ -1,10 +1,10 @@
-namespace SpaceInvaders.Models
+﻿namespace SpaceInvaders.Models
 {
     // Параметры игрового баланса и константы виртуального поля
     public class GameConfig
     {
         // Текущая версия игры (обновляется после каждой пользовательской правки)
-        public const string AppVersion = "0.59";
+        public const string AppVersion = "0.601";
         public const string TutorialCompletedKey = "TutorialCompleted";
 
         // Размеры виртуального экрана (адаптивные под экран телефона)
