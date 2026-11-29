@@ -699,6 +699,10 @@ namespace SpaceInvaders.Rendering
                 _glowPaint.Color = new SKColor(255, 130, 50, (byte)(210 * p));
                 canvas.DrawCircle(x + w * 0.08f, y + h * 0.72f, 4f + 5f * p, _glowPaint);
                 canvas.DrawCircle(x + w * 0.92f, y + h * 0.72f, 4f + 5f * p, _glowPaint);
+                if (boss.BossPhase >= 2)
+                {
+                    canvas.DrawCircle(cx, y + h * 0.85f, 4f + 6f * p, _glowPaint);
+                }
             }
 
             // Перегрузка центрального реактора босса на 50% HP перед ЭМИ-ударом
@@ -1097,7 +1101,7 @@ namespace SpaceInvaders.Rendering
 
             string bossTitle = LocalizationResourceManager.Instance["Tut_Boss_Name"];
             _textPaint.Color = new SKColor(240, 246, 252, 225);
-            _textPaint.TextSize = 9.5f;
+            _textPaint.TextSize = 10.5f;
             canvas.DrawText(bossTitle, (float)GameConfig.VirtualWidth * 0.5f, y - 5f, _textPaint);
 
             _fxPaint.Color = new SKColor(18, 12, 24, 210);
@@ -1118,9 +1122,9 @@ namespace SpaceInvaders.Rendering
                 canvas.DrawRoundRect(x + 1f, y + 1f, fillW, barH - 2f, 4f, 4f, _fxPaint);
             }
 
-            // Метки границ трёх стадий (1/3 и 2/3 HP)
+            // Метки границ трёх стадий (900 HP = 30% и 2000 HP = 66.7%)
             _fxPaint.Color = new SKColor(255, 255, 255, 155);
-            canvas.DrawRect(x + barW / 3f - 0.5f, y + 1f, 1f, barH - 2f, _fxPaint);
+            canvas.DrawRect(x + barW * 0.30f - 0.5f, y + 1f, 1f, barH - 2f, _fxPaint);
             canvas.DrawRect(x + barW * 2f / 3f - 0.5f, y + 1f, 1f, barH - 2f, _fxPaint);
 
             _strokePaint.Color = new SKColor(255, 160, 145, 180);

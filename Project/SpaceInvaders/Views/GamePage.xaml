@@ -68,11 +68,11 @@
                 <StackLayout Grid.Column="1" Spacing="1">
                     <Label Text="{Binding SpeakerName}"
                            TextColor="#7DD3FC"
-                           FontSize="11"
+                           FontSize="12"
                            FontAttributes="Bold" />
                     <Label Text="{Binding DialogText}"
                            TextColor="#F0F6FC"
-                           FontSize="11.5"
+                           FontSize="12.5"
                            LineHeight="1.12" />
                 </StackLayout>
             </Grid>
