@@ -47,6 +47,17 @@
                            VerticalTextAlignment="Center" />
                 </Grid>
             </Frame>
+
+            <!-- Версия игры снизу по центру главного экрана -->
+            <Label Grid.Row="2"
+                   Text="{Binding VersionText}"
+                   TextColor="#8B949E"
+                   Opacity="0.72"
+                   FontSize="12"
+                   CharacterSpacing="0.8"
+                   HorizontalOptions="Center"
+                   VerticalOptions="End"
+                   Margin="0,0,0,18" />
         </Grid>
     </Grid>
 

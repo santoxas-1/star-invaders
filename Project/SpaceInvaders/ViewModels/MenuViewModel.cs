@@ -5,6 +5,7 @@ using SkiaSharp;
 using SpaceInvaders.Models;
 using SpaceInvaders.Rendering;
 using SpaceInvaders.Services;
+using Xamarin.Essentials;
 using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
@@ -35,6 +36,19 @@ namespace SpaceInvaders.ViewModels
         public event Action RequestStartNewGame;
 
         public string NewGameText => _loc["Menu_NewGame"];
+
+        public string VersionText
+        {
+            get
+            {
+                string ver = AppInfo.VersionString;
+                if (string.IsNullOrWhiteSpace(ver))
+                {
+                    ver = GameConfig.AppVersion;
+                }
+                return $"v{ver}";
+            }
+        }
 
         public ICommand NewGameCommand { get; }
 
