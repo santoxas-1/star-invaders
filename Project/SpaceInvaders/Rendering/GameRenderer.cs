@@ -23,7 +23,7 @@ namespace SpaceInvaders.Rendering
         private readonly SpaceBackgroundRenderer _background = new SpaceBackgroundRenderer();
         private SKBitmap _shipBitmap;
         private SKBitmap _asteroidBitmap;
-        private SKBitmap _smallAsteroidBitmap;
+        private SKBitmap[] _smallAsteroidBitmaps;
         private SKBitmap _scoutBitmap;
         private SKBitmap _diverBitmap;
         private SKBitmap _bossBitmap;
@@ -77,7 +77,12 @@ namespace SpaceInvaders.Rendering
         {
             LoadShipBitmap(shipResourceName);
             _asteroidBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_1.png");
-            _smallAsteroidBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small.png");
+            _smallAsteroidBitmaps = new[]
+            {
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_1.png"),
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_2.png"),
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_3.png")
+            };
             _scoutBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.enemy_scout.png");
             _diverBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.enemy_diver.png");
             _bossBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.boss_tutorial.png");
@@ -443,7 +448,7 @@ namespace SpaceInvaders.Rendering
             canvas.Translate(cx, cy);
             canvas.RotateDegrees((float)rock.RotationAngle);
 
-            SKBitmap bmp = isSmall ? _smallAsteroidBitmap : _asteroidBitmap;
+            SKBitmap bmp = isSmall ? GetSmallAsteroidBitmap(rock.Column) : _asteroidBitmap;
             if (bmp != null)
             {
                 _shipPaint.ColorFilter = rock.HitFlashTimer > 0 ? _hitFlashFilter : null;
@@ -637,29 +642,48 @@ namespace SpaceInvaders.Rendering
                 canvas.DrawCircle(cx, y + h * 0.48f, 9f, _fxPaint);
             }
 
-            // Свечение зарядки турелей перед залпом
+            // Свечение зарядки орудий босса перед залпом
             if (director.BossChargeProgress > 0)
             {
                 float p = (float)director.BossChargeProgress;
                 _glowPaint.Color = new SKColor(255, 130, 50, (byte)(210 * p));
-                canvas.DrawCircle(cx, y + h * 0.85f, 6f + 7f * p, _glowPaint);
+                canvas.DrawCircle(x + w * 0.08f, y + h * 0.72f, 4f + 5f * p, _glowPaint);
+                canvas.DrawCircle(x + w * 0.92f, y + h * 0.72f, 4f + 5f * p, _glowPaint);
             }
 
-            // Перегрузка ядра на 50% HP перед ЭМИ-ударом
+            // Перегрузка центрального реактора босса на 50% HP перед ЭМИ-ударом
             if (director.BossOverchargeProgress > 0)
             {
                 float p = (float)director.BossOverchargeProgress;
-                float coreY = y + h * 0.72f;
+                float coreY = y + h * 0.50f;
                 _glowPaint.Color = new SKColor(195, 75, 255, (byte)(220 * p));
-                canvas.DrawCircle(cx, coreY, 12f + 22f * p, _glowPaint);
+                canvas.DrawCircle(cx, coreY, 12f + 24f * p, _glowPaint);
 
                 _strokePaint.Color = new SKColor(255, 90, 140, (byte)(230 * p));
                 _strokePaint.StrokeWidth = 2.2f;
-                canvas.DrawCircle(cx, coreY, 34f * (1f - p * 0.6f), _strokePaint);
+                canvas.DrawCircle(cx, coreY, 36f * (1f - p * 0.6f), _strokePaint);
 
                 _fxPaint.Color = new SKColor(255, 235, 255, 240);
-                canvas.DrawCircle(cx, coreY, 5f + 8f * p, _fxPaint);
+                canvas.DrawCircle(cx, coreY, 5f + 9f * p, _fxPaint);
             }
+        }
+
+        private SKBitmap GetSmallAsteroidBitmap(int variantIndex)
+        {
+            if (_smallAsteroidBitmaps == null || _smallAsteroidBitmaps.Length == 0)
+            {
+                return null;
+            }
+            int idx = Math.Abs(variantIndex) % _smallAsteroidBitmaps.Length;
+            if (_smallAsteroidBitmaps[idx] != null)
+            {
+                return _smallAsteroidBitmaps[idx];
+            }
+            for (int i = 0; i < _smallAsteroidBitmaps.Length; i++)
+            {
+                if (_smallAsteroidBitmaps[i] != null) return _smallAsteroidBitmaps[i];
+            }
+            return null;
         }
 
         private void DrawEmpBeam(SKCanvas canvas, TutorialDirector director, float vh)

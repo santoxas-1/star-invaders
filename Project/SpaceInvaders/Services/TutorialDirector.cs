@@ -439,7 +439,7 @@ namespace SpaceInvaders.Services
             for (int i = 0; i < xs.Length; i++)
             {
                 double w = 50;
-                double h = 50;
+                double h = 51;
                 var rock = new Enemy(0, i, EnemyType.Asteroid, xs[i] - w * 0.5, -60 - i * 20, w, h, 50, 100)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
@@ -452,22 +452,23 @@ namespace SpaceInvaders.Services
             }
         }
 
-        // Раскалывает большой астероид на 2..4 случайных маленьких осколка
+        // Раскалывает большой астероид на 2..4 случайных маленьких осколка разных форм
         private void SplitAsteroid(Enemy bigRock)
         {
             int count = _rng.Next(2, 5);
             double cx = bigRock.X + bigRock.Width * 0.5;
             double cy = bigRock.Y + bigRock.Height * 0.5;
+            int baseVariant = _rng.Next(0, 3);
 
             for (int i = 0; i < count; i++)
             {
-                double w = 25;
-                double h = 25;
+                double w = 27;
+                double h = 26;
                 double angle = -Math.PI * 0.85 + (count > 1 ? (i / (double)(count - 1)) * Math.PI * 0.70 : Math.PI * 0.35);
                 angle += (_rng.NextDouble() - 0.5) * 0.35;
                 double speed = 42 + _rng.NextDouble() * 34;
 
-                var frag = new Enemy(1, i, EnemyType.Asteroid, cx - w * 0.5, cy - h * 0.5, w, h, 20, 35)
+                var frag = new Enemy(1, (baseVariant + i) % 3, EnemyType.Asteroid, cx - w * 0.5, cy - h * 0.5, w, h, 20, 35)
                 {
                     BehaviorState = EnemyBehaviorState.Patrol,
                     Vx = Math.Cos(angle) * speed,
@@ -484,8 +485,8 @@ namespace SpaceInvaders.Services
             double[] ys = { 188, 216, 216, 188 };
             for (int i = 0; i < xs.Length; i++)
             {
-                double w = 34;
-                double h = 30;
+                double w = 36;
+                double h = 34;
                 var scout = new Enemy(0, i, EnemyType.Scout, xs[i] - w * 0.5, -40 - i * 16, w, h, 20, 60)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
@@ -503,8 +504,8 @@ namespace SpaceInvaders.Services
             double[] scoutXs = { 105, 255 };
             for (int i = 0; i < scoutXs.Length; i++)
             {
-                double w = 34;
-                double h = 30;
+                double w = 36;
+                double h = 34;
                 Enemies.Add(new Enemy(0, i, EnemyType.Scout, scoutXs[i] - w * 0.5, -40, w, h, 20, 60)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
@@ -517,8 +518,8 @@ namespace SpaceInvaders.Services
             double[] diverXs = { 70, 290 };
             for (int i = 0; i < diverXs.Length; i++)
             {
-                double w = 32;
-                double h = 34;
+                double w = 28;
+                double h = 42;
                 Enemies.Add(new Enemy(1, i, EnemyType.Diver, diverXs[i] - w * 0.5, -70 - i * 24, w, h, 35, 50)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
@@ -531,13 +532,13 @@ namespace SpaceInvaders.Services
 
         private void SpawnTutorialBoss()
         {
-            double w = 98;
-            double h = 76;
-            var boss = new Enemy(0, 0, EnemyType.TutorialBoss, (GameConfig.VirtualWidth - w) * 0.5, -90, w, h, 500, 1800)
+            double w = 94;
+            double h = 115;
+            var boss = new Enemy(0, 0, EnemyType.TutorialBoss, (GameConfig.VirtualWidth - w) * 0.5, -120, w, h, 500, 1800)
             {
                 BehaviorState = EnemyBehaviorState.Entering,
                 TargetX = (GameConfig.VirtualWidth - w) * 0.5,
-                TargetY = 172,
+                TargetY = 166,
                 ShootTimer = 1.35,
                 MoveDir = 1
             };
@@ -553,9 +554,9 @@ namespace SpaceInvaders.Services
             double spacing = (GameConfig.VirtualWidth - 60) / Math.Max(1, scoutCount - 1);
             for (int i = 0; i < scoutCount; i++)
             {
-                double x = 30 + i * spacing - 17;
+                double x = 30 + i * spacing - 18;
                 double y = 178 + (i % 2) * 32;
-                Enemies.Add(new Enemy(0, i, EnemyType.Scout, x, -45 - i * 12, 34, 30, 25, (4 + ArcadeWaveNumber / 2) * 10)
+                Enemies.Add(new Enemy(0, i, EnemyType.Scout, x, -45 - i * 12, 36, 34, 25, (4 + ArcadeWaveNumber / 2) * 10)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
                     TargetX = x,
@@ -570,7 +571,7 @@ namespace SpaceInvaders.Services
                 for (int i = 0; i < diverCount; i++)
                 {
                     double x = 70 + i * 95;
-                    Enemies.Add(new Enemy(1, i, EnemyType.Diver, x, -80 - i * 25, 32, 34, 40, 40)
+                    Enemies.Add(new Enemy(1, i, EnemyType.Diver, x, -80 - i * 25, 28, 42, 40, 40)
                     {
                         BehaviorState = EnemyBehaviorState.Entering,
                         TargetX = x,
