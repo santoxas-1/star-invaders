@@ -31,27 +31,6 @@
         <ScrollView Grid.Row="1">
             <StackLayout Spacing="14">
 
-                <!-- Звуковые эффекты (выключатель) -->
-                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
-                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                       CornerRadius="8" Padding="16">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackLayout Grid.Column="0" VerticalOptions="Center">
-                            <Label Text="Звуковые эффекты" 
-                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
-                                   FontSize="15" FontAttributes="Bold" />
-                            <Label Text="Воспроизводить звуки выстрелов и взрывов" 
-                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
-                                   FontSize="12" />
-                        </StackLayout>
-                        <Switch Grid.Column="1" 
-                                IsToggled="{Binding SoundEnabled}" 
-                                OnColor="#238636" 
-                                ThumbColor="White" 
-                                VerticalOptions="Center" />
-                    </Grid>
-                </Frame>
-
                 <!-- Тема оформления (Picker) -->
                 <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
                        BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"

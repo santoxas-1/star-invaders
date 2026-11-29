@@ -7,35 +7,16 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Модель представления настроек (модальное окно) с поддержкой тем, расписания, звука и языка
+    // Модель представления настроек (модальное окно) с поддержкой тем, расписания и языка
     public class SettingsViewModel : BaseViewModel
     {
         private readonly IThemeService _themeService;
         private readonly ILocalizationService _localizationService;
-        private readonly IAudioService _audioService;
 
         // Списки параметров для выбора
         public List<string> ThemeOptions { get; } = new List<string> { "Тёмная", "Светлая", "Системная" };
         public List<string> LanguageOptions { get; } = new List<string> { "Русский", "English" };
         public List<string> DifficultyOptions { get; } = new List<string> { "Легко", "Нормально", "Сложно" };
-
-        // Звуковые эффекты
-        public bool SoundEnabled
-        {
-            get => _audioService?.IsSoundEnabled ?? Preferences.Get("sound.enabled", true);
-            set
-            {
-                if (_audioService != null)
-                {
-                    _audioService.IsSoundEnabled = value;
-                }
-                else
-                {
-                    Preferences.Set("sound.enabled", value);
-                }
-                OnPropertyChanged();
-            }
-        }
 
         // Выбранная тема оформления
         private int _selectedThemeIndex = 0;
@@ -132,17 +113,15 @@ namespace SpaceInvaders.ViewModels
 
         public SettingsViewModel() : this(
             App.GetService<IThemeService>(),
-            App.GetService<ILocalizationService>(),
-            App.GetService<IAudioService>())
+            App.GetService<ILocalizationService>())
         {
         }
 
-        public SettingsViewModel(IThemeService themeService, ILocalizationService localizationService, IAudioService audioService)
+        public SettingsViewModel(IThemeService themeService, ILocalizationService localizationService)
         {
             Title = "Настройки";
             _themeService = themeService;
             _localizationService = localizationService;
-            _audioService = audioService;
 
             // Восстановление выбранных индексов
             LoadPreferences();
