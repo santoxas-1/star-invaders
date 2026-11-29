@@ -19,10 +19,13 @@
 [Вступление: 4 слайда]
         │
         ▼
-[Обучение на «Авангарде»]
-  1. Свободный полёт и калибровка по астероиду
-  2. Внезапный контакт (2 дрона + 1 пикирующий камикадзе)
-  3. Мини-босс → перелом на ~50% HP → потеря щитов и пушек → слепой гиперпрыжок
+[Обучение на «Авангарде» (player_ship_2.png)]
+  0. Пауза-шестерёнка сверху слева → «Возобновить» (отсчёт 3-2-1) / «На главный экран»
+  1. Свободный 2D-полёт (орудия выключены) → калибровка миниганов по астероиду
+  2. Разбор HUD: слева — здоровье корпуса, справа — щит (реген через ~2.5 сек без урона)
+  3. Боевой контакт (2 подволны: 3–4 дрона, затем 2 дрона + 2 камикадзе)
+  4. Мини-босс (HP сверху по центру) → перелом на ~50% HP → ЭМИ-залп → слепой гиперпрыжок
+     (при потере всего HP раньше перелома — честный Game Over: «Повторить» / «На главный экран»)
         │
         ▼
 [Эпилог на космической станции: 2 слайда]
@@ -62,35 +65,46 @@
 
 ---
 
-## 3. Обучение (Плашки рации в полёте)
+## 3. Обучение (HUD, механики и плашки рации в полёте)
 
-**Формат UI:** компактная полупрозрачная плашка рации в верхней части `GameCanvas` (не перекрывает зону под пальцем и не ставит игру на паузу). Текст держится 3–4 секунды или сменяется по игровому триггеру.
+**HUD и управление:**
+- **Управление и стрельба:** свободный 2D-полёт (влево-вправо и вверх-вниз ниже зоны HUD) за пальцем. Пока палец на экране и орудия разблокированы — оба лазерных минигана «Авангарда» ведут автоматический огонь; палец отпущен — корабль плавно тормозит и стрельба прекращается.
+- **Компоновка HUD:**
+  - **Сверху слева:** стеклянная кнопка-шестерёнка паузы (с отступом от выреза камеры).
+  - **Вдоль левого края (сверху вниз под шестерёнкой):** вертикальная шкала здоровья корпуса (**HP**).
+  - **Вдоль правого края (сверху вниз симметрично):** вертикальная шкала энергетического **щита**.
+  - **Сверху по центру:** горизонтальная полоска **HP босса** (появляется в фазе 3).
+  - **Ниже верхней линии по центру:** компактная полупрозрачная плашка рации «Ареса-2» (не перекрывает зону под пальцем и не ставит игру на паузу).
+- **Пауза и отсчёт:** кнопка-шестерёнка или сворачивание/кнопка «Назад» ставят бой на паузу: тёмный фон и 2 стеклянные кнопки (**«Возобновить»** и **«На главный экран»**). После нажатия «Возобновить» идёт бодрый обратный отсчёт **жёлтыми пиксельными цифрами `3 → 2 → 1`** (~0.75 сек на цифру) в стиле баннера главного экрана.
 
-### Шаг 1. Полёт и калибровка по астероиду
+### Шаг 1. Полёт, калибровка миниганов и знакомство со щитом
 
 | Триггер | Событие в игре | Реплика Ареса-2 (RU) | Реплика Ареса-2 (EN) |
 |---|---|---|---|
-| `tut_step1_start` | Старт полёта на «Авангарде» | *«Проведи пальцем по экрану — маневровые струи откликаются мгновенно. Прогрей сопла, курсант.»* | *"Drag your finger across the screen—RCS thrusters respond instantly. Warm up those nozzles, cadet."* |
-| `tut_step1_moved` | Игрок сдвинулся; сверху выплывает крупный тренировочный астероид | *«Неплохо, об обшивку шлюза не притёрся. Теперь проверь курсовые пушки на этом булыжнике впереди.»* | *"Not bad, didn't even scrape the airlock. Now test the main cannons on that rock ahead."* |
-| `tut_step1_rock_broken` | Мощные выстрелы «Авангарда» легко дробят и сносят астероид | *«Бам! Вот это я понимаю — калибр! Признаюсь, в боевом кресле мне нравится куда больше, чем на складе.»* | *"Boom! Now that's firepower! Gotta admit, a combat cockpit beats warehouse duty any day."* |
+| `tut_step1_start` | Старт полёта на «Авангарде» (орудия на предохранителе) | *«Веди пальцем по экрану — проверим маневровые сопла. Орудия пока на предохранителе, курсант.»* | *"Drag your finger across the screen—let's test RCS thrusters. Weapons are on safety for now, cadet."* |
+| `tut_step1_moved` | Игрок подвигался; сверху выплывает тренировочный астероид (~10–12 попаданий), миниганы разблокируются | *«Отклик отличный! Впереди булыжник — зажми палец на экране и проверь оба лазерных минигана.»* | *"Crisp response! Rock ahead—hold your finger on screen to test both laser miniguns."* |
+| `tut_step1_rock_broken` | Астероид разбит мощными очередями миниганов | *«Бам! Вот это я понимаю — калибр! В боевом кресле мне нравится куда больше, чем на складе.»* | *"Boom! Now that's firepower! Gotta admit, a combat cockpit beats warehouse duty any day."* |
+| `tut_step1_hud_shield` | Подсветка левой шкалы (HP) и правой шкалы (Щит) на ~3.5 сек до появления врагов | *«Глянь на приборы: слева — броня корпуса, справа — силовой щит. Щит гасит первые удары и перезаряжается спустя пару секунд без урона.»* | *"Check your HUD: left is hull integrity, right is energy shield. Shield absorbs hits first and recharges shortly after avoiding fire."* |
 
-### Шаг 2. Внезапный контакт («Это не учения!»)
+### Шаг 2. Внезапный контакт (2 подволны без полосок HP над мобами)
+
+Обычные враги не имеют полосок HP над корпусом — при попадании они ярко вспыхивают и разбрасывают искры (4–6 попаданий на дрона, 3–4 на камикадзе).
 
 | Триггер | Событие в игре | Реплика Ареса-2 (RU) | Реплика Ареса-2 (EN) |
 |---|---|---|---|
-| `tut_step2_spawn` | На экране появляются 2 дрона-разведчика и 1 пикирующий камикадзе | *«Так, секунду... Откуда здесь мишени? Сканер опознавания... Ох. Это не голограммы. Настоящие разведчики Роя!»* | *"Hold on... Who spawned targets here? Running IFF scan... Oh. Those aren't holograms. Real Swarm scouts!"* |
-| `tut_step2_combat_on` | Через 2 сек после `tut_step2_spawn` | *«Отменяю учебный лимит. Боевой режим активен — разбери эту мелочь на запчасти!»* | *"Training limiter off. Combat mode engaged—turn that junk into scrap!"* |
-| `tut_step2_diver` | Камикадзе срывается в пике на игрока | *«Внимание, один пошёл на таран! Уводи „Авангард“ в сторону!»* | *"Heads up, one is diving straight at us! Dodge sideways!"* |
-| `tut_step2_cleared` | Все 3 врага уничтожены | *«Чисто! Ну ты посмотри на них — прилетели на прототип с пукалками. Ещё пара таких вылетов, и нам выпишут медаль!»* | *"All clear! Imagine rushing a prototype with pea-shooters. Two more flights like this and we're getting medals!"* |
+| `tut_step2_spawn` | Подволна 2.1: появляются 4 дрона-разведчика и ведут редкий плазменный огонь | *«Стоп... Откуда здесь цели? Сканер... Ох. Это не голограммы — настоящие разведчики Роя! Разбери их, пока щиты держат!»* | *"Wait... Who spawned targets here? Scanning... Oh. Not holograms—real Swarm scouts! Tear them apart while shields hold!"* |
+| `tut_step2_wave2` | Подволна 2.2: после разведчиков выходят 2 дрона + 2 пикирующих камикадзе | *«Ещё одна группа на подходе — и среди них штурмовые камикадзе! Будь начеку.»* | *"Another group incoming—and assault divers with them! Stay sharp."* |
+| `tut_step2_diver` | Камикадзе включает красный телеграф траектории и срывается в пике | *«Один пошёл на таран! Уводи „Авангард“ в сторону!»* | *"One is diving straight at us! Dodge sideways!"* |
+| `tut_step2_cleared` | Все враги обеих подволн уничтожены | *«Чисто! Ну ты посмотри на них — полезли на прототип с пукалками. Ещё пара таких вылетов, и нам выпишут медаль!»* | *"All clear! Imagine rushing a prototype with pea-shooters. Two more flights like this and we're getting medals!"* |
 
 ### Шаг 3. Мини-босс и экстренный гиперпрыжок
 
 | Триггер | Событие в игре | Реплика Ареса-2 (RU) | Реплика Ареса-2 (EN) |
 |---|---|---|---|
-| `tut_step3_boss_spawn` | Сверху выходит крупный передовой перехватчик с полоской HP | *«Рано обрадовался... На радаре жирная отметка. Крупный перехватчик! Щиты полные — жги по центру!»* | *"Spoke too soon... Massive radar signature. Heavy interceptor! Shields are full—light it up!"* |
+| `tut_step3_boss_spawn` | Сверху выходит крупный передовой перехватчик с полоской HP сверху по центру; стреляет веером с телеграфом турелей | *«Рано обрадовался... На радаре жирная отметка. Крупный перехватчик! Щиты на полную — жги по центру!»* | *"Spoke too soon... Massive radar signature. Heavy interceptor! Shields up—light it up!"* |
 | `tut_step3_boss_75` | HP босса падает ниже 75% | *«Отлично пошло! Его броня сыпется быстрее, чем моя самооценка на складе!»* | *"Looking good! Its armor is melting faster than my pride in storage!"* |
-| `tut_step3_boss_50` | **Скриптовый перелом** на ~50% HP: босс заряжает мощный ЭМИ/лазерный залп и попадает по игроку | *«Стоп — он перегружает ядро! Уходи... Чёрт! Щиты в ноль, орудия выжгло!»* | *"Wait—it's overcharging its core! Evade— Damn! Shields offline, weapons fried!"* |
-| `tut_step3_hyperjump` | Экран вспыхивает тревогой; «Авангард» искрит и уходит в экстренный прыжок | *«Главная шина горит! Врубаю слепой гиперпрыжок, пока нас не добили! Держись, курсант!»* | *"Main bus is frying! Triggering blind hyperjump before we're spaced! Hang on, cadet!"* |
+| `tut_step3_boss_50` | **Скриптовый перелом** на ~50% HP: босс заряжает мощный ЭМИ-залп и пробивает щиты/орудия игрока | *«Стоп — он перегружает ядро! Уходи... Чёрт! Щиты в ноль, орудия выжгло!»* | *"Wait—it's overcharging its core! Evade— Damn! Shields offline, weapons fried!"* |
+| `tut_step3_hyperjump` | Экран вспыхивает тревогой; «Авангард» искрит и уходит в слепой гиперпрыжок | *«Главная шина горит! Врубаю слепой гиперпрыжок, пока нас не добили! Держись, курсант!»* | *"Main bus is frying! Triggering blind hyperjump before we're spaced! Hang on, cadet!"* |
 
 ---
 
@@ -126,16 +140,23 @@
 | `Story_Intro_2` | `Я — Арес-2, бывший тактический ИИ крейсера, сосланный нянчить стажёров. Не смотри на меня так: да, я хотел на пенсию, а не лететь в космос с полусонным новичком.` | `I'm Ares-2, an ex-cruiser tactical AI exiled to babysit rookies. Don't look at me like that—I expected retirement, not babysitting a half-asleep cadet in deep space.` |
 | `Story_Intro_3` | `Раз уж у нас ЧП, открываю опечатанный бокс. Полетишь на прототипе «Авангард»: усиленные пушки, свежие щиты, дури — на целый взвод. Только не поцарапай краску!` | `Since it's an emergency, I'm unsealing the restricted bay. You're flying the 'Vanguard' prototype: heavy cannons, fresh shields, firepower for a whole squad. Just don't scratch the paint!` |
 | `Story_Intro_4` | `Шлюзы открыты, двигатели на полную. Сейчас проверим, не забыл ли ты в криосне, где у штурвала право и лево. Поехали!` | `Airlocks open, engines at full thrust. Let's check if cryo-sleep wiped your memory of left and right. Let's move!` |
-| `Tut_Step1_Start` | `Проведи пальцем по экрану — маневровые струи откликаются мгновенно. Прогрей сопла, курсант.` | `Drag your finger across the screen—RCS thrusters respond instantly. Warm up those nozzles, cadet.` |
-| `Tut_Step1_Moved` | `Неплохо, об обшивку шлюза не притёрся. Теперь проверь курсовые пушки на этом булыжнике впереди.` | `Not bad, didn't even scrape the airlock. Now test the main cannons on that rock ahead.` |
-| `Tut_Step1_RockBroken` | `Бам! Вот это я понимаю — калибр! Признаюсь, в боевом кресле мне нравится куда больше, чем на складе.` | `Boom! Now that's firepower! Gotta admit, a combat cockpit beats warehouse duty any day.` |
-| `Tut_Step2_Spawn` | `Так, секунду... Откуда здесь мишени? Сканер опознавания... Ох. Это не голограммы. Настоящие разведчики Роя!` | `Hold on... Who spawned targets here? Running IFF scan... Oh. Those aren't holograms. Real Swarm scouts!` |
-| `Tut_Step2_CombatOn` | `Отменяю учебный лимит. Боевой режим активен — разбери эту мелочь на запчасти!` | `Training limiter off. Combat mode engaged—turn that junk into scrap!` |
-| `Tut_Step2_Diver` | `Внимание, один пошёл на таран! Уводи «Авангард» в сторону!` | `Heads up, one is diving straight at us! Dodge sideways!` |
-| `Tut_Step2_Cleared` | `Чисто! Ну ты посмотри на них — прилетели на прототип с пукалками. Ещё пара таких вылетов, и нам выпишут медаль!` | `All clear! Imagine rushing a prototype with pea-shooters. Two more flights like this and we're getting medals!` |
-| `Tut_Step3_BossSpawn` | `Рано обрадовался... На радаре жирная отметка. Крупный перехватчик! Щиты полные — жги по центру!` | `Spoke too soon... Massive radar signature. Heavy interceptor! Shields are full—light it up!` |
+| `Tut_Step1_Start` | `Веди пальцем по экрану — проверим маневровые сопла. Орудия пока на предохранителе, курсант.` | `Drag your finger across the screen—let's test RCS thrusters. Weapons are on safety for now, cadet.` |
+| `Tut_Step1_Moved` | `Отклик отличный! Впереди булыжник — зажми палец на экране и проверь оба лазерных минигана.` | `Crisp response! Rock ahead—hold your finger on screen to test both laser miniguns.` |
+| `Tut_Step1_RockBroken` | `Бам! Вот это я понимаю — калибр! В боевом кресле мне нравится куда больше, чем на складе.` | `Boom! Now that's firepower! Gotta admit, a combat cockpit beats warehouse duty any day.` |
+| `Tut_Step1_HudShield` | `Глянь на приборы: слева — броня корпуса, справа — силовой щит. Щит гасит первые удары и перезаряжается спустя пару секунд без урона.` | `Check your HUD: left is hull integrity, right is energy shield. Shield absorbs hits first and recharges shortly after avoiding fire.` |
+| `Tut_Step2_Spawn` | `Стоп... Откуда здесь цели? Сканер... Ох. Это не голограммы — настоящие разведчики Роя! Разбери их, пока щиты держат!` | `Wait... Who spawned targets here? Scanning... Oh. Not holograms—real Swarm scouts! Tear them apart while shields hold!` |
+| `Tut_Step2_Wave2` | `Ещё одна группа на подходе — и среди них штурмовые камикадзе! Будь начеку.` | `Another group incoming—and assault divers with them! Stay sharp.` |
+| `Tut_Step2_Diver` | `Один пошёл на таран! Уводи «Авангард» в сторону!` | `One is diving straight at us! Dodge sideways!` |
+| `Tut_Step2_Cleared` | `Чисто! Ну ты посмотри на них — полезли на прототип с пукалками. Ещё пара таких вылетов, и нам выпишут медаль!` | `All clear! Imagine rushing a prototype with pea-shooters. Two more flights like this and we're getting medals!` |
+| `Tut_Step3_BossSpawn` | `Рано обрадовался... На радаре жирная отметка. Крупный перехватчик! Щиты на полную — жги по центру!` | `Spoke too soon... Massive radar signature. Heavy interceptor! Shields up—light it up!` |
 | `Tut_Step3_Boss75` | `Отлично пошло! Его броня сыпется быстрее, чем моя самооценка на складе!` | `Looking good! Its armor is melting faster than my pride in storage!` |
 | `Tut_Step3_Boss50` | `Стоп — он перегружает ядро! Уходи... Чёрт! Щиты в ноль, орудия выжгло!` | `Wait—it's overcharging its core! Evade— Damn! Shields offline, weapons fried!` |
 | `Tut_Step3_Hyperjump` | `Главная шина горит! Врубаю слепой гиперпрыжок, пока нас не добили! Держись, курсант!` | `Main bus is frying! Triggering blind hyperjump before we're spaced! Hang on, cadet!` |
+| `Game_Pause_Title` | `ПАУЗА` | `PAUSED` |
+| `Game_Pause_Resume` | `ВОЗОБНОВИТЬ` | `RESUME` |
+| `Game_Pause_MainMenu` | `НА ГЛАВНЫЙ ЭКРАН` | `MAIN MENU` |
+| `Game_Over_Title` | `КОРПУС УНИЧТОЖЕН` | `HULL DESTROYED` |
+| `Game_Over_Subtitle` | `«Авангард» не выдержал огня. Попробуем ещё раз, курсант!` | `The Vanguard couldn't hold. Let's try again, cadet!` |
+| `Game_Over_Retry` | `ПОВТОРИТЬ ОБУЧЕНИЕ` | `RETRY TUTORIAL` |
 | `Story_Epilogue_1` | `Связь есть? Мы живы... вроде бы. Нас выбросило на границе отдалённой орбитальной станции. Местные буксиры уже подцепили нашу консервную банку и тащат в ремонтный док.` | `Comms up? We're alive... mostly. Dropped out of hyperspace near a remote orbital station. Local tugboats already hooked our tin can and are towing us into drydock.` |
 | `Story_Epilogue_2` | `Плохие новости: на станции нет ни запчастей, ни ресурсов для «Авангарда» — его законсервировали до лучших времён. Нас с тобой пересадили на старый добрый «Стриж-1» с базовым бластером. Не кривись, зато летает! А на пушки покруче заработаешь в бою сам.` | `Bad news: the station has zero parts or resources to rebuild the 'Vanguard'—it's mothballed for now. They moved us into a beat-up 'Swift-1' with a basic blaster. Don't grimace—at least it flies! Want better guns? Earn them out there.` |
