@@ -176,6 +176,9 @@
   <data name="Menu_NewGame" xml:space="preserve">
     <value>ОБУЧЕНИЕ</value>
   </data>
+  <data name="Menu_EndlessMode" xml:space="preserve">
+    <value>БЕСКОНЕЧНЫЙ РЕЖИМ</value>
+  </data>
   <data name="Story_Speaker_Ares" xml:space="preserve">
     <value>АРЕС-2</value>
   </data>

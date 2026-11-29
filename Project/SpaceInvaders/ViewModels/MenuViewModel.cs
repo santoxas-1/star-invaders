@@ -34,8 +34,11 @@ namespace SpaceInvaders.ViewModels
 
         public event Action RequestInvalidateBackground;
         public event Action RequestStartNewGame;
+        public event Action RequestStartEndlessMode;
 
         public string NewGameText => _loc["Menu_NewGame"];
+        public string EndlessModeText => _loc["Menu_EndlessMode"];
+        public bool ShowEndlessButton => Preferences.Get(GameConfig.TutorialCompletedKey, false);
 
         public string VersionText
         {
@@ -51,6 +54,7 @@ namespace SpaceInvaders.ViewModels
         }
 
         public ICommand NewGameCommand { get; }
+        public ICommand EndlessModeCommand { get; }
 
         public MenuViewModel()
         {
@@ -60,6 +64,17 @@ namespace SpaceInvaders.ViewModels
             {
                 RequestStartNewGame?.Invoke();
             });
+
+            EndlessModeCommand = new Command(() =>
+            {
+                RequestStartEndlessMode?.Invoke();
+            });
+        }
+
+        // Обновление видимости кнопки «Бесконечный режим» при возврате на главный экран
+        public void RefreshUnlockState()
+        {
+            OnPropertyChanged(nameof(ShowEndlessButton));
         }
 
         private void EnsureBannerLoaded()

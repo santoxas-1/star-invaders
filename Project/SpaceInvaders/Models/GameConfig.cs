@@ -4,7 +4,8 @@ namespace SpaceInvaders.Models
     public class GameConfig
     {
         // Текущая версия игры (обновляется после каждой пользовательской правки)
-        public const string AppVersion = "0.58";
+        public const string AppVersion = "0.59";
+        public const string TutorialCompletedKey = "TutorialCompleted";
 
         // Размеры виртуального экрана (адаптивные под экран телефона)
         public const double VirtualWidth = 360;

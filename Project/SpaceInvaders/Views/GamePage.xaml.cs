@@ -18,16 +18,16 @@ namespace SpaceInvaders.Views
         private bool _isTransitioning;
         private bool _wasPauseHighlighted;
 
-        public GamePage() : this(true)
+        public GamePage() : this(true, false)
         {
         }
 
-        public GamePage(bool isTutorial)
+        public GamePage(bool isTutorial, bool showCompletionModal = false)
         {
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
 
-            _viewModel = new GameViewModel(isTutorial);
+            _viewModel = new GameViewModel(isTutorial, showCompletionModal);
             BindingContext = _viewModel;
 
             _viewModel.RequestInvalidateSurface += OnRequestInvalidateSurface;

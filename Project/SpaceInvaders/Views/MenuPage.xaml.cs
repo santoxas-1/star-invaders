@@ -22,6 +22,7 @@ namespace SpaceInvaders.Views
 
             _viewModel.RequestInvalidateBackground += OnRequestInvalidateBackground;
             _viewModel.RequestStartNewGame += OnRequestStartNewGame;
+            _viewModel.RequestStartEndlessMode += OnRequestStartEndlessMode;
         }
 
         protected override void OnAppearing()
@@ -30,6 +31,8 @@ namespace SpaceInvaders.Views
             _isNavigating = false;
             RootGrid.Opacity = 1;
             BtnNewGame.Scale = 1;
+            BtnEndlessMode.Scale = 1;
+            _viewModel.RefreshUnlockState();
             _viewModel.StartBackgroundLoop();
         }
 
@@ -60,6 +63,16 @@ namespace SpaceInvaders.Views
             await BtnNewGame.ScaleTo(0.95, 70, Easing.CubicOut);
             await RootGrid.FadeTo(0, 170, Easing.CubicOut);
             await Navigation.PushAsync(new IntroPage(), false);
+        }
+
+        private async void OnRequestStartEndlessMode()
+        {
+            if (_isNavigating) return;
+            _isNavigating = true;
+
+            await BtnEndlessMode.ScaleTo(0.95, 70, Easing.CubicOut);
+            await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+            await Navigation.PushAsync(new GamePage(false, false), false);
         }
     }
 }
