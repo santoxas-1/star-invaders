@@ -13,12 +13,16 @@ namespace SpaceInvaders.Views
         private readonly IntroViewModel _viewModel;
         private bool _isTransitioning;
 
-        public IntroPage()
+        public IntroPage() : this(false)
+        {
+        }
+
+        public IntroPage(bool isEpilogue)
         {
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
 
-            _viewModel = new IntroViewModel();
+            _viewModel = new IntroViewModel(isEpilogue);
             BindingContext = _viewModel;
 
             _viewModel.RequestInvalidateCanvases += OnRequestInvalidateCanvases;
@@ -77,9 +81,11 @@ namespace SpaceInvaders.Views
             _isTransitioning = true;
 
             await RootGrid.FadeTo(0, 140, Easing.CubicOut);
+            bool isEpilogue = _viewModel.IsEpilogue;
             _viewModel.DisposeResources();
 
-            Navigation.InsertPageBefore(new GamePage(), this);
+            // После вступления запускаем обучение на «Авангарде»; после эпилога — полёт на «Стриже-1»
+            Navigation.InsertPageBefore(new GamePage(!isEpilogue), this);
             await Navigation.PopAsync(false);
         }
     }

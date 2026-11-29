@@ -31,6 +31,10 @@ namespace SpaceInvaders
 
         protected override void OnSleep()
         {
+            if (MainPage is NavigationPage nav && nav.CurrentPage is GamePage gamePage)
+            {
+                gamePage.HandleAppSleep();
+            }
         }
 
         protected override void OnResume()

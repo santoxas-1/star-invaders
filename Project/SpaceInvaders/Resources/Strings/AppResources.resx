@@ -212,4 +212,79 @@
   <data name="Story_Intro_4" xml:space="preserve">
     <value>Шлюзы открыты, двигатели на полную. Сейчас проверим, не забыл ли ты в криосне, где у штурвала право и лево. Поехали!</value>
   </data>
+
+  <data name="Tut_Step1_Start" xml:space="preserve">
+    <value>Веди пальцем по экрану — проверим маневровые сопла. Орудия пока на предохранителе, курсант.</value>
+  </data>
+  <data name="Tut_Step1_Moved" xml:space="preserve">
+    <value>Отклик отличный! Впереди булыжник — зажми палец на экране и проверь оба лазерных минигана.</value>
+  </data>
+  <data name="Tut_Step1_RockBroken" xml:space="preserve">
+    <value>Бам! Вот это я понимаю — калибр! В боевом кресле мне нравится куда больше, чем на складе.</value>
+  </data>
+  <data name="Tut_Step1_HudShield" xml:space="preserve">
+    <value>Глянь на приборы: слева — броня корпуса, справа — силовой щит. Щит гасит первые удары и перезаряжается спустя пару секунд без урона.</value>
+  </data>
+  <data name="Tut_Step2_Spawn" xml:space="preserve">
+    <value>Стоп... Откуда здесь цели? Сканер... Ох. Это не голограммы — настоящие разведчики Роя! Разбери их, пока щиты держат!</value>
+  </data>
+  <data name="Tut_Step2_Wave2" xml:space="preserve">
+    <value>Ещё одна группа на подходе — и среди них штурмовые камикадзе! Будь начеку.</value>
+  </data>
+  <data name="Tut_Step2_Diver" xml:space="preserve">
+    <value>Один пошёл на таран! Уводи «Авангард» в сторону!</value>
+  </data>
+  <data name="Tut_Step2_Cleared" xml:space="preserve">
+    <value>Чисто! Ну ты посмотри на них — полезли на прототип с пукалками. Ещё пара таких вылетов, и нам выпишут медаль!</value>
+  </data>
+  <data name="Tut_Step3_BossSpawn" xml:space="preserve">
+    <value>Рано обрадовался... На радаре жирная отметка. Крупный перехватчик! Щиты на полную — жги по центру!</value>
+  </data>
+  <data name="Tut_Step3_Boss75" xml:space="preserve">
+    <value>Отлично пошло! Его броня сыпется быстрее, чем моя самооценка на складе!</value>
+  </data>
+  <data name="Tut_Step3_Boss50" xml:space="preserve">
+    <value>Стоп — он перегружает ядро! Уходи... Чёрт! Щиты в ноль, орудия выжгло!</value>
+  </data>
+  <data name="Tut_Step3_Hyperjump" xml:space="preserve">
+    <value>Главная шина горит! Врубаю слепой гиперпрыжок, пока нас не добили! Держись, курсант!</value>
+  </data>
+
+  <data name="Tut_Boss_Name" xml:space="preserve">
+    <value>ПЕРЕХВАТЧИК РОЯ</value>
+  </data>
+  <data name="Game_Pause_Title" xml:space="preserve">
+    <value>ПАУЗА</value>
+  </data>
+  <data name="Game_Pause_Resume" xml:space="preserve">
+    <value>ВОЗОБНОВИТЬ</value>
+  </data>
+  <data name="Game_Pause_MainMenu" xml:space="preserve">
+    <value>НА ГЛАВНЫЙ ЭКРАН</value>
+  </data>
+  <data name="Game_Over_Title" xml:space="preserve">
+    <value>КОРПУС УНИЧТОЖЕН</value>
+  </data>
+  <data name="Game_Over_Subtitle" xml:space="preserve">
+    <value>«Авангард» не выдержал огня. Попробуем ещё раз, курсант!</value>
+  </data>
+  <data name="Game_Over_Retry" xml:space="preserve">
+    <value>ПОВТОРИТЬ ОБУЧЕНИЕ</value>
+  </data>
+
+  <data name="Story_Epilogue_Tag_1" xml:space="preserve">
+    <value>ДРЕЙФ</value>
+  </data>
+  <data name="Story_Epilogue_Tag_2" xml:space="preserve">
+    <value>СТАНЦИЯ</value>
+  </data>
+  <data name="Story_Epilogue_1" xml:space="preserve">
+    <value>Связь есть? Мы живы... вроде бы. Нас выбросило на границе отдалённой орбитальной станции. Местные буксиры уже подцепили нашу консервную банку и тащат в ремонтный док.</value>
+  </data>
+  <data name="Story_Epilogue_2" xml:space="preserve">
+    <value>Плохие новости: на станции нет ни запчастей, ни ресурсов для «Авангарда» — его законсервировали до лучших времён. Нас с тобой пересадили на старый добрый «Стриж-1» с базовым бластером. Не кривись, зато летает! А на пушки покруче заработаешь в бою сам.</value>
+  </data>
+  <data name="Story_Btn_ToBattle" xml:space="preserve">
+    <value>В БОЙ!</value>
+  </data>
 </root>

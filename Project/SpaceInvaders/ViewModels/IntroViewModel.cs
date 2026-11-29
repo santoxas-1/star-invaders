@@ -15,6 +15,7 @@ namespace SpaceInvaders.ViewModels
         private readonly LocalizationResourceManager _loc = LocalizationResourceManager.Instance;
 
         public IntroSceneRenderer Renderer { get; }
+        public bool IsEpilogue { get; }
         public event Action RequestInvalidateCanvases;
         public event Action RequestFinishStory;
         public event Action RequestNextTapFeedback;
@@ -42,8 +43,10 @@ namespace SpaceInvaders.ViewModels
         public string SkipText => _loc["Story_Btn_Skip"];
 
         public string NextButtonText => _currentIndex >= _slides.Count - 1
-            ? _loc["Story_Btn_Launch"]
+            ? _loc[IsEpilogue ? "Story_Btn_ToBattle" : "Story_Btn_Launch"]
             : _loc["Story_Btn_Next"];
+
+        public bool ShowExtraSegments => !IsEpilogue;
 
         public bool IsNextEnabled => _slideButtonTimer >= NextButtonDelaySeconds;
 
@@ -80,48 +83,75 @@ namespace SpaceInvaders.ViewModels
         public ICommand SkipCommand { get; }
         public ICommand FinishTypingCommand { get; }
 
-        public IntroViewModel()
+        public IntroViewModel() : this(false)
         {
-            Renderer = new IntroSceneRenderer();
-            _slides = new List<IntroSlide>
-            {
-                new IntroSlide
+        }
+
+        public IntroViewModel(bool isEpilogue)
+        {
+            IsEpilogue = isEpilogue;
+            Renderer = new IntroSceneRenderer(isEpilogue);
+            _slides = isEpilogue
+                ? new List<IntroSlide>
                 {
-                    Index = 0,
-                    ImageResource = "SpaceInvaders.Resources.Images.slide_1.jpg",
-                    TagKey = "Story_Tag_1",
-                    TextKey = "Story_Intro_1",
-                    Mood = SlideMood.Alert,
-                    AccentHex = "#F85149"
-                },
-                new IntroSlide
-                {
-                    Index = 1,
-                    ImageResource = "SpaceInvaders.Resources.Images.slide_2.jpg",
-                    TagKey = "Story_Tag_2",
-                    TextKey = "Story_Intro_2",
-                    Mood = SlideMood.Irritated,
-                    AccentHex = "#58A6FF"
-                },
-                new IntroSlide
-                {
-                    Index = 2,
-                    ImageResource = "SpaceInvaders.Resources.Images.slide_3.jpg",
-                    TagKey = "Story_Tag_3",
-                    TextKey = "Story_Intro_3",
-                    Mood = SlideMood.Prototype,
-                    AccentHex = "#38BDF8"
-                },
-                new IntroSlide
-                {
-                    Index = 3,
-                    ImageResource = "SpaceInvaders.Resources.Images.slide_4.jpg",
-                    TagKey = "Story_Tag_4",
-                    TextKey = "Story_Intro_4",
-                    Mood = SlideMood.Launch,
-                    AccentHex = "#3FB950"
+                    new IntroSlide
+                    {
+                        Index = 0,
+                        ImageResource = "SpaceInvaders.Resources.Images.slide_5.jpg",
+                        TagKey = "Story_Epilogue_Tag_1",
+                        TextKey = "Story_Epilogue_1",
+                        Mood = SlideMood.Alert,
+                        AccentHex = "#38BDF8"
+                    },
+                    new IntroSlide
+                    {
+                        Index = 1,
+                        ImageResource = "SpaceInvaders.Resources.Images.slide_6.jpg",
+                        TagKey = "Story_Epilogue_Tag_2",
+                        TextKey = "Story_Epilogue_2",
+                        Mood = SlideMood.Launch,
+                        AccentHex = "#3FB950"
+                    }
                 }
-            };
+                : new List<IntroSlide>
+                {
+                    new IntroSlide
+                    {
+                        Index = 0,
+                        ImageResource = "SpaceInvaders.Resources.Images.slide_1.jpg",
+                        TagKey = "Story_Tag_1",
+                        TextKey = "Story_Intro_1",
+                        Mood = SlideMood.Alert,
+                        AccentHex = "#F85149"
+                    },
+                    new IntroSlide
+                    {
+                        Index = 1,
+                        ImageResource = "SpaceInvaders.Resources.Images.slide_2.jpg",
+                        TagKey = "Story_Tag_2",
+                        TextKey = "Story_Intro_2",
+                        Mood = SlideMood.Irritated,
+                        AccentHex = "#58A6FF"
+                    },
+                    new IntroSlide
+                    {
+                        Index = 2,
+                        ImageResource = "SpaceInvaders.Resources.Images.slide_3.jpg",
+                        TagKey = "Story_Tag_3",
+                        TextKey = "Story_Intro_3",
+                        Mood = SlideMood.Prototype,
+                        AccentHex = "#38BDF8"
+                    },
+                    new IntroSlide
+                    {
+                        Index = 3,
+                        ImageResource = "SpaceInvaders.Resources.Images.slide_4.jpg",
+                        TagKey = "Story_Tag_4",
+                        TextKey = "Story_Intro_4",
+                        Mood = SlideMood.Launch,
+                        AccentHex = "#3FB950"
+                    }
+                };
 
             NextCommand = new Command(OnNextPressed);
             SkipCommand = new Command(OnSkipPressed);

@@ -23,6 +23,9 @@ namespace SpaceInvaders.Rendering
 
         private readonly SpaceBackgroundRenderer _background = new SpaceBackgroundRenderer();
         private readonly SKBitmap[] _slideBitmaps = new SKBitmap[4];
+        private readonly bool _isEpilogue;
+        private SKBitmap _epilogueVanguardBitmap;
+        private SKBitmap _epilogueSwiftBitmap;
         private readonly object _bitmapLock = new object();
         private readonly SlideParticle[] _particles = new SlideParticle[68];
         private readonly Random _rng = new Random(99);
@@ -52,49 +55,69 @@ namespace SpaceInvaders.Rendering
 
         private const float TransitionDuration = 0.72f;
 
-        public IntroSceneRenderer()
+        public IntroSceneRenderer() : this(false)
         {
+        }
+
+        public IntroSceneRenderer(bool isEpilogue)
+        {
+            _isEpilogue = isEpilogue;
             LoadSlideBitmaps();
         }
 
         // Первый слайд декодируется сразу для мгновенного входа, остальные — в фоне
         private void LoadSlideBitmaps()
         {
-            LoadSingleSlide(0);
+            if (_isEpilogue)
+            {
+                LoadSingleSlide(0, "SpaceInvaders.Resources.Images.slide_5.jpg");
+                LoadSingleSlide(1, "SpaceInvaders.Resources.Images.slide_6.jpg");
+                _epilogueVanguardBitmap = TryDecodeResource("SpaceInvaders.Resources.Images.player_ship_2.png");
+                _epilogueSwiftBitmap = TryDecodeResource("SpaceInvaders.Resources.Images.player_ship_1.png");
+                return;
+            }
+
+            LoadSingleSlide(0, "SpaceInvaders.Resources.Images.slide_1.jpg");
 
             Task.Run(() =>
             {
                 for (int i = 1; i < 4; i++)
                 {
                     if (_disposed) return;
-                    LoadSingleSlide(i);
+                    LoadSingleSlide(i, $"SpaceInvaders.Resources.Images.slide_{i + 1}.jpg");
                 }
             });
         }
 
-        private void LoadSingleSlide(int index)
+        private static SKBitmap TryDecodeResource(string resName)
         {
             var assembly = typeof(IntroSceneRenderer).GetTypeInfo().Assembly;
-            string resName = $"SpaceInvaders.Resources.Images.slide_{index + 1}.jpg";
             try
             {
                 using (var stream = assembly.GetManifestResourceStream(resName))
                 {
-                    if (stream == null) return;
-                    var bmp = SKBitmap.Decode(stream);
-                    lock (_bitmapLock)
-                    {
-                        if (_disposed)
-                        {
-                            bmp?.Dispose();
-                            return;
-                        }
-                        _slideBitmaps[index] = bmp;
-                    }
+                    return stream != null ? SKBitmap.Decode(stream) : null;
                 }
             }
             catch
             {
+                return null;
+            }
+        }
+
+        private void LoadSingleSlide(int index, string resName)
+        {
+            var bmp = TryDecodeResource(resName);
+            if (bmp == null) return;
+
+            lock (_bitmapLock)
+            {
+                if (_disposed)
+                {
+                    bmp.Dispose();
+                    return;
+                }
+                _slideBitmaps[index] = bmp;
             }
         }
 
@@ -442,6 +465,10 @@ namespace SpaceInvaders.Rendering
             }
             if (bmp == null)
             {
+                if (_isEpilogue)
+                {
+                    DrawEpilogueFallback(canvas, width, height, slideIndex, alpha);
+                }
                 return;
             }
 
@@ -474,6 +501,66 @@ namespace SpaceInvaders.Rendering
             _imagePaint.Color = SKColors.White;
 
             DrawMappedSlideEffects(canvas, bmp, srcRect, dstRect, slideIndex, alpha, drawParticles);
+        }
+
+        // Процедурные сцены эпилога на орбитальной станции, если не добавлены slide_5.jpg / slide_6.jpg
+        private void DrawEpilogueFallback(SKCanvas canvas, int width, int height, int slideIndex, float alpha)
+        {
+            float cx = width * 0.5f;
+            float cy = height * 0.5f;
+
+            if (slideIndex == 0)
+            {
+                // Слайд 5: побитый «Авангард» на буксирном луче у орбитальной станции
+                float driftX = (float)Math.Sin(_animTime * 0.9f) * width * 0.03f;
+                float driftY = (float)Math.Cos(_animTime * 1.1f) * height * 0.02f;
+
+                _softGlowPaint.Color = new SKColor(56, 189, 248, (byte)(55 * alpha));
+                canvas.DrawOval(width * 0.80f, height * 0.28f, width * 0.28f, height * 0.22f, _softGlowPaint);
+
+                _linePaint.Color = new SKColor(56, 189, 248, (byte)(150 * alpha));
+                _linePaint.StrokeWidth = 2.4f;
+                canvas.DrawLine(cx + driftX, cy + driftY, width * 0.85f, height * 0.24f, _linePaint);
+
+                if (_epilogueVanguardBitmap != null)
+                {
+                    float sw = Math.Min(width, height) * 0.42f;
+                    float sh = sw * ((float)_epilogueVanguardBitmap.Height / _epilogueVanguardBitmap.Width);
+                    canvas.Save();
+                    canvas.Translate(cx + driftX, cy + driftY);
+                    canvas.RotateDegrees(-18f + (float)Math.Sin(_animTime * 1.4f) * 3f);
+                    _imagePaint.Color = new SKColor(180, 195, 210, (byte)(235 * alpha));
+                    canvas.DrawBitmap(_epilogueVanguardBitmap, new SKRect(-sw * 0.5f, -sh * 0.5f, sw * 0.5f, sh * 0.5f), _imagePaint);
+                    _imagePaint.Color = SKColors.White;
+                    canvas.Restore();
+                }
+
+                float sparkBlink = 0.5f + 0.5f * (float)Math.Sin(_animTime * 18f);
+                _softGlowPaint.Color = new SKColor(255, 130, 50, (byte)(170 * sparkBlink * alpha));
+                canvas.DrawCircle(cx + driftX - 18f, cy + driftY + 12f, 16f, _softGlowPaint);
+            }
+            else
+            {
+                // Слайд 6: посадочная площадка дока и готовящийся к вылету «Стриж-1»
+                _fxPaint.Color = new SKColor(22, 28, 42, (byte)(210 * alpha));
+                canvas.DrawRect(width * 0.14f, height * 0.64f, width * 0.72f, height * 0.22f, _fxPaint);
+
+                _softGlowPaint.Color = new SKColor(63, 185, 80, (byte)(65 * alpha));
+                canvas.DrawOval(cx, height * 0.58f, width * 0.30f, height * 0.14f, _softGlowPaint);
+
+                if (_epilogueSwiftBitmap != null)
+                {
+                    float sw = Math.Min(width, height) * 0.34f;
+                    float sh = sw * ((float)_epilogueSwiftBitmap.Height / _epilogueSwiftBitmap.Width);
+                    float hover = (float)Math.Sin(_animTime * 2.2f) * 4f;
+                    _imagePaint.Color = new SKColor(255, 255, 255, (byte)(255 * alpha));
+                    canvas.DrawBitmap(
+                        _epilogueSwiftBitmap,
+                        new SKRect(cx - sw * 0.5f, height * 0.45f - sh * 0.5f + hover, cx + sw * 0.5f, height * 0.45f + sh * 0.5f + hover),
+                        _imagePaint);
+                    _imagePaint.Color = SKColors.White;
+                }
+            }
         }
 
         private static float MapX(SKBitmap bmp, SKRect srcRect, SKRect dstRect, float normX)
@@ -961,6 +1048,10 @@ namespace SpaceInvaders.Rendering
                     _slideBitmaps[i]?.Dispose();
                     _slideBitmaps[i] = null;
                 }
+                _epilogueVanguardBitmap?.Dispose();
+                _epilogueVanguardBitmap = null;
+                _epilogueSwiftBitmap?.Dispose();
+                _epilogueSwiftBitmap = null;
             }
         }
     }

@@ -1,18 +1,26 @@
 using System;
+using System.Windows.Input;
 using SkiaSharp;
 using SpaceInvaders.Models;
 using SpaceInvaders.Rendering;
+using SpaceInvaders.Services;
 using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Модель представления для упругого управления звездолётом с инерцией и масштабированием под прокачку
+    // Модель представления игрового поля: физика полёта, обучение, пауза с отсчётом 3-2-1 и HUD
     public class GameViewModel : BaseViewModel
     {
+        private readonly LocalizationResourceManager _loc = LocalizationResourceManager.Instance;
+
         public Player Player { get; }
         public GameRenderer Renderer { get; }
+        public TutorialDirector Director { get; }
+        public bool IsTutorial { get; }
 
         public event Action RequestInvalidateSurface;
+        public event Action RequestOpenEpilogue;
+        public event Action RequestGoToMainMenu;
 
         private bool _isPlaying = false;
         private DateTime _lastFrameTime;
@@ -31,23 +39,198 @@ namespace SpaceInvaders.ViewModels
         private const double ArrivalDuration = 1.30;
         private const double OvershootOffsetY = 58.0;
 
+        // Состояния паузы, отсчёта 3-2-1 (~0.75 сек на цифру) и поражения
+        private const double CountdownStepDuration = 0.75;
+        private bool _isPaused;
+        private bool _isCountingDown;
+        private bool _isGameOver;
+        private double _countdownRemaining;
+
+        // Текущая реплика Ареса-2 на верхней плашке рации
+        private string _dialogText = string.Empty;
+        private bool _isDialogVisible;
+        private SlideMood _dialogMood = SlideMood.Prototype;
+
         public bool IsArriving => _isArriving;
         public int EngineUpgradeLevel { get; private set; } = 3;
 
-        public GameViewModel()
+        public bool IsPaused
         {
+            get => _isPaused;
+            private set
+            {
+                if (SetProperty(ref _isPaused, value))
+                {
+                    OnPropertyChanged(nameof(ShowPauseButton));
+                    OnPropertyChanged(nameof(ShowDialogBar));
+                }
+            }
+        }
+
+        public bool IsCountingDown
+        {
+            get => _isCountingDown;
+            private set
+            {
+                if (SetProperty(ref _isCountingDown, value))
+                {
+                    OnPropertyChanged(nameof(ShowPauseButton));
+                    OnPropertyChanged(nameof(ShowDialogBar));
+                }
+            }
+        }
+
+        public bool IsGameOver
+        {
+            get => _isGameOver;
+            private set
+            {
+                if (SetProperty(ref _isGameOver, value))
+                {
+                    OnPropertyChanged(nameof(ShowPauseButton));
+                    OnPropertyChanged(nameof(ShowDialogBar));
+                }
+            }
+        }
+
+        public string DialogText
+        {
+            get => _dialogText;
+            private set => SetProperty(ref _dialogText, value);
+        }
+
+        public bool IsDialogVisible
+        {
+            get => _isDialogVisible;
+            private set
+            {
+                if (SetProperty(ref _isDialogVisible, value))
+                {
+                    OnPropertyChanged(nameof(ShowDialogBar));
+                }
+            }
+        }
+
+        public SlideMood DialogMood
+        {
+            get => _dialogMood;
+            private set => SetProperty(ref _dialogMood, value);
+        }
+
+        public bool ShowPauseButton =>
+            !_isPaused && !_isCountingDown && !_isGameOver &&
+            Director.Stage != TutorialStage.Hyperjump &&
+            Director.Stage != TutorialStage.Completed;
+
+        public bool ShowDialogBar =>
+            _isDialogVisible && !_isPaused && !_isCountingDown && !_isGameOver;
+
+        public string SpeakerName => _loc["Story_Speaker_Ares"];
+        public string PauseTitle => _loc["Game_Pause_Title"];
+        public string ResumeText => _loc["Game_Pause_Resume"];
+        public string MainMenuText => _loc["Game_Pause_MainMenu"];
+        public string GameOverTitle => _loc["Game_Over_Title"];
+        public string GameOverSubtitle => _loc["Game_Over_Subtitle"];
+        public string RetryText => _loc["Game_Over_Retry"];
+
+        public ICommand PauseCommand { get; }
+        public ICommand ResumeCommand { get; }
+        public ICommand MainMenuCommand { get; }
+        public ICommand RetryCommand { get; }
+
+        public GameViewModel() : this(true)
+        {
+        }
+
+        public GameViewModel(bool isTutorial)
+        {
+            IsTutorial = isTutorial;
             Title = "Игра";
 
             double startX = (GameConfig.VirtualWidth - GameConfig.PlayerWidth) / 2;
             double startY = GameConfig.PlayerStartY;
-            Player = new Player(startX, startY, GameConfig.PlayerWidth, GameConfig.PlayerHeight, GameConfig.PlayerBaseSpeed);
+            double maxShield = isTutorial ? 100 : 50;
+            Player = new Player(startX, startY, GameConfig.PlayerWidth, GameConfig.PlayerHeight, GameConfig.PlayerBaseSpeed, 100, maxShield);
             _targetX = startX;
             _targetY = startY;
 
-            // Прототип «Авангард» в2 сразу оснащён двигателями 3-го уровня скорости (120% -> 288 ед./сек)
-            SetEngineUpgradeLevel(3);
+            // Прототип «Авангард» с двигателями 3-го уровня скорости; «Стриж-1» с базовыми 1-го уровня
+            SetEngineUpgradeLevel(isTutorial ? 3 : 1);
 
-            Renderer = new GameRenderer();
+            string shipSprite = isTutorial
+                ? "SpaceInvaders.Resources.Images.player_ship_2.png"
+                : "SpaceInvaders.Resources.Images.player_ship_1.png";
+            Renderer = new GameRenderer(shipSprite);
+
+            Director = new TutorialDirector();
+            Director.OnDialogChanged += HandleDialogChanged;
+            Director.OnTutorialCompleted += HandleTutorialCompleted;
+            Director.OnPlayerDestroyed += HandlePlayerDestroyed;
+
+            PauseCommand = new Command(OnPausePressed);
+            ResumeCommand = new Command(OnResumePressed);
+            MainMenuCommand = new Command(() => RequestGoToMainMenu?.Invoke());
+            RetryCommand = new Command(OnRetryPressed);
+
+            Director.Reset(Player, isTutorial);
+        }
+
+        private void HandleDialogChanged(string key, SlideMood mood)
+        {
+            DialogText = _loc[key];
+            DialogMood = mood;
+            IsDialogVisible = !string.IsNullOrEmpty(DialogText);
+        }
+
+        private void HandleTutorialCompleted()
+        {
+            StopGameLoop();
+            OnPropertyChanged(nameof(ShowPauseButton));
+            RequestOpenEpilogue?.Invoke();
+        }
+
+        private void HandlePlayerDestroyed()
+        {
+            _isTouching = false;
+            IsGameOver = true;
+        }
+
+        private void OnPausePressed()
+        {
+            if (!ShowPauseButton) return;
+            _isTouching = false;
+            IsPaused = true;
+        }
+
+        private void OnResumePressed()
+        {
+            if (!IsPaused) return;
+            IsPaused = false;
+            _countdownRemaining = CountdownStepDuration * 3.0;
+            IsCountingDown = true;
+        }
+
+        private void OnRetryPressed()
+        {
+            IsGameOver = false;
+            IsPaused = false;
+            IsCountingDown = false;
+            Director.Reset(Player, IsTutorial);
+            StartArrivalAnimation();
+            StartGameLoop();
+        }
+
+        // Автопауза при сворачивании приложения или нажатии системной кнопки «Назад»
+        public void TriggerAutoPause()
+        {
+            if (_isGameOver || Director.Stage == TutorialStage.Hyperjump || Director.Stage == TutorialStage.Completed)
+            {
+                return;
+            }
+
+            _isTouching = false;
+            IsCountingDown = false;
+            IsPaused = true;
         }
 
         // Применение уровня прокачки двигателей (1..5 -> 100%..145% скорости и ускорения)
@@ -62,7 +245,6 @@ namespace SpaceInvaders.ViewModels
             _acceleration = GameConfig.PlayerBaseAcceleration * mult;
         }
 
-        // Изменение максимальной скорости корабля с пропорциональным ростом резкости разгона
         public void SetPlayerMaxSpeed(double speed)
         {
             if (speed > 20)
@@ -73,7 +255,7 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
-        // Запуск базовой анимации входа корабля в бой: влёт снизу, перелёт и посадка на позицию
+        // Запуск базовой анимации входа корабля в бой
         public void StartArrivalAnimation()
         {
             _isArriving = true;
@@ -109,23 +291,62 @@ namespace SpaceInvaders.ViewModels
                 if (dt > 0.1) dt = 0.1;
                 if (dt <= 0) dt = 0.016;
 
-                if (_isArriving)
-                {
-                    UpdateArrival(dt);
-                }
-                else
-                {
-                    UpdatePlayerPhysics(dt);
-                }
-
-                Renderer.Update(dt, Player);
+                StepFrame(dt);
                 RequestInvalidateSurface?.Invoke();
 
                 return true;
             });
         }
 
-        // Пошаговый расчёт траектории прилёта: разгон снизу -> перелёт до Y-58 -> мягкая посадка
+        private void StepFrame(double dt)
+        {
+            if (IsPaused)
+            {
+                return;
+            }
+
+            if (IsCountingDown)
+            {
+                _countdownRemaining -= dt;
+                if (_countdownRemaining <= 0)
+                {
+                    _countdownRemaining = 0;
+                    IsCountingDown = false;
+                }
+                return;
+            }
+
+            if (IsGameOver)
+            {
+                Renderer.Update(dt, null);
+                return;
+            }
+
+            if (_isArriving)
+            {
+                UpdateArrival(dt);
+            }
+            else if (Director.Stage == TutorialStage.Hyperjump)
+            {
+                float t = (float)Director.HyperjumpProgress;
+                Renderer.SetArrivalEffects(1.8f, 1f + 11f * t, 1.8f * t);
+            }
+            else
+            {
+                UpdatePlayerPhysics(dt);
+            }
+
+            bool touchingInControl = _isTouching && Director.Stage != TutorialStage.Hyperjump;
+            Director.Update(dt, Player, touchingInControl, _isArriving);
+
+            if (IsDialogVisible && Director.DialogVisibleTimer <= 0)
+            {
+                IsDialogVisible = false;
+            }
+
+            Renderer.Update(dt, Player);
+        }
+
         private void UpdateArrival(double dt)
         {
             _arrivalElapsed += dt;
@@ -139,7 +360,7 @@ namespace SpaceInvaders.ViewModels
             if (t >= 1.0)
             {
                 _isArriving = false;
-                Player.SetPosition(centerX, targetY, 0, GameConfig.VirtualWidth, 0, GameConfig.VirtualHeight);
+                Player.SetPosition(centerX, targetY, 0, GameConfig.VirtualWidth, GameConfig.PlayerMinY, GameConfig.VirtualHeight);
                 _targetX = Player.X;
                 _targetY = Player.Y;
                 _vx = 0;
@@ -185,16 +406,17 @@ namespace SpaceInvaders.ViewModels
             Renderer.SetArrivalEffects(thrustBoost, bgSpeed, warpStrength);
         }
 
-        // Упругая физика полёта: быстрый разгон к цели, резкий разворот и плавный инерционный выкат (~0.28 сек)
+        // Упругая физика полёта с ограничением верхней зоны HUD
         private void UpdatePlayerPhysics(double dt)
         {
             double maxX = GameConfig.VirtualWidth - Player.Width;
+            double minY = GameConfig.PlayerMinY;
             double maxY = GameConfig.VirtualHeight - Player.Height;
 
             if (_targetX < 0) _targetX = 0;
             else if (_targetX > maxX) _targetX = maxX;
 
-            if (_targetY < 0) _targetY = 0;
+            if (_targetY < minY) _targetY = minY;
             else if (_targetY > maxY) _targetY = maxY;
 
             if (_isTouching)
@@ -215,7 +437,6 @@ namespace SpaceInvaders.ViewModels
                     desiredVy = (dy / dist) * desiredSpeed;
                 }
 
-                // При смене направления торможение встречной скорости в 1.7x быстрее для плавного, но чёткого разворота
                 double accelX = (desiredVx * _vx < -10) ? _acceleration * 1.7 : _acceleration;
                 double accelY = (desiredVy * _vy < -10) ? _acceleration * 1.7 : _acceleration;
 
@@ -232,7 +453,6 @@ namespace SpaceInvaders.ViewModels
             }
             else
             {
-                // Свободный инерционный выкат при отпускании пальца (~0.28 сек до остановки)
                 double damp = Math.Exp(-dt * 8.5);
                 _vx *= damp;
                 _vy *= damp;
@@ -258,14 +478,13 @@ namespace SpaceInvaders.ViewModels
             {
                 double prevX = Player.X;
                 double prevY = Player.Y;
-                Player.MoveDelta(_vx * dt, _vy * dt, 0, GameConfig.VirtualWidth, 0, GameConfig.VirtualHeight);
+                Player.MoveDelta(_vx * dt, _vy * dt, 0, GameConfig.VirtualWidth, minY, GameConfig.VirtualHeight);
 
-                // Если упёрлись в границу экрана — гасим скорость в эту стену
                 if (Math.Abs(Player.X - prevX) < 0.001 && ((_vx < 0 && prevX <= 0.01) || (_vx > 0 && prevX >= maxX - 0.01)))
                 {
                     _vx = 0;
                 }
-                if (Math.Abs(Player.Y - prevY) < 0.001 && ((_vy < 0 && prevY <= 0.01) || (_vy > 0 && prevY >= maxY - 0.01)))
+                if (Math.Abs(Player.Y - prevY) < 0.001 && ((_vy < 0 && prevY <= minY + 0.01) || (_vy > 0 && prevY >= maxY - 0.01)))
                 {
                     _vy = 0;
                 }
@@ -285,13 +504,25 @@ namespace SpaceInvaders.ViewModels
             return current + Math.Sign(diff) * maxDelta;
         }
 
-        // Остановка цикла анимации
         public void StopGameLoop()
         {
             _isPlaying = false;
         }
 
-        // Отпускание пальца: оставляем текущую скорость для плавного инерционного выката
+        // Удержание пальца без сдвига: фиксирует текущую точку и позволяет миниганам вести огонь
+        public void NotifyTouchPressed()
+        {
+            if (_isArriving || _isPaused || _isCountingDown || _isGameOver ||
+                Director.Stage == TutorialStage.Hyperjump)
+            {
+                return;
+            }
+
+            _isTouching = true;
+            _targetX = Player.X;
+            _targetY = Player.Y;
+        }
+
         public void ResetMoveTarget()
         {
             if (_isArriving) return;
@@ -300,10 +531,14 @@ namespace SpaceInvaders.ViewModels
             _targetY = Player.Y;
         }
 
-        // Сенсорное смещение цели с чувствительностью 1.4 и мгновенным срывом при смене направления
         public void MovePlayerDelta(float dx, float dy, float canvasPixelWidth, float canvasPixelHeight)
         {
-            if (_isArriving || canvasPixelWidth <= 0 || canvasPixelHeight <= 0) return;
+            if (_isArriving || _isPaused || _isCountingDown || _isGameOver ||
+                Director.Stage == TutorialStage.Hyperjump ||
+                canvasPixelWidth <= 0 || canvasPixelHeight <= 0)
+            {
+                return;
+            }
 
             _isTouching = true;
 
@@ -321,7 +556,6 @@ namespace SpaceInvaders.ViewModels
             if (virtualDy > maxEventStep) virtualDy = maxEventStep;
             else if (virtualDy < -maxEventStep) virtualDy = -maxEventStep;
 
-            // Если палец резко развернулся по оси — сразу сбрасываем старый выбег цели по этой оси
             if (virtualDx * (_targetX - Player.X) < -0.5)
             {
                 _targetX = Player.X + virtualDx;
@@ -341,13 +575,13 @@ namespace SpaceInvaders.ViewModels
             }
 
             double maxX = GameConfig.VirtualWidth - Player.Width;
+            double minY = GameConfig.PlayerMinY;
             double maxY = GameConfig.VirtualHeight - Player.Height;
             if (_targetX < 0) _targetX = 0;
             else if (_targetX > maxX) _targetX = maxX;
-            if (_targetY < 0) _targetY = 0;
+            if (_targetY < minY) _targetY = minY;
             else if (_targetY > maxY) _targetY = maxY;
 
-            // Ограничение поводка, чтобы цель не уходила слишком далеко вперёд от корабля
             const double maxLead = 85;
             double leadX = _targetX - Player.X;
             double leadY = _targetY - Player.Y;
@@ -360,10 +594,22 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
-        // Отрисовка кадра
+        // Отрисовка кадра с передачей состояния боя и обратного отсчёта
         public void Draw(SKCanvas canvas, int width, int height)
         {
-            Renderer.Draw(canvas, width, height, Player);
+            int digit = 0;
+            float progress = 0f;
+            if (IsCountingDown && _countdownRemaining > 0)
+            {
+                digit = (int)Math.Ceiling(_countdownRemaining / CountdownStepDuration);
+                if (digit > 3) digit = 3;
+                if (digit < 1) digit = 1;
+
+                double inStep = (_countdownRemaining - (digit - 1) * CountdownStepDuration) / CountdownStepDuration;
+                progress = (float)(1.0 - Math.Max(0.0, Math.Min(1.0, inStep)));
+            }
+
+            Renderer.Draw(canvas, width, height, Player, Director, digit, progress, IsPaused);
         }
     }
 }

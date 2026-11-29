@@ -2,10 +2,11 @@ using System;
 using System.Reflection;
 using SkiaSharp;
 using SpaceInvaders.Models;
+using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Rendering
 {
-    // Отрисовщик полёта: космический фон и звездолёт игрока в2 с анимацией двигателей и RCS
+    // Отрисовщик боя и полёта: космос, враги, босс, лазеры, щит, вертикальный HUD и отсчёт 3-2-1
     public class GameRenderer
     {
         private struct EngineSpark
@@ -21,6 +22,10 @@ namespace SpaceInvaders.Rendering
 
         private readonly SpaceBackgroundRenderer _background = new SpaceBackgroundRenderer();
         private SKBitmap _shipBitmap;
+        private SKBitmap _asteroidBitmap;
+        private SKBitmap _scoutBitmap;
+        private SKBitmap _diverBitmap;
+        private SKBitmap _bossBitmap;
 
         private readonly SKPaint _shipPaint = new SKPaint
         {
@@ -35,7 +40,22 @@ namespace SpaceInvaders.Rendering
         private readonly SKPaint _flameOuterPaint = new SKPaint { IsAntialias = true };
         private readonly SKPaint _flameCorePaint = new SKPaint { IsAntialias = true };
         private readonly SKPaint _sparkPaint = new SKPaint { IsAntialias = true };
+        private readonly SKPaint _fxPaint = new SKPaint { IsAntialias = true };
+        private readonly SKPaint _strokePaint = new SKPaint
+        {
+            IsAntialias = true,
+            Style = SKPaintStyle.Stroke
+        };
+        private readonly SKPaint _textPaint = new SKPaint
+        {
+            IsAntialias = true,
+            TextAlign = SKTextAlign.Center,
+            FakeBoldText = true
+        };
+        private readonly SKColorFilter _hitFlashFilter = SKColorFilter.CreateBlendMode(
+            new SKColor(255, 255, 255, 200), SKBlendMode.SrcATop);
         private readonly SKPath _flamePath = new SKPath();
+        private readonly SKPath _shapePath = new SKPath();
 
         private readonly EngineSpark[] _sparks = new EngineSpark[20];
         private int _nextSparkIndex = 0;
@@ -50,31 +70,50 @@ namespace SpaceInvaders.Rendering
         private float _arrivalThrustBoost = 0f;
         private readonly Random _rng = new Random(42);
 
+        public float AnimTime => _animTime;
+
         public GameRenderer(string shipResourceName = "SpaceInvaders.Resources.Images.player_ship_2.png")
         {
-            LoadAssets(shipResourceName);
+            LoadShipBitmap(shipResourceName);
+            _asteroidBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_1.png");
+            _scoutBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.enemy_scout.png");
+            _diverBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.enemy_diver.png");
+            _bossBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.boss_tutorial.png");
         }
 
-        // Загрузка спрайта звездолёта из ресурсов сборки
-        private void LoadAssets(string shipResourceName)
+        // Смена спрайта корабля (например, с «Авангарда» на «Стриж-1» после эпилога)
+        public void SetShipSprite(string shipResourceName)
+        {
+            _shipBitmap?.Dispose();
+            _shipBitmap = null;
+            LoadShipBitmap(shipResourceName);
+        }
+
+        private void LoadShipBitmap(string shipResourceName)
+        {
+            _shipBitmap = TryLoadBitmap(shipResourceName);
+        }
+
+        private static SKBitmap TryLoadBitmap(string resourceName)
         {
             var assembly = typeof(GameRenderer).GetTypeInfo().Assembly;
             try
             {
-                using (var stream = assembly.GetManifestResourceStream(shipResourceName))
+                using (var stream = assembly.GetManifestResourceStream(resourceName))
                 {
                     if (stream != null)
                     {
-                        _shipBitmap = SKBitmap.Decode(stream);
+                        return SKBitmap.Decode(stream);
                     }
                 }
             }
             catch
             {
             }
+            return null;
         }
 
-        // Управление форсажем двигателей и ускорением звёзд во время базовой анимации прилёта в бой
+        // Управление форсажем двигателей и ускорением звёзд во время прилёта или гиперпрыжка
         public void SetArrivalEffects(float thrustBoost, float bgSpeedMultiplier, float warpStreakStrength)
         {
             _arrivalThrustBoost = thrustBoost;
@@ -82,12 +121,10 @@ namespace SpaceInvaders.Rendering
             _background.WarpStreakStrength = warpStreakStrength;
         }
 
-        // Передача скорости и состояния торможения корабля для крена, тяги и маневровых RCS
         public void NotifyPlayerPhysics(float vx, float vy, float maxSpeed, bool isCoasting)
         {
             float refSpeed = maxSpeed > 20f ? maxSpeed : 240f;
 
-            // При свободном выкате лёгкий обратный импульс RCS показывает гашение инерции
             float tiltSource = isCoasting ? -vx * 0.45f : vx;
             float tiltImpulse = tiltSource / (refSpeed * 0.55f);
             if (tiltImpulse > 1f) tiltImpulse = 1f;
@@ -100,7 +137,6 @@ namespace SpaceInvaders.Rendering
             _targetThrustY = thrustImpulse;
         }
 
-        // Передача фактического сдвига корабля за кадр для обратной совместимости
         public void NotifyPlayerMove(float stepDx, float stepDy)
         {
             float tiltImpulse = stepDx / 4.2f;
@@ -140,7 +176,6 @@ namespace SpaceInvaders.Rendering
             UpdateEngineSparks(fdt, player);
         }
 
-        // Обновление и выпуск мелких искр из сопел корабля
         private void UpdateEngineSparks(float fdt, Player player)
         {
             for (int i = 0; i < _sparks.Length; i++)
@@ -153,7 +188,7 @@ namespace SpaceInvaders.Rendering
                 }
             }
 
-            if (player == null || !player.IsAlive)
+            if (player == null || !player.IsAlive || player.WeaponsFried)
             {
                 return;
             }
@@ -194,8 +229,21 @@ namespace SpaceInvaders.Rendering
             return (float)Math.Sin(_animTime * 2.4f) * 2.8f * idleWeight;
         }
 
-        // Отрисовка кадра: космос + искры + корабль игрока
         public void Draw(SKCanvas canvas, int width, int height, Player player)
+        {
+            Draw(canvas, width, height, player, null, 0, 0f, false);
+        }
+
+        // Полная отрисовка кадра: космос, пули, враги, корабль, HUD и обратный отсчёт
+        public void Draw(
+            SKCanvas canvas,
+            int width,
+            int height,
+            Player player,
+            TutorialDirector director,
+            int countdownDigit,
+            float countdownProgress,
+            bool isPausedDimmed)
         {
             if (canvas == null || width <= 0 || height <= 0)
             {
@@ -209,12 +257,63 @@ namespace SpaceInvaders.Rendering
             canvas.Save();
             canvas.Scale(scale, scale);
 
+            // Лёгкая тряска камеры при ЭМИ-ударе босса или попадании
+            if (director != null && director.ScreenShakeTimer > 0)
+            {
+                float shakeAmp = (float)(director.ScreenShakeTimer * 8.5);
+                float sx = (float)(Math.Sin(_animTime * 95f) * shakeAmp);
+                float sy = (float)(Math.Cos(_animTime * 110f) * shakeAmp * 0.7f);
+                canvas.Translate(sx, sy);
+            }
+
             _background.Draw(canvas, (float)GameConfig.VirtualWidth, virtualHeight);
             DrawEngineSparks(canvas);
 
+            if (director != null)
+            {
+                DrawDiveTelegraphs(canvas, director);
+                DrawBullets(canvas, director);
+                DrawEnemies(canvas, director);
+                DrawEmpBeam(canvas, director, virtualHeight);
+                DrawExplosions(canvas, director);
+            }
+
             if (player != null && player.IsAlive)
             {
-                DrawPlayerShip(canvas, player);
+                DrawPlayerShip(canvas, player, director);
+            }
+
+            if (player != null)
+            {
+                DrawSideVitalBars(canvas, player, director);
+            }
+
+            if (director != null)
+            {
+                DrawBossHpBar(canvas, director);
+                DrawDamageAndHyperjumpFlash(canvas, player, director, virtualHeight);
+            }
+
+            // Затемнение и жёлтый пиксельный отсчёт 3 -> 2 -> 1 при возобновлении
+            if (isPausedDimmed || countdownDigit > 0)
+            {
+                _fxPaint.Color = new SKColor(5, 8, 17, 110);
+                canvas.DrawRect(0, 0, (float)GameConfig.VirtualWidth, virtualHeight, _fxPaint);
+            }
+
+            if (countdownDigit > 0)
+            {
+                float pop = 1.24f - 0.24f * Math.Min(1f, countdownProgress * 2.2f);
+                float alpha = countdownProgress > 0.78f
+                    ? Math.Max(0f, 1f - (countdownProgress - 0.78f) / 0.22f)
+                    : 1f;
+                PixelFontRenderer.DrawCountdownDigit(
+                    canvas,
+                    countdownDigit,
+                    (float)GameConfig.VirtualWidth * 0.5f,
+                    virtualHeight * 0.46f,
+                    14.5f * pop,
+                    alpha);
             }
 
             canvas.Restore();
@@ -225,10 +324,7 @@ namespace SpaceInvaders.Rendering
             for (int i = 0; i < _sparks.Length; i++)
             {
                 var spark = _sparks[i];
-                if (spark.Life <= 0f || spark.MaxLife <= 0f)
-                {
-                    continue;
-                }
+                if (spark.Life <= 0f || spark.MaxLife <= 0f) continue;
 
                 float ratio = spark.Life / spark.MaxLife;
                 byte alpha = (byte)(180 * ratio);
@@ -237,8 +333,340 @@ namespace SpaceInvaders.Rendering
             }
         }
 
-        // Отрисовка корабля с парением, креном, RCS и живыми двигателями
-        private void DrawPlayerShip(SKCanvas canvas, Player player)
+        // Пунктирная линия прицеливания перед пикированием камикадзе
+        private void DrawDiveTelegraphs(SKCanvas canvas, TutorialDirector director)
+        {
+            for (int i = 0; i < director.Enemies.Count; i++)
+            {
+                var e = director.Enemies[i];
+                if (!e.IsAlive || e.Type != EnemyType.Diver || e.BehaviorState != EnemyBehaviorState.Telegraphing)
+                {
+                    continue;
+                }
+
+                float cx = (float)(e.X + e.Width * 0.5);
+                float cy = (float)(e.Y + e.Height * 0.85);
+                float tx = (float)e.TargetX;
+                float ty = (float)e.TargetY;
+                float blink = 0.45f + 0.55f * (float)Math.Abs(Math.Sin(_animTime * 18f));
+
+                _strokePaint.Color = new SKColor(248, 81, 73, (byte)(170 * blink));
+                _strokePaint.StrokeWidth = 1.6f;
+                _strokePaint.PathEffect = SKPathEffect.CreateDash(new[] { 6f, 5f }, -_animTime * 40f);
+                canvas.DrawLine(cx, cy, tx, ty, _strokePaint);
+                _strokePaint.PathEffect = null;
+
+                _strokePaint.Color = new SKColor(255, 110, 90, (byte)(210 * blink));
+                canvas.DrawCircle(tx, ty, 10f, _strokePaint);
+            }
+        }
+
+        // Лазеры игрока и плазменные сгустки врагов
+        private void DrawBullets(SKCanvas canvas, TutorialDirector director)
+        {
+            for (int i = 0; i < director.Bullets.Count; i++)
+            {
+                var b = director.Bullets[i];
+                if (!b.IsActive) continue;
+
+                float x = (float)b.X;
+                float y = (float)b.Y;
+                float w = (float)b.Width;
+                float h = (float)b.Height;
+                float cx = x + w * 0.5f;
+                float cy = y + h * 0.5f;
+
+                if (b.IsFromPlayer)
+                {
+                    _glowPaint.Color = new SKColor(40, 220, 255, 165);
+                    canvas.DrawOval(cx, cy, w * 1.45f, h * 0.65f, _glowPaint);
+
+                    _fxPaint.Color = new SKColor(56, 220, 255, 240);
+                    canvas.DrawRoundRect(x, y, w, h, w * 0.5f, w * 0.5f, _fxPaint);
+
+                    _fxPaint.Color = new SKColor(235, 252, 255, 255);
+                    canvas.DrawRoundRect(x + w * 0.25f, y + 1.5f, w * 0.5f, h - 3f, 1f, 1f, _fxPaint);
+                }
+                else
+                {
+                    SKColor outer = b.Kind == BulletKind.BossPlasma
+                        ? new SKColor(255, 70, 95, 220)
+                        : new SKColor(255, 120, 45, 220);
+
+                    _glowPaint.Color = new SKColor(outer.Red, outer.Green, outer.Blue, 150);
+                    canvas.DrawOval(cx, cy, w * 1.2f, h * 0.8f, _glowPaint);
+
+                    _fxPaint.Color = outer;
+                    canvas.DrawRoundRect(x, y, w, h, w * 0.5f, w * 0.5f, _fxPaint);
+
+                    _fxPaint.Color = new SKColor(255, 235, 175, 245);
+                    canvas.DrawCircle(cx, cy, Math.Max(1.6f, w * 0.30f), _fxPaint);
+                }
+            }
+        }
+
+        private void DrawEnemies(SKCanvas canvas, TutorialDirector director)
+        {
+            for (int i = 0; i < director.Enemies.Count; i++)
+            {
+                var enemy = director.Enemies[i];
+                if (!enemy.IsAlive) continue;
+
+                switch (enemy.Type)
+                {
+                    case EnemyType.Asteroid:
+                        DrawAsteroid(canvas, enemy);
+                        break;
+                    case EnemyType.Scout:
+                        DrawScout(canvas, enemy);
+                        break;
+                    case EnemyType.Diver:
+                        DrawDiver(canvas, enemy);
+                        break;
+                    case EnemyType.TutorialBoss:
+                        DrawTutorialBoss(canvas, enemy, director);
+                        break;
+                }
+            }
+        }
+
+        private void DrawAsteroid(SKCanvas canvas, Enemy rock)
+        {
+            float cx = (float)(rock.X + rock.Width * 0.5);
+            float cy = (float)(rock.Y + rock.Height * 0.5);
+            float r = (float)(Math.Min(rock.Width, rock.Height) * 0.48);
+
+            canvas.Save();
+            canvas.Translate(cx, cy);
+            canvas.RotateDegrees((float)rock.RotationAngle);
+
+            if (_asteroidBitmap != null)
+            {
+                _shipPaint.ColorFilter = rock.HitFlashTimer > 0 ? _hitFlashFilter : null;
+                var rect = new SKRect(-(float)rock.Width * 0.5f, -(float)rock.Height * 0.5f, (float)rock.Width * 0.5f, (float)rock.Height * 0.5f);
+                canvas.DrawBitmap(_asteroidBitmap, rect, _shipPaint);
+                _shipPaint.ColorFilter = null;
+            }
+            else
+            {
+                // Запасной процедурный силуэт астероида до загрузки PNG
+                _shapePath.Reset();
+                float[] ratios = { 0.96f, 0.80f, 1.02f, 0.88f, 0.98f, 0.76f, 0.94f, 0.85f };
+                for (int i = 0; i < 8; i++)
+                {
+                    float a = (float)(i * Math.PI * 2.0 / 8.0);
+                    float rr = r * ratios[i];
+                    float px = (float)Math.Cos(a) * rr;
+                    float py = (float)Math.Sin(a) * rr;
+                    if (i == 0) _shapePath.MoveTo(px, py);
+                    else _shapePath.LineTo(px, py);
+                }
+                _shapePath.Close();
+
+                _fxPaint.Color = rock.HitFlashTimer > 0
+                    ? new SKColor(225, 240, 255)
+                    : new SKColor(96, 108, 126);
+                canvas.DrawPath(_shapePath, _fxPaint);
+
+                _strokePaint.Color = new SKColor(158, 174, 198);
+                _strokePaint.StrokeWidth = 1.6f;
+                canvas.DrawPath(_shapePath, _strokePaint);
+
+                _fxPaint.Color = new SKColor(62, 70, 84);
+                canvas.DrawCircle(-r * 0.28f, -r * 0.16f, r * 0.22f, _fxPaint);
+                canvas.DrawCircle(r * 0.26f, r * 0.24f, r * 0.16f, _fxPaint);
+            }
+
+            canvas.Restore();
+        }
+
+        private void DrawScout(SKCanvas canvas, Enemy scout)
+        {
+            float x = (float)scout.X;
+            float y = (float)scout.Y;
+            float w = (float)scout.Width;
+            float h = (float)scout.Height;
+            float cx = x + w * 0.5f;
+
+            if (_scoutBitmap != null)
+            {
+                _shipPaint.ColorFilter = scout.HitFlashTimer > 0 ? _hitFlashFilter : null;
+                canvas.DrawBitmap(_scoutBitmap, new SKRect(x, y, x + w, y + h), _shipPaint);
+                _shipPaint.ColorFilter = null;
+                return;
+            }
+
+            // Запасной процедурный дрон-разведчик (носом вниз)
+            _shapePath.Reset();
+            _shapePath.MoveTo(cx, y + h);
+            _shapePath.LineTo(x, y + h * 0.30f);
+            _shapePath.LineTo(x + w * 0.28f, y);
+            _shapePath.LineTo(x + w * 0.72f, y);
+            _shapePath.LineTo(x + w, y + h * 0.30f);
+            _shapePath.Close();
+
+            _fxPaint.Color = scout.HitFlashTimer > 0
+                ? SKColors.White
+                : new SKColor(72, 118, 165);
+            canvas.DrawPath(_shapePath, _fxPaint);
+
+            _strokePaint.Color = new SKColor(125, 211, 252);
+            _strokePaint.StrokeWidth = 1.4f;
+            canvas.DrawPath(_shapePath, _strokePaint);
+
+            _fxPaint.Color = new SKColor(255, 120, 60);
+            canvas.DrawOval(cx, y + h * 0.45f, w * 0.14f, h * 0.16f, _fxPaint);
+        }
+
+        private void DrawDiver(SKCanvas canvas, Enemy diver)
+        {
+            float x = (float)diver.X;
+            float y = (float)diver.Y;
+            float w = (float)diver.Width;
+            float h = (float)diver.Height;
+            float cx = x + w * 0.5f;
+
+            if (_diverBitmap != null)
+            {
+                _shipPaint.ColorFilter = diver.HitFlashTimer > 0 ? _hitFlashFilter : null;
+                canvas.DrawBitmap(_diverBitmap, new SKRect(x, y, x + w, y + h), _shipPaint);
+                _shipPaint.ColorFilter = null;
+                return;
+            }
+
+            // Запасной острый пикирующий камикадзе (носом вниз)
+            _shapePath.Reset();
+            _shapePath.MoveTo(cx, y + h);
+            _shapePath.LineTo(x, y + h * 0.12f);
+            _shapePath.LineTo(cx, y + h * 0.28f);
+            _shapePath.LineTo(x + w, y + h * 0.12f);
+            _shapePath.Close();
+
+            _fxPaint.Color = diver.HitFlashTimer > 0
+                ? SKColors.White
+                : new SKColor(195, 58, 68);
+            canvas.DrawPath(_shapePath, _fxPaint);
+
+            _strokePaint.Color = new SKColor(255, 165, 90);
+            _strokePaint.StrokeWidth = 1.4f;
+            canvas.DrawPath(_shapePath, _strokePaint);
+
+            _fxPaint.Color = new SKColor(255, 225, 95);
+            canvas.DrawCircle(cx, y + h * 0.48f, 3.2f, _fxPaint);
+        }
+
+        private void DrawTutorialBoss(SKCanvas canvas, Enemy boss, TutorialDirector director)
+        {
+            float x = (float)boss.X;
+            float y = (float)boss.Y;
+            float w = (float)boss.Width;
+            float h = (float)boss.Height;
+            float cx = x + w * 0.5f;
+
+            if (_bossBitmap != null)
+            {
+                _shipPaint.ColorFilter = boss.HitFlashTimer > 0 ? _hitFlashFilter : null;
+                canvas.DrawBitmap(_bossBitmap, new SKRect(x, y, x + w, y + h), _shipPaint);
+                _shipPaint.ColorFilter = null;
+            }
+            else
+            {
+                // Запасной тяжёлый перехватчик босса (носом вниз)
+                _shapePath.Reset();
+                _shapePath.MoveTo(cx, y + h);
+                _shapePath.LineTo(x + w * 0.28f, y + h * 0.72f);
+                _shapePath.LineTo(x, y + h * 0.46f);
+                _shapePath.LineTo(x + w * 0.10f, y + h * 0.10f);
+                _shapePath.LineTo(x + w * 0.34f, y);
+                _shapePath.LineTo(x + w * 0.66f, y);
+                _shapePath.LineTo(x + w * 0.90f, y + h * 0.10f);
+                _shapePath.LineTo(x + w, y + h * 0.46f);
+                _shapePath.LineTo(x + w * 0.72f, y + h * 0.72f);
+                _shapePath.Close();
+
+                _fxPaint.Color = boss.HitFlashTimer > 0
+                    ? new SKColor(255, 245, 245)
+                    : new SKColor(68, 48, 86);
+                canvas.DrawPath(_shapePath, _fxPaint);
+
+                _strokePaint.Color = new SKColor(248, 81, 73);
+                _strokePaint.StrokeWidth = 2.0f;
+                canvas.DrawPath(_shapePath, _strokePaint);
+
+                // Орудийные крылья и центральное ядро
+                _fxPaint.Color = new SKColor(255, 110, 65);
+                canvas.DrawRect(x + w * 0.16f, y + h * 0.32f, 6, 16, _fxPaint);
+                canvas.DrawRect(x + w * 0.84f - 6, y + h * 0.32f, 6, 16, _fxPaint);
+
+                _fxPaint.Color = new SKColor(255, 65, 115);
+                canvas.DrawCircle(cx, y + h * 0.48f, 9f, _fxPaint);
+            }
+
+            // Свечение зарядки турелей перед залпом
+            if (director.BossChargeProgress > 0)
+            {
+                float p = (float)director.BossChargeProgress;
+                _glowPaint.Color = new SKColor(255, 130, 50, (byte)(210 * p));
+                canvas.DrawCircle(cx, y + h * 0.85f, 6f + 7f * p, _glowPaint);
+            }
+
+            // Перегрузка ядра на 50% HP перед ЭМИ-ударом
+            if (director.BossOverchargeProgress > 0)
+            {
+                float p = (float)director.BossOverchargeProgress;
+                float coreY = y + h * 0.72f;
+                _glowPaint.Color = new SKColor(195, 75, 255, (byte)(220 * p));
+                canvas.DrawCircle(cx, coreY, 12f + 22f * p, _glowPaint);
+
+                _strokePaint.Color = new SKColor(255, 90, 140, (byte)(230 * p));
+                _strokePaint.StrokeWidth = 2.2f;
+                canvas.DrawCircle(cx, coreY, 34f * (1f - p * 0.6f), _strokePaint);
+
+                _fxPaint.Color = new SKColor(255, 235, 255, 240);
+                canvas.DrawCircle(cx, coreY, 5f + 8f * p, _fxPaint);
+            }
+        }
+
+        private void DrawEmpBeam(SKCanvas canvas, TutorialDirector director, float vh)
+        {
+            if (director.EmpBeamTimer <= 0) return;
+
+            float ratio = (float)(director.EmpBeamTimer / 0.65);
+            float cx = (float)director.EmpBeamX;
+            float topY = (float)director.EmpBeamTopY;
+            float beamW = 34f * ratio + 10f;
+
+            _glowPaint.Color = new SKColor(180, 75, 255, (byte)(200 * ratio));
+            canvas.DrawRect(cx - beamW, topY, beamW * 2f, vh - topY, _glowPaint);
+
+            _fxPaint.Color = new SKColor(230, 150, 255, (byte)(220 * ratio));
+            canvas.DrawRect(cx - beamW * 0.35f, topY, beamW * 0.7f, vh - topY, _fxPaint);
+        }
+
+        private void DrawExplosions(SKCanvas canvas, TutorialDirector director)
+        {
+            for (int i = 0; i < director.Explosions.Count; i++)
+            {
+                var exp = director.Explosions[i];
+                if (exp.IsFinished || exp.Duration <= 0) continue;
+
+                float t = (float)(exp.Elapsed / exp.Duration);
+                float cx = (float)(exp.X + exp.Width * 0.5);
+                float cy = (float)(exp.Y + exp.Height * 0.5);
+                float maxR = (float)(Math.Max(exp.Width, exp.Height) * 0.55);
+                byte alpha = (byte)(220 * (1f - t));
+
+                _glowPaint.Color = new SKColor(255, 165, 45, (byte)(alpha * 0.75f));
+                canvas.DrawCircle(cx, cy, maxR * (0.35f + t * 0.8f), _glowPaint);
+
+                _strokePaint.Color = new SKColor(115, 230, 255, alpha);
+                _strokePaint.StrokeWidth = 2.0f * (1f - t * 0.6f);
+                canvas.DrawCircle(cx, cy, maxR * (0.25f + t * 0.9f), _strokePaint);
+            }
+        }
+
+        // Отрисовка корабля игрока с парением, креном, RCS, дульной вспышкой и куполом щита
+        private void DrawPlayerShip(SKCanvas canvas, Player player, TutorialDirector director)
         {
             float px = (float)player.X;
             float py = (float)player.Y + GetIdleHoverY();
@@ -246,6 +674,15 @@ namespace SpaceInvaders.Rendering
             float ph = (float)player.Height;
             float cx = px + pw * 0.5f;
             float cy = py + ph * 0.5f;
+
+            // При выжженных системах в гиперпрыжке корпус слегка дрожит
+            if (player.WeaponsFried)
+            {
+                px += (float)(Math.Sin(_animTime * 68f) * 1.8);
+                py += (float)(Math.Cos(_animTime * 54f) * 1.2);
+                cx = px + pw * 0.5f;
+                cy = py + ph * 0.5f;
+            }
 
             float idleWeight = 1f - Math.Min(1f, Math.Abs(_tiltX) + Math.Abs(_thrustY));
             float idleRoll = (float)Math.Sin(_animTime * 1.7f) * 1.4f * idleWeight;
@@ -257,39 +694,333 @@ namespace SpaceInvaders.Rendering
             canvas.Scale(1f - Math.Abs(_tiltX) * 0.055f, 1f);
             canvas.Translate(-cx, -cy);
 
-            float nozzleY = py + ph * 0.94f;
-            float leftNozzleX = px + pw * 0.394f;
-            float rightNozzleX = px + pw * 0.602f;
+            if (!player.WeaponsFried)
+            {
+                float nozzleY = py + ph * 0.94f;
+                float leftNozzleX = px + pw * 0.394f;
+                float rightNozzleX = px + pw * 0.602f;
 
-            float flicker = 1f + 0.13f * (float)Math.Sin(_animTime * 34f)
-                               + 0.07f * (float)Math.Sin(_animTime * 53f);
-            float totalThrust = _thrustY + _arrivalThrustBoost;
-            float thrustScale = (1f + totalThrust * 0.45f) * flicker;
-            if (thrustScale < 0.55f) thrustScale = 0.55f;
+                float flicker = 1f + 0.13f * (float)Math.Sin(_animTime * 34f)
+                                   + 0.07f * (float)Math.Sin(_animTime * 53f);
+                float totalThrust = _thrustY + _arrivalThrustBoost;
+                float thrustScale = (1f + totalThrust * 0.45f) * flicker;
+                if (thrustScale < 0.55f) thrustScale = 0.55f;
 
-            DrawEngineFlame(canvas, leftNozzleX, nozzleY, pw * 0.065f, ph * 0.50f * thrustScale, 0f);
-            DrawEngineFlame(canvas, rightNozzleX, nozzleY, pw * 0.065f, ph * 0.50f * thrustScale, 1.3f);
+                DrawEngineFlame(canvas, leftNozzleX, nozzleY, pw * 0.065f, ph * 0.50f * thrustScale, 0f);
+                DrawEngineFlame(canvas, rightNozzleX, nozzleY, pw * 0.065f, ph * 0.50f * thrustScale, 1.3f);
 
-            DrawRcsThrusters(canvas, px, py, pw, ph);
+                DrawRcsThrusters(canvas, px, py, pw, ph);
+            }
+
+            // Вспышка у стволов при стрельбе из миниганов
+            if (director != null && director.MuzzleFlashTimer > 0 && !player.WeaponsFried)
+            {
+                float flashAlpha = (float)(director.MuzzleFlashTimer / 0.05);
+                _glowPaint.Color = new SKColor(145, 245, 255, (byte)(210 * flashAlpha));
+                if (director.IsTutorial)
+                {
+                    canvas.DrawCircle(px + pw * 0.21f, py + ph * 0.12f, 4.8f, _glowPaint);
+                    canvas.DrawCircle(px + pw * 0.79f, py + ph * 0.12f, 4.8f, _glowPaint);
+                }
+                else
+                {
+                    canvas.DrawCircle(px + pw * 0.50f, py + 2f, 5.2f, _glowPaint);
+                }
+            }
 
             if (_shipBitmap != null)
             {
+                if (player.HullHitTimer > 0 && ((int)(_animTime * 28f) % 2 == 0))
+                {
+                    _shipPaint.ColorFilter = _hitFlashFilter;
+                }
                 var shipRect = new SKRect(px, py, px + pw, py + ph);
                 canvas.DrawBitmap(_shipBitmap, shipRect, _shipPaint);
+                _shipPaint.ColorFilter = null;
             }
 
             DrawCockpitAndGrilleGlow(canvas, px, py, pw, ph);
 
+            // Купол щита при попадании или полном восстановлении
+            if (player.ShieldHitTimer > 0 || player.ShieldReadyPulseTimer > 0)
+            {
+                float t = player.ShieldHitTimer > 0
+                    ? (float)(player.ShieldHitTimer / 0.35)
+                    : (float)(player.ShieldReadyPulseTimer / 0.45);
+                _fxPaint.Color = new SKColor(56, 189, 248, (byte)(65 * t));
+                canvas.DrawOval(cx, cy, pw * 0.62f, ph * 0.68f, _fxPaint);
+
+                _strokePaint.Color = new SKColor(125, 235, 255, (byte)(220 * t));
+                _strokePaint.StrokeWidth = 1.8f;
+                canvas.DrawOval(cx, cy, pw * 0.62f, ph * 0.68f, _strokePaint);
+            }
+
             canvas.Restore();
+        }
+
+        // Вертикальные полоски: слева — здоровье корпуса, справа — силовой щит
+        private void DrawSideVitalBars(SKCanvas canvas, Player player, TutorialDirector director)
+        {
+            const float barW = 9f;
+            const float barH = 132f;
+            const float topY = 78f;
+            const float leftX = 11f;
+            float rightX = (float)GameConfig.VirtualWidth - 11f - barW;
+
+            bool highlight = director != null && director.HighlightHudBars;
+            float pulse = highlight ? (0.55f + 0.45f * (float)Math.Sin(_animTime * 10f)) : 0f;
+
+            // Левая полоска: здоровье корпуса (зелёный -> оранжевый -> красный)
+            float hpRatio = player.MaxHp > 0 ? (float)(player.Hp / player.MaxHp) : 0f;
+            SKColor hpColor = hpRatio > 0.55f
+                ? new SKColor(63, 185, 80)
+                : (hpRatio > 0.25f ? new SKColor(235, 165, 45) : new SKColor(248, 81, 73));
+            DrawVerticalBar(canvas, leftX, topY, barW, barH, hpRatio, hpColor, highlight, pulse, false);
+            DrawHullPlusIcon(canvas, leftX + barW * 0.5f, topY - 10f, hpColor);
+
+            // Правая полоска: энергетический щит (голубой) + волна при регенерации
+            float shieldRatio = player.MaxShield > 0 ? (float)(player.Shield / player.MaxShield) : 0f;
+            SKColor shieldColor = player.ShieldsFried
+                ? new SKColor(110, 120, 138)
+                : new SKColor(56, 189, 248);
+            DrawVerticalBar(canvas, rightX, topY, barW, barH, shieldRatio, shieldColor, highlight, pulse, player.IsShieldRecharging);
+            DrawShieldHexIcon(canvas, rightX + barW * 0.5f, topY - 10f, shieldColor);
+        }
+
+        private void DrawVerticalBar(
+            SKCanvas canvas,
+            float x,
+            float y,
+            float w,
+            float h,
+            float ratio,
+            SKColor fillColor,
+            bool highlight,
+            float pulse,
+            bool isRecharging)
+        {
+            if (ratio < 0f) ratio = 0f;
+            if (ratio > 1f) ratio = 1f;
+
+            // Подложка в стиле стеклянного интерфейса
+            _fxPaint.Color = new SKColor(13, 19, 32, 195);
+            canvas.DrawRoundRect(x, y, w, h, 4.5f, 4.5f, _fxPaint);
+
+            if (highlight)
+            {
+                _glowPaint.Color = new SKColor(fillColor.Red, fillColor.Green, fillColor.Blue, (byte)(185 * pulse));
+                canvas.DrawRoundRect(x - 2f, y - 2f, w + 4f, h + 4f, 6f, 6f, _glowPaint);
+            }
+
+            if (ratio > 0.005f)
+            {
+                float fillH = (h - 2f) * ratio;
+                float fillY = y + h - 1f - fillH;
+
+                _glowPaint.Color = new SKColor(fillColor.Red, fillColor.Green, fillColor.Blue, 110);
+                canvas.DrawRoundRect(x + 1f, fillY, w - 2f, fillH, 3.5f, 3.5f, _glowPaint);
+
+                _fxPaint.Color = fillColor;
+                canvas.DrawRoundRect(x + 1f, fillY, w - 2f, fillH, 3.5f, 3.5f, _fxPaint);
+
+                // Бегущий блик снизу вверх во время перезарядки щита
+                if (isRecharging && fillH > 10f)
+                {
+                    float wavePos = (_animTime * 1.4f) % 1.0f;
+                    float glowY = fillY + fillH * (1f - wavePos);
+                    _fxPaint.Color = new SKColor(220, 250, 255, 190);
+                    canvas.DrawRect(x + 1.5f, Math.Max(fillY, glowY - 4f), w - 3f, 6f, _fxPaint);
+                }
+            }
+
+            // Деления-насечки для читаемости
+            _fxPaint.Color = new SKColor(5, 8, 17, 130);
+            for (int seg = 1; seg <= 3; seg++)
+            {
+                float tickY = y + h * (seg * 0.25f);
+                canvas.DrawRect(x + 1f, tickY, w - 2f, 1f, _fxPaint);
+            }
+
+            _strokePaint.Color = highlight
+                ? new SKColor(255, 255, 255, (byte)(170 + 80 * pulse))
+                : new SKColor(125, 211, 252, 95);
+            _strokePaint.StrokeWidth = highlight ? 1.5f : 1.0f;
+            canvas.DrawRoundRect(x, y, w, h, 4.5f, 4.5f, _strokePaint);
+        }
+
+        private void DrawHullPlusIcon(SKCanvas canvas, float cx, float cy, SKColor color)
+        {
+            _fxPaint.Color = color;
+            canvas.DrawRoundRect(cx - 4.5f, cy - 1.5f, 9f, 3f, 1f, 1f, _fxPaint);
+            canvas.DrawRoundRect(cx - 1.5f, cy - 4.5f, 3f, 9f, 1f, 1f, _fxPaint);
+        }
+
+        private void DrawShieldHexIcon(SKCanvas canvas, float cx, float cy, SKColor color)
+        {
+            _shapePath.Reset();
+            _shapePath.MoveTo(cx, cy - 5.2f);
+            _shapePath.LineTo(cx + 4.4f, cy - 2.8f);
+            _shapePath.LineTo(cx + 3.6f, cy + 2.2f);
+            _shapePath.LineTo(cx, cy + 5.2f);
+            _shapePath.LineTo(cx - 3.6f, cy + 2.2f);
+            _shapePath.LineTo(cx - 4.4f, cy - 2.8f);
+            _shapePath.Close();
+
+            _fxPaint.Color = new SKColor(color.Red, color.Green, color.Blue, 180);
+            canvas.DrawPath(_shapePath, _fxPaint);
+            _strokePaint.Color = color;
+            _strokePaint.StrokeWidth = 1.1f;
+            canvas.DrawPath(_shapePath, _strokePaint);
+        }
+
+        // Полоска HP босса сверху по центру экрана
+        private void DrawBossHpBar(SKCanvas canvas, TutorialDirector director)
+        {
+            var boss = director.ActiveBoss;
+            if (boss == null) return;
+
+            const float barW = 216f;
+            const float barH = 10f;
+            float x = ((float)GameConfig.VirtualWidth - barW) * 0.5f;
+            const float y = 26f;
+
+            string bossTitle = LocalizationResourceManager.Instance["Tut_Boss_Name"];
+            _textPaint.Color = new SKColor(240, 246, 252, 225);
+            _textPaint.TextSize = 9.5f;
+            canvas.DrawText(bossTitle, (float)GameConfig.VirtualWidth * 0.5f, y - 5f, _textPaint);
+
+            _fxPaint.Color = new SKColor(18, 12, 24, 210);
+            canvas.DrawRoundRect(x, y, barW, barH, 5f, 5f, _fxPaint);
+
+            float ratio = boss.MaxHp > 0 ? Math.Max(0f, (float)boss.Hp / boss.MaxHp) : 0f;
+            if (ratio > 0f)
+            {
+                float fillW = (barW - 2f) * ratio;
+                _glowPaint.Color = new SKColor(248, 81, 73, 135);
+                canvas.DrawRoundRect(x + 1f, y + 1f, fillW, barH - 2f, 4f, 4f, _glowPaint);
+
+                _fxPaint.Color = new SKColor(248, 81, 73, 245);
+                canvas.DrawRoundRect(x + 1f, y + 1f, fillW, barH - 2f, 4f, 4f, _fxPaint);
+            }
+
+            // Метка 50% перегрузки для читаемости
+            _fxPaint.Color = new SKColor(255, 255, 255, 135);
+            canvas.DrawRect(x + barW * 0.5f - 0.5f, y + 1f, 1f, barH - 2f, _fxPaint);
+
+            _strokePaint.Color = new SKColor(255, 160, 145, 180);
+            _strokePaint.StrokeWidth = 1.1f;
+            canvas.DrawRoundRect(x, y, barW, barH, 5f, 5f, _strokePaint);
+        }
+
+        private void DrawDamageAndHyperjumpFlash(SKCanvas canvas, Player player, TutorialDirector director, float vh)
+        {
+            if (player != null && player.HullHitTimer > 0)
+            {
+                byte a = (byte)(85 * Math.Min(1.0, player.HullHitTimer / 0.35));
+                _fxPaint.Color = new SKColor(248, 81, 73, a);
+                canvas.DrawRect(0, 0, (float)GameConfig.VirtualWidth, vh, _fxPaint);
+            }
+
+            if (director.Stage == TutorialStage.Hyperjump && director.HyperjumpProgress > 0.58)
+            {
+                float t = (float)((director.HyperjumpProgress - 0.58) / 0.42);
+                byte a = (byte)(255 * Math.Min(1f, t));
+                _fxPaint.Color = new SKColor(225, 248, 255, a);
+                canvas.DrawRect(0, 0, (float)GameConfig.VirtualWidth, vh, _fxPaint);
+            }
+        }
+
+        // Иконка шестерёнки для верхней левой кнопки паузы
+        public static void DrawGearIcon(SKCanvas canvas, int width, int height)
+        {
+            if (canvas == null || width <= 0 || height <= 0) return;
+            canvas.Clear(SKColors.Transparent);
+
+            float cx = width * 0.5f;
+            float cy = height * 0.5f;
+            float outerR = Math.Min(width, height) * 0.36f;
+            float innerR = outerR * 0.68f;
+            float holeR = outerR * 0.34f;
+
+            using (var paint = new SKPaint { IsAntialias = true, Color = new SKColor(240, 246, 252, 235) })
+            using (var holePaint = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Clear })
+            {
+                canvas.SaveLayer();
+                for (int i = 0; i < 8; i++)
+                {
+                    canvas.Save();
+                    canvas.Translate(cx, cy);
+                    canvas.RotateDegrees(i * 45f);
+                    float toothW = outerR * 0.34f;
+                    canvas.DrawRoundRect(-toothW * 0.5f, -outerR, toothW, outerR * 0.42f, 1.5f, 1.5f, paint);
+                    canvas.Restore();
+                }
+
+                canvas.DrawCircle(cx, cy, innerR, paint);
+                canvas.DrawCircle(cx, cy, holeR, holePaint);
+                canvas.Restore();
+            }
+        }
+
+        // Компактный анимированный аватар ИИ «Арес-2» для боевой плашки рации
+        public static void DrawAiAvatar(SKCanvas canvas, int width, int height, SlideMood mood, float animTime)
+        {
+            if (canvas == null || width <= 0 || height <= 0) return;
+            canvas.Clear(SKColors.Transparent);
+
+            SKColor primary;
+            switch (mood)
+            {
+                case SlideMood.Alert:
+                    primary = new SKColor(248, 81, 73);
+                    break;
+                case SlideMood.Irritated:
+                    primary = new SKColor(210, 153, 34);
+                    break;
+                case SlideMood.Launch:
+                    primary = new SKColor(63, 185, 80);
+                    break;
+                default:
+                    primary = new SKColor(56, 189, 248);
+                    break;
+            }
+
+            float cx = width * 0.5f;
+            float cy = height * 0.5f;
+            float r = Math.Min(width, height) * 0.40f;
+            float pulse = 0.8f + 0.2f * (float)Math.Sin(animTime * 8f);
+
+            using (var hex = new SKPath())
+            using (var fill = new SKPaint { IsAntialias = true })
+            using (var line = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(1.6f, r * 0.16f) })
+            {
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = (float)(Math.PI / 6.0 + i * Math.PI / 3.0);
+                    float px = cx + (float)Math.Cos(a) * r;
+                    float py = cy + (float)Math.Sin(a) * r;
+                    if (i == 0) hex.MoveTo(px, py);
+                    else hex.LineTo(px, py);
+                }
+                hex.Close();
+
+                fill.Color = new SKColor(primary.Red, primary.Green, primary.Blue, (byte)(40 * pulse));
+                canvas.DrawPath(hex, fill);
+
+                line.Color = new SKColor(primary.Red, primary.Green, primary.Blue, (byte)(220 * pulse));
+                canvas.DrawPath(hex, line);
+
+                float eyeW = r * 1.05f;
+                float eyeH = r * 0.34f * (0.85f + 0.25f * (float)Math.Abs(Math.Sin(animTime * 12f)));
+                fill.Color = primary;
+                canvas.DrawRoundRect(cx - eyeW * 0.5f, cy - eyeH * 0.5f, eyeW, eyeH, eyeH * 0.45f, eyeH * 0.45f, fill);
+            }
         }
 
         private void DrawRcsThrusters(SKCanvas canvas, float px, float py, float pw, float ph)
         {
             float absTilt = Math.Abs(_tiltX);
-            if (absTilt < 0.06f)
-            {
-                return;
-            }
+            if (absTilt < 0.06f) return;
 
             float strength = Math.Min(1f, (absTilt - 0.06f) / 0.45f);
             float jitter = 0.85f + 0.25f * (float)Math.Sin(_animTime * 50f);

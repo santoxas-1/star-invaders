@@ -212,4 +212,79 @@
   <data name="Story_Intro_4" xml:space="preserve">
     <value>Airlocks open, engines at full thrust. Let's check if cryo-sleep wiped your memory of left and right. Let's move!</value>
   </data>
+
+  <data name="Tut_Step1_Start" xml:space="preserve">
+    <value>Drag your finger across the screen—let's test RCS thrusters. Weapons are on safety for now, cadet.</value>
+  </data>
+  <data name="Tut_Step1_Moved" xml:space="preserve">
+    <value>Crisp response! Rock ahead—hold your finger on screen to test both laser miniguns.</value>
+  </data>
+  <data name="Tut_Step1_RockBroken" xml:space="preserve">
+    <value>Boom! Now that's firepower! Gotta admit, a combat cockpit beats warehouse duty any day.</value>
+  </data>
+  <data name="Tut_Step1_HudShield" xml:space="preserve">
+    <value>Check your HUD: left is hull integrity, right is energy shield. Shield absorbs hits first and recharges shortly after avoiding fire.</value>
+  </data>
+  <data name="Tut_Step2_Spawn" xml:space="preserve">
+    <value>Wait... Who spawned targets here? Scanning... Oh. Not holograms—real Swarm scouts! Tear them apart while shields hold!</value>
+  </data>
+  <data name="Tut_Step2_Wave2" xml:space="preserve">
+    <value>Another group incoming—and assault divers with them! Stay sharp.</value>
+  </data>
+  <data name="Tut_Step2_Diver" xml:space="preserve">
+    <value>One is diving straight at us! Dodge sideways!</value>
+  </data>
+  <data name="Tut_Step2_Cleared" xml:space="preserve">
+    <value>All clear! Imagine rushing a prototype with pea-shooters. Two more flights like this and we're getting medals!</value>
+  </data>
+  <data name="Tut_Step3_BossSpawn" xml:space="preserve">
+    <value>Spoke too soon... Massive radar signature. Heavy interceptor! Shields up—light it up!</value>
+  </data>
+  <data name="Tut_Step3_Boss75" xml:space="preserve">
+    <value>Looking good! Its armor is melting faster than my pride in storage!</value>
+  </data>
+  <data name="Tut_Step3_Boss50" xml:space="preserve">
+    <value>Wait—it's overcharging its core! Evade— Damn! Shields offline, weapons fried!</value>
+  </data>
+  <data name="Tut_Step3_Hyperjump" xml:space="preserve">
+    <value>Main bus is frying! Triggering blind hyperjump before we're spaced! Hang on, cadet!</value>
+  </data>
+
+  <data name="Tut_Boss_Name" xml:space="preserve">
+    <value>SWARM INTERCEPTOR</value>
+  </data>
+  <data name="Game_Pause_Title" xml:space="preserve">
+    <value>PAUSED</value>
+  </data>
+  <data name="Game_Pause_Resume" xml:space="preserve">
+    <value>RESUME</value>
+  </data>
+  <data name="Game_Pause_MainMenu" xml:space="preserve">
+    <value>MAIN MENU</value>
+  </data>
+  <data name="Game_Over_Title" xml:space="preserve">
+    <value>HULL DESTROYED</value>
+  </data>
+  <data name="Game_Over_Subtitle" xml:space="preserve">
+    <value>The Vanguard couldn't hold. Let's try again, cadet!</value>
+  </data>
+  <data name="Game_Over_Retry" xml:space="preserve">
+    <value>RETRY TUTORIAL</value>
+  </data>
+
+  <data name="Story_Epilogue_Tag_1" xml:space="preserve">
+    <value>ADRIFT</value>
+  </data>
+  <data name="Story_Epilogue_Tag_2" xml:space="preserve">
+    <value>DRYDOCK</value>
+  </data>
+  <data name="Story_Epilogue_1" xml:space="preserve">
+    <value>Comms up? We're alive... mostly. Dropped out of hyperspace near a remote orbital station. Local tugboats already hooked our tin can and are towing us into drydock.</value>
+  </data>
+  <data name="Story_Epilogue_2" xml:space="preserve">
+    <value>Bad news: the station has zero parts or resources to rebuild the 'Vanguard'—it's mothballed for now. They moved us into a beat-up 'Swift-1' with a basic blaster. Don't grimace—at least it flies! Want better guns? Earn them out there.</value>
+  </data>
+  <data name="Story_Btn_ToBattle" xml:space="preserve">
+    <value>TO BATTLE!</value>
+  </data>
 </root>

@@ -1,6 +1,15 @@
 namespace SpaceInvaders.Models
 {
-    // Снаряд, выпущенный игроком или пришельцем
+    // Вид снаряда для визуального стиля и логики попадания
+    public enum BulletKind
+    {
+        PlayerLaser,
+        EnemyPlasma,
+        BossPlasma,
+        BossEmp
+    }
+
+    // Снаряд, выпущенный игроком, дроном или боссом
     public class Bullet
     {
         public double X { get; set; }
@@ -8,25 +17,32 @@ namespace SpaceInvaders.Models
         public double Width { get; set; }
         public double Height { get; set; }
 
-        // Скорость по вертикали: отрицательная летит вверх, положительная — вниз
+        // Скорость по осям: отрицательная Y летит вверх, положительная — вниз
+        public double VelocityX { get; set; }
         public double VelocityY { get; set; }
+        public int Damage { get; set; }
+        public BulletKind Kind { get; set; }
         public bool IsFromPlayer { get; set; }
         public bool IsActive { get; set; }
 
-        public Bullet(double x, double y, double width, double height, double velocityY, bool isFromPlayer)
+        public Bullet(double x, double y, double width, double height, double velocityY, bool isFromPlayer, double velocityX = 0, int damage = 1, BulletKind? kind = null)
         {
             X = x;
             Y = y;
             Width = width;
             Height = height;
+            VelocityX = velocityX;
             VelocityY = velocityY;
             IsFromPlayer = isFromPlayer;
+            Damage = damage;
+            Kind = kind ?? (isFromPlayer ? BulletKind.PlayerLaser : BulletKind.EnemyPlasma);
             IsActive = true;
         }
 
-        // Движение пули по вертикали
+        // Движение пули с учётом горизонтальной и вертикальной скорости
         public void Update(double dt)
         {
+            X += VelocityX * dt;
             Y += VelocityY * dt;
         }
 

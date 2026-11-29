@@ -1,6 +1,17 @@
 namespace SpaceInvaders.Models
 {
-    // Вражеский пришелец в сетке захватчиков
+    // Состояние поведения врага в аркадном бою и обучении
+    public enum EnemyBehaviorState
+    {
+        Entering,
+        Patrol,
+        Telegraphing,
+        Diving,
+        Overcharging,
+        Defeated
+    }
+
+    // Вражеский объект на поле (пришелец, астероид, дрон, камикадзе или босс)
     public class Enemy
     {
         public int Row { get; set; }
@@ -13,10 +24,28 @@ namespace SpaceInvaders.Models
         public int Points { get; set; }
         public bool IsAlive { get; set; }
 
+        // Прочность и визуальная отдача при попаданиях
+        public int Hp { get; set; }
+        public int MaxHp { get; set; }
+        public double HitFlashTimer { get; set; }
+
+        // Параметры движения, стрельбы и пикирования
+        public EnemyBehaviorState BehaviorState { get; set; }
+        public double TargetX { get; set; }
+        public double TargetY { get; set; }
+        public double Vx { get; set; }
+        public double Vy { get; set; }
+        public double MoveDir { get; set; }
+        public double StateTimer { get; set; }
+        public double ShootTimer { get; set; }
+        public double RotationAngle { get; set; }
+        public double RotationSpeed { get; set; }
+        public bool IsInvulnerable { get; set; }
+
         // Номер кадра для двухкадровой походки пришельцев (0 или 1)
         public int AnimationFrame { get; set; }
 
-        public Enemy(int row, int column, EnemyType type, double x, double y, double width, double height, int points)
+        public Enemy(int row, int column, EnemyType type, double x, double y, double width, double height, int points, int maxHp = 1)
         {
             Row = row;
             Column = column;
@@ -27,7 +56,31 @@ namespace SpaceInvaders.Models
             Height = height;
             Points = points;
             IsAlive = true;
+            MaxHp = maxHp > 0 ? maxHp : 1;
+            Hp = MaxHp;
+            BehaviorState = EnemyBehaviorState.Patrol;
+            MoveDir = 1.0;
             AnimationFrame = 0;
+        }
+
+        // Нанесение урона с учётом неуязвимости и вспышки попадания
+        public bool ApplyDamage(int amount)
+        {
+            if (!IsAlive || IsInvulnerable)
+            {
+                return false;
+            }
+
+            Hp -= amount;
+            HitFlashTimer = 0.08;
+            if (Hp <= 0)
+            {
+                Hp = 0;
+                IsAlive = false;
+                BehaviorState = EnemyBehaviorState.Defeated;
+                return true;
+            }
+            return false;
         }
 
         // Проверка столкновения с другим прямоугольником (AABB)
