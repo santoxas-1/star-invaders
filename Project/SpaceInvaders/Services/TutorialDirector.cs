@@ -97,7 +97,7 @@ namespace SpaceInvaders.Services
             }
         }
 
-        public void Reset(Player player, bool isTutorial)
+        public void Reset(Player player, bool isTutorial, bool deferArcadeStart = false)
         {
             IsTutorial = isTutorial;
             Enemies.Clear();
@@ -151,7 +151,10 @@ namespace SpaceInvaders.Services
             else
             {
                 Stage = TutorialStage.ArcadeEndless;
-                SpawnNextArcadeWave();
+                if (!deferArcadeStart)
+                {
+                    SpawnNextArcadeWave();
+                }
             }
         }
 
@@ -545,13 +548,12 @@ namespace SpaceInvaders.Services
             }
         }
 
-        // Спавн эшелонированного пояса: 3 больших (125 HP) и 5 маленьких (45 HP) астероидов на разных высотах и скоростях
+        // Спавн пояса: 3 больших (125 HP) и 5 маленьких (45 HP) летят строго сверху вниз
         private void SpawnInitialAsteroids()
         {
             double[] bigXs = { 56, 178, 298 };
             double[] bigStartYs = { -38, -112, -176 };
-            double[] bigTargetYs = { 146, 198, 166 };
-            double[] bigVxs = { 11, -13, 9 };
+            double[] bigTargetYs = { 126, 178, 146 };
 
             for (int i = 0; i < bigXs.Length; i++)
             {
@@ -563,7 +565,7 @@ namespace SpaceInvaders.Services
                 Enemies.Add(new Enemy(0, i, EnemyType.Asteroid, spawnX, bigStartYs[i], w, h, 50, 125)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
-                    TargetX = bigVxs[i],
+                    TargetX = 0,
                     TargetY = bigTargetYs[i] + (_rng.NextDouble() - 0.5) * 14,
                     StateTimer = _rng.NextDouble() * 4.0,
                     RotationAngle = _rng.Next(0, 360),
@@ -576,8 +578,8 @@ namespace SpaceInvaders.Services
 
             double[] smallXs = { 38, 108, 180, 252, 320 };
             double[] smallStartYs = { -52, -92, -134, -178, -214 };
-            double[] smallCruiseVxs = { 14, -18, 9, -15, 16 };
             double[] smallCruiseVys = { 32, 40, 29, 43, 35 };
+            int variantOffset = _rng.Next(0, 7);
 
             for (int i = 0; i < smallXs.Length; i++)
             {
@@ -586,12 +588,12 @@ namespace SpaceInvaders.Services
                 double h = baseSize * (0.88 + _rng.NextDouble() * 0.24);
                 double spawnX = ClampX(smallXs[i] + (_rng.NextDouble() - 0.5) * 18 - w * 0.5, w, 18);
 
-                Enemies.Add(new Enemy(1, i % 4, EnemyType.Asteroid, spawnX, smallStartYs[i], w, h, 20, 45)
+                Enemies.Add(new Enemy(1, (variantOffset + i) % 7, EnemyType.Asteroid, spawnX, smallStartYs[i], w, h, 20, 45)
                 {
                     BehaviorState = EnemyBehaviorState.Patrol,
-                    TargetX = smallCruiseVxs[i],
+                    TargetX = 0,
                     TargetY = smallCruiseVys[i],
-                    Vx = smallCruiseVxs[i],
+                    Vx = 0,
                     Vy = smallCruiseVys[i],
                     StateTimer = 0,
                     RotationAngle = _rng.Next(0, 360),
@@ -603,7 +605,7 @@ namespace SpaceInvaders.Services
             }
         }
 
-        // Раскалывает большой астероид на 2..4 случайных маленьких осколка (45 HP) с собственными курсами
+        // Раскалывает большой астероид на 2..4 маленьких осколка (45 HP), которые разлетаются в разные стороны
         private void SplitAsteroid(Enemy bigRock)
         {
             int count = _rng.Next(2, 5);
@@ -617,19 +619,19 @@ namespace SpaceInvaders.Services
                 double h = baseSize * (0.88 + _rng.NextDouble() * 0.24);
                 double angle = Math.PI * 0.15 + (count > 1 ? (i / (double)(count - 1)) * Math.PI * 0.70 : Math.PI * 0.35);
                 angle += (_rng.NextDouble() - 0.5) * 0.45;
-                double burstSpeed = 38 + _rng.NextDouble() * 26;
+                double burstSpeed = 42 + _rng.NextDouble() * 28;
                 double vx = Math.Cos(angle) * burstSpeed;
-                double cruiseVx = (vx >= 0 ? 1 : -1) * (10 + _rng.NextDouble() * 10);
+                double cruiseVx = (vx >= 0 ? 1 : -1) * (12 + _rng.NextDouble() * 12);
                 double cruiseVy = 30 + _rng.NextDouble() * 14;
 
-                Enemies.Add(new Enemy(2, _rng.Next(0, 4), EnemyType.Asteroid, cx - w * 0.5, cy - h * 0.5, w, h, 20, 45)
+                Enemies.Add(new Enemy(2, _rng.Next(0, 7), EnemyType.Asteroid, cx - w * 0.5, cy - h * 0.5, w, h, 20, 45)
                 {
                     BehaviorState = EnemyBehaviorState.Patrol,
                     TargetX = cruiseVx,
                     TargetY = cruiseVy,
                     Vx = vx,
                     Vy = Math.Sin(angle) * burstSpeed * 0.55,
-                    StateTimer = 0.42,
+                    StateTimer = 0.45,
                     RotationAngle = _rng.Next(0, 360),
                     RotationSpeed = (_rng.NextDouble() < 0.5 ? -1 : 1) * (50 + _rng.NextDouble() * 55),
                     FlipX = _rng.Next(2) == 0,
@@ -676,7 +678,7 @@ namespace SpaceInvaders.Services
         private void SpawnWave1Scouts()
         {
             double[] xs = { 56, 138, 222, 304 };
-            double[] ys = { 168, 212, 186, 228 };
+            double[] ys = { 148, 192, 166, 208 };
             for (int i = 0; i < xs.Length; i++)
             {
                 AddScout(i % 3, i, xs[i], ys[i], -36 - i * 24, 1.15 + i * 0.5, i % 2 == 0 ? 1 : -1);
@@ -687,14 +689,14 @@ namespace SpaceInvaders.Services
         private void SpawnWave1Reinforcement()
         {
             double[] scoutXs = { 92, 180, 268 };
-            double[] scoutYs = { 156, 200, 238 };
+            double[] scoutYs = { 136, 180, 218 };
             for (int i = 0; i < scoutXs.Length; i++)
             {
                 AddScout((i + 1) % 3, i + 4, scoutXs[i], scoutYs[i], -46 - i * 28, 1.4 + i * 0.45, i % 2 == 0 ? -1 : 1);
             }
 
             double[] diverXs = { 54, 306 };
-            double[] diverYs = { 218, 254 };
+            double[] diverYs = { 198, 234 };
             for (int i = 0; i < diverXs.Length; i++)
             {
                 AddDiver(1, i, diverXs[i], diverYs[i], -78 - i * 32, 2.5 + i * 1.8);
@@ -704,14 +706,14 @@ namespace SpaceInvaders.Services
         private void SpawnWave2Divers()
         {
             double[] scoutXs = { 104, 256 };
-            double[] scoutYs = { 174, 206 };
+            double[] scoutYs = { 154, 186 };
             for (int i = 0; i < scoutXs.Length; i++)
             {
                 AddScout(i, i, scoutXs[i], scoutYs[i], -40 - i * 22, 1.25 + i * 0.7, i == 0 ? 1 : -1);
             }
 
             double[] diverXs = { 64, 296 };
-            double[] diverYs = { 232, 260 };
+            double[] diverYs = { 212, 240 };
             for (int i = 0; i < diverXs.Length; i++)
             {
                 AddDiver(1, i, diverXs[i], diverYs[i], -68 - i * 28, 2.8 + i * 1.9);
@@ -722,14 +724,14 @@ namespace SpaceInvaders.Services
         private void SpawnWave2Reinforcement()
         {
             double[] scoutXs = { 62, 180, 298 };
-            double[] scoutYs = { 160, 194, 236 };
+            double[] scoutYs = { 140, 174, 216 };
             for (int i = 0; i < scoutXs.Length; i++)
             {
                 AddScout((i + 1) % 3, i + 2, scoutXs[i], scoutYs[i], -48 - i * 30, 1.15 + i * 0.55, i % 2 == 0 ? -1 : 1);
             }
 
             double[] diverXs = { 122, 238 };
-            double[] diverYs = { 218, 268 };
+            double[] diverYs = { 198, 248 };
             for (int i = 0; i < diverXs.Length; i++)
             {
                 AddDiver(2, i + 2, diverXs[i], diverYs[i], -84 - i * 34, 2.2 + i * 1.85);
@@ -744,7 +746,7 @@ namespace SpaceInvaders.Services
             {
                 BehaviorState = EnemyBehaviorState.Entering,
                 TargetX = (GameConfig.VirtualWidth - w) * 0.5,
-                TargetY = 178,
+                TargetY = 158,
                 ShootTimer = 1.35,
                 MoveDir = 1,
                 BossPhase = 1
@@ -762,7 +764,7 @@ namespace SpaceInvaders.Services
             for (int i = 0; i < scoutCount; i++)
             {
                 double x = 30 + i * spacing - 18;
-                double y = 178 + (i % 2) * 32;
+                double y = 158 + (i % 2) * 32;
                 Enemies.Add(new Enemy(0, i, EnemyType.Scout, x, -45 - i * 12, 36, 34, 25, (4 + ArcadeWaveNumber / 2) * 10)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
@@ -782,7 +784,7 @@ namespace SpaceInvaders.Services
                     {
                         BehaviorState = EnemyBehaviorState.Entering,
                         TargetX = x,
-                        TargetY = 228,
+                        TargetY = 208,
                         StateTimer = 1.5 + i * 1.3
                     });
                 }
@@ -830,31 +832,38 @@ namespace SpaceInvaders.Services
 
             if (rock.Row == 0)
             {
-                // Большой астероид: плавный вылет на свою высоту и независимый дрейф без стягивания в кучу
+                // Большой астероид: вылет на свою высоту и строго вертикальный полёт сверху вниз
                 if (rock.BehaviorState == EnemyBehaviorState.Entering)
                 {
                     rock.Y += (105 + rock.Column * 14) * dt;
                     if (rock.Y >= rock.TargetY)
                     {
                         rock.Y = rock.TargetY;
-                        rock.Vx = rock.TargetX;
+                        rock.Vx = 0;
                         rock.BehaviorState = EnemyBehaviorState.Patrol;
                     }
                 }
                 else
                 {
-                    rock.StateTimer += dt;
-                    rock.Vx += (rock.TargetX - rock.Vx) * Math.Min(1.0, dt * 1.4);
+                    rock.Vx = 0;
                     rock.Vy = 21 + (rock.Column % 3) * 3.5;
-                    rock.X += (rock.Vx + Math.Sin(rock.StateTimer * 0.85 + rock.Column * 1.7) * 5) * dt;
                     rock.Y += rock.Vy * dt;
 
                     BounceHorizontalAndWrapBottom(rock, vh);
                 }
             }
+            else if (rock.Row == 1)
+            {
+                // Начальный маленький астероид: строго вертикальный полёт сверху вниз
+                rock.Vx = 0;
+                rock.Vy = rock.TargetY;
+                rock.Y += rock.Vy * dt;
+
+                BounceHorizontalAndWrapBottom(rock, vh);
+            }
             else
             {
-                // Маленький астероид или осколок: краткий разлёт (если есть), затем собственный ровный спуск
+                // Осколки взорванного большого астероида: разлетаются в разные стороны и летят под углами
                 if (rock.StateTimer > 0)
                 {
                     rock.StateTimer = Math.Max(0, rock.StateTimer - dt);
@@ -869,7 +878,7 @@ namespace SpaceInvaders.Services
                 rock.X += rock.Vx * dt;
                 rock.Y += rock.Vy * dt;
 
-                if (rock.Row == 2 && rock.Y < 40 && rock.Vy < 0)
+                if (rock.Y < 40 && rock.Vy < 0)
                 {
                     rock.Y = 40;
                     rock.Vy = Math.Abs(rock.Vy) * 0.4;
@@ -1031,7 +1040,7 @@ namespace SpaceInvaders.Services
                         diver.TargetX = Math.Max(42, Math.Min(GameConfig.VirtualWidth - 74, player.X));
                         diver.X = diver.TargetX;
                         diver.Y = -45;
-                        diver.TargetY = 160;
+                        diver.TargetY = 140;
                         diver.StateTimer = 1.6;
                         diver.RotationAngle = 0;
                         diver.BehaviorState = EnemyBehaviorState.Entering;
