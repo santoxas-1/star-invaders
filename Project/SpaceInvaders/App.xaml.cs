@@ -16,8 +16,13 @@ namespace SpaceInvaders
         {
             InitializeComponent();
 
-            // Прямой запуск полноэкранной игры
-            MainPage = new GamePage();
+            // Запуск чистого игрового меню без верхней панели навигации
+            MainPage = new NavigationPage(new MenuPage())
+            {
+                BackgroundColor = Color.FromHex("#050811"),
+                BarBackgroundColor = Color.FromHex("#050811"),
+                BarTextColor = Color.FromHex("#F0F6FC")
+            };
         }
 
         protected override void OnStart()

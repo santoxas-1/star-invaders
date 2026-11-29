@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:skia="clr-namespace:SkiaSharp.Views.Forms;assembly=SkiaSharp.Views.Forms"
+             x:Class="SpaceInvaders.Views.IntroPage"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="#050811">
+
+    <!-- 4 фиксированные зоны вступления: прогресс, живая сцена, плашка рации и кнопка под палец -->
+    <Grid x:Name="RootGrid"
+          RowDefinitions="0.08*,0.50*,0.28*,0.14*"
+          RowSpacing="0"
+          Padding="0,8,0,6"
+          BackgroundColor="#050811">
+
+        <!-- Зона 1 (~8%): 4 сегмента прогресса и кнопка Пропустить -->
+        <Grid Grid.Row="0"
+              ColumnDefinitions="*,Auto"
+              Padding="16,4,10,4"
+              VerticalOptions="Center">
+
+            <Grid Grid.Column="0"
+                  ColumnDefinitions="*,*,*,*"
+                  ColumnSpacing="6"
+                  VerticalOptions="Center"
+                  Margin="0,0,12,0">
+                <BoxView Grid.Column="0" HeightRequest="4" CornerRadius="2" Color="{Binding Segment0Color}" />
+                <BoxView Grid.Column="1" HeightRequest="4" CornerRadius="2" Color="{Binding Segment1Color}" />
+                <BoxView Grid.Column="2" HeightRequest="4" CornerRadius="2" Color="{Binding Segment2Color}" />
+                <BoxView Grid.Column="3" HeightRequest="4" CornerRadius="2" Color="{Binding Segment3Color}" />
+            </Grid>
+
+            <Label Grid.Column="1"
+                   Text="{Binding SkipText}"
+                   TextColor="#8B949E"
+                   FontSize="12"
+                   FontAttributes="Bold"
+                   Padding="10,10"
+                   VerticalTextAlignment="Center">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding SkipCommand}" />
+                </Label.GestureRecognizers>
+            </Label>
+        </Grid>
+
+        <!-- Зона 2 (~50%): живая сцена в SkiaSharp на фоне #050811 -->
+        <skia:SKCanvasView x:Name="IntroCanvas"
+                           Grid.Row="1"
+                           PaintSurface="OnPaintScene"
+                           HorizontalOptions="FillAndExpand"
+                           VerticalOptions="FillAndExpand" />
+
+        <!-- Зона 3 (~28%): карточка рации ИИ Арес-2 с допечаткой по тапу -->
+        <Frame Grid.Row="2"
+               BackgroundColor="#161B22"
+               BorderColor="#30363D"
+               CornerRadius="12"
+               HasShadow="False"
+               Margin="16,4,16,6"
+               Padding="14,12">
+            <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <skia:SKCanvasView x:Name="AiIconCanvas"
+                                       Grid.Column="0"
+                                       WidthRequest="32"
+                                       HeightRequest="32"
+                                       PaintSurface="OnPaintAiIcon"
+                                       VerticalOptions="Center" />
+
+                    <Label Grid.Column="1"
+                           Text="{Binding SpeakerName}"
+                           TextColor="#F0F6FC"
+                           FontSize="14"
+                           FontAttributes="Bold"
+                           VerticalTextAlignment="Center" />
+                </Grid>
+
+                <Label Grid.Row="1"
+                       Text="{Binding VisibleText}"
+                       TextColor="#F0F6FC"
+                       FontSize="15.5"
+                       LineHeight="1.22"
+                       VerticalOptions="Start" />
+
+                <!-- Прозрачный перехватчик тапа по всей карточке для мгновенной допечатки -->
+                <BoxView Grid.Row="0"
+                         Grid.RowSpan="2"
+                         Color="Transparent"
+                         InputTransparent="False">
+                    <BoxView.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding FinishTypingCommand}" />
+                    </BoxView.GestureRecognizers>
+                </BoxView>
+            </Grid>
+        </Frame>
+
+        <!-- Зона 4 (~14%): кнопка переключения слайда под большой палец -->
+        <Grid Grid.Row="3" Padding="20,4,20,10">
+            <Button Text="{Binding NextButtonText}"
+                    Command="{Binding NextCommand}"
+                    BackgroundColor="{Binding NextButtonColor}"
+                    TextColor="#FFFFFF"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    CornerRadius="8"
+                    HeightRequest="52"
+                    VerticalOptions="Center" />
+        </Grid>
+
+    </Grid>
+
+</ContentPage>

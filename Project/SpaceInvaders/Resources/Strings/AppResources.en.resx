@@ -172,4 +172,44 @@
   <data name="Diff_Hard" xml:space="preserve">
     <value>Hard</value>
   </data>
+
+  <data name="Menu_NewGame" xml:space="preserve">
+    <value>NEW GAME</value>
+  </data>
+  <data name="Story_Speaker_Ares" xml:space="preserve">
+    <value>ARES-2</value>
+  </data>
+  <data name="Story_Btn_Next" xml:space="preserve">
+    <value>NEXT</value>
+  </data>
+  <data name="Story_Btn_Skip" xml:space="preserve">
+    <value>SKIP</value>
+  </data>
+  <data name="Story_Btn_Launch" xml:space="preserve">
+    <value>LAUNCH!</value>
+  </data>
+  <data name="Story_Tag_1" xml:space="preserve">
+    <value>ALERT</value>
+  </data>
+  <data name="Story_Tag_2" xml:space="preserve">
+    <value>ONLINE</value>
+  </data>
+  <data name="Story_Tag_3" xml:space="preserve">
+    <value>PROTOTYPE</value>
+  </data>
+  <data name="Story_Tag_4" xml:space="preserve">
+    <value>LAUNCH</value>
+  </data>
+  <data name="Story_Intro_1" xml:space="preserve">
+    <value>Perimeter alert! All squadrons are cut off in the next sector. Initiating 'Last in Line' protocol... Congrats, cadet: your cryo-pod was closest to the door.</value>
+  </data>
+  <data name="Story_Intro_2" xml:space="preserve">
+    <value>I'm Ares-2, an ex-cruiser tactical AI exiled to babysit rookies. Don't look at me like that—I expected retirement, not babysitting a half-asleep cadet in deep space.</value>
+  </data>
+  <data name="Story_Intro_3" xml:space="preserve">
+    <value>Since it's an emergency, I'm unsealing the restricted bay. You're flying the 'Vanguard' prototype: heavy cannons, fresh shields, firepower for a whole squad. Just don't scratch the paint!</value>
+  </data>
+  <data name="Story_Intro_4" xml:space="preserve">
+    <value>Airlocks open, engines at full thrust. Let's check if cryo-sleep wiped your memory of left and right. Let's move!</value>
+  </data>
 </root>

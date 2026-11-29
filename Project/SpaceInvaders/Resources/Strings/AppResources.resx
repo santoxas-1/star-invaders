@@ -172,4 +172,44 @@
   <data name="Diff_Hard" xml:space="preserve">
     <value>Сложно</value>
   </data>
+
+  <data name="Menu_NewGame" xml:space="preserve">
+    <value>НОВАЯ ИГРА</value>
+  </data>
+  <data name="Story_Speaker_Ares" xml:space="preserve">
+    <value>АРЕС-2</value>
+  </data>
+  <data name="Story_Btn_Next" xml:space="preserve">
+    <value>ДАЛЕЕ</value>
+  </data>
+  <data name="Story_Btn_Skip" xml:space="preserve">
+    <value>ПРОПУСТИТЬ</value>
+  </data>
+  <data name="Story_Btn_Launch" xml:space="preserve">
+    <value>В ПОЛЁТ!</value>
+  </data>
+  <data name="Story_Tag_1" xml:space="preserve">
+    <value>ТРЕВОГА</value>
+  </data>
+  <data name="Story_Tag_2" xml:space="preserve">
+    <value>В СЕТИ</value>
+  </data>
+  <data name="Story_Tag_3" xml:space="preserve">
+    <value>ПРОТОТИП</value>
+  </data>
+  <data name="Story_Tag_4" xml:space="preserve">
+    <value>ЗАПУСК</value>
+  </data>
+  <data name="Story_Intro_1" xml:space="preserve">
+    <value>Внимание, тревога периметра! Все эскадрильи отрезаны в соседнем секторе. Запускаю протокол «Последний в очереди»... Поздравляю, курсант: твоя капсула оказалась ближе всех к двери.</value>
+  </data>
+  <data name="Story_Intro_2" xml:space="preserve">
+    <value>Я — Арес-2, бывший тактический ИИ крейсера, сосланный нянчить стажёров. Не смотри на меня так: да, я хотел на пенсию, а не лететь в космос с полусонным новичком.</value>
+  </data>
+  <data name="Story_Intro_3" xml:space="preserve">
+    <value>Раз уж у нас ЧП, открываю опечатанный бокс. Полетишь на прототипе «Авангард»: усиленные пушки, свежие щиты, дури — на целый взвод. Только не поцарапай краску!</value>
+  </data>
+  <data name="Story_Intro_4" xml:space="preserve">
+    <value>Шлюзы открыты, двигатели на полную. Сейчас проверим, не забыл ли ты в криосне, где у штурвала право и лево. Поехали!</value>
+  </data>
 </root>

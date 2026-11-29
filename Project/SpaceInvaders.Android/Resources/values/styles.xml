@@ -2,8 +2,8 @@
 <resources>
 
   <style name="MainTheme" parent="MainTheme.Base">
-    <item name="android:statusBarColor">#000000</item>
-    <item name="android:navigationBarColor">#000000</item>
-    <item name="android:windowBackground">#000000</item>
+    <item name="android:statusBarColor">#050811</item>
+    <item name="android:navigationBarColor">#050811</item>
+    <item name="android:windowBackground">#050811</item>
   </style>
 </resources>

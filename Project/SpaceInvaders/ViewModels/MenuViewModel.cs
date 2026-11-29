@@ -1,89 +1,183 @@
-using System.Collections.Generic;
+using System;
+using System.Reflection;
 using System.Windows.Input;
+using SkiaSharp;
 using SpaceInvaders.Models;
+using SpaceInvaders.Rendering;
 using SpaceInvaders.Services;
 using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Модель представления главного меню с поддержкой локализованного баннера и выбора сложности
+    // Модель представления главного меню с одной стеклянной кнопкой «Новая игра» и живым фоном
     public class MenuViewModel : BaseViewModel
     {
-        private readonly ILocalizationService _localizationService;
+        private readonly LocalizationResourceManager _loc = LocalizationResourceManager.Instance;
+        private readonly SpaceBackgroundRenderer _background = new SpaceBackgroundRenderer();
 
-        // Список уровней сложности для выбора
-        public List<string> DifficultyOptions { get; } = new List<string> { "Легко", "Нормально", "Сложно" };
-
-        private int _selectedDifficultyIndex = 1; // По умолчанию: Нормально
-        public int SelectedDifficultyIndex
+        private SKBitmap _bannerBitmap;
+        private string _loadedLang;
+        private readonly SKPaint _bannerPaint = new SKPaint
         {
-            get => _selectedDifficultyIndex;
-            set => SetProperty(ref _selectedDifficultyIndex, value);
+            IsAntialias = false,
+            FilterQuality = SKFilterQuality.None
+        };
+        private readonly SKPaint _bannerGlowPaint = new SKPaint
+        {
+            IsAntialias = true,
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 14f)
+        };
+
+        private bool _isRunning;
+        private DateTime _lastTick;
+
+        public event Action RequestInvalidateBackground;
+        public event Action RequestStartNewGame;
+
+        public string NewGameText => _loc["Menu_NewGame"];
+
+        public ICommand NewGameCommand { get; }
+
+        public MenuViewModel()
+        {
+            EnsureBannerLoaded();
+
+            NewGameCommand = new Command(() =>
+            {
+                RequestStartNewGame?.Invoke();
+            });
         }
 
-        // Выбранный уровень сложности в виде перечисления
-        public Difficulty SelectedDifficulty
+        private void EnsureBannerLoaded()
         {
-            get
+            string lang = _loc.Service?.CurrentLanguage ?? "ru";
+            if (_bannerBitmap != null && _loadedLang == lang)
             {
-                switch (_selectedDifficultyIndex)
+                return;
+            }
+
+            _loadedLang = lang;
+            _bannerBitmap?.Dispose();
+            _bannerBitmap = null;
+
+            string resName = lang == "en"
+                ? "SpaceInvaders.Resources.Images.banner_en.png"
+                : "SpaceInvaders.Resources.Images.banner_ru.png";
+
+            var assembly = typeof(MenuViewModel).GetTypeInfo().Assembly;
+            try
+            {
+                using (var stream = assembly.GetManifestResourceStream(resName))
                 {
-                    case 0: return Difficulty.Easy;
-                    case 2: return Difficulty.Hard;
-                    default: return Difficulty.Normal;
+                    if (stream != null)
+                    {
+                        _bannerBitmap = SKBitmap.Decode(stream);
+                        RemoveBannerStars(_bannerBitmap);
+                    }
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        // Убирает декоративные пиксельные звёздочки из баннера, чтобы при увеличении не было лишних точек
+        private static void RemoveBannerStars(SKBitmap bmp)
+        {
+            if (bmp == null) return;
+            int w = bmp.Width;
+            int h = bmp.Height;
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    var c = bmp.GetPixel(x, y);
+                    if (c.Alpha == 0) continue;
+
+                    bool isStarCenter = c.Red == 255 && c.Green == 255 && c.Blue == 255;
+                    bool isStarArm = c.Alpha < 190 && c.Blue == 255 && c.Green >= 200;
+                    if (isStarCenter || isStarArm)
+                    {
+                        bmp.SetPixel(x, y, SKColors.Transparent);
+                    }
                 }
             }
         }
 
-        // Динамический локализованный баннер (banner_ru.png при ru, banner_en.png при en)
-        public ImageSource BannerSource => _localizationService?.GetBannerImage() 
-            ?? ImageSource.FromResource("SpaceInvaders.Resources.Images.banner_ru.png", typeof(MenuViewModel).Assembly);
-
-        public ICommand StartGameCommand { get; }
-        public ICommand OpenScoresCommand { get; }
-        public ICommand OpenSettingsCommand { get; }
-        public ICommand OpenAboutCommand { get; }
-
-        public MenuViewModel() : this(App.GetService<ILocalizationService>())
+        public void StartBackgroundLoop()
         {
+            if (_isRunning) return;
+            _isRunning = true;
+            _lastTick = DateTime.UtcNow;
+
+            Device.StartTimer(TimeSpan.FromMilliseconds(16), () =>
+            {
+                if (!_isRunning) return false;
+
+                var now = DateTime.UtcNow;
+                double dt = (now - _lastTick).TotalSeconds;
+                _lastTick = now;
+
+                if (dt > 0.1) dt = 0.1;
+                if (dt <= 0) dt = 0.016;
+
+                float vh = (float)GameConfig.VirtualHeight;
+                if (vh <= 0) vh = 640f;
+
+                _background.Update((float)dt, (float)GameConfig.VirtualWidth, vh);
+                RequestInvalidateBackground?.Invoke();
+
+                return true;
+            });
         }
 
-        public MenuViewModel(ILocalizationService localizationService)
+        public void StopBackgroundLoop()
         {
-            Title = "Главное меню";
-            _localizationService = localizationService;
+            _isRunning = false;
+        }
 
-            if (_localizationService != null)
+        // Отрисовка живого космоса и увеличенного ретро-заголовка без размытия пикселей
+        public void DrawBackground(SKCanvas canvas, int width, int height)
+        {
+            if (canvas == null || width <= 0 || height <= 0)
             {
-                _localizationService.LanguageChanged += (lang) =>
-                {
-                    OnPropertyChanged(nameof(BannerSource));
-                };
+                return;
             }
 
-            // Переход к экрану игры (уровень 2) с выбранной сложностью
-            StartGameCommand = new Command(async () =>
-            {
-                await Shell.Current.GoToAsync($"game?difficulty={SelectedDifficulty}");
-            });
+            EnsureBannerLoaded();
 
-            // Переход к экрану рекордов (уровень 2)
-            OpenScoresCommand = new Command(async () =>
-            {
-                await Shell.Current.GoToAsync("scores");
-            });
+            float scale = (float)width / (float)GameConfig.VirtualWidth;
+            float virtualHeight = (float)height / scale;
+            GameConfig.VirtualHeight = virtualHeight;
 
-            // Модальное открытие настроек
-            OpenSettingsCommand = new Command(async () =>
-            {
-                await Shell.Current.GoToAsync("settings");
-            });
+            canvas.Save();
+            canvas.Scale(scale, scale);
 
-            // Переход к экрану о программе (уровень 2)
-            OpenAboutCommand = new Command(async () =>
+            float vw = (float)GameConfig.VirtualWidth;
+            _background.Draw(canvas, vw, virtualHeight);
+
+            if (_bannerBitmap != null)
             {
-                await Shell.Current.GoToAsync("about");
-            });
+                // Обрезаем боковые отступы баннера, чтобы надпись заняла почти всю ширину экрана
+                var srcRect = new SKRect(44, 10, _bannerBitmap.Width - 44, _bannerBitmap.Height - 8);
+                float dstW = vw * 0.94f;
+                float dstH = 148f;
+                float floatY = (float)Math.Sin(_background.AnimTime * 1.7f) * 3.5f;
+                float cx = vw * 0.5f;
+                float cy = virtualHeight * 0.36f + floatY;
+
+                float glowPulse = 0.75f + 0.25f * (float)Math.Sin(_background.AnimTime * 2.4f);
+                _bannerGlowPaint.Color = _loadedLang == "en"
+                    ? new SKColor(0, 210, 255, (byte)(36 * glowPulse))
+                    : new SKColor(255, 140, 30, (byte)(36 * glowPulse));
+                canvas.DrawOval(cx, cy, dstW * 0.46f, dstH * 0.48f, _bannerGlowPaint);
+
+                var dstRect = new SKRect(cx - dstW * 0.5f, cy - dstH * 0.5f, cx + dstW * 0.5f, cy + dstH * 0.5f);
+                canvas.DrawBitmap(_bannerBitmap, srcRect, dstRect, _bannerPaint);
+            }
+
+            canvas.Restore();
         }
     }
 }

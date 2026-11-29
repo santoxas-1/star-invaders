@@ -1,0 +1,79 @@
+using System;
+using SkiaSharp.Views.Forms;
+using SpaceInvaders.ViewModels;
+using Xamarin.Forms;
+using Xamarin.Forms.Xaml;
+
+namespace SpaceInvaders.Views
+{
+    // Экран 4-слайдового сюжетного вступления перед вылетом
+    [XamlCompilation(XamlCompilationOptions.Compile)]
+    public partial class IntroPage : ContentPage
+    {
+        private readonly IntroViewModel _viewModel;
+        private bool _isTransitioning;
+
+        public IntroPage()
+        {
+            InitializeComponent();
+            NavigationPage.SetHasNavigationBar(this, false);
+
+            _viewModel = new IntroViewModel();
+            BindingContext = _viewModel;
+
+            _viewModel.RequestInvalidateCanvases += OnRequestInvalidateCanvases;
+            _viewModel.RequestFinishStory += OnRequestFinishStory;
+        }
+
+        protected override async void OnAppearing()
+        {
+            base.OnAppearing();
+            RootGrid.Opacity = 0;
+            _viewModel.StartLoop();
+            await RootGrid.FadeTo(1, 200, Easing.CubicIn);
+        }
+
+        protected override void OnDisappearing()
+        {
+            base.OnDisappearing();
+            _viewModel.StopLoop();
+        }
+
+        private void OnRequestInvalidateCanvases()
+        {
+            Device.BeginInvokeOnMainThread(() =>
+            {
+                IntroCanvas?.InvalidateSurface();
+                AiIconCanvas?.InvalidateSurface();
+            });
+        }
+
+        private void OnPaintScene(object sender, SKPaintSurfaceEventArgs e)
+        {
+            _viewModel.Renderer.DrawScene(e.Surface.Canvas, e.Info.Width, e.Info.Height);
+        }
+
+        private void OnPaintAiIcon(object sender, SKPaintSurfaceEventArgs e)
+        {
+            _viewModel.Renderer.DrawAiAvatar(
+                e.Surface.Canvas,
+                e.Info.Width,
+                e.Info.Height,
+                _viewModel.CurrentMood,
+                _viewModel.IsTyping);
+        }
+
+        // Плавный переход в бесконечный полёт с удалением вступления из стека назад
+        private async void OnRequestFinishStory()
+        {
+            if (_isTransitioning) return;
+            _isTransitioning = true;
+
+            await RootGrid.FadeTo(0, 220, Easing.CubicOut);
+            _viewModel.DisposeResources();
+
+            Navigation.InsertPageBefore(new GamePage(), this);
+            await Navigation.PopAsync(false);
+        }
+    }
+}

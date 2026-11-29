@@ -19,13 +19,14 @@ namespace SpaceInvaders.Droid
             Xamarin.Essentials.Platform.Init(this, savedInstanceState);
             global::Xamarin.Forms.Forms.Init(this, savedInstanceState);
 
-            // Чёрный статус-бар и нижняя панель навигации (безопасный способ без крашей)
+            // Системные панели в тон ночного космоса #050811 без заезда под вырез камеры
             if (Build.VERSION.SdkInt >= BuildVersionCodes.Lollipop)
             {
                 Window.AddFlags(WindowManagerFlags.DrawsSystemBarBackgrounds);
                 Window.ClearFlags(WindowManagerFlags.TranslucentStatus);
-                Window.SetStatusBarColor(Android.Graphics.Color.Black);
-                Window.SetNavigationBarColor(Android.Graphics.Color.Black);
+                var spaceColor = Android.Graphics.Color.Rgb(5, 8, 17);
+                Window.SetStatusBarColor(spaceColor);
+                Window.SetNavigationBarColor(spaceColor);
             }
 
             // Загрузка общего приложения

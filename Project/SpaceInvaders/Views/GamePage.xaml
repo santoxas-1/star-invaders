@@ -4,10 +4,10 @@
              xmlns:skia="clr-namespace:SkiaSharp.Views.Forms;assembly=SkiaSharp.Views.Forms"
              x:Class="SpaceInvaders.Views.GamePage"
              NavigationPage.HasNavigationBar="False"
-             BackgroundColor="#000000">
+             BackgroundColor="#050811">
 
     <!-- Полноэкранный холст: только космический фон и звездолет с сенсорным управлением -->
-    <Grid Padding="0" Margin="0" BackgroundColor="#000000">
+    <Grid Padding="0" Margin="0" BackgroundColor="#050811">
         <skia:SKCanvasView x:Name="GameCanvas"
                            PaintSurface="OnPaintSurface"
                            EnableTouchEvents="True"

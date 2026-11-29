@@ -18,6 +18,7 @@ namespace SpaceInvaders.Views
         public GamePage()
         {
             InitializeComponent();
+            NavigationPage.SetHasNavigationBar(this, false);
 
             _viewModel = new GameViewModel();
             BindingContext = _viewModel;
