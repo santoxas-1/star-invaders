@@ -55,6 +55,14 @@ namespace SpaceInvaders.Rendering
         };
         private readonly SKColorFilter _hitFlashFilter = SKColorFilter.CreateBlendMode(
             new SKColor(255, 255, 255, 200), SKBlendMode.SrcATop);
+        private readonly SKColorFilter[] _asteroidTintFilters =
+        {
+            null,
+            SKColorFilter.CreateBlendMode(new SKColor(175, 205, 240, 42), SKBlendMode.SrcATop),
+            SKColorFilter.CreateBlendMode(new SKColor(215, 175, 145, 45), SKBlendMode.SrcATop),
+            SKColorFilter.CreateBlendMode(new SKColor(145, 165, 195, 50), SKBlendMode.SrcATop),
+            SKColorFilter.CreateBlendMode(new SKColor(210, 195, 160, 38), SKBlendMode.SrcATop)
+        };
         private readonly SKPath _flamePath = new SKPath();
         private readonly SKPath _shapePath = new SKPath();
 
@@ -447,11 +455,23 @@ namespace SpaceInvaders.Rendering
             canvas.Save();
             canvas.Translate(cx, cy);
             canvas.RotateDegrees((float)rock.RotationAngle);
+            if (rock.FlipX || rock.FlipY)
+            {
+                canvas.Scale(rock.FlipX ? -1f : 1f, rock.FlipY ? -1f : 1f);
+            }
 
             SKBitmap bmp = isSmall ? GetSmallAsteroidBitmap(rock.Column) : _asteroidBitmap;
             if (bmp != null)
             {
-                _shipPaint.ColorFilter = rock.HitFlashTimer > 0 ? _hitFlashFilter : null;
+                if (rock.HitFlashTimer > 0)
+                {
+                    _shipPaint.ColorFilter = _hitFlashFilter;
+                }
+                else
+                {
+                    int tintIdx = Math.Abs(rock.VisualTintIndex) % _asteroidTintFilters.Length;
+                    _shipPaint.ColorFilter = _asteroidTintFilters[tintIdx];
+                }
                 var rect = new SKRect(-(float)rock.Width * 0.5f, -(float)rock.Height * 0.5f, (float)rock.Width * 0.5f, (float)rock.Height * 0.5f);
                 canvas.DrawBitmap(bmp, rect, _shipPaint);
                 _shipPaint.ColorFilter = null;
@@ -817,24 +837,27 @@ namespace SpaceInvaders.Rendering
             canvas.Restore();
         }
 
-        // Вертикальные полоски: слева — здоровье корпуса, справа — силовой щит
+        // Вертикальные полоски: слева — здоровье корпуса, справа — силовой щит (опущены на 20; мигают жёлтым при объяснении в обучении)
         private void DrawSideVitalBars(SKCanvas canvas, Player player, TutorialDirector director)
         {
             const float barW = 9f;
             const float barH = 132f;
-            const float topY = 78f;
+            const float topY = 98f;
             const float leftX = 11f;
             float rightX = (float)GameConfig.VirtualWidth - 11f - barW;
 
-            bool highlight = director != null && director.HighlightHudBars;
-            float pulse = highlight ? (0.55f + 0.45f * (float)Math.Sin(_animTime * 10f)) : 0f;
+            bool highlightHealth = director != null && director.HighlightHealthBar;
+            bool highlightShield = director != null && director.HighlightShieldBar;
+            float pulse = (highlightHealth || highlightShield)
+                ? (0.25f + 0.75f * (0.5f + 0.5f * (float)Math.Sin(_animTime * 9.5f)))
+                : 0f;
 
             // Левая полоска: здоровье корпуса (зелёный -> оранжевый -> красный)
             float hpRatio = player.MaxHp > 0 ? (float)(player.Hp / player.MaxHp) : 0f;
             SKColor hpColor = hpRatio > 0.55f
                 ? new SKColor(63, 185, 80)
                 : (hpRatio > 0.25f ? new SKColor(235, 165, 45) : new SKColor(248, 81, 73));
-            DrawVerticalBar(canvas, leftX, topY, barW, barH, hpRatio, hpColor, highlight, pulse, false);
+            DrawVerticalBar(canvas, leftX, topY, barW, barH, hpRatio, hpColor, highlightHealth, pulse, false);
             DrawHullPlusIcon(canvas, leftX + barW * 0.5f, topY - 10f, hpColor);
 
             // Правая полоска: энергетический щит (голубой) + волна при регенерации
@@ -842,7 +865,7 @@ namespace SpaceInvaders.Rendering
             SKColor shieldColor = player.ShieldsFried
                 ? new SKColor(110, 120, 138)
                 : new SKColor(56, 189, 248);
-            DrawVerticalBar(canvas, rightX, topY, barW, barH, shieldRatio, shieldColor, highlight, pulse, player.IsShieldRecharging);
+            DrawVerticalBar(canvas, rightX, topY, barW, barH, shieldRatio, shieldColor, highlightShield, pulse, player.IsShieldRecharging);
             DrawShieldHexIcon(canvas, rightX + barW * 0.5f, topY - 10f, shieldColor);
         }
 
@@ -861,15 +884,15 @@ namespace SpaceInvaders.Rendering
             if (ratio < 0f) ratio = 0f;
             if (ratio > 1f) ratio = 1f;
 
-            // Подложка в стиле стеклянного интерфейса
-            _fxPaint.Color = new SKColor(13, 19, 32, 195);
-            canvas.DrawRoundRect(x, y, w, h, 4.5f, 4.5f, _fxPaint);
-
+            // Подложка в стиле стеклянного интерфейса и жёлто-оранжевое мигание в обучении
             if (highlight)
             {
-                _glowPaint.Color = new SKColor(fillColor.Red, fillColor.Green, fillColor.Blue, (byte)(185 * pulse));
-                canvas.DrawRoundRect(x - 2f, y - 2f, w + 4f, h + 4f, 6f, 6f, _glowPaint);
+                _glowPaint.Color = new SKColor(255, 200, 35, (byte)(220 * pulse));
+                canvas.DrawRoundRect(x - 2.5f, y - 2.5f, w + 5f, h + 5f, 6.5f, 6.5f, _glowPaint);
             }
+
+            _fxPaint.Color = new SKColor(13, 19, 32, 195);
+            canvas.DrawRoundRect(x, y, w, h, 4.5f, 4.5f, _fxPaint);
 
             if (ratio > 0.005f)
             {
@@ -901,9 +924,9 @@ namespace SpaceInvaders.Rendering
             }
 
             _strokePaint.Color = highlight
-                ? new SKColor(255, 255, 255, (byte)(170 + 80 * pulse))
+                ? new SKColor(255, 205, 45, (byte)(120 + 135 * pulse))
                 : new SKColor(125, 211, 252, 95);
-            _strokePaint.StrokeWidth = highlight ? 1.5f : 1.0f;
+            _strokePaint.StrokeWidth = highlight ? 2.2f : 1.0f;
             canvas.DrawRoundRect(x, y, w, h, 4.5f, 4.5f, _strokePaint);
         }
 
@@ -932,7 +955,7 @@ namespace SpaceInvaders.Rendering
             canvas.DrawPath(_shapePath, _strokePaint);
         }
 
-        // Полоска HP босса сверху по центру экрана
+        // Полоска HP босса сверху по центру экрана с отметками 3 стадий
         private void DrawBossHpBar(SKCanvas canvas, TutorialDirector director)
         {
             var boss = director.ActiveBoss;
@@ -951,20 +974,25 @@ namespace SpaceInvaders.Rendering
             _fxPaint.Color = new SKColor(18, 12, 24, 210);
             canvas.DrawRoundRect(x, y, barW, barH, 5f, 5f, _fxPaint);
 
-            float ratio = boss.MaxHp > 0 ? Math.Max(0f, (float)boss.Hp / boss.MaxHp) : 0f;
+            float ratio = boss.MaxHp > 0 ? Math.Max(0f, (float)(boss.Hp / boss.MaxHp)) : 0f;
             if (ratio > 0f)
             {
                 float fillW = (barW - 2f) * ratio;
-                _glowPaint.Color = new SKColor(248, 81, 73, 135);
+                SKColor barColor = boss.BossPhase >= 3
+                    ? new SKColor(200, 75, 255, 245)
+                    : (boss.BossPhase == 2 ? new SKColor(255, 110, 50, 245) : new SKColor(248, 81, 73, 245));
+
+                _glowPaint.Color = new SKColor(barColor.Red, barColor.Green, barColor.Blue, 135);
                 canvas.DrawRoundRect(x + 1f, y + 1f, fillW, barH - 2f, 4f, 4f, _glowPaint);
 
-                _fxPaint.Color = new SKColor(248, 81, 73, 245);
+                _fxPaint.Color = barColor;
                 canvas.DrawRoundRect(x + 1f, y + 1f, fillW, barH - 2f, 4f, 4f, _fxPaint);
             }
 
-            // Метка 50% перегрузки для читаемости
-            _fxPaint.Color = new SKColor(255, 255, 255, 135);
-            canvas.DrawRect(x + barW * 0.5f - 0.5f, y + 1f, 1f, barH - 2f, _fxPaint);
+            // Метки границ трёх стадий (1/3 и 2/3 HP)
+            _fxPaint.Color = new SKColor(255, 255, 255, 155);
+            canvas.DrawRect(x + barW / 3f - 0.5f, y + 1f, 1f, barH - 2f, _fxPaint);
+            canvas.DrawRect(x + barW * 2f / 3f - 0.5f, y + 1f, 1f, barH - 2f, _fxPaint);
 
             _strokePaint.Color = new SKColor(255, 160, 145, 180);
             _strokePaint.StrokeWidth = 1.1f;
@@ -989,19 +1017,37 @@ namespace SpaceInvaders.Rendering
             }
         }
 
-        // Иконка шестерёнки для верхней левой кнопки паузы
-        public static void DrawGearIcon(SKCanvas canvas, int width, int height)
+        // Иконка шестерёнки для верхней левой кнопки паузы (с жёлто-оранжевым миганием при обучении)
+        public static void DrawGearIcon(SKCanvas canvas, int width, int height, bool isHighlighted = false, float animTime = 0f)
         {
             if (canvas == null || width <= 0 || height <= 0) return;
             canvas.Clear(SKColors.Transparent);
 
             float cx = width * 0.5f;
             float cy = height * 0.5f;
-            float outerR = Math.Min(width, height) * 0.36f;
+            float minSide = Math.Min(width, height);
+            float outerR = minSide * 0.36f;
             float innerR = outerR * 0.68f;
             float holeR = outerR * 0.34f;
+            float pulse = isHighlighted ? (0.25f + 0.75f * (0.5f + 0.5f * (float)Math.Sin(animTime * 9.5f))) : 0f;
 
-            using (var paint = new SKPaint { IsAntialias = true, Color = new SKColor(240, 246, 252, 235) })
+            if (isHighlighted)
+            {
+                using (var bgGlow = new SKPaint { IsAntialias = true, Color = new SKColor(255, 195, 35, (byte)(75 * pulse)) })
+                using (var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(3f, minSide * 0.08f), Color = new SKColor(255, 205, 45, (byte)(120 + 135 * pulse)) })
+                {
+                    float pad = ring.StrokeWidth * 0.5f;
+                    float rad = minSide * 0.28f;
+                    canvas.DrawRoundRect(pad, pad, width - pad * 2f, height - pad * 2f, rad, rad, bgGlow);
+                    canvas.DrawRoundRect(pad, pad, width - pad * 2f, height - pad * 2f, rad, rad, ring);
+                }
+            }
+
+            var gearColor = isHighlighted
+                ? new SKColor(255, (byte)(215 + 35 * pulse), (byte)(95 + 110 * pulse), 250)
+                : new SKColor(240, 246, 252, 235);
+
+            using (var paint = new SKPaint { IsAntialias = true, Color = gearColor })
             using (var holePaint = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Clear })
             {
                 canvas.SaveLayer();

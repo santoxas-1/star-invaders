@@ -217,13 +217,22 @@
     <value>Веди пальцем по экрану — проверим маневровые сопла. Орудия пока на предохранителе, курсант.</value>
   </data>
   <data name="Tut_Step1_Moved" xml:space="preserve">
-    <value>Отклик отличный! Впереди пояс астероидов — зажми палец на экране и раскроши их лазерными миниганами.</value>
+    <value>Системы проверены! Впереди пояс астероидов — зажми палец на экране и раскроши их лазерными миниганами.</value>
   </data>
   <data name="Tut_Step1_RockBroken" xml:space="preserve">
     <value>Бам! Вот это я понимаю — калибр! В боевом кресле мне нравится куда больше, чем на складе.</value>
   </data>
   <data name="Tut_Step1_HudShield" xml:space="preserve">
     <value>Глянь на приборы: слева — броня корпуса, справа — силовой щит. Щит гасит первые удары и перезаряжается спустя пару секунд без урона.</value>
+  </data>
+  <data name="Tut_Step1_ExplainHealth" xml:space="preserve">
+    <value>Смотри слева — это здоровье корпуса. Если оно упадёт до нуля, корабль будет уничтожен.</value>
+  </data>
+  <data name="Tut_Step1_ExplainShield" xml:space="preserve">
+    <value>А справа — твой силовой щит. Он первым принимает урон и перезаряжается спустя пару секунд без попаданий.</value>
+  </data>
+  <data name="Tut_Step1_ExplainSettings" xml:space="preserve">
+    <value>Сверху слева — кнопка настроек и паузы. Нажми её в любой момент, если нужно передохнуть или выйти в меню.</value>
   </data>
   <data name="Tut_Step2_Spawn" xml:space="preserve">
     <value>Стоп... Откуда здесь цели? Сканер... Ох. Это не голограммы — настоящие разведчики Роя! Разбери их, пока щиты держат!</value>
@@ -242,6 +251,9 @@
   </data>
   <data name="Tut_Step3_Boss75" xml:space="preserve">
     <value>Отлично пошло! Его броня сыпется быстрее, чем моя самооценка на складе!</value>
+  </data>
+  <data name="Tut_Step3_BossPhase2" xml:space="preserve">
+    <value>Первая броня пробита! Осторожнее — он сменил тактику: прицельные крыльевые и веерные залпы!</value>
   </data>
   <data name="Tut_Step3_Boss50" xml:space="preserve">
     <value>Стоп — он перегружает ядро! Уходи... Чёрт! Щиты в ноль, орудия выжгло!</value>

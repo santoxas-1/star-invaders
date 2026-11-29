@@ -55,7 +55,7 @@
                CornerRadius="11"
                HasShadow="False"
                Padding="9,6"
-               Margin="46,48,46,0"
+               Margin="46,78,46,0"
                HorizontalOptions="FillAndExpand"
                VerticalOptions="Start">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">

@@ -25,8 +25,8 @@ namespace SpaceInvaders.Models
         public bool IsAlive { get; set; }
 
         // Прочность и визуальная отдача при попаданиях
-        public int Hp { get; set; }
-        public int MaxHp { get; set; }
+        public double Hp { get; set; }
+        public double MaxHp { get; set; }
         public double HitFlashTimer { get; set; }
 
         // Параметры движения, стрельбы и пикирования
@@ -42,10 +42,16 @@ namespace SpaceInvaders.Models
         public double RotationSpeed { get; set; }
         public bool IsInvulnerable { get; set; }
 
+        // Вариации вида астероидов (отражение, оттенок) и номер фазы босса
+        public bool FlipX { get; set; }
+        public bool FlipY { get; set; }
+        public int VisualTintIndex { get; set; }
+        public int BossPhase { get; set; } = 1;
+
         // Номер кадра для двухкадровой походки пришельцев (0 или 1)
         public int AnimationFrame { get; set; }
 
-        public Enemy(int row, int column, EnemyType type, double x, double y, double width, double height, int points, int maxHp = 1)
+        public Enemy(int row, int column, EnemyType type, double x, double y, double width, double height, int points, double maxHp = 1)
         {
             Row = row;
             Column = column;
@@ -64,7 +70,7 @@ namespace SpaceInvaders.Models
         }
 
         // Нанесение урона с учётом неуязвимости и вспышки попадания
-        public bool ApplyDamage(int amount)
+        public bool ApplyDamage(double amount)
         {
             if (!IsAlive || IsInvulnerable)
             {

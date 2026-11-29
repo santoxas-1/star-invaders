@@ -20,12 +20,12 @@ namespace SpaceInvaders.Models
         // Скорость по осям: отрицательная Y летит вверх, положительная — вниз
         public double VelocityX { get; set; }
         public double VelocityY { get; set; }
-        public int Damage { get; set; }
+        public double Damage { get; set; }
         public BulletKind Kind { get; set; }
         public bool IsFromPlayer { get; set; }
         public bool IsActive { get; set; }
 
-        public Bullet(double x, double y, double width, double height, double velocityY, bool isFromPlayer, double velocityX = 0, int damage = 1, BulletKind? kind = null)
+        public Bullet(double x, double y, double width, double height, double velocityY, bool isFromPlayer, double velocityX = 0, double damage = 1, BulletKind? kind = null)
         {
             X = x;
             Y = y;

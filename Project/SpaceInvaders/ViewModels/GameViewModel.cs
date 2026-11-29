@@ -46,8 +46,12 @@ namespace SpaceInvaders.ViewModels
         private bool _isGameOver;
         private double _countdownRemaining;
 
-        // Текущая реплика Ареса-2 на верхней плашке рации
+        // Текущая реплика Ареса-2 на верхней плашке рации с эффектом постепенной печати
+        private const double DialogCharsPerSecond = 38.0;
+        private string _fullDialogText = string.Empty;
         private string _dialogText = string.Empty;
+        private double _dialogTypeAccumulator;
+        private bool _isDialogTyping;
         private bool _isDialogVisible;
         private SlideMood _dialogMood = SlideMood.Prototype;
 
@@ -125,6 +129,9 @@ namespace SpaceInvaders.ViewModels
         public bool ShowDialogBar =>
             _isDialogVisible && !_isPaused && !_isCountingDown && !_isGameOver;
 
+        public bool HighlightPauseButton =>
+            ShowPauseButton && Director.HighlightPauseButton;
+
         public string SpeakerName => _loc["Story_Speaker_Ares"];
         public string PauseTitle => _loc["Game_Pause_Title"];
         public string ResumeText => _loc["Game_Pause_Resume"];
@@ -177,9 +184,34 @@ namespace SpaceInvaders.ViewModels
 
         private void HandleDialogChanged(string key, SlideMood mood)
         {
-            DialogText = _loc[key];
+            _fullDialogText = _loc[key] ?? string.Empty;
+            _dialogTypeAccumulator = 0;
+            _isDialogTyping = _fullDialogText.Length > 0;
+            DialogText = string.Empty;
             DialogMood = mood;
-            IsDialogVisible = !string.IsNullOrEmpty(DialogText);
+            IsDialogVisible = !string.IsNullOrEmpty(_fullDialogText);
+        }
+
+        private void UpdateDialogTyping(double dt)
+        {
+            if (!_isDialogTyping)
+            {
+                return;
+            }
+
+            _dialogTypeAccumulator += dt * DialogCharsPerSecond;
+            int targetCount = (int)_dialogTypeAccumulator;
+            if (targetCount >= _fullDialogText.Length)
+            {
+                DialogText = _fullDialogText;
+                _isDialogTyping = false;
+                return;
+            }
+
+            if (targetCount > DialogText.Length)
+            {
+                DialogText = _fullDialogText.Substring(0, targetCount);
+            }
         }
 
         private void HandleTutorialCompleted()
@@ -215,6 +247,11 @@ namespace SpaceInvaders.ViewModels
             IsGameOver = false;
             IsPaused = false;
             IsCountingDown = false;
+            _fullDialogText = string.Empty;
+            _dialogTypeAccumulator = 0;
+            _isDialogTyping = false;
+            DialogText = string.Empty;
+            IsDialogVisible = false;
             Director.Reset(Player, IsTutorial);
             StartArrivalAnimation();
             StartGameLoop();
@@ -336,10 +373,11 @@ namespace SpaceInvaders.ViewModels
                 UpdatePlayerPhysics(dt);
             }
 
+            UpdateDialogTyping(dt);
             bool touchingInControl = _isTouching && Director.Stage != TutorialStage.Hyperjump;
-            Director.Update(dt, Player, touchingInControl, _isArriving);
+            Director.Update(dt, Player, touchingInControl, _isArriving, _isDialogTyping);
 
-            if (IsDialogVisible && Director.DialogVisibleTimer <= 0)
+            if (IsDialogVisible && !_isDialogTyping && Director.DialogVisibleTimer <= 0)
             {
                 IsDialogVisible = false;
             }
@@ -521,6 +559,7 @@ namespace SpaceInvaders.ViewModels
             _isTouching = true;
             _targetX = Player.X;
             _targetY = Player.Y;
+            Director.NotifyTouchInput();
         }
 
         public void ResetMoveTarget()
@@ -541,6 +580,7 @@ namespace SpaceInvaders.ViewModels
             }
 
             _isTouching = true;
+            Director.NotifyTouchInput();
 
             float scale = canvasPixelWidth / (float)GameConfig.VirtualWidth;
             if (scale <= 0) scale = 1f;

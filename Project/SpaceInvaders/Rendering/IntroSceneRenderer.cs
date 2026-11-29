@@ -582,6 +582,11 @@ namespace SpaceInvaders.Rendering
             float alpha,
             bool drawParticles)
         {
+            if (_isEpilogue)
+            {
+                return;
+            }
+
             float unitScale = dstRect.Width / Math.Max(1f, srcRect.Width);
 
             switch (slideIndex)

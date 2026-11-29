@@ -217,13 +217,22 @@
     <value>Drag your finger across the screen—let's test RCS thrusters. Weapons are on safety for now, cadet.</value>
   </data>
   <data name="Tut_Step1_Moved" xml:space="preserve">
-    <value>Crisp response! Asteroid cluster ahead—hold your finger on screen and blast them with both laser miniguns.</value>
+    <value>Systems checked! Asteroid cluster ahead—hold your finger on screen and blast them with both laser miniguns.</value>
   </data>
   <data name="Tut_Step1_RockBroken" xml:space="preserve">
     <value>Boom! Now that's firepower! Gotta admit, a combat cockpit beats warehouse duty any day.</value>
   </data>
   <data name="Tut_Step1_HudShield" xml:space="preserve">
     <value>Check your HUD: left is hull integrity, right is energy shield. Shield absorbs hits first and recharges shortly after avoiding fire.</value>
+  </data>
+  <data name="Tut_Step1_ExplainHealth" xml:space="preserve">
+    <value>Look left—this is your hull health. If it drops to zero, the ship is destroyed.</value>
+  </data>
+  <data name="Tut_Step1_ExplainShield" xml:space="preserve">
+    <value>And on the right is your energy shield. It absorbs damage first and recharges shortly after avoiding hits.</value>
+  </data>
+  <data name="Tut_Step1_ExplainSettings" xml:space="preserve">
+    <value>Top-left is the settings and pause button. Tap it anytime if you need a break or want to return to menu.</value>
   </data>
   <data name="Tut_Step2_Spawn" xml:space="preserve">
     <value>Wait... Who spawned targets here? Scanning... Oh. Not holograms—real Swarm scouts! Tear them apart while shields hold!</value>
@@ -242,6 +251,9 @@
   </data>
   <data name="Tut_Step3_Boss75" xml:space="preserve">
     <value>Looking good! Its armor is melting faster than my pride in storage!</value>
+  </data>
+  <data name="Tut_Step3_BossPhase2" xml:space="preserve">
+    <value>First armor layer down! Watch out—it switched patterns: aimed wing shots and wide salvos!</value>
   </data>
   <data name="Tut_Step3_Boss50" xml:space="preserve">
     <value>Wait—it's overcharging its core! Evade— Damn! Shields offline, weapons fried!</value>

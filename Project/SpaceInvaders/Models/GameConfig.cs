@@ -4,7 +4,7 @@ namespace SpaceInvaders.Models
     public class GameConfig
     {
         // Текущая версия игры (обновляется после каждой пользовательской правки)
-        public const string AppVersion = "0.52";
+        public const string AppVersion = "0.53";
 
         // Размеры виртуального экрана (адаптивные под экран телефона)
         public const double VirtualWidth = 360;
@@ -14,7 +14,7 @@ namespace SpaceInvaders.Models
         public const double PlayerWidth = 62;
         public const double PlayerHeight = 44.3;
         public const double PlayerStartY = 480;
-        public const double PlayerMinY = 150;
+        public const double PlayerMinY = 168;
         public const double PlayerBaseSpeed = 195;
         public const double PlayerBaseAcceleration = 1350;
 

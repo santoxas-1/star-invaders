@@ -16,6 +16,7 @@ namespace SpaceInvaders.Views
         private readonly GameViewModel _viewModel;
         private readonly Dictionary<long, SKPoint> _activeTouches = new Dictionary<long, SKPoint>();
         private bool _isTransitioning;
+        private bool _wasPauseHighlighted;
 
         public GamePage() : this(true)
         {
@@ -80,6 +81,20 @@ namespace SpaceInvaders.Views
                 {
                     HudAiCanvas?.InvalidateSurface();
                 }
+
+                bool highlightPause = _viewModel != null && _viewModel.HighlightPauseButton;
+                if (highlightPause)
+                {
+                    double blink = 0.35 + 0.65 * Math.Abs(Math.Sin(_viewModel.Renderer.AnimTime * 7.5));
+                    BtnPause.BorderColor = Color.FromRgba(255, 200, 35, (int)(blink * 255));
+                    GearIconCanvas?.InvalidateSurface();
+                }
+                else if (_wasPauseHighlighted)
+                {
+                    BtnPause.BorderColor = Color.FromHex("#66BAE6FD");
+                    GearIconCanvas?.InvalidateSurface();
+                }
+                _wasPauseHighlighted = highlightPause;
             });
         }
 
@@ -90,7 +105,12 @@ namespace SpaceInvaders.Views
 
         private void OnPaintGearIcon(object sender, SKPaintSurfaceEventArgs e)
         {
-            GameRenderer.DrawGearIcon(e.Surface.Canvas, e.Info.Width, e.Info.Height);
+            GameRenderer.DrawGearIcon(
+                e.Surface.Canvas,
+                e.Info.Width,
+                e.Info.Height,
+                _viewModel != null && _viewModel.HighlightPauseButton,
+                _viewModel != null ? _viewModel.Renderer.AnimTime : 0f);
         }
 
         private void OnPaintAiAvatar(object sender, SKPaintSurfaceEventArgs e)
