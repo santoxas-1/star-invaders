@@ -164,11 +164,7 @@ namespace SpaceInvaders.Services
             bool keepDialogAlive = isDialogTyping || (IsTutorial && Stage == TutorialStage.FlightCheck && !_hasTouchedInFlightCheck);
             if (DialogVisibleTimer > 0)
             {
-                if (keepDialogAlive)
-                {
-                    if (DialogVisibleTimer < 2.5) DialogVisibleTimer = 2.5;
-                }
-                else
+                if (!keepDialogAlive)
                 {
                     DialogVisibleTimer -= dt;
                     if (DialogVisibleTimer <= 0)
@@ -254,7 +250,7 @@ namespace SpaceInvaders.Services
                     if (!_flightPromptShown)
                     {
                         _flightPromptShown = true;
-                        SetDialog("Tut_Step1_Start", SlideMood.Prototype, 7.0);
+                        SetDialog("Tut_Step1_Start", SlideMood.Prototype, 3.4);
                     }
 
                     // Не начинаем проверку полёта, пока игрок не прикоснулся к экрану
@@ -277,7 +273,7 @@ namespace SpaceInvaders.Services
                     _lastPlayerX = player.X;
                     _lastPlayerY = player.Y;
 
-                    if (_flightDistance >= 65 && _stageTimer >= 2.2)
+                    if (_flightDistance >= 65 && _stageTimer >= 3.2)
                     {
                         Stage = TutorialStage.HudExplainHealth;
                         _stageTimer = 0;
@@ -285,49 +281,49 @@ namespace SpaceInvaders.Services
                         HighlightHealthBar = true;
                         HighlightShieldBar = false;
                         HighlightPauseButton = false;
-                        SetDialog("Tut_Step1_ExplainHealth", SlideMood.Prototype, 5.2);
+                        SetDialog("Tut_Step1_ExplainHealth", SlideMood.Prototype, 3.0);
                     }
                     break;
 
                 case TutorialStage.HudExplainHealth:
-                    if (_stageTimer >= 5.5)
+                    if (_stageTimer >= 7.2)
                     {
                         HighlightHealthBar = false;
                         HighlightShieldBar = true;
                         HighlightPauseButton = false;
                         Stage = TutorialStage.HudExplainShield;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_ExplainShield", SlideMood.Prototype, 5.8);
+                        SetDialog("Tut_Step1_ExplainShield", SlideMood.Prototype, 3.2);
                     }
                     break;
 
                 case TutorialStage.HudExplainShield:
-                    if (_stageTimer >= 6.0)
+                    if (_stageTimer >= 7.8)
                     {
                         HighlightHealthBar = false;
                         HighlightShieldBar = false;
                         HighlightPauseButton = true;
                         Stage = TutorialStage.HudExplainSettings;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_ExplainSettings", SlideMood.Prototype, 5.5);
+                        SetDialog("Tut_Step1_ExplainSettings", SlideMood.Prototype, 3.0);
                     }
                     break;
 
                 case TutorialStage.HudExplainSettings:
-                    if (_stageTimer >= 5.7)
+                    if (_stageTimer >= 7.5)
                     {
                         HighlightHealthBar = false;
                         HighlightShieldBar = false;
                         HighlightPauseButton = false;
                         Stage = TutorialStage.AsteroidWarningPause;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_Moved", SlideMood.Launch, 8.0);
+                        SetDialog("Tut_Step1_Moved", SlideMood.Launch, 3.2);
                     }
                     break;
 
                 case TutorialStage.AsteroidWarningPause:
                     // Задержка перед появлением астероидов и включением бластеров, чтобы игрок успел прочитать текст
-                    if (_stageTimer >= 4.2)
+                    if (_stageTimer >= 5.8)
                     {
                         Stage = TutorialStage.AsteroidTest;
                         _stageTimer = 0;
@@ -341,17 +337,18 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.RockBrokenPause;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_RockBroken", SlideMood.Prototype, 4.8);
+                        SetDialog("Tut_Step1_RockBroken", SlideMood.Prototype, 2.8);
                     }
                     break;
 
                 case TutorialStage.RockBrokenPause:
-                    if (_stageTimer >= 4.8)
+                    // Увеличенная пауза после фразы про боевое кресло перед появлением противников
+                    if (_stageTimer >= 7.2)
                     {
                         Stage = TutorialStage.Wave1Scouts;
                         _stageTimer = 0;
                         SpawnWave1Scouts();
-                        SetDialog("Tut_Step2_Spawn", SlideMood.Alert, 6.2);
+                        SetDialog("Tut_Step2_Spawn", SlideMood.Alert, 3.2);
                     }
                     break;
 
@@ -364,12 +361,12 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.Wave1ClearedPause:
-                    if (_stageTimer >= 2.4)
+                    if (_stageTimer >= 4.0)
                     {
                         Stage = TutorialStage.Wave2Divers;
                         _stageTimer = 0;
                         SpawnWave2Divers();
-                        SetDialog("Tut_Step2_Wave2", SlideMood.Irritated, 5.5);
+                        SetDialog("Tut_Step2_Wave2", SlideMood.Irritated, 2.8);
                     }
                     break;
 
@@ -378,17 +375,17 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.Wave2ClearedPause;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step2_Cleared", SlideMood.Launch, 5.0);
+                        SetDialog("Tut_Step2_Cleared", SlideMood.Launch, 2.8);
                     }
                     break;
 
                 case TutorialStage.Wave2ClearedPause:
-                    if (_stageTimer >= 5.2)
+                    if (_stageTimer >= 7.5)
                     {
                         Stage = TutorialStage.BossFight;
                         _stageTimer = 0;
                         SpawnTutorialBoss();
-                        SetDialog("Tut_Step3_BossSpawn", SlideMood.Alert, 6.2);
+                        SetDialog("Tut_Step3_BossSpawn", SlideMood.Alert, 3.2);
                     }
                     break;
 
@@ -401,7 +398,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.Hyperjump:
-                    HyperjumpProgress = Math.Min(1.0, _stageTimer / 1.75);
+                    HyperjumpProgress = Math.Min(1.0, _stageTimer / 3.6);
                     if (HyperjumpProgress >= 1.0)
                     {
                         Stage = TutorialStage.Completed;
@@ -443,7 +440,7 @@ namespace SpaceInvaders.Services
                 boss.ShootTimer = 1.05;
                 ScreenShakeTimer = 0.20;
                 Explosions.Add(new Explosion(boss.X, boss.Y, boss.Width, boss.Height, 0.35));
-                SetDialog("Tut_Step3_BossPhase2", SlideMood.Alert, 6.0);
+                SetDialog("Tut_Step3_BossPhase2", SlideMood.Alert, 3.2);
             }
 
             // Переход в 3-ю (финальную) стадию на 1/3 HP — заскриптованный ЭМИ-удар и гиперпрыжок
@@ -469,7 +466,7 @@ namespace SpaceInvaders.Services
 
                 Stage = TutorialStage.BossOvercharge;
                 _stageTimer = 0;
-                SetDialog("Tut_Step3_Boss50", SlideMood.Alert, 5.8);
+                SetDialog("Tut_Step3_Boss50", SlideMood.Alert, 3.2);
             }
         }
 
@@ -505,12 +502,12 @@ namespace SpaceInvaders.Services
                     Explosions.Add(new Explosion(player.X - 6, player.Y - 6, player.Width + 12, player.Height + 12, 0.5));
                 }
             }
-            else if (_stageTimer >= chargeDuration + 2.2)
+            else if (_stageTimer >= chargeDuration + 4.0)
             {
                 Stage = TutorialStage.Hyperjump;
                 _stageTimer = 0;
                 HyperjumpProgress = 0;
-                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, 3.5);
+                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, 3.2);
             }
         }
 
@@ -623,7 +620,7 @@ namespace SpaceInvaders.Services
                     BehaviorState = EnemyBehaviorState.Entering,
                     TargetX = diverXs[i] - w * 0.5,
                     TargetY = 236,
-                    StateTimer = 1.6 + i * 1.5
+                    StateTimer = 3.2 + i * 2.2
                 });
             }
         }
@@ -850,6 +847,7 @@ namespace SpaceInvaders.Services
             switch (diver.BehaviorState)
             {
                 case EnemyBehaviorState.Entering:
+                    diver.RotationAngle = 0;
                     diver.Y += 140 * dt;
                     if (diver.Y >= diver.TargetY)
                     {
@@ -859,6 +857,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case EnemyBehaviorState.Patrol:
+                    diver.RotationAngle = 0;
                     diver.StateTimer -= dt;
                     diver.X = diver.TargetX + Math.Sin(diver.StateTimer * 2.5) * 20;
                     if (diver.StateTimer <= 0 && player.IsAlive)
@@ -871,13 +870,21 @@ namespace SpaceInvaders.Services
                         if (IsTutorial && !_saidDiverWarning)
                         {
                             _saidDiverWarning = true;
-                            SetDialog("Tut_Step2_Diver", SlideMood.Alert, 4.5);
+                            SetDialog("Tut_Step2_Diver", SlideMood.Alert, 2.8);
                         }
                     }
                     break;
 
                 case EnemyBehaviorState.Telegraphing:
                     diver.StateTimer -= dt;
+                    {
+                        double cx = diver.X + diver.Width * 0.5;
+                        double cy = diver.Y + diver.Height * 0.5;
+                        double dx = diver.TargetX - cx;
+                        double dy = Math.Max(80, diver.TargetY - cy);
+                        double targetAngle = Math.Atan2(-dx, dy) * (180.0 / Math.PI);
+                        diver.RotationAngle += (targetAngle - diver.RotationAngle) * Math.Min(1.0, dt * 10.0);
+                    }
                     if (diver.StateTimer <= 0)
                     {
                         double cx = diver.X + diver.Width * 0.5;
@@ -888,6 +895,7 @@ namespace SpaceInvaders.Services
                         const double diveSpeed = 285.0;
                         diver.Vx = (dx / len) * diveSpeed;
                         diver.Vy = (dy / len) * diveSpeed;
+                        diver.RotationAngle = Math.Atan2(-diver.Vx, diver.Vy) * (180.0 / Math.PI);
                         diver.BehaviorState = EnemyBehaviorState.Diving;
                     }
                     break;
@@ -895,6 +903,7 @@ namespace SpaceInvaders.Services
                 case EnemyBehaviorState.Diving:
                     diver.X += diver.Vx * dt;
                     diver.Y += diver.Vy * dt;
+                    diver.RotationAngle = Math.Atan2(-diver.Vx, diver.Vy) * (180.0 / Math.PI);
 
                     if (player.IsAlive && diver.Intersects(player.X + 6, player.Y + 6, player.Width - 12, player.Height - 12))
                     {
@@ -912,7 +921,8 @@ namespace SpaceInvaders.Services
                         diver.X = diver.TargetX;
                         diver.Y = -45;
                         diver.TargetY = 160;
-                        diver.StateTimer = 1.4;
+                        diver.StateTimer = 1.6;
+                        diver.RotationAngle = 0;
                         diver.BehaviorState = EnemyBehaviorState.Entering;
                     }
                     break;

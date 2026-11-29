@@ -359,8 +359,9 @@ namespace SpaceInvaders.Rendering
                     continue;
                 }
 
-                float cx = (float)(e.X + e.Width * 0.5);
-                float cy = (float)(e.Y + e.Height * 0.85);
+                double rad = e.RotationAngle * Math.PI / 180.0;
+                float cx = (float)(e.X + e.Width * 0.5 - Math.Sin(rad) * e.Height * 0.44);
+                float cy = (float)(e.Y + e.Height * 0.5 + Math.Cos(rad) * e.Height * 0.44);
                 float tx = (float)e.TargetX;
                 float ty = (float)e.TargetY;
                 float blink = 0.45f + 0.55f * (float)Math.Abs(Math.Sin(_animTime * 18f));
@@ -585,12 +586,19 @@ namespace SpaceInvaders.Rendering
             float w = (float)diver.Width;
             float h = (float)diver.Height;
             float cx = x + w * 0.5f;
+            float cy = y + h * 0.5f;
+
+            canvas.Save();
+            canvas.Translate(cx, cy);
+            canvas.RotateDegrees((float)diver.RotationAngle);
+            canvas.Translate(-cx, -cy);
 
             if (_diverBitmap != null)
             {
                 _shipPaint.ColorFilter = diver.HitFlashTimer > 0 ? _hitFlashFilter : null;
                 canvas.DrawBitmap(_diverBitmap, new SKRect(x, y, x + w, y + h), _shipPaint);
                 _shipPaint.ColorFilter = null;
+                canvas.Restore();
                 return;
             }
 
@@ -613,6 +621,8 @@ namespace SpaceInvaders.Rendering
 
             _fxPaint.Color = new SKColor(255, 225, 95);
             canvas.DrawCircle(cx, y + h * 0.48f, 3.2f, _fxPaint);
+
+            canvas.Restore();
         }
 
         private void DrawTutorialBoss(SKCanvas canvas, Enemy boss, TutorialDirector director)
