@@ -174,7 +174,7 @@
   </data>
 
   <data name="Menu_NewGame" xml:space="preserve">
-    <value>NEW GAME</value>
+    <value>TUTORIAL</value>
   </data>
   <data name="Story_Speaker_Ares" xml:space="preserve">
     <value>ARES-2</value>

@@ -44,6 +44,7 @@ namespace SpaceInvaders.Services
         public bool HighlightHealthBar { get; private set; }
         public bool HighlightShieldBar { get; private set; }
         public bool HighlightPauseButton { get; private set; }
+        public bool ShowFlightDragHint => IsTutorial && _flightPromptShown && Stage == TutorialStage.FlightCheck && !_hasTouchedInFlightCheck;
 
         // Параметры эффектов боя, босса и гиперпрыжка
         public double MuzzleFlashTimer { get; private set; }
@@ -415,7 +416,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.Hyperjump:
-                    HyperjumpProgress = Math.Min(1.0, _stageTimer / 5.4);
+                    HyperjumpProgress = Math.Min(1.0, _stageTimer / 2.8);
                     if (HyperjumpProgress >= 1.0)
                     {
                         Stage = TutorialStage.Completed;
@@ -517,15 +518,15 @@ namespace SpaceInvaders.Services
                     player.Hp = Math.Min(player.Hp, 18);
 
                     Explosions.Add(new Explosion(player.X - 6, player.Y - 6, player.Width + 12, player.Height + 12, 0.5));
-                    SetDialog("Tut_Step3_BossEmpHit", SlideMood.Alert, DialogHoldSeconds);
+                    SetDialog("Tut_Step3_BossEmpHit", SlideMood.Alert, 3.0);
                 }
             }
-            else if (IsDialogAndGapFinished)
+            else if (!_isDialogTyping && DialogVisibleTimer <= 0 && _quietAfterDialogTimer >= 1.2)
             {
                 Stage = TutorialStage.Hyperjump;
                 _stageTimer = 0;
                 HyperjumpProgress = 0;
-                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, DialogHoldSeconds);
+                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, 3.0);
             }
         }
 

@@ -77,6 +77,8 @@ namespace SpaceInvaders.Rendering
         private float _targetThrustY = 0f;
         private float _thrustY = 0f;
         private float _arrivalThrustBoost = 0f;
+        private float _dragHintAlpha = 0f;
+        private float _dragHintStartTime = -1f;
         private readonly Random _rng = new Random(42);
 
         public float AnimTime => _animTime;
@@ -297,6 +299,23 @@ namespace SpaceInvaders.Rendering
             if (player != null && player.IsAlive)
             {
                 DrawPlayerShip(canvas, player, director);
+
+                bool showHint = director != null && director.ShowFlightDragHint && !isPausedDimmed && countdownDigit <= 0;
+                if (showHint)
+                {
+                    if (_dragHintStartTime < 0f) _dragHintStartTime = _animTime;
+                    _dragHintAlpha = Math.Min(1f, _dragHintAlpha + 0.06f);
+                }
+                else
+                {
+                    _dragHintAlpha = Math.Max(0f, _dragHintAlpha - 0.12f);
+                    if (_dragHintAlpha <= 0f) _dragHintStartTime = -1f;
+                }
+
+                if (_dragHintAlpha > 0.01f)
+                {
+                    DrawFlightDragHint(canvas, player, _dragHintAlpha);
+                }
             }
 
             if (player != null)
@@ -846,6 +865,105 @@ namespace SpaceInvaders.Rendering
             }
 
             canvas.Restore();
+        }
+
+        // Анимированный палец-подсказка со стрелками крестом над кораблём до первого касания
+        private void DrawFlightDragHint(SKCanvas canvas, Player player, float alpha)
+        {
+            float anchorX = (float)(player.X + player.Width * 0.5);
+            float anchorY = (float)(player.Y - 48.0);
+
+            const float rangeX = 34f;
+            const float rangeY = 22f;
+            float elapsed = _dragHintStartTime >= 0f ? Math.Max(0f, _animTime - _dragHintStartTime) : 0f;
+            float cycle = elapsed % 3.2f;
+            bool isHoriz = cycle < 1.6f;
+
+            float ox = 0f;
+            float oy = 0f;
+            if (isHoriz)
+            {
+                float u = cycle / 1.6f;
+                ox = (float)Math.Sin(u * Math.PI * 2.0) * rangeX;
+            }
+            else
+            {
+                float u = (cycle - 1.6f) / 1.6f;
+                oy = -(float)Math.Sin(u * Math.PI * 2.0) * rangeY;
+            }
+
+            // Направляющие оси креста со стрелками в 4 стороны
+            byte hAlpha = (byte)((isHoriz ? 185 : 85) * alpha);
+            byte vAlpha = (byte)((!isHoriz ? 185 : 85) * alpha);
+
+            _strokePaint.StrokeWidth = 1.6f;
+            _strokePaint.StrokeCap = SKStrokeCap.Round;
+
+            _strokePaint.Color = new SKColor(125, 220, 255, hAlpha);
+            canvas.DrawLine(anchorX - rangeX - 6f, anchorY, anchorX + rangeX + 6f, anchorY, _strokePaint);
+            DrawArrowTip(canvas, anchorX - rangeX - 8f, anchorY, -1f, 0f, _strokePaint.Color);
+            DrawArrowTip(canvas, anchorX + rangeX + 8f, anchorY, 1f, 0f, _strokePaint.Color);
+
+            _strokePaint.Color = new SKColor(125, 220, 255, vAlpha);
+            canvas.DrawLine(anchorX, anchorY - rangeY - 6f, anchorX, anchorY + rangeY + 6f, _strokePaint);
+            DrawArrowTip(canvas, anchorX, anchorY - rangeY - 8f, 0f, -1f, _strokePaint.Color);
+            DrawArrowTip(canvas, anchorX, anchorY + rangeY + 8f, 0f, 1f, _strokePaint.Color);
+
+            float tipX = anchorX + ox;
+            float tipY = anchorY + oy;
+
+            // Светящееся кольцо касания под кончиком пальца
+            float ripple = 0.65f + 0.35f * (float)Math.Sin(elapsed * 6.0f);
+            _glowPaint.Color = new SKColor(56, 205, 255, (byte)(145 * ripple * alpha));
+            canvas.DrawCircle(tipX, tipY, 11f, _glowPaint);
+
+            _strokePaint.Color = new SKColor(165, 240, 255, (byte)(185 * alpha));
+            _strokePaint.StrokeWidth = 1.4f;
+            canvas.DrawCircle(tipX, tipY, 6.2f + 2.2f * ripple, _strokePaint);
+
+            // Векторная иконка кисти/пальца, указывающая на точку касания
+            canvas.Save();
+            canvas.Translate(tipX, tipY);
+            canvas.RotateDegrees(-12f);
+
+            _shapePath.Reset();
+            _shapePath.MoveTo(-3.0f, 1.5f);
+            _shapePath.QuadTo(0f, -2.5f, 3.0f, 1.5f);
+            _shapePath.LineTo(3.0f, 12.0f);
+            _shapePath.QuadTo(6.0f, 9.8f, 8.6f, 12.2f);
+            _shapePath.LineTo(8.6f, 14.5f);
+            _shapePath.QuadTo(11.4f, 11.4f, 14.0f, 13.8f);
+            _shapePath.LineTo(14.0f, 20.5f);
+            _shapePath.QuadTo(13.5f, 26.0f, 9.5f, 29.0f);
+            _shapePath.LineTo(-1.8f, 29.0f);
+            _shapePath.LineTo(-8.8f, 20.5f);
+            _shapePath.QuadTo(-10.8f, 17.2f, -7.8f, 15.2f);
+            _shapePath.QuadTo(-5.2f, 14.5f, -3.0f, 17.5f);
+            _shapePath.Close();
+
+            _fxPaint.Color = new SKColor(240, 248, 255, (byte)(240 * alpha));
+            canvas.DrawPath(_shapePath, _fxPaint);
+
+            _strokePaint.Color = new SKColor(14, 28, 48, (byte)(235 * alpha));
+            _strokePaint.StrokeWidth = 1.6f;
+            canvas.DrawPath(_shapePath, _strokePaint);
+
+            canvas.Restore();
+            _strokePaint.StrokeCap = SKStrokeCap.Butt;
+        }
+
+        private void DrawArrowTip(SKCanvas canvas, float tipX, float tipY, float dirX, float dirY, SKColor color)
+        {
+            const float size = 4.5f;
+            float perpX = -dirY * size;
+            float perpY = dirX * size;
+            float backX = tipX - dirX * size;
+            float backY = tipY - dirY * size;
+
+            _strokePaint.Color = color;
+            _strokePaint.StrokeWidth = 1.6f;
+            canvas.DrawLine(backX + perpX, backY + perpY, tipX, tipY, _strokePaint);
+            canvas.DrawLine(backX - perpX, backY - perpY, tipX, tipY, _strokePaint);
         }
 
         // Вертикальные полоски: слева — здоровье корпуса, справа — силовой щит (опущены на 20; мигают жёлтым при объяснении в обучении)
