@@ -6,7 +6,7 @@ using SpaceInvaders.Models;
 
 namespace SpaceInvaders.Rendering
 {
-    // Отрисовщик сцен вступления (Зона 2) с живыми зонами по кадрам, 50% микровибрацией и переходами
+    // Отрисовщик сцен вступления (Зона 2) с живыми зонами, 75% снижением тряски и плавными переходами
     public class IntroSceneRenderer
     {
         private struct SlideParticle
@@ -24,7 +24,7 @@ namespace SpaceInvaders.Rendering
         private readonly SpaceBackgroundRenderer _background = new SpaceBackgroundRenderer();
         private readonly SKBitmap[] _slideBitmaps = new SKBitmap[4];
         private readonly object _bitmapLock = new object();
-        private readonly SlideParticle[] _particles = new SlideParticle[36];
+        private readonly SlideParticle[] _particles = new SlideParticle[68];
         private readonly Random _rng = new Random(99);
         private bool _disposed;
 
@@ -37,7 +37,7 @@ namespace SpaceInvaders.Rendering
         private readonly SKPaint _softGlowPaint = new SKPaint
         {
             IsAntialias = true,
-            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 16f)
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 18f)
         };
         private readonly SKPaint _vignettePaint = new SKPaint { IsAntialias = true };
         private readonly SKPaint _linePaint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke };
@@ -50,7 +50,7 @@ namespace SpaceInvaders.Rendering
         private float _particleTimer = 0f;
         private float _cableSparkTimer = 0f;
 
-        private const float TransitionDuration = 0.45f;
+        private const float TransitionDuration = 0.72f;
 
         public IntroSceneRenderer()
         {
@@ -110,6 +110,7 @@ namespace SpaceInvaders.Rendering
             _currentSlide = slideIndex;
             _transition = 0f;
             _particleTimer = 0f;
+            _cableSparkTimer = 0f;
 
             for (int i = 0; i < _particles.Length; i++)
             {
@@ -137,6 +138,11 @@ namespace SpaceInvaders.Rendering
             {
                 if (_particles[i].Life > 0f)
                 {
+                    if (_particles[i].Kind == 1)
+                    {
+                        // Искры слегка ускоряются вниз под действием гравитации
+                        _particles[i].Vy += 0.28f * dt;
+                    }
                     _particles[i].NormX += _particles[i].Vx * dt;
                     _particles[i].NormY += _particles[i].Vy * dt;
                     _particles[i].Life -= dt;
@@ -148,7 +154,7 @@ namespace SpaceInvaders.Rendering
                 return;
             }
 
-            float interval = _currentSlide == 3 ? 0.032f : (_currentSlide == 2 ? 0.06f : 0.11f);
+            float interval = _currentSlide == 3 ? 0.028f : (_currentSlide == 2 ? 0.036f : 0.055f);
             _particleTimer += dt;
             if (_particleTimer >= interval)
             {
@@ -156,11 +162,11 @@ namespace SpaceInvaders.Rendering
                 SpawnSlideParticle();
             }
 
-            // Редкие искры кабелей для 1-го слайда
+            // Частые серии ярких искр от боковых кабелей на 1-м слайде
             if (_currentSlide == 0)
             {
                 _cableSparkTimer += dt;
-                if (_cableSparkTimer >= 1.4f)
+                if (_cableSparkTimer >= 0.42f)
                 {
                     _cableSparkTimer = 0f;
                     SpawnCableBurst();
@@ -177,39 +183,71 @@ namespace SpaceInvaders.Rendering
                 switch (_currentSlide)
                 {
                     case 0:
-                        // Струйки пара из нижней трещины стекла капсулы
+                        // Выразительный крио-туман из трещины стекла и по полу вокруг основания капсулы
+                        bool fromCrack = (i % 3 != 0);
                         _particles[i] = new SlideParticle
                         {
-                            NormX = 0.51f + ((float)_rng.NextDouble() - 0.3f) * 0.06f,
-                            NormY = 0.405f + (float)_rng.NextDouble() * 0.03f,
-                            Vx = 0.015f + (float)_rng.NextDouble() * 0.025f,
-                            Vy = 0.035f + (float)_rng.NextDouble() * 0.03f,
-                            MaxLife = 1.5f + (float)_rng.NextDouble() * 0.8f,
-                            Size = 11f + (float)_rng.NextDouble() * 12f,
+                            NormX = fromCrack
+                                ? (0.50f + ((float)_rng.NextDouble() - 0.3f) * 0.08f)
+                                : (0.34f + (float)_rng.NextDouble() * 0.34f),
+                            NormY = fromCrack
+                                ? (0.40f + (float)_rng.NextDouble() * 0.04f)
+                                : (0.49f + (float)_rng.NextDouble() * 0.05f),
+                            Vx = fromCrack
+                                ? (0.018f + (float)_rng.NextDouble() * 0.035f)
+                                : (((float)_rng.NextDouble() - 0.5f) * 0.035f),
+                            Vy = fromCrack
+                                ? (0.035f + (float)_rng.NextDouble() * 0.035f)
+                                : (-0.008f + (float)_rng.NextDouble() * 0.016f),
+                            MaxLife = 1.9f + (float)_rng.NextDouble() * 1.1f,
+                            Size = fromCrack ? (16f + (float)_rng.NextDouble() * 16f) : (24f + (float)_rng.NextDouble() * 18f),
                             Kind = 0
                         };
                         _particles[i].Life = _particles[i].MaxLife;
                         return;
 
                     case 2:
-                        if (i % 3 == 0)
+                        if (i % 3 != 2)
                         {
-                            // Технический дым по бокам шестиугольной платформы
-                            bool leftSide = _rng.Next(2) == 0;
+                            // Плотный дым, выходящий из-под шестиугольной панели корабля (слева, справа и снизу)
+                            int zone = _rng.Next(3);
+                            float sx, sy, vx, vy;
+                            if (zone == 0)
+                            {
+                                sx = 0.22f + (float)_rng.NextDouble() * 0.08f;
+                                sy = 0.48f + (float)_rng.NextDouble() * 0.07f;
+                                vx = -0.025f - (float)_rng.NextDouble() * 0.025f;
+                                vy = -0.014f - (float)_rng.NextDouble() * 0.014f;
+                            }
+                            else if (zone == 1)
+                            {
+                                sx = 0.70f + (float)_rng.NextDouble() * 0.08f;
+                                sy = 0.48f + (float)_rng.NextDouble() * 0.07f;
+                                vx = 0.025f + (float)_rng.NextDouble() * 0.025f;
+                                vy = -0.014f - (float)_rng.NextDouble() * 0.014f;
+                            }
+                            else
+                            {
+                                sx = 0.34f + (float)_rng.NextDouble() * 0.32f;
+                                sy = 0.53f + (float)_rng.NextDouble() * 0.03f;
+                                vx = ((float)_rng.NextDouble() - 0.5f) * 0.035f;
+                                vy = 0.010f + (float)_rng.NextDouble() * 0.015f;
+                            }
+
                             _particles[i] = new SlideParticle
                             {
-                                NormX = leftSide ? 0.14f : 0.86f,
-                                NormY = 0.42f + (float)_rng.NextDouble() * 0.12f,
-                                Vx = (leftSide ? 1f : -1f) * (0.012f + (float)_rng.NextDouble() * 0.015f),
-                                Vy = -0.015f - (float)_rng.NextDouble() * 0.015f,
-                                MaxLife = 2.0f + (float)_rng.NextDouble() * 0.9f,
-                                Size = 18f + (float)_rng.NextDouble() * 14f,
+                                NormX = sx,
+                                NormY = sy,
+                                Vx = vx,
+                                Vy = vy,
+                                MaxLife = 2.0f + (float)_rng.NextDouble() * 1.0f,
+                                Size = 22f + (float)_rng.NextDouble() * 18f,
                                 Kind = 20
                             };
                         }
-                        else if (i % 3 == 1)
+                        else if (i % 6 == 2)
                         {
-                            // Мелкие пылинки в лучах верхних прожекторов
+                            // Пылинки в лучах верхних прожекторов
                             bool leftBeam = _rng.Next(2) == 0;
                             _particles[i] = new SlideParticle
                             {
@@ -243,7 +281,6 @@ namespace SpaceInvaders.Rendering
                     case 3:
                         if (i % 2 == 0)
                         {
-                            // Скоростные звёздные штрихи строго внутри космического проёма
                             _particles[i] = new SlideParticle
                             {
                                 NormX = 0.21f + (float)_rng.NextDouble() * 0.58f,
@@ -257,7 +294,6 @@ namespace SpaceInvaders.Rendering
                         }
                         else
                         {
-                            // Сноп оранжевых и голубых искр форсажа из двух сопел
                             float nx = _rng.Next(2) == 0 ? 0.432f : 0.568f;
                             _particles[i] = new SlideParticle
                             {
@@ -278,22 +314,39 @@ namespace SpaceInvaders.Rendering
 
         private void SpawnCableBurst()
         {
-            bool leftSide = _rng.Next(2) == 0;
-            float baseX = leftSide ? 0.24f : 0.76f;
-            float baseY = leftSide ? 0.36f : 0.40f;
+            int source = _rng.Next(3);
+            float baseX, baseY, dirX;
+            if (source == 0)
+            {
+                baseX = 0.24f;
+                baseY = 0.35f;
+                dirX = 1f;
+            }
+            else if (source == 1)
+            {
+                baseX = 0.76f;
+                baseY = 0.39f;
+                dirX = -1f;
+            }
+            else
+            {
+                baseX = 0.27f;
+                baseY = 0.21f;
+                dirX = 1f;
+            }
 
             int spawned = 0;
-            for (int i = 0; i < _particles.Length && spawned < 3; i++)
+            for (int i = 0; i < _particles.Length && spawned < 6; i++)
             {
                 if (_particles[i].Life > 0f) continue;
                 _particles[i] = new SlideParticle
                 {
-                    NormX = baseX,
-                    NormY = baseY,
-                    Vx = (leftSide ? 1f : -1f) * (0.04f + (float)_rng.NextDouble() * 0.06f),
-                    Vy = 0.05f + (float)_rng.NextDouble() * 0.08f,
-                    MaxLife = 0.32f + (float)_rng.NextDouble() * 0.16f,
-                    Size = 2.0f + (float)_rng.NextDouble() * 1.4f,
+                    NormX = baseX + ((float)_rng.NextDouble() - 0.5f) * 0.02f,
+                    NormY = baseY + ((float)_rng.NextDouble() - 0.5f) * 0.02f,
+                    Vx = dirX * (0.04f + (float)_rng.NextDouble() * 0.09f) + ((float)_rng.NextDouble() - 0.5f) * 0.04f,
+                    Vy = -0.03f + (float)_rng.NextDouble() * 0.12f,
+                    MaxLife = 0.38f + (float)_rng.NextDouble() * 0.24f,
+                    Size = 2.4f + (float)_rng.NextDouble() * 1.8f,
                     Kind = 1
                 };
                 _particles[i].Life = _particles[i].MaxLife;
@@ -301,7 +354,7 @@ namespace SpaceInvaders.Rendering
             }
         }
 
-        // Отрисовка Зоны 2: слайды с живыми зонами, 50% микровибрацией и сдвиговым переходом
+        // Отрисовка Зоны 2: слайды с живыми зонами, 75% снижением тряски и мягким переходом
         public void DrawScene(SKCanvas canvas, int width, int height)
         {
             if (canvas == null || width <= 0 || height <= 0)
@@ -314,61 +367,50 @@ namespace SpaceInvaders.Rendering
 
             if (_transition < 1f && _previousSlide >= 0)
             {
-                float inv = 1f - _transition;
-                float ease = 1f - inv * inv * inv;
+                // Плавный S-образный переход (Cubic Ease-In-Out) с мягким кроссфейдом
+                float t = _transition;
+                float ease = t < 0.5f
+                    ? 4f * t * t * t
+                    : 1f - (float)Math.Pow(-2f * t + 2f, 3) / 2f;
 
-                float outOffsetX = -ease * width * 0.16f;
-                float outScale = 1.01f - ease * 0.06f;
+                float outOffsetX = -ease * width * 0.075f;
+                float outScale = 1.006f - ease * 0.025f;
                 DrawSlideWithEffects(canvas, width, height, _previousSlide, 1f - ease, outOffsetX, 0f, outScale, false);
 
-                float inOffsetX = (1f - ease) * width * 0.16f;
-                float inScale = 1.05f - ease * 0.04f;
+                float inOffsetX = (1f - ease) * width * 0.075f;
+                float inScale = 1.030f - ease * 0.024f;
                 DrawSlideWithEffects(canvas, width, height, _currentSlide, ease, inOffsetX, 0f, inScale, true);
-
-                float seamX = width * (1f - ease);
-                float seamAlpha = (float)Math.Sin(ease * Math.PI) * 70f;
-                using (var seamShader = SKShader.CreateLinearGradient(
-                    new SKPoint(seamX - 36f, 0),
-                    new SKPoint(seamX + 36f, 0),
-                    new[] { SKColors.Transparent, new SKColor(120, 210, 255, (byte)seamAlpha), SKColors.Transparent },
-                    null,
-                    SKShaderTileMode.Clamp))
-                {
-                    _fxPaint.Shader = seamShader;
-                    canvas.DrawRect(seamX - 36f, 0, 72f, height, _fxPaint);
-                    _fxPaint.Shader = null;
-                }
             }
             else
             {
                 GetSlideShake(_currentSlide, out float shakeX, out float shakeY);
-                DrawSlideWithEffects(canvas, width, height, _currentSlide, 1f, shakeX, shakeY, 1.01f, true);
+                DrawSlideWithEffects(canvas, width, height, _currentSlide, 1f, shakeX, shakeY, 1.006f, true);
             }
 
             DrawEdgeVignette(canvas, width, height);
         }
 
-        // Уменьшенная на 50% живая микровибрация кадра
+        // Уменьшенная на 75% от исходной (в 2 раза мягче предыдущей) деликатная микровибрация
         private void GetSlideShake(int slideIndex, out float shakeX, out float shakeY)
         {
             switch (slideIndex)
             {
                 case 0:
                     float alarmPulse = 0.35f + 0.65f * (0.5f + 0.5f * (float)Math.Sin(_animTime * 4.2f));
-                    shakeX = (float)Math.Sin(_animTime * 23f) * 0.55f * alarmPulse;
-                    shakeY = (float)Math.Cos(_animTime * 29f) * 0.75f * alarmPulse;
+                    shakeX = (float)Math.Sin(_animTime * 23f) * 0.28f * alarmPulse;
+                    shakeY = (float)Math.Cos(_animTime * 29f) * 0.38f * alarmPulse;
                     break;
                 case 1:
-                    shakeX = (float)Math.Sin(_animTime * 26f) * 0.30f;
-                    shakeY = (float)Math.Cos(_animTime * 19f) * 0.40f;
+                    shakeX = (float)Math.Sin(_animTime * 26f) * 0.15f;
+                    shakeY = (float)Math.Cos(_animTime * 19f) * 0.20f;
                     break;
                 case 2:
-                    shakeX = (float)Math.Sin(_animTime * 31f) * 0.35f;
-                    shakeY = (float)Math.Cos(_animTime * 37f) * 0.50f;
+                    shakeX = (float)Math.Sin(_animTime * 31f) * 0.18f;
+                    shakeY = (float)Math.Cos(_animTime * 37f) * 0.25f;
                     break;
                 case 3:
-                    shakeX = (float)Math.Sin(_animTime * 34f) * 0.70f;
-                    shakeY = (float)Math.Cos(_animTime * 41f) * 0.90f;
+                    shakeX = (float)Math.Sin(_animTime * 34f) * 0.35f;
+                    shakeY = (float)Math.Cos(_animTime * 41f) * 0.45f;
                     break;
                 default:
                     shakeX = 0f;
@@ -472,12 +514,11 @@ namespace SpaceInvaders.Rendering
             }
         }
 
-        // Слайд 1: тревожный красный свет, пар из трещины, зелёный диод + силуэт, искры кабелей
+        // Слайд 1: тревожный красный свет, густой крио-туман, зелёный диод + силуэт, яркие серии искр кабелей
         private void DrawSlide1Effects(SKCanvas canvas, SKBitmap bmp, SKRect srcRect, SKRect dstRect, float unitScale, float alpha, bool drawParticles)
         {
             float alarm = 0.5f + 0.5f * (float)Math.Sin(_animTime * 4.2f);
 
-            // 1. Красный свет тревоги в верхней части комнаты и по стенам
             using (var redShader = SKShader.CreateRadialGradient(
                 new SKPoint(MapX(bmp, srcRect, dstRect, 0.50f), MapY(bmp, srcRect, dstRect, 0.14f)),
                 dstRect.Width * 0.78f,
@@ -490,7 +531,14 @@ namespace SpaceInvaders.Rendering
                 _fxPaint.Shader = null;
             }
 
-            // 3. Пульсация зелёного диода у основания и пробуждение силуэта за стеклом
+            // Постоянная лёгкая дымка у основания капсулы для выразительного тумана
+            float fogPulse = 0.65f + 0.35f * (float)Math.Sin(_animTime * 1.4f);
+            float baseFogY = MapY(bmp, srcRect, dstRect, 0.525f);
+            _softGlowPaint.Color = new SKColor(200, 228, 250, (byte)(44 * fogPulse * alpha));
+            canvas.DrawOval(MapX(bmp, srcRect, dstRect, 0.42f), baseFogY, 210f * unitScale, 55f * unitScale, _softGlowPaint);
+            canvas.DrawOval(MapX(bmp, srcRect, dstRect, 0.60f), baseFogY + 12f * unitScale, 230f * unitScale, 60f * unitScale, _softGlowPaint);
+
+            // Зелёный светодиод и пробуждение силуэта
             float ledX = MapX(bmp, srcRect, dstRect, 0.500f);
             float ledY = MapY(bmp, srcRect, dstRect, 0.521f);
             float ledPulse = 0.4f + 0.6f * (0.5f + 0.5f * (float)Math.Sin(_animTime * 5.4f));
@@ -505,7 +553,6 @@ namespace SpaceInvaders.Rendering
 
             if (!drawParticles) return;
 
-            // 2 и 4. Крио-пар из трещины и короткие искры от боковых кабелей
             for (int i = 0; i < _particles.Length; i++)
             {
                 var p = _particles[i];
@@ -516,48 +563,142 @@ namespace SpaceInvaders.Rendering
 
                 if (p.Kind == 0)
                 {
-                    byte a = (byte)(46 * Math.Sin(ratio * Math.PI) * alpha);
+                    byte a = (byte)(68 * Math.Sin(ratio * Math.PI) * alpha);
                     _softGlowPaint.Color = new SKColor(215, 238, 255, a);
-                    canvas.DrawCircle(px, py, p.Size * (1.25f - ratio * 0.3f), _softGlowPaint);
+                    canvas.DrawCircle(px, py, p.Size * (1.35f - ratio * 0.35f), _softGlowPaint);
                 }
                 else if (p.Kind == 1)
                 {
-                    _fxPaint.Color = new SKColor(255, 195, 95, (byte)(235 * ratio * alpha));
-                    canvas.DrawCircle(px, py, p.Size * ratio, _fxPaint);
+                    // Яркий шлейф искры и горячее ядро
+                    float tailX = px - p.Vx * dstRect.Width * 0.045f;
+                    float tailY = py - p.Vy * dstRect.Height * 0.045f;
+                    _linePaint.StrokeWidth = Math.Max(1.4f, p.Size * 0.55f);
+                    _linePaint.Color = new SKColor(255, 165, 55, (byte)(210 * ratio * alpha));
+                    canvas.DrawLine(tailX, tailY, px, py, _linePaint);
+
+                    _fxPaint.Color = new SKColor(255, 240, 195, (byte)(250 * ratio * alpha));
+                    canvas.DrawCircle(px, py, p.Size * 0.72f * ratio, _fxPaint);
                 }
             }
         }
 
-        // Слайд 2: пульс визора (синий + янтарный), вращение колец, курсор терминала и огни ангара
+        // Слайд 2: усиленная анимация всех колец, пульс визора, помехи голограммы, курсор и огни ангара
         private void DrawSlide2Effects(SKCanvas canvas, SKBitmap bmp, SKRect srcRect, SKRect dstRect, float unitScale, float alpha)
         {
             float cx = MapX(bmp, srcRect, dstRect, 0.500f);
             float cy = MapY(bmp, srcRect, dstRect, 0.275f);
 
+            // Параметры периодических радиопомех голограммы (не трогают стены ангара и текст терминала)
+            float interferenceCycle = _animTime % 2.9f;
+            bool inInterference = interferenceCycle > 2.35f && interferenceCycle < 2.80f;
+            float holoAlpha = 1.0f;
+            float holoJitterX = 0f;
+            if (inInterference)
+            {
+                float wave = (float)Math.Sin(_animTime * 68f);
+                holoAlpha = wave > 0.15f ? 0.35f : (wave < -0.35f ? 0.65f : 1.0f);
+                holoJitterX = (float)Math.Sin(_animTime * 92f) * 6f * unitScale;
+            }
+
             // 1. Пульс циановой (слева) и янтарной (справа) половин визора ИИ
             float eyePulse = 0.5f + 0.5f * (float)Math.Sin(_animTime * 3.8f);
-            _softGlowPaint.Color = new SKColor(56, 215, 255, (byte)((28 + 46 * eyePulse) * alpha));
-            canvas.DrawOval(cx - 75f * unitScale, cy + 5f * unitScale, 90f * unitScale, 42f * unitScale, _softGlowPaint);
+            _softGlowPaint.Color = new SKColor(56, 215, 255, (byte)((30 + 48 * eyePulse) * holoAlpha * alpha));
+            canvas.DrawOval(cx - 75f * unitScale + holoJitterX, cy + 5f * unitScale, 92f * unitScale, 42f * unitScale, _softGlowPaint);
 
-            _softGlowPaint.Color = new SKColor(255, 185, 65, (byte)((28 + 46 * (1f - eyePulse * 0.5f)) * alpha));
-            canvas.DrawOval(cx + 75f * unitScale, cy + 5f * unitScale, 90f * unitScale, 42f * unitScale, _softGlowPaint);
+            _softGlowPaint.Color = new SKColor(255, 185, 65, (byte)((30 + 48 * (1f - eyePulse * 0.5f)) * holoAlpha * alpha));
+            canvas.DrawOval(cx + 75f * unitScale + holoJitterX, cy + 5f * unitScale, 92f * unitScale, 42f * unitScale, _softGlowPaint);
 
-            // 2. Плавное вращение голографических дуг по окружностям вокруг ядра
-            _linePaint.StrokeWidth = Math.Max(1.8f, 3.2f * unitScale);
-            float rOuter = 445f * unitScale;
-            float rInner = 385f * unitScale;
-            float rot1 = (_animTime * 28f) % 360f;
-            float rot2 = (-(_animTime * 42f)) % 360f;
+            // 2. Четыре концентрических вращающихся слоя колец вокруг голограммы
+            float r1 = 448f * unitScale;
+            float r2 = 415f * unitScale;
+            float r3 = 382f * unitScale;
+            float r4 = 345f * unitScale;
 
-            _linePaint.Color = new SKColor(95, 235, 255, (byte)(145 * alpha));
-            var oval1 = new SKRect(cx - rOuter, cy - rOuter, cx + rOuter, cy + rOuter);
-            canvas.DrawArc(oval1, rot1, 48f, false, _linePaint);
-            canvas.DrawArc(oval1, rot1 + 180f, 48f, false, _linePaint);
+            float rot1 = (_animTime * 34f) % 360f;
+            float rot2 = (-(_animTime * 52f)) % 360f;
+            float rot3 = (_animTime * 74f) % 360f;
+            float rot4 = (-(_animTime * 24f)) % 360f;
 
-            _linePaint.Color = new SKColor(255, 200, 95, (byte)(115 * alpha));
-            var oval2 = new SKRect(cx - rInner, cy - rInner, cx + rInner, cy + rInner);
-            canvas.DrawArc(oval2, rot2 + 60f, 36f, false, _linePaint);
-            canvas.DrawArc(oval2, rot2 + 240f, 36f, false, _linePaint);
+            float ringCx = cx + holoJitterX * 0.5f;
+
+            // Слой 1: внешние циановые дуги + орбитальные маркеры-точки
+            _linePaint.StrokeWidth = Math.Max(2.0f, 3.6f * unitScale);
+            _linePaint.Color = new SKColor(95, 238, 255, (byte)(175 * holoAlpha * alpha));
+            var oval1 = new SKRect(ringCx - r1, cy - r1, ringCx + r1, cy + r1);
+            for (int k = 0; k < 3; k++)
+            {
+                canvas.DrawArc(oval1, rot1 + k * 120f, 44f, false, _linePaint);
+                float rad = (rot1 + k * 120f + 54f) * (float)(Math.PI / 180.0);
+                _fxPaint.Color = new SKColor(175, 250, 255, (byte)(210 * holoAlpha * alpha));
+                canvas.DrawCircle(ringCx + (float)Math.Cos(rad) * r1, cy + (float)Math.Sin(rad) * r1, 3.8f * unitScale, _fxPaint);
+            }
+
+            // Слой 2: среднее встречное кольцо (янтарный + циан)
+            _linePaint.StrokeWidth = Math.Max(1.8f, 3.0f * unitScale);
+            _linePaint.Color = new SKColor(255, 200, 95, (byte)(145 * holoAlpha * alpha));
+            var oval2 = new SKRect(ringCx - r2, cy - r2, ringCx + r2, cy + r2);
+            for (int k = 0; k < 4; k++)
+            {
+                canvas.DrawArc(oval2, rot2 + k * 90f, 32f, false, _linePaint);
+            }
+
+            // Слой 3: быстрые тонкие секторы сканирования
+            _linePaint.StrokeWidth = Math.Max(1.4f, 2.2f * unitScale);
+            _linePaint.Color = new SKColor(125, 245, 255, (byte)(155 * holoAlpha * alpha));
+            var oval3 = new SKRect(ringCx - r3, cy - r3, ringCx + r3, cy + r3);
+            for (int k = 0; k < 6; k++)
+            {
+                canvas.DrawArc(oval3, rot3 + k * 60f, 20f, false, _linePaint);
+            }
+
+            // Слой 4: внутренний пунктир у самого шестиугольника
+            _linePaint.Color = new SKColor(255, 215, 130, (byte)(110 * holoAlpha * alpha));
+            var oval4 = new SKRect(ringCx - r4, cy - r4, ringCx + r4, cy + r4);
+            for (int k = 0; k < 8; k++)
+            {
+                canvas.DrawArc(oval4, rot4 + k * 45f, 14f, false, _linePaint);
+            }
+
+            // Эффект мерцающих помех строго внутри круга голограммы
+            if (inInterference)
+            {
+                canvas.Save();
+                _hexPath.Reset();
+                _hexPath.AddCircle(cx, cy, r1 * 1.02f);
+                canvas.ClipPath(_hexPath);
+
+                // Кратковременное затухание самой проекции и 2 полосы сдвига изображения
+                byte dimAlpha = (byte)((1f - holoAlpha) * 165f * alpha);
+                _fxPaint.Color = new SKColor(5, 10, 20, dimAlpha);
+                canvas.DrawCircle(cx, cy, r1 * 1.02f, _fxPaint);
+
+                float barY1 = cy + (float)Math.Sin(_animTime * 47f) * r3 * 0.7f;
+                float barY2 = cy + (float)Math.Cos(_animTime * 61f) * r3 * 0.55f;
+                _fxPaint.Color = new SKColor(145, 240, 255, (byte)(75 * alpha));
+                canvas.DrawRect(cx - r1, barY1, r1 * 2f, 6f * unitScale, _fxPaint);
+                _fxPaint.Color = new SKColor(255, 205, 110, (byte)(60 * alpha));
+                canvas.DrawRect(cx - r1, barY2, r1 * 2f, 4f * unitScale, _fxPaint);
+
+                if (srcRect.Height > 0 && dstRect.Height > 0)
+                {
+                    float frac = 0.25f + 0.08f * (float)Math.Sin(_animTime * 53f);
+                    var sSlice = new SKRect(
+                        srcRect.Left,
+                        srcRect.Top + srcRect.Height * frac,
+                        srcRect.Right,
+                        srcRect.Top + srcRect.Height * (frac + 0.035f));
+                    var dSlice = new SKRect(
+                        dstRect.Left + holoJitterX * 1.8f,
+                        dstRect.Top + dstRect.Height * frac,
+                        dstRect.Right + holoJitterX * 1.8f,
+                        dstRect.Top + dstRect.Height * (frac + 0.035f));
+                    _imagePaint.Color = new SKColor(255, 255, 255, (byte)(190 * alpha));
+                    canvas.DrawBitmap(bmp, sSlice, dSlice, _imagePaint);
+                    _imagePaint.Color = SKColors.White;
+                }
+
+                canvas.Restore();
+            }
 
             // 4. Мигающий курсор в терминале MOOD: IRRITATED и синие маячки ангара
             bool cursorOn = ((int)(_animTime * 2.4f)) % 2 == 0;
@@ -577,7 +718,7 @@ namespace SpaceInvaders.Rendering
             canvas.DrawCircle(MapX(bmp, srcRect, dstRect, 0.812f), MapY(bmp, srcRect, dstRect, 0.378f), 12f * unitScale, _softGlowPaint);
         }
 
-        // Слайд 3: прогрев сопел + искры, свет прожекторов + пылинки, технический дым вокруг платформы
+        // Слайд 3: прогрев сопел, редкое затухание прожекторов с миганием и много дыма из-под панели
         private void DrawSlide3Effects(SKCanvas canvas, SKBitmap bmp, SKRect srcRect, SKRect dstRect, float unitScale, float alpha, bool drawParticles)
         {
             // 1. Мерцание плазмы в двух соплах
@@ -591,12 +732,19 @@ namespace SpaceInvaders.Rendering
             canvas.DrawOval(lnX, lnY + 18f * unitScale, 28f * unitScale, 42f * flicker * unitScale, _softGlowPaint);
             canvas.DrawOval(rnX, rnY + 18f * unitScale, 28f * unitScale, 42f * flicker * unitScale, _softGlowPaint);
 
-            // 2. Мягкое дыхание верхних бирюзовых прожекторов без резкого края
+            // 2. Мягкое ровное дыхание верхних бирюзовых прожекторов без мигания
             float beamPulse = 0.5f + 0.5f * (float)Math.Sin(_animTime * 2.2f);
             byte beamA = (byte)((22 + 30 * beamPulse) * alpha);
             _softGlowPaint.Color = new SKColor(70, 225, 255, beamA);
             canvas.DrawOval(MapX(bmp, srcRect, dstRect, 0.29f), MapY(bmp, srcRect, dstRect, 0.14f), 95f * unitScale, 160f * unitScale, _softGlowPaint);
             canvas.DrawOval(MapX(bmp, srcRect, dstRect, 0.71f), MapY(bmp, srcRect, dstRect, 0.14f), 95f * unitScale, 160f * unitScale, _softGlowPaint);
+
+            // Постоянная дымка вдоль нижней и боковых кромок панели под звездолётом
+            float steamPulse = 0.65f + 0.35f * (float)Math.Sin(_animTime * 1.6f);
+            _softGlowPaint.Color = new SKColor(185, 208, 228, (byte)(48 * steamPulse * alpha));
+            canvas.DrawOval(MapX(bmp, srcRect, dstRect, 0.23f), MapY(bmp, srcRect, dstRect, 0.51f), 175f * unitScale, 68f * unitScale, _softGlowPaint);
+            canvas.DrawOval(MapX(bmp, srcRect, dstRect, 0.77f), MapY(bmp, srcRect, dstRect, 0.51f), 175f * unitScale, 68f * unitScale, _softGlowPaint);
+            canvas.DrawOval(MapX(bmp, srcRect, dstRect, 0.50f), MapY(bmp, srcRect, dstRect, 0.56f), 220f * unitScale, 52f * unitScale, _softGlowPaint);
 
             if (!drawParticles) return;
 
@@ -610,9 +758,9 @@ namespace SpaceInvaders.Rendering
 
                 if (p.Kind == 20)
                 {
-                    byte a = (byte)(40 * Math.Sin(ratio * Math.PI) * alpha);
-                    _softGlowPaint.Color = new SKColor(195, 215, 235, a);
-                    canvas.DrawCircle(px, py, p.Size * (1.2f - ratio * 0.2f), _softGlowPaint);
+                    byte a = (byte)(66 * Math.Sin(ratio * Math.PI) * alpha);
+                    _softGlowPaint.Color = new SKColor(195, 218, 238, a);
+                    canvas.DrawCircle(px, py, p.Size * (1.35f - ratio * 0.3f), _softGlowPaint);
                 }
                 else if (p.Kind == 21)
                 {
@@ -633,12 +781,10 @@ namespace SpaceInvaders.Rendering
         {
             float flicker = 0.75f + 0.25f * (float)Math.Sin(_animTime * 36f);
 
-            // 4 (фон). Мягкое дыхание яркой туманности в проёме
             float nebPulse = 0.5f + 0.5f * (float)Math.Sin(_animTime * 2.5f);
             _softGlowPaint.Color = new SKColor(95, 195, 255, (byte)((22 + 30 * nebPulse) * alpha));
             canvas.DrawOval(MapX(bmp, srcRect, dstRect, 0.52f), MapY(bmp, srcRect, dstRect, 0.25f), 220f * unitScale, 240f * unitScale, _softGlowPaint);
 
-            // 1. Форсаж двух сопел
             float lnX = MapX(bmp, srcRect, dstRect, 0.432f);
             float lnY = MapY(bmp, srcRect, dstRect, 0.592f);
             float rnX = MapX(bmp, srcRect, dstRect, 0.568f);
@@ -648,7 +794,6 @@ namespace SpaceInvaders.Rendering
             canvas.DrawOval(lnX, lnY + 45f * unitScale, 36f * unitScale, 90f * flicker * unitScale, _softGlowPaint);
             canvas.DrawOval(rnX, rnY + 45f * unitScale, 36f * unitScale, 90f * flicker * unitScale, _softGlowPaint);
 
-            // 3. Горизонтальный блик прорыва поперёк сопел
             float flarePulse = 0.65f + 0.35f * (float)Math.Sin(_animTime * 12f);
             float flareY = MapY(bmp, srcRect, dstRect, 0.602f);
             using (var flareShader = SKShader.CreateLinearGradient(
@@ -663,7 +808,6 @@ namespace SpaceInvaders.Rendering
                 _fxPaint.Shader = null;
             }
 
-            // 2. Бегущие огни левой и правой створок шлюза
             float chase1 = 0.5f + 0.5f * (float)Math.Sin(_animTime * 8.5f);
             float chase2 = 0.5f + 0.5f * (float)Math.Sin(_animTime * 8.5f + 1.8f);
             _softGlowPaint.Color = new SKColor(65, 230, 255, (byte)(95 * chase1 * alpha));
@@ -676,7 +820,6 @@ namespace SpaceInvaders.Rendering
 
             if (!drawParticles) return;
 
-            // 1 и 4. Звёздные штрихи в проёме и поток искр форсажа
             for (int i = 0; i < _particles.Length; i++)
             {
                 var p = _particles[i];
