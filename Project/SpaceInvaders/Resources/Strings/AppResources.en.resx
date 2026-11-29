@@ -289,6 +289,24 @@
   <data name="Game_Over_Retry" xml:space="preserve">
     <value>RETRY TUTORIAL</value>
   </data>
+  <data name="Game_Over_Arcade_Subtitle" xml:space="preserve">
+    <value>The Swift-1 was shot down. Let's launch again, pilot!</value>
+  </data>
+  <data name="Game_Over_Arcade_Retry" xml:space="preserve">
+    <value>RETRY MISSION</value>
+  </data>
+  <data name="Tutorial_Done_Title" xml:space="preserve">
+    <value>TRAINING COMPLETE</value>
+  </data>
+  <data name="Tutorial_Done_Subtitle" xml:space="preserve">
+    <value>Next up: Endless Mode</value>
+  </data>
+  <data name="Tutorial_Done_Continue" xml:space="preserve">
+    <value>CONTINUE</value>
+  </data>
+  <data name="Tutorial_Done_MainMenu" xml:space="preserve">
+    <value>MAIN MENU</value>
+  </data>
 
   <data name="Story_Epilogue_Tag_1" xml:space="preserve">
     <value>ADRIFT</value>

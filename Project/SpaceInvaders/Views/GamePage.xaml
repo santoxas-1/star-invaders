@@ -68,11 +68,11 @@
                 <StackLayout Grid.Column="1" Spacing="1">
                     <Label Text="{Binding SpeakerName}"
                            TextColor="#7DD3FC"
-                           FontSize="12"
+                           FontSize="13"
                            FontAttributes="Bold" />
                     <Label Text="{Binding DialogText}"
                            TextColor="#F0F6FC"
-                           FontSize="12.5"
+                           FontSize="13.5"
                            LineHeight="1.12" />
                 </StackLayout>
             </Grid>
@@ -206,6 +206,77 @@
                                  BackgroundColor="#28FFFFFF"
                                  VerticalOptions="Start" />
                         <Label Text="{Binding MainMenuText}"
+                               TextColor="#C9D1D9"
+                               FontSize="13.5"
+                               FontAttributes="Bold"
+                               CharacterSpacing="1.0"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+            </StackLayout>
+        </Grid>
+        <!-- Окно после 6-го слайда и прилёта «Стрижа-1»: обучение пройдено, дальше бесконечный режим -->
+        <Grid x:Name="TutorialCompletedOverlay"
+              IsVisible="{Binding IsTutorialCompletedModal}"
+              BackgroundColor="#CC050811"
+              InputTransparent="False">
+            <StackLayout Spacing="14"
+                         WidthRequest="258"
+                         HorizontalOptions="Center"
+                         VerticalOptions="Center">
+                <Label Text="{Binding TutorialDoneTitle}"
+                       TextColor="#7DD3FC"
+                       FontSize="20"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.3"
+                       HorizontalTextAlignment="Center" />
+
+                <Label Text="{Binding TutorialDoneSubtitle}"
+                       TextColor="#C9D1D9"
+                       FontSize="14.5"
+                       HorizontalTextAlignment="Center"
+                       Margin="0,0,0,6" />
+
+                <Frame HeightRequest="48"
+                       CornerRadius="14"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="#263FB950"
+                       BorderColor="#883FB950">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ContinueCommand}" />
+                    </Frame.GestureRecognizers>
+                    <Grid>
+                        <BoxView HeightRequest="1"
+                                 Margin="14,0"
+                                 BackgroundColor="#44FFFFFF"
+                                 VerticalOptions="Start" />
+                        <Label Text="{Binding TutorialDoneContinue}"
+                               TextColor="#F0F6FC"
+                               FontSize="14.5"
+                               FontAttributes="Bold"
+                               CharacterSpacing="1.1"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+
+                <Frame HeightRequest="46"
+                       CornerRadius="14"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="#208B949E"
+                       BorderColor="#558B949E">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding MainMenuCommand}" />
+                    </Frame.GestureRecognizers>
+                    <Grid>
+                        <BoxView HeightRequest="1"
+                                 Margin="14,0"
+                                 BackgroundColor="#28FFFFFF"
+                                 VerticalOptions="Start" />
+                        <Label Text="{Binding TutorialDoneMainMenu}"
                                TextColor="#C9D1D9"
                                FontSize="13.5"
                                FontAttributes="Bold"

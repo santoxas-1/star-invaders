@@ -22,7 +22,7 @@ namespace SpaceInvaders.Rendering
 
         private readonly SpaceBackgroundRenderer _background = new SpaceBackgroundRenderer();
         private SKBitmap _shipBitmap;
-        private SKBitmap _asteroidBitmap;
+        private SKBitmap[] _bigAsteroidBitmaps;
         private SKBitmap[] _smallAsteroidBitmaps;
         private SKBitmap _scoutBitmap;
         private SKBitmap _diverBitmap;
@@ -86,13 +86,21 @@ namespace SpaceInvaders.Rendering
         public GameRenderer(string shipResourceName = "SpaceInvaders.Resources.Images.player_ship_2.png")
         {
             LoadShipBitmap(shipResourceName);
-            _asteroidBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_1.png");
+            _bigAsteroidBitmaps = new[]
+            {
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_1.png"),
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_4.png"),
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_5.png")
+            };
             _smallAsteroidBitmaps = new[]
             {
                 TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_1.png"),
                 TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_2.png"),
                 TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_3.png"),
-                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_4.png")
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_4.png"),
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_5.png"),
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_6.png"),
+                TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small_7.png")
             };
             _scoutBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.enemy_scout.png");
             _diverBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.enemy_diver.png");
@@ -481,7 +489,9 @@ namespace SpaceInvaders.Rendering
                 canvas.Scale(rock.FlipX ? -1f : 1f, rock.FlipY ? -1f : 1f);
             }
 
-            SKBitmap bmp = isSmall ? GetSmallAsteroidBitmap(rock.Column) : _asteroidBitmap;
+            SKBitmap bmp = isSmall
+                ? GetAsteroidBitmap(_smallAsteroidBitmaps, rock.Column)
+                : GetAsteroidBitmap(_bigAsteroidBitmaps, rock.Column);
             if (bmp != null)
             {
                 if (rock.HitFlashTimer > 0)
@@ -722,20 +732,20 @@ namespace SpaceInvaders.Rendering
             }
         }
 
-        private SKBitmap GetSmallAsteroidBitmap(int variantIndex)
+        private SKBitmap GetAsteroidBitmap(SKBitmap[] bitmaps, int variantIndex)
         {
-            if (_smallAsteroidBitmaps == null || _smallAsteroidBitmaps.Length == 0)
+            if (bitmaps == null || bitmaps.Length == 0)
             {
                 return null;
             }
-            int idx = Math.Abs(variantIndex) % _smallAsteroidBitmaps.Length;
-            if (_smallAsteroidBitmaps[idx] != null)
+            int idx = Math.Abs(variantIndex) % bitmaps.Length;
+            if (bitmaps[idx] != null)
             {
-                return _smallAsteroidBitmaps[idx];
+                return bitmaps[idx];
             }
-            for (int i = 0; i < _smallAsteroidBitmaps.Length; i++)
+            for (int i = 0; i < bitmaps.Length; i++)
             {
-                if (_smallAsteroidBitmaps[i] != null) return _smallAsteroidBitmaps[i];
+                if (bitmaps[i] != null) return bitmaps[i];
             }
             return null;
         }

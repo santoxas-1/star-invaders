@@ -289,6 +289,24 @@
   <data name="Game_Over_Retry" xml:space="preserve">
     <value>ПОВТОРИТЬ ОБУЧЕНИЕ</value>
   </data>
+  <data name="Game_Over_Arcade_Subtitle" xml:space="preserve">
+    <value>«Стриж-1» уничтожен в бою. Попробуем ещё раз, пилот!</value>
+  </data>
+  <data name="Game_Over_Arcade_Retry" xml:space="preserve">
+    <value>ПОВТОРИТЬ ВЫЛЕТ</value>
+  </data>
+  <data name="Tutorial_Done_Title" xml:space="preserve">
+    <value>ВЫ ПРОШЛИ ОБУЧЕНИЕ</value>
+  </data>
+  <data name="Tutorial_Done_Subtitle" xml:space="preserve">
+    <value>Дальше — бесконечный режим</value>
+  </data>
+  <data name="Tutorial_Done_Continue" xml:space="preserve">
+    <value>ПРОДОЛЖИТЬ</value>
+  </data>
+  <data name="Tutorial_Done_MainMenu" xml:space="preserve">
+    <value>ГЛАВНОЕ МЕНЮ</value>
+  </data>
 
   <data name="Story_Epilogue_Tag_1" xml:space="preserve">
     <value>ДРЕЙФ</value>

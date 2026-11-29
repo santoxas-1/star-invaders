@@ -39,11 +39,13 @@ namespace SpaceInvaders.ViewModels
         private const double ArrivalDuration = 1.30;
         private const double OvershootOffsetY = 58.0;
 
-        // Состояния паузы, отсчёта 3-2-1 (~0.75 сек на цифру) и поражения
+        // Состояния паузы, отсчёта 3-2-1 (~0.75 сек на цифру), завершения обучения и поражения
         private const double CountdownStepDuration = 0.75;
         private bool _isPaused;
         private bool _isCountingDown;
         private bool _isGameOver;
+        private bool _isTutorialCompletedModal;
+        private bool _pendingTutorialCompletedModal;
         private double _countdownRemaining;
 
         // Текущая реплика Ареса-2 на верхней плашке рации с эффектом постепенной печати
@@ -97,6 +99,19 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
+        public bool IsTutorialCompletedModal
+        {
+            get => _isTutorialCompletedModal;
+            private set
+            {
+                if (SetProperty(ref _isTutorialCompletedModal, value))
+                {
+                    OnPropertyChanged(nameof(ShowPauseButton));
+                    OnPropertyChanged(nameof(ShowDialogBar));
+                }
+            }
+        }
+
         public string DialogText
         {
             get => _dialogText;
@@ -122,12 +137,12 @@ namespace SpaceInvaders.ViewModels
         }
 
         public bool ShowPauseButton =>
-            !_isPaused && !_isCountingDown && !_isGameOver &&
+            !_isPaused && !_isCountingDown && !_isGameOver && !_isTutorialCompletedModal &&
             Director.Stage != TutorialStage.Hyperjump &&
             Director.Stage != TutorialStage.Completed;
 
         public bool ShowDialogBar =>
-            _isDialogVisible && !_isPaused && !_isCountingDown && !_isGameOver;
+            _isDialogVisible && !_isPaused && !_isCountingDown && !_isGameOver && !_isTutorialCompletedModal;
 
         public bool HighlightPauseButton =>
             ShowPauseButton && Director.HighlightPauseButton;
@@ -137,13 +152,18 @@ namespace SpaceInvaders.ViewModels
         public string ResumeText => _loc["Game_Pause_Resume"];
         public string MainMenuText => _loc["Game_Pause_MainMenu"];
         public string GameOverTitle => _loc["Game_Over_Title"];
-        public string GameOverSubtitle => _loc["Game_Over_Subtitle"];
-        public string RetryText => _loc["Game_Over_Retry"];
+        public string GameOverSubtitle => _loc[IsTutorial ? "Game_Over_Subtitle" : "Game_Over_Arcade_Subtitle"];
+        public string RetryText => _loc[IsTutorial ? "Game_Over_Retry" : "Game_Over_Arcade_Retry"];
+        public string TutorialDoneTitle => _loc["Tutorial_Done_Title"];
+        public string TutorialDoneSubtitle => _loc["Tutorial_Done_Subtitle"];
+        public string TutorialDoneContinue => _loc["Tutorial_Done_Continue"];
+        public string TutorialDoneMainMenu => _loc["Tutorial_Done_MainMenu"];
 
         public ICommand PauseCommand { get; }
         public ICommand ResumeCommand { get; }
         public ICommand MainMenuCommand { get; }
         public ICommand RetryCommand { get; }
+        public ICommand ContinueCommand { get; }
 
         public GameViewModel() : this(true)
         {
@@ -178,8 +198,10 @@ namespace SpaceInvaders.ViewModels
             ResumeCommand = new Command(OnResumePressed);
             MainMenuCommand = new Command(() => RequestGoToMainMenu?.Invoke());
             RetryCommand = new Command(OnRetryPressed);
+            ContinueCommand = new Command(OnContinuePressed);
 
-            Director.Reset(Player, isTutorial);
+            _pendingTutorialCompletedModal = !isTutorial;
+            Director.Reset(Player, isTutorial, deferArcadeStart: !isTutorial);
         }
 
         private void HandleDialogChanged(string key, SlideMood mood)
@@ -257,10 +279,18 @@ namespace SpaceInvaders.ViewModels
             StartGameLoop();
         }
 
+        private void OnContinuePressed()
+        {
+            if (!IsTutorialCompletedModal) return;
+            _isTouching = false;
+            IsTutorialCompletedModal = false;
+            Director.Reset(Player, false, deferArcadeStart: false);
+        }
+
         // Автопауза при сворачивании приложения или нажатии системной кнопки «Назад»
         public void TriggerAutoPause()
         {
-            if (_isGameOver || Director.Stage == TutorialStage.Hyperjump || Director.Stage == TutorialStage.Completed)
+            if (_isGameOver || _isTutorialCompletedModal || Director.Stage == TutorialStage.Hyperjump || Director.Stage == TutorialStage.Completed)
             {
                 return;
             }
@@ -353,7 +383,7 @@ namespace SpaceInvaders.ViewModels
                 return;
             }
 
-            if (IsGameOver)
+            if (IsGameOver || IsTutorialCompletedModal)
             {
                 Renderer.Update(dt, null);
                 return;
@@ -375,7 +405,10 @@ namespace SpaceInvaders.ViewModels
 
             UpdateDialogTyping(dt);
             bool touchingInControl = _isTouching && Director.Stage != TutorialStage.Hyperjump;
-            Director.Update(dt, Player, touchingInControl, _isArriving, _isDialogTyping);
+            if (!_pendingTutorialCompletedModal)
+            {
+                Director.Update(dt, Player, touchingInControl, _isArriving, _isDialogTyping);
+            }
 
             if (IsDialogVisible && !_isDialogTyping && Director.DialogVisibleTimer <= 0)
             {
@@ -404,6 +437,12 @@ namespace SpaceInvaders.ViewModels
                 _vx = 0;
                 _vy = 0;
                 Renderer.SetArrivalEffects(0f, 1.0f, 0f);
+                if (_pendingTutorialCompletedModal)
+                {
+                    _pendingTutorialCompletedModal = false;
+                    _isTouching = false;
+                    IsTutorialCompletedModal = true;
+                }
                 return;
             }
 
