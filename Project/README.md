@@ -33,6 +33,7 @@
 | [`docs/assignment.md`](docs/assignment.md) | Дословный текст задания |
 | [`docs/assignment-checklist.md`](docs/assignment-checklist.md) | Требования задания → где реализуется → статус |
 | [`docs/decisions.md`](docs/decisions.md) | Принятые решения и почему именно так |
+| [`docs/changelog-v0.1.md`](docs/changelog-v0.1.md) | Итоги полировки v0.1: пожелания, решения, задел на апгрейды |
 | [`docs/setup.md`](docs/setup.md) | Как собрать и запустить на своём компьютере |
 
 ## Документация для ИИ-агента
