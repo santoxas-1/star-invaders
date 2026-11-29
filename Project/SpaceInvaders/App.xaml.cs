@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
@@ -33,6 +34,12 @@ namespace SpaceInvaders
 
             // Игровые сервисы
             services.AddSingleton<GameEngine>();
+            services.AddSingleton<IKeyboardService, KeyboardService>();
+            services.AddSingleton<IAudioService, AudioService>();
+            services.AddSingleton<IDatabaseService, DatabaseService>();
+            services.AddSingleton<IScoreService, ScoreService>();
+            services.AddSingleton<IThemeService, ThemeService>();
+            services.AddSingleton<ILocalizationService, LocalizationService>();
 
             // Модели представления (ViewModels)
             services.AddTransient<MenuViewModel>();
@@ -62,10 +69,36 @@ namespace SpaceInvaders
 
         protected override void OnStart()
         {
+            // Инициализация сервисов темы и локализации
+            var loc = GetService<ILocalizationService>();
+            if (loc != null)
+            {
+                LocalizationResourceManager.Instance.Initialize(loc);
+            }
+            GetService<IThemeService>();
+
+            // Фоновая инициализация базы данных SQLite при запуске
+            Task.Run(async () =>
+            {
+                var db = GetService<IDatabaseService>();
+                if (db != null)
+                {
+                    await db.InitAsync();
+                }
+            });
         }
 
         protected override void OnSleep()
         {
+            // Автосохранение черновика партии при сворачивании приложения
+            var engine = GetService<GameEngine>();
+            var db = GetService<IDatabaseService>();
+            if (engine != null && db != null && engine.State != null && (engine.State.IsPlaying || engine.State.IsPaused))
+            {
+                engine.Pause();
+                var draft = engine.CreateDraft();
+                Task.Run(async () => await db.SaveDraftAsync(draft));
+            }
         }
 
         protected override void OnResume()

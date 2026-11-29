@@ -14,58 +14,60 @@
     <Grid RowDefinitions="Auto,*,Auto" Padding="24">
 
         <!-- Заголовок окончания игры -->
-        <StackLayout Grid.Row="0" Margin="0,30,0,20" HorizontalOptions="Center">
+        <StackLayout Grid.Row="0" Margin="0,20,0,16" HorizontalOptions="Center">
             <Label Text="ИГРА ОКОНЧЕНА" 
                    TextColor="#F85149" 
                    FontSize="28" 
                    FontAttributes="Bold" 
                    HorizontalTextAlignment="Center" />
-            <Label Text="Спасибо за игру!" 
-                   TextColor="#8B949E" 
+            <Label Text="★ НОВЫЙ РЕКОРД СЕССИИ! ★" 
+                   TextColor="#FFD700" 
                    FontSize="14" 
+                   FontAttributes="Bold"
+                   IsVisible="{Binding IsNewRecord}"
                    HorizontalTextAlignment="Center" />
         </StackLayout>
 
         <!-- Карточка со счётом и волной -->
-        <Frame Grid.Row="1" BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="12" Padding="20" VerticalOptions="Center">
+        <Frame Grid.Row="1" BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="12" Padding="24" VerticalOptions="Center">
             <StackLayout Spacing="16">
                 <StackLayout>
                     <Label Text="ВАШ СЧЁТ" TextColor="#8B949E" FontSize="12" HorizontalTextAlignment="Center" />
-                    <Label Text="{Binding Score}" TextColor="#FFD700" FontSize="36" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                    <Label Text="{Binding Score}" TextColor="#FFD700" FontSize="40" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                 </StackLayout>
 
-                <BoxView HeightRequest="1" BackgroundColor="#30363D" />
+                <BoxView HeightRequest="1" BackgroundColor="#30363D" Margin="0,8" />
 
                 <Grid ColumnDefinitions="*,*">
                     <StackLayout Grid.Column="0">
                         <Label Text="Пройдено волн" TextColor="#8B949E" FontSize="11" />
-                        <Label Text="{Binding Wave}" TextColor="#58A6FF" FontSize="18" FontAttributes="Bold" />
+                        <Label Text="{Binding Wave}" TextColor="#58A6FF" FontSize="20" FontAttributes="Bold" />
                     </StackLayout>
                     <StackLayout Grid.Column="1" HorizontalOptions="End">
-                        <Label Text="Лучший счёт" TextColor="#8B949E" FontSize="11" HorizontalTextAlignment="End" />
-                        <Label Text="{Binding BestScore}" TextColor="#7EE787" FontSize="18" FontAttributes="Bold" HorizontalTextAlignment="End" />
+                        <Label Text="Рекорд сессии" TextColor="#8B949E" FontSize="11" HorizontalTextAlignment="End" />
+                        <Label Text="{Binding BestScore}" TextColor="#7EE787" FontSize="20" FontAttributes="Bold" HorizontalTextAlignment="End" />
                     </StackLayout>
                 </Grid>
             </StackLayout>
         </Frame>
 
-        <!-- Кнопки действий: возврат в меню и повтор игры -->
-        <StackLayout Grid.Row="2" Spacing="12" Margin="0,20,0,10">
+        <!-- Кнопки действий: повтор игры и возврат в меню -->
+        <StackLayout Grid.Row="2" Spacing="12" Margin="0,16,0,10">
             <Button Text="ИГРАТЬ ЕЩЁ РАЗ"
                     Command="{Binding PlayAgainCommand}"
                     BackgroundColor="#238636"
                     TextColor="White"
                     FontAttributes="Bold"
                     FontSize="16"
-                    HeightRequest="50"
+                    HeightRequest="52"
                     CornerRadius="8" />
 
             <Button Text="В ГЛАВНОЕ МЕНЮ"
                     Command="{Binding BackToMenuCommand}"
                     BackgroundColor="#30363D"
                     TextColor="#F0F6FC"
-                    FontSize="16"
-                    HeightRequest="50"
+                    FontSize="15"
+                    HeightRequest="48"
                     CornerRadius="8" />
         </StackLayout>
 

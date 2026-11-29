@@ -28,5 +28,26 @@ namespace SpaceInvaders.Droid
             Xamarin.Essentials.Platform.OnRequestPermissionsResult(requestCode, permissions, grantResults);
             base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
         }
+
+        // Перехват клавиш клавиатуры (стрелки, пробел, P) для управления игрой
+        public override bool OnKeyDown(Android.Views.Keycode keyCode, Android.Views.KeyEvent e)
+        {
+            var keyboard = SpaceInvaders.App.GetService<SpaceInvaders.Services.IKeyboardService>();
+            if (keyboard != null)
+            {
+                keyboard.HandleKeyDown((int)keyCode);
+            }
+            return base.OnKeyDown(keyCode, e);
+        }
+
+        public override bool OnKeyUp(Android.Views.Keycode keyCode, Android.Views.KeyEvent e)
+        {
+            var keyboard = SpaceInvaders.App.GetService<SpaceInvaders.Services.IKeyboardService>();
+            if (keyboard != null)
+            {
+                keyboard.HandleKeyUp((int)keyCode);
+            }
+            return base.OnKeyUp(keyCode, e);
+        }
     }
 }

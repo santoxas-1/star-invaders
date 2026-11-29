@@ -2,19 +2,16 @@
 <ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:SpaceInvaders.ViewModels"
+             xmlns:skia="clr-namespace:SkiaSharp.Views.Forms;assembly=SkiaSharp.Views.Forms"
              x:Class="SpaceInvaders.Views.GamePage"
              Title="Игра"
              BackgroundColor="#0B0E14">
 
-    <ContentPage.BindingContext>
-        <vm:GameViewModel />
-    </ContentPage.BindingContext>
-
     <!-- Разметка игрового экрана -->
-    <Grid RowDefinitions="Auto,*,Auto,Auto" Padding="12">
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Padding="10">
 
         <!-- Верхняя панель: статус, волна, очки, жизни -->
-        <Frame Grid.Row="0" BackgroundColor="#161B22" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+        <Frame Grid.Row="0" BackgroundColor="#161B22" CornerRadius="8" Padding="12" Margin="0,0,0,6">
             <Grid ColumnDefinitions="*,*,*">
                 <StackLayout Grid.Column="0">
                     <Label Text="ОЧКИ" TextColor="#8B949E" FontSize="11" />
@@ -33,43 +30,62 @@
             </Grid>
         </Frame>
 
-        <!-- Игровое поле (заглушка для холста SkiaSharp на этапе 3) -->
-        <Frame Grid.Row="1" BackgroundColor="#030712" BorderColor="#30363D" CornerRadius="8" Padding="16">
-            <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="16">
-                <Label Text="👾 👾 👾 👾 👾" FontSize="26" HorizontalTextAlignment="Center" />
-                <Label Text="👾 👾 👾 👾 👾" FontSize="26" HorizontalTextAlignment="Center" />
-                <Label Text="ИГРОВОЕ ПОЛЕ" TextColor="#58A6FF" FontSize="16" FontAttributes="Bold" HorizontalTextAlignment="Center" />
-                <Label Text="Игровое ядро и холст SkiaSharp подключаются на этапах 2 и 3" 
-                       TextColor="#8B949E" FontSize="12" HorizontalTextAlignment="Center" />
-                <Label Text="🚀" FontSize="36" HorizontalTextAlignment="Center" Margin="0,20,0,0" />
-            </StackLayout>
+        <!-- Игровое поле: холст SkiaSharp 2D -->
+        <Frame Grid.Row="1" BackgroundColor="#030712" BorderColor="#30363D" CornerRadius="8" Padding="0" HasShadow="False">
+            <skia:SKCanvasView x:Name="GameCanvas"
+                               PaintSurface="OnPaintSurface"
+                               EnableTouchEvents="True"
+                               Touch="OnCanvasTouch"
+                               HorizontalOptions="FillAndExpand"
+                               VerticalOptions="FillAndExpand">
+                <skia:SKCanvasView.GestureRecognizers>
+                    <PanGestureRecognizer PanUpdated="OnPanUpdated" />
+                </skia:SKCanvasView.GestureRecognizers>
+            </skia:SKCanvasView>
         </Frame>
 
-        <!-- Тестовая кнопка завершения игры (переход на уровень 3) -->
-        <StackLayout Grid.Row="2" Margin="0,10,0,0" Orientation="Horizontal" HorizontalOptions="Center" Spacing="12">
-            <Button Text="Тест победы / поражения ->" 
-                    Command="{Binding FinishGameCommand}" 
-                    BackgroundColor="#D29922" 
-                    TextColor="Black" 
-                    FontAttributes="Bold" 
-                    FontSize="12" 
-                    HeightRequest="36" 
-                    CornerRadius="6" />
-
-            <Button Text="В меню" 
-                    Command="{Binding BackToMenuCommand}" 
-                    BackgroundColor="#30363D" 
-                    TextColor="#F0F6FC" 
-                    FontSize="12" 
-                    HeightRequest="36" 
-                    CornerRadius="6" />
-        </StackLayout>
+        <!-- Панель быстрых действий: Пауза, Перезапуск, В меню, Результаты -->
+        <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*" Margin="0,8,0,0" ColumnSpacing="6">
+            <Button Grid.Column="0" Text="Пауза" Command="{Binding TogglePauseCommand}" BackgroundColor="#21262D" TextColor="#F0F6FC" FontSize="12" HeightRequest="36" CornerRadius="6" />
+            <Button Grid.Column="1" Text="Заново" Command="{Binding RestartCommand}" BackgroundColor="#21262D" TextColor="#F0F6FC" FontSize="12" HeightRequest="36" CornerRadius="6" />
+            <Button Grid.Column="2" Text="В меню" Command="{Binding BackToMenuCommand}" BackgroundColor="#21262D" TextColor="#8B949E" FontSize="12" HeightRequest="36" CornerRadius="6" />
+            <Button Grid.Column="3" Text="Итог" Command="{Binding FinishGameCommand}" BackgroundColor="#30363D" TextColor="#FFD700" FontSize="12" HeightRequest="36" CornerRadius="6" />
+        </Grid>
 
         <!-- Нижняя панель управления: Влево, Огонь, Вправо -->
-        <Grid Grid.Row="3" ColumnDefinitions="*,2*,*" Margin="0,10,0,10" ColumnSpacing="10">
-            <Button Grid.Column="0" Text="◀" BackgroundColor="#21262D" TextColor="White" FontSize="22" HeightRequest="56" CornerRadius="8" />
-            <Button Grid.Column="1" Text="ОГОНЬ" BackgroundColor="#DA3633" TextColor="White" FontAttributes="Bold" FontSize="18" HeightRequest="56" CornerRadius="8" />
-            <Button Grid.Column="2" Text="▶" BackgroundColor="#21262D" TextColor="White" FontSize="22" HeightRequest="56" CornerRadius="8" />
+        <Grid Grid.Row="3" ColumnDefinitions="*,2*,*" Margin="0,8,0,4" ColumnSpacing="10">
+            <Button Grid.Column="0"
+                    x:Name="BtnLeft"
+                    Text="◀"
+                    BackgroundColor="#21262D"
+                    TextColor="White"
+                    FontSize="24"
+                    HeightRequest="56"
+                    CornerRadius="8"
+                    Pressed="OnLeftPressed"
+                    Released="OnLeftReleased" />
+
+            <Button Grid.Column="1"
+                    x:Name="BtnFire"
+                    Text="ОГОНЬ"
+                    Command="{Binding FireCommand}"
+                    BackgroundColor="#DA3633"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    FontSize="18"
+                    HeightRequest="56"
+                    CornerRadius="8" />
+
+            <Button Grid.Column="2"
+                    x:Name="BtnRight"
+                    Text="▶"
+                    BackgroundColor="#21262D"
+                    TextColor="White"
+                    FontSize="24"
+                    HeightRequest="56"
+                    CornerRadius="8"
+                    Pressed="OnRightPressed"
+                    Released="OnRightReleased" />
         </Grid>
 
     </Grid>

@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Menu_Title" xml:space="preserve">
+    <value>STAR INVADERS</value>
+  </data>
+  <data name="Menu_Play" xml:space="preserve">
+    <value>ИГРАТЬ</value>
+  </data>
+  <data name="Menu_Scores" xml:space="preserve">
+    <value>ТАБЛИЦА РЕКОРДОВ</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>НАСТРОЙКИ</value>
+  </data>
+  <data name="Menu_About" xml:space="preserve">
+    <value>О ПРОГРАММЕ</value>
+  </data>
+  <data name="Menu_Difficulty" xml:space="preserve">
+    <value>Сложность:</value>
+  </data>
+
+  <data name="Game_Score" xml:space="preserve">
+    <value>ОЧКИ</value>
+  </data>
+  <data name="Game_Wave" xml:space="preserve">
+    <value>ВОЛНА</value>
+  </data>
+  <data name="Game_Lives" xml:space="preserve">
+    <value>ЖИЗНИ</value>
+  </data>
+  <data name="Game_Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Game_Restart" xml:space="preserve">
+    <value>Заново</value>
+  </data>
+  <data name="Game_ToMenu" xml:space="preserve">
+    <value>В меню</value>
+  </data>
+  <data name="Game_Fire" xml:space="preserve">
+    <value>ОГОНЬ</value>
+  </data>
+
+  <data name="Results_GameOver" xml:space="preserve">
+    <value>ИГРА ОКОНЧЕНА</value>
+  </data>
+  <data name="Results_NewRecord" xml:space="preserve">
+    <value>★ НОВЫЙ РЕКОРД СЕССИИ! ★</value>
+  </data>
+  <data name="Results_YourScore" xml:space="preserve">
+    <value>ВАШ СЧЁТ</value>
+  </data>
+  <data name="Results_WavesCleared" xml:space="preserve">
+    <value>Пройдено волн</value>
+  </data>
+  <data name="Results_SessionRecord" xml:space="preserve">
+    <value>Рекорд сессии</value>
+  </data>
+  <data name="Results_PlayAgain" xml:space="preserve">
+    <value>ИГРАТЬ ЕЩЁ РАЗ</value>
+  </data>
+  <data name="Results_BackToMenu" xml:space="preserve">
+    <value>В ГЛАВНОЕ МЕНЮ</value>
+  </data>
+
+  <data name="Scores_Title" xml:space="preserve">
+    <value>ТАБЛИЦА РЕКОРДОВ</value>
+  </data>
+  <data name="Scores_Subtitle" xml:space="preserve">
+    <value>★ Зал славы защитников галактики ★</value>
+  </data>
+  <data name="Scores_Rank" xml:space="preserve">
+    <value>#</value>
+  </data>
+  <data name="Scores_Points" xml:space="preserve">
+    <value>ОЧКИ</value>
+  </data>
+  <data name="Scores_Difficulty" xml:space="preserve">
+    <value>СЛОЖНОСТЬ</value>
+  </data>
+  <data name="Scores_Date" xml:space="preserve">
+    <value>ДАТА</value>
+  </data>
+  <data name="Scores_Empty" xml:space="preserve">
+    <value>Пока нет рекордов</value>
+  </data>
+
+  <data name="About_Title" xml:space="preserve">
+    <value>О ПРОГРАММЕ</value>
+  </data>
+  <data name="About_Rules" xml:space="preserve">
+    <value>★ ПРАВИЛА ИГРЫ</value>
+  </data>
+  <data name="About_Controls" xml:space="preserve">
+    <value>★ УПРАВЛЕНИЕ</value>
+  </data>
+  <data name="About_Project" xml:space="preserve">
+    <value>★ СВЕДЕНИЯ О ПРОЕКТЕ</value>
+  </data>
+
+  <data name="Settings_Title" xml:space="preserve">
+    <value>НАСТРОЙКИ</value>
+  </data>
+  <data name="Settings_Subtitle" xml:space="preserve">
+    <value>Параметры игры и интерфейса</value>
+  </data>
+  <data name="Settings_Sound" xml:space="preserve">
+    <value>Звуковые эффекты</value>
+  </data>
+  <data name="Settings_SoundDesc" xml:space="preserve">
+    <value>Воспроизводить звуки выстрелов и взрывов</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Тема оформления</value>
+  </data>
+  <data name="Settings_Schedule" xml:space="preserve">
+    <value>Тема по расписанию</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Язык интерфейса</value>
+  </data>
+  <data name="Settings_Close" xml:space="preserve">
+    <value>ЗАКРЫТЬ</value>
+  </data>
+
+  <data name="Diff_Easy" xml:space="preserve">
+    <value>Легко</value>
+  </data>
+  <data name="Diff_Normal" xml:space="preserve">
+    <value>Нормально</value>
+  </data>
+  <data name="Diff_Hard" xml:space="preserve">
+    <value>Сложно</value>
+  </data>
+</root>

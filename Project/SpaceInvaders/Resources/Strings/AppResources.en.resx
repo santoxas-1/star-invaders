@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Menu_Title" xml:space="preserve">
+    <value>STAR INVADERS</value>
+  </data>
+  <data name="Menu_Play" xml:space="preserve">
+    <value>PLAY</value>
+  </data>
+  <data name="Menu_Scores" xml:space="preserve">
+    <value>HIGH SCORES</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>SETTINGS</value>
+  </data>
+  <data name="Menu_About" xml:space="preserve">
+    <value>ABOUT</value>
+  </data>
+  <data name="Menu_Difficulty" xml:space="preserve">
+    <value>Difficulty:</value>
+  </data>
+
+  <data name="Game_Score" xml:space="preserve">
+    <value>SCORE</value>
+  </data>
+  <data name="Game_Wave" xml:space="preserve">
+    <value>WAVE</value>
+  </data>
+  <data name="Game_Lives" xml:space="preserve">
+    <value>LIVES</value>
+  </data>
+  <data name="Game_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Game_Restart" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+  <data name="Game_ToMenu" xml:space="preserve">
+    <value>To Menu</value>
+  </data>
+  <data name="Game_Fire" xml:space="preserve">
+    <value>FIRE</value>
+  </data>
+
+  <data name="Results_GameOver" xml:space="preserve">
+    <value>GAME OVER</value>
+  </data>
+  <data name="Results_NewRecord" xml:space="preserve">
+    <value>★ NEW SESSION RECORD! ★</value>
+  </data>
+  <data name="Results_YourScore" xml:space="preserve">
+    <value>YOUR SCORE</value>
+  </data>
+  <data name="Results_WavesCleared" xml:space="preserve">
+    <value>Waves Cleared</value>
+  </data>
+  <data name="Results_SessionRecord" xml:space="preserve">
+    <value>Session Record</value>
+  </data>
+  <data name="Results_PlayAgain" xml:space="preserve">
+    <value>PLAY AGAIN</value>
+  </data>
+  <data name="Results_BackToMenu" xml:space="preserve">
+    <value>MAIN MENU</value>
+  </data>
+
+  <data name="Scores_Title" xml:space="preserve">
+    <value>HIGH SCORES</value>
+  </data>
+  <data name="Scores_Subtitle" xml:space="preserve">
+    <value>★ Galactic Hall of Fame ★</value>
+  </data>
+  <data name="Scores_Rank" xml:space="preserve">
+    <value>#</value>
+  </data>
+  <data name="Scores_Points" xml:space="preserve">
+    <value>SCORE</value>
+  </data>
+  <data name="Scores_Difficulty" xml:space="preserve">
+    <value>DIFFICULTY</value>
+  </data>
+  <data name="Scores_Date" xml:space="preserve">
+    <value>DATE</value>
+  </data>
+  <data name="Scores_Empty" xml:space="preserve">
+    <value>No records yet</value>
+  </data>
+
+  <data name="About_Title" xml:space="preserve">
+    <value>ABOUT</value>
+  </data>
+  <data name="About_Rules" xml:space="preserve">
+    <value>★ GAME RULES</value>
+  </data>
+  <data name="About_Controls" xml:space="preserve">
+    <value>★ CONTROLS</value>
+  </data>
+  <data name="About_Project" xml:space="preserve">
+    <value>★ PROJECT INFO</value>
+  </data>
+
+  <data name="Settings_Title" xml:space="preserve">
+    <value>SETTINGS</value>
+  </data>
+  <data name="Settings_Subtitle" xml:space="preserve">
+    <value>Game &amp; UI Options</value>
+  </data>
+  <data name="Settings_Sound" xml:space="preserve">
+    <value>Sound Effects</value>
+  </data>
+  <data name="Settings_SoundDesc" xml:space="preserve">
+    <value>Play laser shots and explosion sounds</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Color Theme</value>
+  </data>
+  <data name="Settings_Schedule" xml:space="preserve">
+    <value>Scheduled Theme</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_Close" xml:space="preserve">
+    <value>CLOSE</value>
+  </data>
+
+  <data name="Diff_Easy" xml:space="preserve">
+    <value>Easy</value>
+  </data>
+  <data name="Diff_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Diff_Hard" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+</root>

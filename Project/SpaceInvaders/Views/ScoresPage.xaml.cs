@@ -13,5 +13,15 @@ namespace SpaceInvaders.Views
             InitializeComponent();
             BindingContext = (App.Services?.GetService(typeof(ScoresViewModel)) as ScoresViewModel) ?? new ScoresViewModel();
         }
+
+        // Загрузка рекордов из базы данных при открытии страницы
+        protected override async void OnAppearing()
+        {
+            base.OnAppearing();
+            if (BindingContext is ScoresViewModel vm)
+            {
+                await vm.LoadScoresAsync();
+            }
+        }
     }
 }
