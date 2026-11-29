@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using SkiaSharp;
 using SkiaSharp.Views.Forms;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
@@ -6,43 +8,38 @@ using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Экран игры (уровень 2) с холстом SkiaSharp и обработкой ввода
+    // Полноэкранный игровой экран со SkiaSharp и сенсорным управлением (до 2 пальцев)
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class GamePage : ContentPage
     {
         private readonly GameViewModel _viewModel;
+        private readonly Dictionary<long, SKPoint> _activeTouches = new Dictionary<long, SKPoint>();
 
         public GamePage()
         {
             InitializeComponent();
 
-            _viewModel = (App.Services?.GetService(typeof(GameViewModel)) as GameViewModel) ?? new GameViewModel();
+            _viewModel = new GameViewModel();
             BindingContext = _viewModel;
 
             // Запрос перерисовки поверхности от ViewModel
             _viewModel.RequestInvalidateSurface += OnRequestInvalidateSurface;
         }
 
-        // Запуск игрового цикла и проверка сохранённого черновика при переходе на страницу
-        protected override async void OnAppearing()
+        // Запуск игрового цикла при отображении страницы
+        protected override void OnAppearing()
         {
             base.OnAppearing();
-            if (_viewModel != null)
-            {
-                await _viewModel.TryRestoreDraftAsync();
-                _viewModel.StartGameLoop();
-            }
+            _viewModel?.StartGameLoop();
         }
 
-        // Остановка игрового цикла и автосохранение черновика при уходе со страницы
-        protected override async void OnDisappearing()
+        // Остановка игрового цикла при уходе со страницы
+        protected override void OnDisappearing()
         {
             base.OnDisappearing();
-            if (_viewModel != null)
-            {
-                _viewModel.StopGameLoop();
-                await _viewModel.SaveDraftAsync();
-            }
+            _activeTouches.Clear();
+            _viewModel?.ResetMoveTarget();
+            _viewModel?.StopGameLoop();
         }
 
         // Потокобезопасный вызов перерисовки холста
@@ -60,55 +57,43 @@ namespace SpaceInvaders.Views
             _viewModel?.Draw(e.Surface.Canvas, e.Info.Width, e.Info.Height);
         }
 
-        // Прямое сенсорное управление кораблем через SkiaSharp Touch
+        // Сенсорное управление одним кораблём любым из двух активных пальцев без телепортации
         private void OnCanvasTouch(object sender, SKTouchEventArgs e)
         {
-            if (e.ActionType == SKTouchAction.Pressed || e.ActionType == SKTouchAction.Moved)
+            switch (e.ActionType)
             {
-                if (GameCanvas.CanvasSize.Width > 0 && GameCanvas.CanvasSize.Height > 0)
-                {
-                    _viewModel?.OnCanvasTouch(e.Location.X, GameCanvas.CanvasSize.Width, GameCanvas.CanvasSize.Height);
-                }
-                e.Handled = true;
+                case SKTouchAction.Pressed:
+                    if (_activeTouches.Count < 2 || _activeTouches.ContainsKey(e.Id))
+                    {
+                        _activeTouches[e.Id] = e.Location;
+                    }
+                    e.Handled = true;
+                    break;
+
+                case SKTouchAction.Moved:
+                    if (_activeTouches.TryGetValue(e.Id, out SKPoint prev))
+                    {
+                        if (GameCanvas.CanvasSize.Width > 0 && GameCanvas.CanvasSize.Height > 0)
+                        {
+                            float dx = e.Location.X - prev.X;
+                            float dy = e.Location.Y - prev.Y;
+                            _viewModel?.MovePlayerDelta(dx, dy, GameCanvas.CanvasSize.Width, GameCanvas.CanvasSize.Height);
+                        }
+                        _activeTouches[e.Id] = e.Location;
+                    }
+                    e.Handled = true;
+                    break;
+
+                case SKTouchAction.Released:
+                case SKTouchAction.Cancelled:
+                    _activeTouches.Remove(e.Id);
+                    if (_activeTouches.Count == 0)
+                    {
+                        _viewModel?.ResetMoveTarget();
+                    }
+                    e.Handled = true;
+                    break;
             }
-        }
-
-        // Перемещение корабля пальцем по холсту (жест перетаскивания Pan)
-        private void OnPanUpdated(object sender, PanUpdatedEventArgs e)
-        {
-            if (e.StatusType == GestureStatus.Running || e.StatusType == GestureStatus.Started)
-            {
-                double canvasWidth = GameCanvas.Width;
-                if (canvasWidth > 0)
-                {
-                    double touchX = e.TotalX + (canvasWidth / 2);
-                    _viewModel?.OnPan(touchX, canvasWidth);
-                }
-            }
-        }
-
-        // Зажатие кнопки "Влево"
-        private void OnLeftPressed(object sender, EventArgs e)
-        {
-            _viewModel?.StartMoveLeft();
-        }
-
-        // Отпускание кнопки "Влево"
-        private void OnLeftReleased(object sender, EventArgs e)
-        {
-            _viewModel?.StopMoveLeft();
-        }
-
-        // Зажатие кнопки "Вправо"
-        private void OnRightPressed(object sender, EventArgs e)
-        {
-            _viewModel?.StartMoveRight();
-        }
-
-        // Отпускание кнопки "Вправо"
-        private void OnRightReleased(object sender, EventArgs e)
-        {
-            _viewModel?.StopMoveRight();
         }
     }
 }

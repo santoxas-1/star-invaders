@@ -42,9 +42,11 @@ namespace SpaceInvaders.Services
 
             // Создание корабля игрока по центру нижней части поля
             double startX = (GameConfig.VirtualWidth - GameConfig.PlayerWidth) / 2;
-            State.Player = new Player(startX, GameConfig.PlayerStartY, GameConfig.PlayerWidth, GameConfig.PlayerHeight, config.PlayerSpeed);
+            double startY = GameConfig.VirtualHeight - GameConfig.PlayerHeight - 60;
+            State.Player = new Player(startX, startY, GameConfig.PlayerWidth, GameConfig.PlayerHeight, config.PlayerSpeed);
 
-            SpawnWave(1);
+            // Враги отключены: режим свободного полета по требованию пользователя
+            // SpawnWave(1);
         }
 
         // Перезапуск игры с сохранением текущей сложности
@@ -104,6 +106,28 @@ namespace SpaceInvaders.Services
             }
 
             State.Player.SetX(x, 0, GameConfig.VirtualWidth);
+        }
+
+        // Установка 2D позиции корабля игрока (влево, вправо, вверх, вниз)
+        public void SetPlayerPosition(double x, double y)
+        {
+            if (State.Status != GameStatus.Playing || State.Player == null)
+            {
+                return;
+            }
+
+            State.Player.SetPosition(x, y, 0, GameConfig.VirtualWidth, 0, GameConfig.VirtualHeight);
+        }
+
+        // Относительное смещение корабля пальцем в любом направлении
+        public void MovePlayerDelta(double dx, double dy)
+        {
+            if (State.Status != GameStatus.Playing || State.Player == null)
+            {
+                return;
+            }
+
+            State.Player.MoveDelta(dx, dy, 0, GameConfig.VirtualWidth, 0, GameConfig.VirtualHeight);
         }
 
         // Выстрел игрока
@@ -177,27 +201,11 @@ namespace SpaceInvaders.Services
             // Движение пуль
             UpdateBullets(dt);
 
-            // Проверка победы в текущей волне
-            int aliveCount = CountAliveEnemies();
-            if (aliveCount == 0)
+            // Режим свободного полёта: корабль всегда активен, враги и волны отключены
+            if (State.Player != null)
             {
-                State.Wave++;
-                OnWaveCompleted?.Invoke();
-                SpawnWave(State.Wave);
-                return;
+                State.Player.IsAlive = true;
             }
-
-            // Обновление скорости и шагов сетки пришельцев
-            UpdateEnemyMarch(dt, aliveCount);
-
-            // Стрельба пришельцев
-            UpdateEnemyShooting(dt);
-
-            // Проверка столкновений
-            CheckCollisions();
-
-            // Очистка неактивных пуль
-            CleanupBullets();
         }
 
         // Формирование новой волны пришельцев

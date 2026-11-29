@@ -3,14 +3,15 @@ namespace SpaceInvaders.Models
     // Параметры игрового баланса и константы виртуального поля
     public class GameConfig
     {
-        // Размеры виртуального экрана (фиксированные 360x640)
+        // Размеры виртуального экрана (адаптивные под экран телефона)
         public const double VirtualWidth = 360;
-        public const double VirtualHeight = 640;
+        public static double VirtualHeight { get; set; } = 640;
 
-        // Размеры корабля игрока
-        public const double PlayerWidth = 32;
-        public const double PlayerHeight = 20;
-        public const double PlayerStartY = 580;
+        // Размеры корабля игрока (пропорции под спрайт Ship_v1 590x422)
+        public const double PlayerWidth = 62;
+        public const double PlayerHeight = 44.3;
+        public const double PlayerStartY = 480;
+        public const double PlayerBaseSpeed = 165;
 
         // Размеры снарядов
         public const double PlayerBulletWidth = 4;

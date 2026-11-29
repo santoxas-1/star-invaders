@@ -3,6 +3,7 @@ using Android.App;
 using Android.Content.PM;
 using Android.Runtime;
 using Android.OS;
+using Android.Views;
 
 namespace SpaceInvaders.Droid
 {
@@ -18,6 +19,15 @@ namespace SpaceInvaders.Droid
             Xamarin.Essentials.Platform.Init(this, savedInstanceState);
             global::Xamarin.Forms.Forms.Init(this, savedInstanceState);
 
+            // Чёрный статус-бар и нижняя панель навигации (безопасный способ без крашей)
+            if (Build.VERSION.SdkInt >= BuildVersionCodes.Lollipop)
+            {
+                Window.AddFlags(WindowManagerFlags.DrawsSystemBarBackgrounds);
+                Window.ClearFlags(WindowManagerFlags.TranslucentStatus);
+                Window.SetStatusBarColor(Android.Graphics.Color.Black);
+                Window.SetNavigationBarColor(Android.Graphics.Color.Black);
+            }
+
             // Загрузка общего приложения
             LoadApplication(new App());
         }
@@ -27,27 +37,6 @@ namespace SpaceInvaders.Droid
         {
             Xamarin.Essentials.Platform.OnRequestPermissionsResult(requestCode, permissions, grantResults);
             base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
-        }
-
-        // Перехват клавиш клавиатуры (стрелки, пробел, P) для управления игрой
-        public override bool OnKeyDown(Android.Views.Keycode keyCode, Android.Views.KeyEvent e)
-        {
-            var keyboard = SpaceInvaders.App.GetService<SpaceInvaders.Services.IKeyboardService>();
-            if (keyboard != null)
-            {
-                keyboard.HandleKeyDown((int)keyCode);
-            }
-            return base.OnKeyDown(keyCode, e);
-        }
-
-        public override bool OnKeyUp(Android.Views.Keycode keyCode, Android.Views.KeyEvent e)
-        {
-            var keyboard = SpaceInvaders.App.GetService<SpaceInvaders.Services.IKeyboardService>();
-            if (keyboard != null)
-            {
-                keyboard.HandleKeyUp((int)keyCode);
-            }
-            return base.OnKeyUp(keyCode, e);
         }
     }
 }

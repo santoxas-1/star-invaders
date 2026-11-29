@@ -27,11 +27,24 @@ namespace SpaceInvaders.Models
             ClampX(minX, maxX);
         }
 
-        // Установка позиции пальцем или мышью при перетаскивании
+        // Установка позиции пальцем или мышью при перетаскивании (X и Y)
         public void SetX(double x, double minX, double maxX)
         {
             X = x;
             ClampX(minX, maxX);
+        }
+
+        // Установка координат с ограничением по границам экрана (2D перемещение)
+        public void SetPosition(double x, double y, double minX, double maxX, double minY, double maxY)
+        {
+            X = System.Math.Max(minX, System.Math.Min(maxX - Width, x));
+            Y = System.Math.Max(minY, System.Math.Min(maxY - Height, y));
+        }
+
+        // Относительное смещение корабля пальцем (влево, вправо, вверх, вниз)
+        public void MoveDelta(double dx, double dy, double minX, double maxX, double minY, double maxY)
+        {
+            SetPosition(X + dx, Y + dy, minX, maxX, minY, maxY);
         }
 
         // Удержание корабля в пределах экрана
