@@ -235,3 +235,40 @@ $ui.SelectNodes('//node') | ForEach-Object {
 ```
 
 Затем скриншот (§9.3) и смотреть картинку через `read_image`.
+
+---
+
+## 11. Git-команды для агентов и командной работы
+
+### 11.1 Синхронизация перед началом работы
+```powershell
+git -C "C:\Users\20051\Desktop\РМП" fetch origin
+git -C "C:\Users\20051\Desktop\РМП" checkout master
+git -C "C:\Users\20051\Desktop\РМП" pull origin master
+```
+
+### 11.2 Создание ветки задачи
+```powershell
+git -C "C:\Users\20051\Desktop\РМП" checkout -b feature/<имя-ветки>
+```
+
+### 11.3 Непрерывная фиксация (после каждого шага / действия)
+```powershell
+# Добавляем только проект и конфигурацию, игнорируя посторонние файлы
+git -C "C:\Users\20051\Desktop\РМП" add Project/ .gitignore README.md
+git -C "C:\Users\20051\Desktop\РМП" commit -m "<действие по-русски или Conventional Commit>"
+git -C "C:\Users\20051\Desktop\РМП" push -u origin feature/<имя-ветки>
+```
+
+### 11.4 Проверка сборки перед слиянием
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\amd64\MSBuild.exe" "C:\Users\20051\Desktop\РМП\Project\SpaceInvaders.sln" /t:Build /p:Configuration=Debug /v:m
+```
+
+### 11.5 Слияние в master после завершения и проверки задачи
+```powershell
+git -C "C:\Users\20051\Desktop\РМП" checkout master
+git -C "C:\Users\20051\Desktop\РМП" pull origin master
+git -C "C:\Users\20051\Desktop\РМП" merge feature/<имя-ветки>
+git -C "C:\Users\20051\Desktop\РМП" push origin master
+```

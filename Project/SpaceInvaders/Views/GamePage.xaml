@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SpaceInvaders.ViewModels"
+             x:Class="SpaceInvaders.Views.GamePage"
+             Title="Игра"
+             BackgroundColor="#0B0E14">
+
+    <ContentPage.BindingContext>
+        <vm:GameViewModel />
+    </ContentPage.BindingContext>
+
+    <!-- Разметка игрового экрана -->
+    <Grid RowDefinitions="Auto,*,Auto,Auto" Padding="12">
+
+        <!-- Верхняя панель: статус, волна, очки, жизни -->
+        <Frame Grid.Row="0" BackgroundColor="#161B22" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="*,*,*">
+                <StackLayout Grid.Column="0">
+                    <Label Text="ОЧКИ" TextColor="#8B949E" FontSize="11" />
+                    <Label Text="{Binding Score}" TextColor="#FFD700" FontSize="18" FontAttributes="Bold" />
+                </StackLayout>
+
+                <StackLayout Grid.Column="1" HorizontalOptions="Center">
+                    <Label Text="ВОЛНА" TextColor="#8B949E" FontSize="11" HorizontalTextAlignment="Center" />
+                    <Label Text="{Binding Wave}" TextColor="#58A6FF" FontSize="18" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                </StackLayout>
+
+                <StackLayout Grid.Column="2" HorizontalOptions="End">
+                    <Label Text="ЖИЗНИ" TextColor="#8B949E" FontSize="11" HorizontalTextAlignment="End" />
+                    <Label Text="{Binding Lives, StringFormat='♥ {0}'}" TextColor="#F85149" FontSize="18" FontAttributes="Bold" HorizontalTextAlignment="End" />
+                </StackLayout>
+            </Grid>
+        </Frame>
+
+        <!-- Игровое поле (заглушка для холста SkiaSharp на этапе 3) -->
+        <Frame Grid.Row="1" BackgroundColor="#030712" BorderColor="#30363D" CornerRadius="8" Padding="16">
+            <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="16">
+                <Label Text="👾 👾 👾 👾 👾" FontSize="26" HorizontalTextAlignment="Center" />
+                <Label Text="👾 👾 👾 👾 👾" FontSize="26" HorizontalTextAlignment="Center" />
+                <Label Text="ИГРОВОЕ ПОЛЕ" TextColor="#58A6FF" FontSize="16" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                <Label Text="Игровое ядро и холст SkiaSharp подключаются на этапах 2 и 3" 
+                       TextColor="#8B949E" FontSize="12" HorizontalTextAlignment="Center" />
+                <Label Text="🚀" FontSize="36" HorizontalTextAlignment="Center" Margin="0,20,0,0" />
+            </StackLayout>
+        </Frame>
+
+        <!-- Тестовая кнопка завершения игры (переход на уровень 3) -->
+        <StackLayout Grid.Row="2" Margin="0,10,0,0" Orientation="Horizontal" HorizontalOptions="Center" Spacing="12">
+            <Button Text="Тест победы / поражения ->" 
+                    Command="{Binding FinishGameCommand}" 
+                    BackgroundColor="#D29922" 
+                    TextColor="Black" 
+                    FontAttributes="Bold" 
+                    FontSize="12" 
+                    HeightRequest="36" 
+                    CornerRadius="6" />
+
+            <Button Text="В меню" 
+                    Command="{Binding BackToMenuCommand}" 
+                    BackgroundColor="#30363D" 
+                    TextColor="#F0F6FC" 
+                    FontSize="12" 
+                    HeightRequest="36" 
+                    CornerRadius="6" />
+        </StackLayout>
+
+        <!-- Нижняя панель управления: Влево, Огонь, Вправо -->
+        <Grid Grid.Row="3" ColumnDefinitions="*,2*,*" Margin="0,10,0,10" ColumnSpacing="10">
+            <Button Grid.Column="0" Text="◀" BackgroundColor="#21262D" TextColor="White" FontSize="22" HeightRequest="56" CornerRadius="8" />
+            <Button Grid.Column="1" Text="ОГОНЬ" BackgroundColor="#DA3633" TextColor="White" FontAttributes="Bold" FontSize="18" HeightRequest="56" CornerRadius="8" />
+            <Button Grid.Column="2" Text="▶" BackgroundColor="#21262D" TextColor="White" FontSize="22" HeightRequest="56" CornerRadius="8" />
+        </Grid>
+
+    </Grid>
+
+</ContentPage>

@@ -4,6 +4,8 @@ obj/
 .vs/
 packages/
 TestResults/
+NuGet/
+Project/NuGet/
 # пользовательские файлы VS
 *.user
 *.suo
@@ -12,3 +14,10 @@ TestResults/
 # временное
 _probe/
 *.zip
+
+# Не относящиеся к проекту курсовой (лабораторные и другие предметы)
+ПР*/
+LR_*/
+docx/
+Проверка_лаб/
+

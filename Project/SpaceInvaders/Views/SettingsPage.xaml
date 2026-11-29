@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SpaceInvaders.ViewModels"
+             x:Class="SpaceInvaders.Views.SettingsPage"
+             Title="Настройки"
+             Shell.PresentationMode="ModalAnimated"
+             BackgroundColor="#0D1117">
+
+    <ContentPage.BindingContext>
+        <vm:SettingsViewModel />
+    </ContentPage.BindingContext>
+
+    <!-- Разметка модального экрана настроек -->
+    <Grid RowDefinitions="Auto,*,Auto" Padding="24">
+
+        <!-- Заголовок настроек -->
+        <StackLayout Grid.Row="0" Margin="0,20,0,16" HorizontalOptions="Center">
+            <Label Text="НАСТРОЙКИ" 
+                   TextColor="#FFD700" 
+                   FontSize="24" 
+                   FontAttributes="Bold" 
+                   HorizontalTextAlignment="Center" />
+            <Label Text="Параметры игры и интерфейса" 
+                   TextColor="#8B949E" 
+                   FontSize="13" 
+                   HorizontalTextAlignment="Center" />
+        </StackLayout>
+
+        <!-- Список параметров -->
+        <ScrollView Grid.Row="1">
+            <StackLayout Spacing="16">
+
+                <!-- Звуковые эффекты -->
+                <Frame BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="8" Padding="16">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackLayout Grid.Column="0" VerticalOptions="Center">
+                            <Label Text="Звуковые эффекты" TextColor="#F0F6FC" FontSize="15" FontAttributes="Bold" />
+                            <Label Text="Воспроизводить звуки выстрелов и взрывов" TextColor="#8B949E" FontSize="12" />
+                        </StackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding SoundEnabled}" OnColor="#238636" ThumbColor="White" VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+
+                <!-- Сложность игры -->
+                <Frame BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="6">
+                        <Label Text="Сложность игры" TextColor="#F0F6FC" FontSize="15" FontAttributes="Bold" />
+                        <Label Text="{Binding SelectedDifficulty, StringFormat='Текущая: {0}'}" TextColor="#58A6FF" FontSize="13" />
+                    </StackLayout>
+                </Frame>
+
+                <!-- Тема оформления -->
+                <Frame BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="6">
+                        <Label Text="Тема оформления" TextColor="#F0F6FC" FontSize="15" FontAttributes="Bold" />
+                        <Label Text="{Binding SelectedTheme, StringFormat='Текущая: {0}'}" TextColor="#58A6FF" FontSize="13" />
+                    </StackLayout>
+                </Frame>
+
+                <!-- Язык интерфейса -->
+                <Frame BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="6">
+                        <Label Text="Язык интерфейса" TextColor="#F0F6FC" FontSize="15" FontAttributes="Bold" />
+                        <Label Text="{Binding SelectedLanguage, StringFormat='Текущий: {0}'}" TextColor="#58A6FF" FontSize="13" />
+                    </StackLayout>
+                </Frame>
+
+            </StackLayout>
+        </ScrollView>
+
+        <!-- Кнопка закрытия модального окна -->
+        <Button Grid.Row="2"
+                Text="ЗАКРЫТЬ"
+                Command="{Binding CloseCommand}"
+                BackgroundColor="#238636"
+                TextColor="White"
+                FontAttributes="Bold"
+                FontSize="15"
+                HeightRequest="48"
+                CornerRadius="8"
+                Margin="0,16,0,10" />
+
+    </Grid>
+
+</ContentPage>

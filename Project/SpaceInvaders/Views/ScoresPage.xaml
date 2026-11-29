@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SpaceInvaders.ViewModels"
+             x:Class="SpaceInvaders.Views.ScoresPage"
+             Title="Таблица рекордов"
+             BackgroundColor="#0D1117">
+
+    <ContentPage.BindingContext>
+        <vm:ScoresViewModel />
+    </ContentPage.BindingContext>
+
+    <!-- Разметка таблицы рекордов -->
+    <Grid RowDefinitions="Auto,*,Auto" Padding="20">
+
+        <!-- Заголовок страницы -->
+        <StackLayout Grid.Row="0" Margin="0,20,0,16" HorizontalOptions="Center">
+            <Label Text="ТАБЛИЦА РЕКОРДОВ" 
+                   TextColor="#FFD700" 
+                   FontSize="24" 
+                   FontAttributes="Bold" 
+                   HorizontalTextAlignment="Center" />
+            <Label Text="Лучшие пилоты галактики" 
+                   TextColor="#8B949E" 
+                   FontSize="13" 
+                   HorizontalTextAlignment="Center" />
+        </StackLayout>
+
+        <!-- Список рекордов -->
+        <Frame Grid.Row="1" BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="10" Padding="12">
+            <ListView ItemsSource="{Binding Scores}" 
+                      SelectionMode="None" 
+                      RowHeight="50" 
+                      BackgroundColor="Transparent"
+                      SeparatorColor="#30363D">
+                <ListView.ItemTemplate>
+                    <DataTemplate>
+                        <ViewCell>
+                            <Grid ColumnDefinitions="40,*,*,*" Padding="8,4" VerticalOptions="Center">
+                                <Label Grid.Column="0" Text="{Binding Place, StringFormat='#{0}'}" TextColor="#FFD700" FontAttributes="Bold" VerticalTextAlignment="Center" />
+                                <Label Grid.Column="1" Text="{Binding Score}" TextColor="#7EE787" FontAttributes="Bold" FontSize="16" VerticalTextAlignment="Center" />
+                                <Label Grid.Column="2" Text="{Binding DifficultyText}" TextColor="#58A6FF" VerticalTextAlignment="Center" />
+                                <Label Grid.Column="3" Text="{Binding DateText}" TextColor="#8B949E" FontSize="12" HorizontalTextAlignment="End" VerticalTextAlignment="Center" />
+                            </Grid>
+                        </ViewCell>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Frame>
+
+        <!-- Кнопка возврата в меню -->
+        <Button Grid.Row="2"
+                Text="В главное меню"
+                Command="{Binding BackToMenuCommand}"
+                BackgroundColor="#30363D"
+                TextColor="#F0F6FC"
+                FontSize="15"
+                HeightRequest="48"
+                CornerRadius="8"
+                Margin="0,16,0,10" />
+
+    </Grid>
+
+</ContentPage>
