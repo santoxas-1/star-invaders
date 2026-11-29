@@ -23,6 +23,7 @@ namespace SpaceInvaders.Rendering
         private readonly SpaceBackgroundRenderer _background = new SpaceBackgroundRenderer();
         private SKBitmap _shipBitmap;
         private SKBitmap _asteroidBitmap;
+        private SKBitmap _smallAsteroidBitmap;
         private SKBitmap _scoutBitmap;
         private SKBitmap _diverBitmap;
         private SKBitmap _bossBitmap;
@@ -76,6 +77,7 @@ namespace SpaceInvaders.Rendering
         {
             LoadShipBitmap(shipResourceName);
             _asteroidBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_1.png");
+            _smallAsteroidBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.asteroid_small.png");
             _scoutBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.enemy_scout.png");
             _diverBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.enemy_diver.png");
             _bossBitmap = TryLoadBitmap("SpaceInvaders.Resources.Images.boss_tutorial.png");
@@ -435,21 +437,54 @@ namespace SpaceInvaders.Rendering
             float cx = (float)(rock.X + rock.Width * 0.5);
             float cy = (float)(rock.Y + rock.Height * 0.5);
             float r = (float)(Math.Min(rock.Width, rock.Height) * 0.48);
+            bool isSmall = rock.Row > 0;
 
             canvas.Save();
             canvas.Translate(cx, cy);
             canvas.RotateDegrees((float)rock.RotationAngle);
 
-            if (_asteroidBitmap != null)
+            SKBitmap bmp = isSmall ? _smallAsteroidBitmap : _asteroidBitmap;
+            if (bmp != null)
             {
                 _shipPaint.ColorFilter = rock.HitFlashTimer > 0 ? _hitFlashFilter : null;
                 var rect = new SKRect(-(float)rock.Width * 0.5f, -(float)rock.Height * 0.5f, (float)rock.Width * 0.5f, (float)rock.Height * 0.5f);
-                canvas.DrawBitmap(_asteroidBitmap, rect, _shipPaint);
+                canvas.DrawBitmap(bmp, rect, _shipPaint);
                 _shipPaint.ColorFilter = null;
+            }
+            else if (isSmall)
+            {
+                // Угловатый колотый осколок маленького астероида с резкой гранью скола
+                _shapePath.Reset();
+                _shapePath.MoveTo(-r * 0.95f, -r * 0.25f);
+                _shapePath.LineTo(-r * 0.15f, -r * 1.05f);
+                _shapePath.LineTo(r * 0.92f, -r * 0.40f);
+                _shapePath.LineTo(r * 0.58f, r * 0.88f);
+                _shapePath.LineTo(-r * 0.62f, r * 0.72f);
+                _shapePath.Close();
+
+                _fxPaint.Color = rock.HitFlashTimer > 0
+                    ? new SKColor(235, 245, 255)
+                    : new SKColor(86, 98, 118);
+                canvas.DrawPath(_shapePath, _fxPaint);
+
+                // Светлая грань свежего скола без мелких кратеров
+                _flamePath.Reset();
+                _flamePath.MoveTo(-r * 0.15f, -r * 1.05f);
+                _flamePath.LineTo(r * 0.92f, -r * 0.40f);
+                _flamePath.LineTo(r * 0.08f, r * 0.05f);
+                _flamePath.Close();
+                _fxPaint.Color = rock.HitFlashTimer > 0
+                    ? SKColors.White
+                    : new SKColor(126, 140, 162);
+                canvas.DrawPath(_flamePath, _fxPaint);
+
+                _strokePaint.Color = new SKColor(175, 192, 215);
+                _strokePaint.StrokeWidth = 1.4f;
+                canvas.DrawPath(_shapePath, _strokePaint);
             }
             else
             {
-                // Запасной процедурный силуэт астероида до загрузки PNG
+                // Запасной процедурный силуэт большого астероида до загрузки PNG
                 _shapePath.Reset();
                 float[] ratios = { 0.96f, 0.80f, 1.02f, 0.88f, 0.98f, 0.76f, 0.94f, 0.85f };
                 for (int i = 0; i < 8; i++)
