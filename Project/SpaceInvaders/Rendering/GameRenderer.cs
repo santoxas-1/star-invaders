@@ -47,6 +47,7 @@ namespace SpaceInvaders.Rendering
         private float _tiltX = 0f;
         private float _targetThrustY = 0f;
         private float _thrustY = 0f;
+        private float _arrivalThrustBoost = 0f;
         private readonly Random _rng = new Random(42);
 
         public GameRenderer(string shipResourceName = "SpaceInvaders.Resources.Images.player_ship_2.png")
@@ -71,6 +72,14 @@ namespace SpaceInvaders.Rendering
             catch
             {
             }
+        }
+
+        // Управление форсажем двигателей и ускорением звёзд во время базовой анимации прилёта в бой
+        public void SetArrivalEffects(float thrustBoost, float bgSpeedMultiplier, float warpStreakStrength)
+        {
+            _arrivalThrustBoost = thrustBoost;
+            _background.SpeedMultiplier = bgSpeedMultiplier;
+            _background.WarpStreakStrength = warpStreakStrength;
         }
 
         // Передача фактического сдвига корабля за кадр для крена, тяги и микродвигателей
@@ -131,7 +140,8 @@ namespace SpaceInvaders.Rendering
                 return;
             }
 
-            float spawnInterval = _thrustY > 0.2f ? 0.03f : 0.055f;
+            float activeThrust = Math.Max(_thrustY, _arrivalThrustBoost);
+            float spawnInterval = activeThrust > 0.25f ? 0.022f : 0.055f;
             _sparkSpawnTimer += fdt;
             if (_sparkSpawnTimer >= spawnInterval)
             {
@@ -143,7 +153,7 @@ namespace SpaceInvaders.Rendering
                 float hoverY = GetIdleHoverY();
                 float nozzleX = (float)(player.X + player.Width * nozzleNormX);
                 float nozzleY = (float)(player.Y + hoverY + player.Height * 0.96);
-                float boost = 1f + Math.Max(-0.3f, _thrustY * 0.45f);
+                float boost = 1f + Math.Max(-0.3f, activeThrust * 0.55f);
 
                 _sparks[_nextSparkIndex] = new EngineSpark
                 {
@@ -235,7 +245,8 @@ namespace SpaceInvaders.Rendering
 
             float flicker = 1f + 0.13f * (float)Math.Sin(_animTime * 34f)
                                + 0.07f * (float)Math.Sin(_animTime * 53f);
-            float thrustScale = (1f + _thrustY * 0.45f) * flicker;
+            float totalThrust = _thrustY + _arrivalThrustBoost;
+            float thrustScale = (1f + totalThrust * 0.45f) * flicker;
             if (thrustScale < 0.55f) thrustScale = 0.55f;
 
             DrawEngineFlame(canvas, leftNozzleX, nozzleY, pw * 0.065f, ph * 0.50f * thrustScale, 0f);

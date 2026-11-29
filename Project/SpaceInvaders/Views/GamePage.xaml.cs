@@ -27,10 +27,11 @@ namespace SpaceInvaders.Views
             _viewModel.RequestInvalidateSurface += OnRequestInvalidateSurface;
         }
 
-        // Запуск игрового цикла при отображении страницы
+        // Запуск базовой анимации прилёта и игрового цикла при отображении страницы
         protected override void OnAppearing()
         {
             base.OnAppearing();
+            _viewModel?.StartArrivalAnimation();
             _viewModel?.StartGameLoop();
         }
 

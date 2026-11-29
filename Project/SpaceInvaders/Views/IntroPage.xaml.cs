@@ -23,6 +23,13 @@ namespace SpaceInvaders.Views
 
             _viewModel.RequestInvalidateCanvases += OnRequestInvalidateCanvases;
             _viewModel.RequestFinishStory += OnRequestFinishStory;
+            _viewModel.RequestNextTapFeedback += OnRequestNextTapFeedback;
+        }
+
+        private async void OnRequestNextTapFeedback()
+        {
+            await BtnNextGlass.ScaleTo(0.96, 60, Easing.CubicOut);
+            await BtnNextGlass.ScaleTo(1.0, 90, Easing.CubicIn);
         }
 
         protected override async void OnAppearing()
@@ -69,7 +76,7 @@ namespace SpaceInvaders.Views
             if (_isTransitioning) return;
             _isTransitioning = true;
 
-            await RootGrid.FadeTo(0, 220, Easing.CubicOut);
+            await RootGrid.FadeTo(0, 140, Easing.CubicOut);
             _viewModel.DisposeResources();
 
             Navigation.InsertPageBefore(new GamePage(), this);

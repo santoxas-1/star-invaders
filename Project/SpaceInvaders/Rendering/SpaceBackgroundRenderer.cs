@@ -49,6 +49,8 @@ namespace SpaceInvaders.Rendering
         private const float NebulaScrollSpeed = 14f;
 
         public float AnimTime { get; private set; }
+        public float SpeedMultiplier { get; set; } = 1f;
+        public float WarpStreakStrength { get; set; } = 0f;
 
         public SpaceBackgroundRenderer()
         {
@@ -76,8 +78,9 @@ namespace SpaceInvaders.Rendering
             if (virtualWidth <= 0f) virtualWidth = 360f;
             if (virtualHeight <= 0f) virtualHeight = 640f;
 
+            float speed = SpeedMultiplier > 0.05f ? SpeedMultiplier : 1f;
             float nebulaTileH = virtualWidth * 2.0f;
-            _nebulaOffsetY += NebulaScrollSpeed * fdt;
+            _nebulaOffsetY += NebulaScrollSpeed * speed * fdt;
             if (_nebulaOffsetY >= nebulaTileH)
             {
                 _nebulaOffsetY -= nebulaTileH;
@@ -85,7 +88,7 @@ namespace SpaceInvaders.Rendering
 
             for (int i = 0; i < _layerOffsets.Length; i++)
             {
-                _layerOffsets[i] += _layerSpeeds[i] * fdt;
+                _layerOffsets[i] += _layerSpeeds[i] * speed * fdt;
                 if (_layerOffsets[i] >= virtualHeight)
                 {
                     _layerOffsets[i] -= virtualHeight;
@@ -124,7 +127,13 @@ namespace SpaceInvaders.Rendering
                 }
 
                 var col = new SKColor(star.Red, star.Green, star.Blue, alpha);
-                if (star.IsCross)
+                if (WarpStreakStrength > 0.03f && star.Layer >= 1)
+                {
+                    float streakLen = star.Radius * (2.5f + 11f * WarpStreakStrength * (star.Layer == 2 ? 1.35f : 0.8f));
+                    _crossStarPaint.Color = col;
+                    canvas.DrawLine(x, y - streakLen * 0.5f, x, y + streakLen * 0.5f, _crossStarPaint);
+                }
+                else if (star.IsCross)
                 {
                     float arm = star.Radius * 1.9f;
                     _crossStarPaint.Color = col;
