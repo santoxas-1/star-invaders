@@ -56,7 +56,12 @@ namespace SpaceInvaders.Services
         public double HyperjumpProgress { get; private set; }
         public int ArcadeWaveNumber { get; private set; }
 
+        private const double DialogHoldSeconds = 5.5;
+        private const double QuietGapSeconds = 3.0;
+
         private double _stageTimer;
+        private double _quietAfterDialogTimer;
+        private bool _isDialogTyping;
         private double _playerFireTimer;
         private double _flightDistance;
         private double _lastPlayerX;
@@ -66,6 +71,9 @@ namespace SpaceInvaders.Services
         private bool _flightPromptShown;
         private bool _saidDiverWarning;
         private bool _empHitApplied;
+
+        private bool IsDialogAndGapFinished =>
+            !_isDialogTyping && DialogVisibleTimer <= 0 && _quietAfterDialogTimer >= QuietGapSeconds;
 
         public event Action<string, SlideMood> OnDialogChanged;
         public event Action OnTutorialCompleted;
@@ -107,6 +115,8 @@ namespace SpaceInvaders.Services
             ArcadeWaveNumber = 0;
 
             _stageTimer = 0;
+            _quietAfterDialogTimer = 0;
+            _isDialogTyping = false;
             _playerFireTimer = 0;
             _flightDistance = 0;
             _hasLastPos = false;
@@ -161,9 +171,11 @@ namespace SpaceInvaders.Services
             if (ScreenShakeTimer > 0) ScreenShakeTimer = Math.Max(0, ScreenShakeTimer - dt);
             if (EmpBeamTimer > 0) EmpBeamTimer = Math.Max(0, EmpBeamTimer - dt);
 
+            _isDialogTyping = isDialogTyping;
             bool keepDialogAlive = isDialogTyping || (IsTutorial && Stage == TutorialStage.FlightCheck && !_hasTouchedInFlightCheck);
             if (DialogVisibleTimer > 0)
             {
+                _quietAfterDialogTimer = 0;
                 if (!keepDialogAlive)
                 {
                     DialogVisibleTimer -= dt;
@@ -172,6 +184,10 @@ namespace SpaceInvaders.Services
                         DialogVisibleTimer = 0;
                     }
                 }
+            }
+            else if (!isDialogTyping)
+            {
+                _quietAfterDialogTimer += dt;
             }
 
             if (!isArriving)
@@ -191,6 +207,7 @@ namespace SpaceInvaders.Services
             CurrentDialogKey = key;
             CurrentDialogMood = mood;
             DialogVisibleTimer = duration;
+            _quietAfterDialogTimer = 0;
             OnDialogChanged?.Invoke(key, mood);
         }
 
@@ -250,7 +267,7 @@ namespace SpaceInvaders.Services
                     if (!_flightPromptShown)
                     {
                         _flightPromptShown = true;
-                        SetDialog("Tut_Step1_Start", SlideMood.Prototype, 3.4);
+                        SetDialog("Tut_Step1_Start", SlideMood.Prototype, 3.6);
                     }
 
                     // Не начинаем проверку полёта, пока игрок не прикоснулся к экрану
@@ -273,7 +290,7 @@ namespace SpaceInvaders.Services
                     _lastPlayerX = player.X;
                     _lastPlayerY = player.Y;
 
-                    if (_flightDistance >= 65 && _stageTimer >= 3.2)
+                    if (_flightDistance >= 65 && _stageTimer >= 3.2 && IsDialogAndGapFinished)
                     {
                         Stage = TutorialStage.HudExplainHealth;
                         _stageTimer = 0;
@@ -281,49 +298,49 @@ namespace SpaceInvaders.Services
                         HighlightHealthBar = true;
                         HighlightShieldBar = false;
                         HighlightPauseButton = false;
-                        SetDialog("Tut_Step1_ExplainHealth", SlideMood.Prototype, 3.0);
+                        SetDialog("Tut_Step1_ExplainHealth", SlideMood.Prototype, DialogHoldSeconds);
                     }
                     break;
 
                 case TutorialStage.HudExplainHealth:
-                    if (_stageTimer >= 7.2)
+                    if (IsDialogAndGapFinished)
                     {
                         HighlightHealthBar = false;
                         HighlightShieldBar = true;
                         HighlightPauseButton = false;
                         Stage = TutorialStage.HudExplainShield;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_ExplainShield", SlideMood.Prototype, 3.2);
+                        SetDialog("Tut_Step1_ExplainShield", SlideMood.Prototype, DialogHoldSeconds);
                     }
                     break;
 
                 case TutorialStage.HudExplainShield:
-                    if (_stageTimer >= 7.8)
+                    if (IsDialogAndGapFinished)
                     {
                         HighlightHealthBar = false;
                         HighlightShieldBar = false;
                         HighlightPauseButton = true;
                         Stage = TutorialStage.HudExplainSettings;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_ExplainSettings", SlideMood.Prototype, 3.0);
+                        SetDialog("Tut_Step1_ExplainSettings", SlideMood.Prototype, DialogHoldSeconds);
                     }
                     break;
 
                 case TutorialStage.HudExplainSettings:
-                    if (_stageTimer >= 7.5)
+                    if (IsDialogAndGapFinished)
                     {
                         HighlightHealthBar = false;
                         HighlightShieldBar = false;
                         HighlightPauseButton = false;
                         Stage = TutorialStage.AsteroidWarningPause;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_Moved", SlideMood.Launch, 3.2);
+                        SetDialog("Tut_Step1_Moved", SlideMood.Launch, DialogHoldSeconds);
                     }
                     break;
 
                 case TutorialStage.AsteroidWarningPause:
-                    // Задержка перед появлением астероидов и включением бластеров, чтобы игрок успел прочитать текст
-                    if (_stageTimer >= 5.8)
+                    // Задержка (чтение 5.5 сек + зазор 3 сек) перед появлением астероидов и включением бластеров
+                    if (IsDialogAndGapFinished)
                     {
                         Stage = TutorialStage.AsteroidTest;
                         _stageTimer = 0;
@@ -337,18 +354,18 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.RockBrokenPause;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_RockBroken", SlideMood.Prototype, 2.8);
+                        SetDialog("Tut_Step1_RockBroken", SlideMood.Prototype, DialogHoldSeconds);
                     }
                     break;
 
                 case TutorialStage.RockBrokenPause:
-                    // Увеличенная пауза после фразы про боевое кресло перед появлением противников
-                    if (_stageTimer >= 7.2)
+                    // Ждём 5.5 сек чтения + 3 сек спокойного зазора перед появлением врагов
+                    if (IsDialogAndGapFinished)
                     {
                         Stage = TutorialStage.Wave1Scouts;
                         _stageTimer = 0;
                         SpawnWave1Scouts();
-                        SetDialog("Tut_Step2_Spawn", SlideMood.Alert, 3.2);
+                        SetDialog("Tut_Step2_Spawn", SlideMood.Alert, DialogHoldSeconds);
                     }
                     break;
 
@@ -361,12 +378,12 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.Wave1ClearedPause:
-                    if (_stageTimer >= 4.0)
+                    if (_stageTimer >= 3.5 && IsDialogAndGapFinished)
                     {
                         Stage = TutorialStage.Wave2Divers;
                         _stageTimer = 0;
                         SpawnWave2Divers();
-                        SetDialog("Tut_Step2_Wave2", SlideMood.Irritated, 2.8);
+                        SetDialog("Tut_Step2_Wave2", SlideMood.Irritated, DialogHoldSeconds);
                     }
                     break;
 
@@ -375,17 +392,17 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.Wave2ClearedPause;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step2_Cleared", SlideMood.Launch, 2.8);
+                        SetDialog("Tut_Step2_Cleared", SlideMood.Launch, DialogHoldSeconds);
                     }
                     break;
 
                 case TutorialStage.Wave2ClearedPause:
-                    if (_stageTimer >= 7.5)
+                    if (IsDialogAndGapFinished)
                     {
                         Stage = TutorialStage.BossFight;
                         _stageTimer = 0;
                         SpawnTutorialBoss();
-                        SetDialog("Tut_Step3_BossSpawn", SlideMood.Alert, 3.2);
+                        SetDialog("Tut_Step3_BossSpawn", SlideMood.Alert, DialogHoldSeconds);
                     }
                     break;
 
@@ -398,7 +415,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.Hyperjump:
-                    HyperjumpProgress = Math.Min(1.0, _stageTimer / 3.6);
+                    HyperjumpProgress = Math.Min(1.0, _stageTimer / 5.4);
                     if (HyperjumpProgress >= 1.0)
                     {
                         Stage = TutorialStage.Completed;
@@ -440,7 +457,7 @@ namespace SpaceInvaders.Services
                 boss.ShootTimer = 1.05;
                 ScreenShakeTimer = 0.20;
                 Explosions.Add(new Explosion(boss.X, boss.Y, boss.Width, boss.Height, 0.35));
-                SetDialog("Tut_Step3_BossPhase2", SlideMood.Alert, 3.2);
+                SetDialog("Tut_Step3_BossPhase2", SlideMood.Alert, DialogHoldSeconds);
             }
 
             // Переход в 3-ю (финальную) стадию на 1/3 HP — заскриптованный ЭМИ-удар и гиперпрыжок
@@ -466,7 +483,7 @@ namespace SpaceInvaders.Services
 
                 Stage = TutorialStage.BossOvercharge;
                 _stageTimer = 0;
-                SetDialog("Tut_Step3_Boss50", SlideMood.Alert, 3.2);
+                SetDialog("Tut_Step3_BossCoreCharge", SlideMood.Alert, 4.0);
             }
         }
 
@@ -478,36 +495,37 @@ namespace SpaceInvaders.Services
                 return;
             }
 
-            const double chargeDuration = 1.35;
+            const double chargeDuration = 4.0;
             if (!_empHitApplied)
             {
                 BossOverchargeProgress = Math.Min(1.0, _stageTimer / chargeDuration);
-                if (_stageTimer >= chargeDuration)
+                if (_stageTimer >= chargeDuration && !_isDialogTyping)
                 {
                     _empHitApplied = true;
                     BossOverchargeProgress = 0;
-                    EmpBeamTimer = 0.65;
+                    EmpBeamTimer = 0.75;
                     EmpBeamX = boss.X + boss.Width * 0.5;
                     EmpBeamTopY = boss.Y + boss.Height * 0.85;
-                    ScreenShakeTimer = 0.55;
+                    ScreenShakeTimer = 0.60;
 
                     // Выжигаем щит и миниганы «Авангарда»
                     player.Shield = 0;
                     player.ShieldsFried = true;
                     player.WeaponsFried = true;
                     player.WeaponsEnabled = false;
-                    player.HullHitTimer = 0.70;
+                    player.HullHitTimer = 0.75;
                     player.Hp = Math.Min(player.Hp, 18);
 
                     Explosions.Add(new Explosion(player.X - 6, player.Y - 6, player.Width + 12, player.Height + 12, 0.5));
+                    SetDialog("Tut_Step3_BossEmpHit", SlideMood.Alert, DialogHoldSeconds);
                 }
             }
-            else if (_stageTimer >= chargeDuration + 4.0)
+            else if (IsDialogAndGapFinished)
             {
                 Stage = TutorialStage.Hyperjump;
                 _stageTimer = 0;
                 HyperjumpProgress = 0;
-                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, 3.2);
+                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, DialogHoldSeconds);
             }
         }
 
@@ -870,7 +888,7 @@ namespace SpaceInvaders.Services
                         if (IsTutorial && !_saidDiverWarning)
                         {
                             _saidDiverWarning = true;
-                            SetDialog("Tut_Step2_Diver", SlideMood.Alert, 2.8);
+                            SetDialog("Tut_Step2_Diver", SlideMood.Alert, DialogHoldSeconds);
                         }
                     }
                     break;

@@ -258,6 +258,12 @@
   <data name="Tut_Step3_Boss50" xml:space="preserve">
     <value>Стоп — он перегружает ядро! Уходи... Чёрт! Щиты в ноль, орудия выжгло!</value>
   </data>
+  <data name="Tut_Step3_BossCoreCharge" xml:space="preserve">
+    <value>Стоп — он перегружает центральное ядро! Уходи с линии огня!</value>
+  </data>
+  <data name="Tut_Step3_BossEmpHit" xml:space="preserve">
+    <value>Чёрт! Мощный ЭМИ-разряд — щиты в ноль, орудия выжгло!</value>
+  </data>
   <data name="Tut_Step3_Hyperjump" xml:space="preserve">
     <value>Главная шина горит! Врубаю слепой гиперпрыжок, пока нас не добили! Держись, курсант!</value>
   </data>

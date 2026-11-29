@@ -258,6 +258,12 @@
   <data name="Tut_Step3_Boss50" xml:space="preserve">
     <value>Wait—it's overcharging its core! Evade— Damn! Shields offline, weapons fried!</value>
   </data>
+  <data name="Tut_Step3_BossCoreCharge" xml:space="preserve">
+    <value>Wait—it's overcharging its central core! Get out of the line of fire!</value>
+  </data>
+  <data name="Tut_Step3_BossEmpHit" xml:space="preserve">
+    <value>Damn! Massive EMP blast—shields offline, weapons fried!</value>
+  </data>
   <data name="Tut_Step3_Hyperjump" xml:space="preserve">
     <value>Main bus is frying! Triggering blind hyperjump before we're spaced! Hang on, cadet!</value>
   </data>
