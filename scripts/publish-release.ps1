@@ -83,8 +83,12 @@ try {
         } else {
             Write-Host "Создаём подрелиз $tag на GitHub..."
             if (-not $DryRun) {
-                $title = "Star Invaders $ver"
-                $releaseNotes = if ($Notes) { $Notes } else { "Сборка $ver (arm64-v8a)" }
+                $title = "Star Invaders v$ver"
+                $releaseNotes = if ($Notes) {
+                    "## Что изменилось`n`n$Notes`n`n---`n*Сборка ``$ver`` (``arm64-v8a``)*"
+                } else {
+                    "## Что изменилось`n`n- Плановая сборка ``$ver`` (``arm64-v8a``)"
+                }
                 if ($NotesFile -and (Test-Path $NotesFile)) {
                     gh release create $tag $apkPath --title $title --notes-file $NotesFile --target master
                 } else {

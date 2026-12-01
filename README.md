@@ -1,74 +1,59 @@
+<div align="center">
+
+<img src="SpaceInvaders/Resources/Images/banner_ru.png" alt="Star Invaders" width="560" />
+
 # Star Invaders — «Космические захватчики»
 
-Курсовой проект по РМП (разработка мобильных приложений). Аркадная космическая игра на **Xamarin.Forms 5.0.0.2196** (`netstandard2.0` + Android `v13.0` API 33) с рендерингом на **SkiaSharp**.
+**Аркадный космический шутер для Android на Xamarin.Forms и SkiaSharp**
 
-**Текущая версия:** **v0.603** (`version.json`: `chat=6, build=3`)  
-**Целевые устройства:** эмулятор `pixel_5_-_api_28` (1080×2340) и телефон Huawei Pura 70 (`arm64-v8a`).
+[![Release](https://img.shields.io/github/v/release/santoxas-1/star-invaders?label=APK&color=2ea44f&style=flat-square)](https://github.com/santoxas-1/star-invaders/releases/latest)
+![Platform](https://img.shields.io/badge/Android-arm64--v8a-3DDC84?style=flat-square&logo=android&logoColor=white)
+![Stack](https://img.shields.io/badge/Xamarin.Forms-SkiaSharp-512BD4?style=flat-square&logo=dotnet&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-14%2F14%20passing-2ea44f?style=flat-square)
 
----
-
-## Что уже работает (v0.603)
-
-- **Вступление и сюжет:** 6 сюжетных слайдов (4 вступительных + 2 эпилога) со сценками на SkiaSharp (`IntroPage`).
-- **Обучение (3 шага):** управление кораблём → враги и раскалывающийся астероид → тренировочный босс с тремя фазами, ЭМИ-разрядом, подкреплением и гиперпрыжком.
-- **Бесконечный режим и HUD:** щит, прочность корпуса, пауза с обратным отсчётом, экран результатов и таблица рекордов.
-- **Управление:** экранные кнопки, перетаскивание пальцем (мультитач), клавиатура на эмуляторе.
-- **Персонализация и отладка:** темы (светлая/тёмная/системная + расписание), локализация RU/EN, скрытое меню разработчика (7 тапов по версии в настройках, 17 чекпоинтов обучения и предпросмотр слайдов).
-- **Следующий этап:** **Этап 10 — Ангар и прокачка (v0.7)** (см. [`docs/plan.md`](docs/plan.md)).
+</div>
 
 ---
 
-## Скачать и установить на телефон (`.apk`)
+## Скачать игру (`.apk`)
 
-Готовые сборки (`.apk`) не хранятся в истории Git, чтобы не раздувать репозиторий.
+> Готовые сборки для Android публикуются в **[GitHub Releases](https://github.com/santoxas-1/star-invaders/releases/latest)** и не хранятся в истории Git.
 
-- **На GitHub:** скачайте нужный `.apk` из раздела **[GitHub Releases](https://github.com/santoxas-1/star-invaders/releases)** (хранятся все основные вехи `v0.1`, `v0.2`, `v0.3`, `v0.6`, ... и 5 последних подрелизов).
-- **Локально на компьютере:** свежая сборка кладётся в папку [`APK/`](APK/README.md) (`SpaceInvaders_0.603.apk`).
-
-Пошаговая инструкция по установке на Android — [`APK/README.md`](APK/README.md).
+- **Последняя версия:** [`v0.603`](https://github.com/santoxas-1/star-invaders/releases/latest) (`arm64-v8a`)
+- **Как установить на телефон:** пошаговая памятка в [`APK/README.md`](APK/README.md)
 
 ---
 
-## Как получить код и запустить в Visual Studio
+## Что есть в игре
+
+- **Сюжетное вступление:** 6 иллюстрированных слайдов пролога и эпилога с живыми сценками на SkiaSharp.
+- **Обучение в 3 этапа:** базовый полёт и стрельба, раскалывающийся астероид и дроны, тренировочный босс в 3 фазах с ЭМИ-разрядом, подкреплением и гиперпрыжком.
+- **Бесконечный режим:** нарастающие волны врагов, щит с регенерацией, пауза с обратным отсчётом и таблица рекордов на SQLite.
+- **Управление и настройки:** мультитач-перетаскивание, экранные кнопки, клавиатура, светлая/тёмная темы (включая расписание) и языки `RU / EN`.
+
+---
+
+## Запуск из исходников
 
 ```powershell
 git clone https://github.com/santoxas-1/star-invaders.git
 ```
 
-1. Установить Visual Studio 2022 с компонентом Xamarin (внутри нагрузки MAUI).
-2. Открыть [`SpaceInvaders.sln`](SpaceInvaders.sln).
-3. Выбрать стартовый проект **`SpaceInvaders.Android`** и эмулятор **`pixel_5_-_api_28`**.
-4. Нажать **F5** (Debug).
+1. Откройте [`SpaceInvaders.sln`](SpaceInvaders.sln) в **Visual Studio 2022** (нагрузка *«Разработка мобильных приложений на .NET»*).
+2. Выберите стартовый проект **`SpaceInvaders.Android`**.
+3. Подключите Android-устройство или запустите эмулятор.
+4. Нажмите **F5**.
 
-Подробности по окружению, пакету и частым ошибкам — [`docs/setup.md`](docs/setup.md).  
-Если нужно быстро освободить место на диске от временных сборочных файлов (`bin/`, `obj/`, `out/`):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\clean-build.ps1
-```
+Для запуска модульных тестов: `dotnet test SpaceInvaders.Tests`. Подробности по окружению и сборке — в [`docs/setup.md`](docs/setup.md).
 
 ---
 
-## Документация для человека
+## Документация
 
-| Файл / папка | О чём |
+| Файл | О чём |
 |---|---|
-| [`CHANGELOG.md`](CHANGELOG.md) | **История версий и подрелизов** (что изменилось в каждой сборке APK) |
-| [`docs/00-status.md`](docs/00-status.md) | Актуальное состояние проекта на `v0.603` и ближайшие планы |
-| [`docs/plan.md`](docs/plan.md) | План разработки по этапам (от каркаса до Ангара и карты секторов) |
-| [`docs/architecture.md`](docs/architecture.md) | Устройство проекта: слои, экраны, игровой цикл, БД и известные пробелы |
-| [`docs/setup.md`](docs/setup.md) | Как собрать и запустить проект у себя |
-| [`docs/assignment.md`](docs/assignment.md) | Исходный текст учебного задания |
-| [`docs/assignment-checklist.md`](docs/assignment-checklist.md) | Чек-лист требований задания и их фактический статус |
-| [`docs/decisions.md`](docs/decisions.md) | Принятые технические решения (ADR) |
-| [`docs/future-design.md`](docs/future-design.md) | Геймдизайн будущего развития (Ангар, сектора, бестиарий) |
-| [`docs/changelog-v0.1.md`](docs/changelog-v0.1.md) | Заметки по полировке v0.1 |
-| [`balance/README.md`](balance/README.md) | **Все цифры игры и баланс** (тайминги, HP, урон, DPS, волны, цены, шансы) + CSV для Excel |
-| [`scenario/intro-and-tutorial.md`](scenario/intro-and-tutorial.md) | Сюжетный сценарий и реплики вступления и обучения |
-| [`APK/README.md`](APK/README.md) | Как установить `.apk` на телефон |
-
----
-
-## Документация для ИИ-ассистентов
-
-Служебные инструкции, регламент Git, команды MSBuild/adb и техспецификации для ИИ вынесены отдельно в [`AGENTS/`](AGENTS.md). Человеку читать эту папку не нужно.
+| [`CHANGELOG.md`](CHANGELOG.md) | История версий и изменений |
+| [`APK/README.md`](APK/README.md) | Установка `.apk` на Android-телефон |
+| [`docs/architecture.md`](docs/architecture.md) | Архитектура, слои, игровой цикл и БД |
+| [`docs/setup.md`](docs/setup.md) | Настройка окружения и решение проблем сборки |
+| [`balance/README.md`](balance/README.md) | Игровой баланс и синхронизация с Excel (CSV) |
