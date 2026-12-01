@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
@@ -9,17 +10,22 @@ namespace SpaceInvaders.Views
 {
     // Экран меню разработчика для прыжков по обучению и просмотра слайдов
     [XamlCompilation(XamlCompilationOptions.Compile)]
-    public partial class DebugMenuPage : ContentPage
+    public partial class DebugMenuPage : ContentPage, IQueryAttributable
     {
-        private readonly GameViewModel _game;
+        private GameViewModel _game;
         private readonly DebugMenuViewModel _viewModel;
         private readonly INavigationService _navigation;
         private bool _isClosing;
 
-        public DebugMenuPage(GameViewModel game = null)
+        public DebugMenuPage() : this(null)
+        {
+        }
+
+        public DebugMenuPage(GameViewModel game)
         {
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
+            Shell.SetNavBarIsVisible(this, false);
 
             _game = game;
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
@@ -29,6 +35,16 @@ namespace SpaceInvaders.Views
             _viewModel.RequestPreviewSlide += OnRequestPreviewSlide;
             _viewModel.RequestResetTutorial += OnRequestResetTutorial;
             BindingContext = _viewModel;
+        }
+
+        public void ApplyQueryAttributes(IDictionary<string, string> query)
+        {
+            if (_game != null) return;
+
+            if (query != null && query.TryGetValue("hasGame", out string hasGame) && hasGame == "true")
+            {
+                _game = (_navigation as NavigationService)?.ConsumePendingDebugGame();
+            }
         }
 
         protected override void OnAppearing()

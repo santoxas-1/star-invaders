@@ -5,6 +5,7 @@
              x:Class="SpaceInvaders.Views.SettingsPage"
              Title="{Binding Title}"
              NavigationPage.HasNavigationBar="False"
+             Shell.NavBarIsVisible="False"
              BackgroundColor="{AppThemeBinding Light={StaticResource LightBackgroundColor}, Dark={StaticResource DarkBackgroundColor}}">
 
     <!-- Разметка экрана настроек -->
@@ -121,6 +122,22 @@
                                FontSize="15" FontAttributes="Bold" />
                         <Picker ItemsSource="{Binding DifficultyOptions}"
                                 SelectedIndex="{Binding SelectedDifficultyIndex}"
+                                TextColor="{StaticResource BlueColor}"
+                                FontSize="14"
+                                FontAttributes="Bold" />
+                    </StackLayout>
+                </Frame>
+
+                <!-- Схема управления в бою (Пальцем / Экранные кнопки) -->
+                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="6">
+                        <Label Text="{Binding [Settings_ControlScheme], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
+                               FontSize="15" FontAttributes="Bold" />
+                        <Picker ItemsSource="{Binding ControlSchemeOptions}"
+                                SelectedIndex="{Binding SelectedControlSchemeIndex}"
                                 TextColor="{StaticResource BlueColor}"
                                 FontSize="14"
                                 FontAttributes="Bold" />

@@ -1,5 +1,5 @@
 ﻿{
     "chat":  6,
-    "build":  3,
+    "build":  4,
     "note":  "chat — версия чата (0.\u003cchat\u003e), build — номер сборки внутри чата. Полная версия = 0.\u003cchat\u003e0\u003cbuild\u003e, versionCode = chat*10000+build."
 }

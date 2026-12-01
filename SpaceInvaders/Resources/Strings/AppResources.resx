@@ -353,4 +353,66 @@
   <data name="Story_Btn_ToBattle" xml:space="preserve">
     <value>В БОЙ!</value>
   </data>
+
+  <data name="Game_Pause_Restart" xml:space="preserve">
+    <value>НАЧАТЬ ЗАНОВО</value>
+  </data>
+  <data name="Game_Over_Results" xml:space="preserve">
+    <value>РЕЗУЛЬТАТЫ</value>
+  </data>
+
+  <data name="Settings_ControlScheme" xml:space="preserve">
+    <value>Управление в бою</value>
+  </data>
+  <data name="Settings_ControlTouch" xml:space="preserve">
+    <value>Пальцем по экрану</value>
+  </data>
+  <data name="Settings_ControlButtons" xml:space="preserve">
+    <value>Экранные кнопки (◀ ▶ Огонь)</value>
+  </data>
+
+  <data name="Results_Title" xml:space="preserve">
+    <value>Результаты</value>
+  </data>
+  <data name="Scores_PageTitle" xml:space="preserve">
+    <value>Таблица рекордов</value>
+  </data>
+  <data name="About_PageTitle" xml:space="preserve">
+    <value>О программе</value>
+  </data>
+  <data name="About_VersionFormat" xml:space="preserve">
+    <value>Версия {0}</value>
+  </data>
+  <data name="About_RulesBody" xml:space="preserve">
+    <value>• Управляйте космическим кораблём и отражайте волны захватчиков.
+• Щит гасит первые попадания и перезаряжается спустя пару секунд без урона.
+• В обучении пройдите инструктаж, волны и босса, чтобы открыть бесконечный режим.
+• Счёт бесконечного режима сохраняется в локальной базе SQLite.</value>
+  </data>
+  <data name="About_ControlsBody" xml:space="preserve">
+    <value>1. Пальцем по экрану: ведите палец для манёвров, удержание открывает автоогонь.
+2. Экранные кнопки (в Настройках): ◀ Влево, ▶ Вправо и кнопка «ОГОНЬ».
+3. Клавиатура: стрелки [← / →] или [A / D] — движение, [Пробел] — огонь, [P / Esc] — пауза.</value>
+  </data>
+  <data name="About_StudentInfo" xml:space="preserve">
+    <value>Курсовой проект по дисциплине «Разработка мобильных приложений» (РМП) • Вариант 1</value>
+  </data>
+  <data name="About_StackInfo" xml:space="preserve">
+    <value>Xamarin.Forms 5.0.0.2196 • netstandard2.0 + Android 13 (API 33)</value>
+  </data>
+  <data name="About_DisplayInfo" xml:space="preserve">
+    <value>Виртуальное поле: 360×640 • Графика: SkiaSharp 2D (60 FPS)</value>
+  </data>
+  <data name="Debug_AlertTitle" xml:space="preserve">
+    <value>Отладка</value>
+  </data>
+  <data name="Debug_AlertEnabled" xml:space="preserve">
+    <value>Режим разработчика включён</value>
+  </data>
+  <data name="Debug_AlertDisabled" xml:space="preserve">
+    <value>Режим разработчика выключен</value>
+  </data>
+  <data name="Common_Ok" xml:space="preserve">
+    <value>ОК</value>
+  </data>
 </root>

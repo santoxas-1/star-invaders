@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using SkiaSharp;
 using SpaceInvaders.Models;
@@ -10,7 +11,7 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Модель представления игрового поля: цикл кадров, состояния паузы/боя и координация контроллеров
+    // Модель представления игрового поля: цикл кадров, пауза, автосохранение черновика и управление
     public class GameViewModel : BaseViewModel
     {
         private static double CountdownStepDuration => BalanceService.Current.Config.Timings.CountdownStepDurationSeconds;
@@ -18,6 +19,7 @@ namespace SpaceInvaders.ViewModels
         private readonly LocalizationResourceManager _loc = LocalizationResourceManager.Instance;
         private readonly IScoreService _scoreService;
         private readonly IKeyboardService _keyboard;
+        private readonly IDatabaseService _database;
         private readonly PlayerFlightController _flight = new PlayerFlightController();
         private readonly DialogController _dialog = new DialogController();
         private readonly FrameLoop _loop;
@@ -32,21 +34,41 @@ namespace SpaceInvaders.ViewModels
         public event Action RequestGoToMainMenu;
         public event Action RequestOpenSettings;
         public event Action RequestOpenDebugMenu;
+        public event Action<int, int, bool> RequestOpenResults;
 
         private bool _isPaused;
         private bool _isCountingDown;
         private bool _isGameOver;
         private bool _isTutorialCompletedModal;
         private bool _pendingTutorialCompletedModal;
+        private bool _startedFromDebug;
+        private bool _lastRunIsNewRecord;
         private double _countdownRemaining;
         private string _currentDialogKey;
         private bool _keyboardSubscribed;
         private bool _keyLeftHeld;
         private bool _keyRightHeld;
         private bool _keyFireHeld;
+        private bool _useOnScreenButtons;
+        private OnScreenControlState _onScreenControls;
 
         public bool IsArriving => _flight.IsArriving;
         public int EngineUpgradeLevel => _flight.EngineUpgradeLevel;
+
+        public bool UseOnScreenButtons
+        {
+            get => _useOnScreenButtons;
+            private set
+            {
+                if (SetProperty(ref _useOnScreenButtons, value))
+                {
+                    OnPropertyChanged(nameof(ShowOnScreenButtons));
+                }
+            }
+        }
+
+        public bool ShowOnScreenButtons =>
+            UseOnScreenButtons && ShowPauseButton && !_flight.IsArriving;
 
         public bool IsPaused
         {
@@ -57,6 +79,7 @@ namespace SpaceInvaders.ViewModels
                 {
                     OnPropertyChanged(nameof(ShowPauseButton));
                     OnPropertyChanged(nameof(ShowDialogBar));
+                    OnPropertyChanged(nameof(ShowOnScreenButtons));
                 }
             }
         }
@@ -70,6 +93,7 @@ namespace SpaceInvaders.ViewModels
                 {
                     OnPropertyChanged(nameof(ShowPauseButton));
                     OnPropertyChanged(nameof(ShowDialogBar));
+                    OnPropertyChanged(nameof(ShowOnScreenButtons));
                 }
             }
         }
@@ -83,6 +107,8 @@ namespace SpaceInvaders.ViewModels
                 {
                     OnPropertyChanged(nameof(ShowPauseButton));
                     OnPropertyChanged(nameof(ShowDialogBar));
+                    OnPropertyChanged(nameof(ShowResultsButton));
+                    OnPropertyChanged(nameof(ShowOnScreenButtons));
                 }
             }
         }
@@ -96,6 +122,7 @@ namespace SpaceInvaders.ViewModels
                 {
                     OnPropertyChanged(nameof(ShowPauseButton));
                     OnPropertyChanged(nameof(ShowDialogBar));
+                    OnPropertyChanged(nameof(ShowOnScreenButtons));
                 }
             }
         }
@@ -112,18 +139,21 @@ namespace SpaceInvaders.ViewModels
         public bool ShowDialogBar =>
             _dialog.IsVisible && !_isPaused && !_isCountingDown && !_isGameOver && !_isTutorialCompletedModal;
 
+        public bool ShowResultsButton => !IsTutorial && IsGameOver;
         public bool HighlightPauseButton => ShowPauseButton && Director.HighlightPauseButton;
         public bool ShowDebugButton => DebugSettings.Enabled;
 
         public string SpeakerName => _loc["Story_Speaker_Ares"];
         public string PauseTitle => _loc["Game_Pause_Title"];
         public string ResumeText => _loc["Game_Pause_Resume"];
+        public string RestartText => _loc["Game_Pause_Restart"];
         public string SettingsText => _loc["Game_Pause_Settings"];
         public string DebugMenuText => _loc["Menu_DebugMenu"];
         public string MainMenuText => _loc["Game_Pause_MainMenu"];
         public string GameOverTitle => _loc["Game_Over_Title"];
         public string GameOverSubtitle => _loc[IsTutorial ? "Game_Over_Subtitle" : "Game_Over_Arcade_Subtitle"];
         public string RetryText => _loc[IsTutorial ? "Game_Over_Retry" : "Game_Over_Arcade_Retry"];
+        public string ResultsText => _loc["Game_Over_Results"];
         public string TutorialDoneTitle => _loc["Tutorial_Done_Title"];
         public string TutorialDoneSubtitle => _loc["Tutorial_Done_Subtitle"];
         public string TutorialDoneContinue => _loc["Tutorial_Done_Continue"];
@@ -131,10 +161,12 @@ namespace SpaceInvaders.ViewModels
 
         public ICommand PauseCommand { get; }
         public ICommand ResumeCommand { get; }
+        public ICommand RestartFromPauseCommand { get; }
         public ICommand OpenSettingsCommand { get; }
         public ICommand OpenDebugMenuCommand { get; }
         public ICommand MainMenuCommand { get; }
         public ICommand RetryCommand { get; }
+        public ICommand OpenResultsCommand { get; }
         public ICommand ContinueCommand { get; }
 
         public GameViewModel() : this(true, false)
@@ -142,18 +174,25 @@ namespace SpaceInvaders.ViewModels
         }
 
         public GameViewModel(bool isTutorial, bool showCompletionModal = false)
-            : this(isTutorial, showCompletionModal, App.GetService<IScoreService>(), App.GetService<IKeyboardService>())
+            : this(isTutorial, showCompletionModal, App.GetService<IScoreService>(), App.GetService<IKeyboardService>(), App.GetService<IDatabaseService>())
         {
         }
 
-        public GameViewModel(bool isTutorial, bool showCompletionModal, IScoreService scoreService, IKeyboardService keyboardService)
+        public GameViewModel(
+            bool isTutorial,
+            bool showCompletionModal,
+            IScoreService scoreService,
+            IKeyboardService keyboardService,
+            IDatabaseService databaseService = null)
         {
             IsTutorial = isTutorial;
             _scoreService = scoreService;
             _keyboard = keyboardService;
+            _database = databaseService;
             _loop = new FrameLoop(OnFrameTick);
             _loc.PropertyChanged += OnLocalizationChanged;
             Title = _loc["Menu_NewGame"];
+            RefreshControlScheme();
 
             var ships = BalanceService.Current.Config.ShipsAndWeapons;
             var profile = isTutorial ? ships.Vanguard : ships.Swift1;
@@ -173,6 +212,7 @@ namespace SpaceInvaders.ViewModels
 
             PauseCommand = new Command(OnPausePressed);
             ResumeCommand = new Command(OnResumePressed);
+            RestartFromPauseCommand = new Command(OnRestartFromPausePressed);
             OpenSettingsCommand = new Command(() => RequestOpenSettings?.Invoke());
             OpenDebugMenuCommand = new Command(() => RequestOpenDebugMenu?.Invoke());
             MainMenuCommand = new Command(() =>
@@ -182,10 +222,132 @@ namespace SpaceInvaders.ViewModels
                 RequestGoToMainMenu?.Invoke();
             });
             RetryCommand = new Command(OnRetryPressed);
+            OpenResultsCommand = new Command(() =>
+            {
+                _loc.PropertyChanged -= OnLocalizationChanged;
+                StopGameLoop();
+                RequestOpenResults?.Invoke(Director.Score, Math.Max(1, Director.ArcadeWaveNumber), _lastRunIsNewRecord);
+            });
             ContinueCommand = new Command(OnContinuePressed);
 
             _pendingTutorialCompletedModal = !isTutorial && showCompletionModal;
             Director.Reset(Player, isTutorial, deferArcadeStart: _pendingTutorialCompletedModal);
+        }
+
+        public void RefreshControlScheme()
+        {
+            try
+            {
+                string scheme = Preferences.Get(GameConfig.ControlSchemeKey, GameConfig.ControlSchemeTouch);
+                UseOnScreenButtons = scheme == GameConfig.ControlSchemeButtons;
+            }
+            catch
+            {
+                UseOnScreenButtons = false;
+            }
+        }
+
+        public void SetOnScreenControls(OnScreenControlState state)
+        {
+            if (_flight.IsArriving || _isPaused || _isCountingDown || _isGameOver ||
+                Director.Stage == TutorialStage.Hyperjump)
+            {
+                _onScreenControls = default;
+                return;
+            }
+
+            _onScreenControls = state;
+            if (state.LeftHeld || state.RightHeld || state.FireHeld)
+            {
+                Director.NotifyTouchInput();
+            }
+        }
+
+        public void ResetOnScreenControls()
+        {
+            _onScreenControls = default;
+        }
+
+        public async Task<bool> TryRestoreDraftAsync()
+        {
+            if (_database == null) return false;
+
+            try
+            {
+                var draft = await _database.GetDraftAsync();
+                if (!GameDraftSerializer.TryDeserialize(draft, out var payload))
+                {
+                    return false;
+                }
+
+                if (payload.IsTutorial != IsTutorial)
+                {
+                    return false;
+                }
+
+                _startedFromDebug = false;
+                _flight.InitializeAtStart(Player);
+                Director.RestoreDraftPayload(payload, Player);
+
+                if (string.IsNullOrEmpty(Director.CurrentDialogKey) || Director.DialogVisibleTimer <= 0)
+                {
+                    _currentDialogKey = null;
+                    _dialog.Clear();
+                    NotifyDialogProperties();
+                }
+
+                Renderer.SetArrivalEffects(0f, 1.0f, 0f);
+                OnPropertyChanged(nameof(ShowPauseButton));
+                OnPropertyChanged(nameof(ShowDialogBar));
+                OnPropertyChanged(nameof(ShowOnScreenButtons));
+                RequestInvalidateSurface?.Invoke();
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public async Task SaveDraftAsync()
+        {
+            if (_database == null ||
+                _startedFromDebug ||
+                _isGameOver ||
+                _isTutorialCompletedModal ||
+                _pendingTutorialCompletedModal ||
+                !Player.IsAlive ||
+                Director.Stage == TutorialStage.Hyperjump ||
+                Director.Stage == TutorialStage.Completed)
+            {
+                return;
+            }
+
+            try
+            {
+                int diff = (int)GetConfiguredDifficulty();
+                var payload = Director.ExportDraftPayload(Player, diff);
+                var draft = GameDraftSerializer.Serialize(payload);
+                if (draft != null)
+                {
+                    await _database.SaveDraftAsync(draft);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public async Task DeleteDraftAsync()
+        {
+            if (_database == null) return;
+            try
+            {
+                await _database.DeleteDraftAsync();
+            }
+            catch
+            {
+            }
         }
 
         private void OnLocalizationChanged(object sender, PropertyChangedEventArgs e)
@@ -212,12 +374,14 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(SpeakerName));
             OnPropertyChanged(nameof(PauseTitle));
             OnPropertyChanged(nameof(ResumeText));
+            OnPropertyChanged(nameof(RestartText));
             OnPropertyChanged(nameof(SettingsText));
             OnPropertyChanged(nameof(DebugMenuText));
             OnPropertyChanged(nameof(MainMenuText));
             OnPropertyChanged(nameof(GameOverTitle));
             OnPropertyChanged(nameof(GameOverSubtitle));
             OnPropertyChanged(nameof(RetryText));
+            OnPropertyChanged(nameof(ResultsText));
             OnPropertyChanged(nameof(TutorialDoneTitle));
             OnPropertyChanged(nameof(TutorialDoneSubtitle));
             OnPropertyChanged(nameof(TutorialDoneContinue));
@@ -239,12 +403,14 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(ShowDialogBar));
         }
 
-        private void HandleTutorialCompleted()
+        private async void HandleTutorialCompleted()
         {
             Preferences.Set(GameConfig.TutorialCompletedKey, true);
+            await DeleteDraftAsync();
             _loc.PropertyChanged -= OnLocalizationChanged;
             StopGameLoop();
             OnPropertyChanged(nameof(ShowPauseButton));
+            OnPropertyChanged(nameof(ShowOnScreenButtons));
             RequestOpenEpilogue?.Invoke();
         }
 
@@ -252,14 +418,24 @@ namespace SpaceInvaders.ViewModels
         {
             _flight.ReleaseTouch();
             ResetKeyboardInput();
-            IsGameOver = true;
+            ResetOnScreenControls();
+            _lastRunIsNewRecord = false;
 
             if (!IsTutorial && _scoreService != null && Director.Score > 0)
             {
-                string diffStr = Preferences.Get("difficulty", "Normal");
-                var diff = diffStr == "Easy" ? Difficulty.Easy : (diffStr == "Hard" ? Difficulty.Hard : Difficulty.Normal);
-                await _scoreService.SaveGameScoreAsync(Director.Score, Math.Max(1, Director.ArcadeWaveNumber), diff);
+                int prevBest = _scoreService.SessionBestScore;
+                var top = await _scoreService.GetTopScoresAsync(1);
+                if (top != null && top.Count > 0 && top[0].Score > prevBest)
+                {
+                    prevBest = top[0].Score;
+                }
+
+                _lastRunIsNewRecord = Director.Score > prevBest;
+                await _scoreService.SaveGameScoreAsync(Director.Score, Math.Max(1, Director.ArcadeWaveNumber), GetConfiguredDifficulty());
             }
+
+            await DeleteDraftAsync();
+            IsGameOver = true;
         }
 
         private void OnPausePressed()
@@ -267,23 +443,37 @@ namespace SpaceInvaders.ViewModels
             if (!ShowPauseButton) return;
             _flight.ReleaseTouch();
             ResetKeyboardInput();
+            ResetOnScreenControls();
             IsPaused = true;
         }
 
         private void OnResumePressed()
         {
             if (!IsPaused) return;
+            RefreshControlScheme();
             IsPaused = false;
             _countdownRemaining = CountdownStepDuration * 3.0;
             IsCountingDown = true;
         }
 
-        private void OnRetryPressed()
+        private async void OnRestartFromPausePressed()
         {
+            _startedFromDebug = false;
+            await DeleteDraftAsync();
+            OnRetryPressed();
+        }
+
+        private async void OnRetryPressed()
+        {
+            _startedFromDebug = false;
+            _lastRunIsNewRecord = false;
+            await DeleteDraftAsync();
+
             IsGameOver = false;
             IsPaused = false;
             IsCountingDown = false;
             ResetKeyboardInput();
+            ResetOnScreenControls();
             _currentDialogKey = null;
             _dialog.Clear();
             NotifyDialogProperties();
@@ -298,18 +488,22 @@ namespace SpaceInvaders.ViewModels
             if (!IsTutorialCompletedModal) return;
             _flight.ReleaseTouch();
             ResetKeyboardInput();
+            ResetOnScreenControls();
             IsTutorialCompletedModal = false;
             Director.Reset(Player, false, deferArcadeStart: false);
+            OnPropertyChanged(nameof(ShowOnScreenButtons));
         }
 
         public void RefreshDebugState()
         {
             OnPropertyChanged(nameof(ShowDebugButton));
+            RefreshControlScheme();
             RefreshLocalizedTexts();
         }
 
         public void JumpToMoment(DebugMoment moment)
         {
+            _startedFromDebug = true;
             IsPaused = false;
             IsCountingDown = false;
             IsGameOver = false;
@@ -318,6 +512,7 @@ namespace SpaceInvaders.ViewModels
             _countdownRemaining = 0;
 
             ResetKeyboardInput();
+            ResetOnScreenControls();
             _flight.ResetForJump(Player);
             _currentDialogKey = null;
             _dialog.Clear();
@@ -334,6 +529,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(ShowPauseButton));
             OnPropertyChanged(nameof(ShowDialogBar));
             OnPropertyChanged(nameof(HighlightPauseButton));
+            OnPropertyChanged(nameof(ShowOnScreenButtons));
 
             Renderer.SetArrivalEffects(0f, 1.0f, 0f);
             RequestInvalidateSurface?.Invoke();
@@ -348,13 +544,19 @@ namespace SpaceInvaders.ViewModels
 
             _flight.ReleaseTouch();
             ResetKeyboardInput();
+            ResetOnScreenControls();
             IsCountingDown = false;
             IsPaused = true;
         }
 
         public void SetEngineUpgradeLevel(int level) => _flight.SetEngineUpgradeLevel(Player, level);
         public void SetPlayerMaxSpeed(double speed) => _flight.SetMaxSpeed(Player, speed);
-        public void StartArrivalAnimation() => _flight.StartArrival(Player, Renderer);
+
+        public void StartArrivalAnimation()
+        {
+            _flight.StartArrival(Player, Renderer);
+            OnPropertyChanged(nameof(ShowOnScreenButtons));
+        }
 
         public void StartGameLoop()
         {
@@ -367,6 +569,7 @@ namespace SpaceInvaders.ViewModels
             _loop.Stop();
             UnsubscribeKeyboard();
             ResetKeyboardInput();
+            ResetOnScreenControls();
         }
 
         private void SubscribeKeyboard()
@@ -456,19 +659,26 @@ namespace SpaceInvaders.ViewModels
                 return;
             }
 
-            int keyDir = (_keyRightHeld ? 1 : 0) - (_keyLeftHeld ? 1 : 0);
-            if (keyDir != 0 || _keyFireHeld)
+            int moveDir = ((_keyRightHeld || _onScreenControls.RightHeld) ? 1 : 0)
+                        - ((_keyLeftHeld || _onScreenControls.LeftHeld) ? 1 : 0);
+            bool fireHeld = _keyFireHeld || _onScreenControls.FireHeld;
+
+            if (moveDir != 0 || fireHeld)
             {
                 Director.NotifyTouchInput();
             }
 
             if (_flight.IsArriving)
             {
-                if (_flight.UpdateArrival(dt, Player, Renderer) && _pendingTutorialCompletedModal)
+                if (_flight.UpdateArrival(dt, Player, Renderer))
                 {
-                    _pendingTutorialCompletedModal = false;
-                    _flight.ReleaseTouch();
-                    IsTutorialCompletedModal = true;
+                    OnPropertyChanged(nameof(ShowOnScreenButtons));
+                    if (_pendingTutorialCompletedModal)
+                    {
+                        _pendingTutorialCompletedModal = false;
+                        _flight.ReleaseTouch();
+                        IsTutorialCompletedModal = true;
+                    }
                 }
             }
             else if (Director.Stage == TutorialStage.Hyperjump)
@@ -478,7 +688,7 @@ namespace SpaceInvaders.ViewModels
             }
             else
             {
-                _flight.UpdatePhysics(dt, Player, Renderer, keyDir);
+                _flight.UpdatePhysics(dt, Player, Renderer, moveDir);
             }
 
             if (_dialog.Update(dt, BalanceService.Current.Config.Timings.DialogCharsPerSecond))
@@ -486,7 +696,7 @@ namespace SpaceInvaders.ViewModels
                 OnPropertyChanged(nameof(DialogText));
             }
 
-            bool touchingInControl = (_flight.IsTouching || _keyFireHeld) && Director.Stage != TutorialStage.Hyperjump;
+            bool touchingInControl = (_flight.IsTouching || fireHeld) && Director.Stage != TutorialStage.Hyperjump;
             if (!_pendingTutorialCompletedModal)
             {
                 Director.Update(dt, Player, touchingInControl, _flight.IsArriving, _dialog.IsTyping);
@@ -542,7 +752,20 @@ namespace SpaceInvaders.ViewModels
                 progress = (float)Math.Max(0, Math.Min(1, (stepTop - _countdownRemaining) / CountdownStepDuration));
             }
 
-            Renderer.Draw(canvas, width, height, Player, Director, digit, progress, IsPaused);
+            Renderer.Draw(canvas, width, height, Player, Director, digit, progress, IsPaused, ShowOnScreenButtons, _onScreenControls);
+        }
+
+        private static Difficulty GetConfiguredDifficulty()
+        {
+            try
+            {
+                string diffStr = Preferences.Get("difficulty", "Normal");
+                return diffStr == "Easy" ? Difficulty.Easy : (diffStr == "Hard" ? Difficulty.Hard : Difficulty.Normal);
+            }
+            catch
+            {
+                return Difficulty.Normal;
+            }
         }
     }
 }

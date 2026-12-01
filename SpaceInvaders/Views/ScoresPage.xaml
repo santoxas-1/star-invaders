@@ -1,58 +1,88 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:SpaceInvaders.ViewModels"
+             xmlns:loc="clr-namespace:SpaceInvaders.Services"
              x:Class="SpaceInvaders.Views.ScoresPage"
-             Title="Таблица рекордов"
-             BackgroundColor="#0D1117">
-
-    <ContentPage.BindingContext>
-        <vm:ScoresViewModel />
-    </ContentPage.BindingContext>
+             Title="{Binding Title}"
+             NavigationPage.HasNavigationBar="False"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource LightBackgroundColor}, Dark={StaticResource DarkBackgroundColor}}">
 
     <!-- Разметка таблицы рекордов -->
     <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="16">
 
         <!-- Заголовок страницы -->
-        <StackLayout Grid.Row="0" Margin="0,16,0,12" HorizontalOptions="Center">
-            <Label Text="ТАБЛИЦА РЕКОРДОВ" 
-                   TextColor="#FFD700" 
-                   FontSize="24" 
-                   FontAttributes="Bold" 
+        <StackLayout Grid.Row="0" Margin="0,16,0,12" HorizontalOptions="Center" Spacing="2">
+            <Label Text="{Binding [Scores_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                   TextColor="{StaticResource GoldColor}"
+                   FontSize="24"
+                   FontAttributes="Bold"
                    HorizontalTextAlignment="Center" />
-            <Label Text="★ Зал славы защитников галактики ★" 
-                   TextColor="#8B949E" 
-                   FontSize="13" 
+            <Label Text="{Binding [Scores_Subtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                   FontSize="13"
                    HorizontalTextAlignment="Center" />
         </StackLayout>
 
         <!-- Заголовок столбцов таблицы -->
-        <Frame Grid.Row="1" BackgroundColor="#21262D" BorderColor="#30363D" CornerRadius="6" Padding="12,8" Margin="0,0,0,6">
+        <Frame Grid.Row="1"
+               BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark=#21262D}"
+               BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+               CornerRadius="6"
+               HasShadow="False"
+               Padding="12,8"
+               Margin="0,0,0,6">
             <Grid ColumnDefinitions="36,*,*,*">
-                <Label Grid.Column="0" Text="#" TextColor="#8B949E" FontSize="12" FontAttributes="Bold" />
-                <Label Grid.Column="1" Text="ОЧКИ" TextColor="#8B949E" FontSize="12" FontAttributes="Bold" />
-                <Label Grid.Column="2" Text="СЛОЖНОСТЬ" TextColor="#8B949E" FontSize="12" FontAttributes="Bold" />
-                <Label Grid.Column="3" Text="ДАТА" TextColor="#8B949E" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="End" />
+                <Label Grid.Column="0"
+                       Text="{Binding [Scores_Rank], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                       FontSize="12"
+                       FontAttributes="Bold" />
+                <Label Grid.Column="1"
+                       Text="{Binding [Scores_Points], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                       FontSize="12"
+                       FontAttributes="Bold" />
+                <Label Grid.Column="2"
+                       Text="{Binding [Scores_Difficulty], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                       FontSize="12"
+                       FontAttributes="Bold" />
+                <Label Grid.Column="3"
+                       Text="{Binding [Scores_Date], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                       FontSize="12"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="End" />
             </Grid>
         </Frame>
 
         <!-- Список записей рекордов через CollectionView -->
-        <Frame Grid.Row="2" BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="8" Padding="6">
+        <Frame Grid.Row="2"
+               BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+               BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+               CornerRadius="8"
+               HasShadow="False"
+               Padding="6">
             <CollectionView ItemsSource="{Binding Scores}"
                             SelectionMode="None">
                 <CollectionView.EmptyView>
                     <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Padding="20">
-                        <Label Text="👾" FontSize="36" HorizontalTextAlignment="Center" />
-                        <Label Text="Пока нет рекордов" TextColor="#8B949E" FontSize="14" HorizontalTextAlignment="Center" Margin="0,10,0,0" />
+                        <Label Text="★" FontSize="34" TextColor="{StaticResource GoldColor}" HorizontalTextAlignment="Center" />
+                        <Label Text="{Binding [Scores_Empty], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="14"
+                               HorizontalTextAlignment="Center"
+                               Margin="0,8,0,0" />
                     </StackLayout>
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
                         <Grid ColumnDefinitions="36,*,*,*" Padding="10,8">
-                            <Label Grid.Column="0" Text="{Binding Rank, StringFormat='№{0}'}" TextColor="#FFD700" FontAttributes="Bold" FontSize="13" VerticalTextAlignment="Center" />
-                            <Label Grid.Column="1" Text="{Binding Score}" TextColor="#7EE787" FontAttributes="Bold" FontSize="15" VerticalTextAlignment="Center" />
-                            <Label Grid.Column="2" Text="{Binding DifficultyText}" TextColor="#58A6FF" FontSize="13" VerticalTextAlignment="Center" />
-                            <Label Grid.Column="3" Text="{Binding DateText}" TextColor="#8B949E" FontSize="12" HorizontalTextAlignment="End" VerticalTextAlignment="Center" />
+                            <Label Grid.Column="0" Text="{Binding RankText}" TextColor="{StaticResource GoldColor}" FontAttributes="Bold" FontSize="13" VerticalTextAlignment="Center" />
+                            <Label Grid.Column="1" Text="{Binding ScoreText}" TextColor="{StaticResource GreenColor}" FontAttributes="Bold" FontSize="15" VerticalTextAlignment="Center" />
+                            <Label Grid.Column="2" Text="{Binding DifficultyText}" TextColor="{StaticResource BlueColor}" FontSize="13" VerticalTextAlignment="Center" />
+                            <Label Grid.Column="3" Text="{Binding DateText}" TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" FontSize="12" HorizontalTextAlignment="End" VerticalTextAlignment="Center" />
                         </Grid>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
@@ -61,11 +91,12 @@
 
         <!-- Кнопка возврата в меню -->
         <Button Grid.Row="3"
-                Text="В ГЛАВНОЕ МЕНЮ"
+                Text="{Binding [Results_BackToMenu], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                 Command="{Binding BackToMenuCommand}"
-                BackgroundColor="#30363D"
-                TextColor="#F0F6FC"
+                BackgroundColor="{AppThemeBinding Light=#E6EBF0, Dark=#30363D}"
+                TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
                 FontSize="15"
+                FontAttributes="Bold"
                 HeightRequest="48"
                 CornerRadius="8"
                 Margin="0,14,0,8" />

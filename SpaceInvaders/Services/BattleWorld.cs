@@ -16,6 +16,11 @@ namespace SpaceInvaders.Services
         public List<Explosion> Explosions { get; } = new List<Explosion>();
 
         public int Score { get; private set; }
+
+        public void RestoreScore(int score)
+        {
+            Score = score > 0 ? score : 0;
+        }
         public double MuzzleFlashTimer { get; private set; }
         public double ScreenShakeTimer { get; private set; }
         public double EmpBeamTimer { get; private set; }

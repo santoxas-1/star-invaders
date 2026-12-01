@@ -11,27 +11,58 @@ using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Полноэкранный игровой экран со SkiaSharp, HUD, паузой и сенсорным управлением (до 2 пальцев)
+    // Полноэкранный игровой экран со SkiaSharp, HUD, паузой, черновиком и сенсорным управлением
     [XamlCompilation(XamlCompilationOptions.Compile)]
-    public partial class GamePage : ContentPage
+    public partial class GamePage : ContentPage, IQueryAttributable
     {
-        private readonly GameViewModel _viewModel;
+        private GameViewModel _viewModel;
         private readonly INavigationService _navigation;
         private readonly Dictionary<long, SKPoint> _activeTouches = new Dictionary<long, SKPoint>();
         private bool _isTransitioning;
         private bool _wasPauseHighlighted;
         private bool _sessionStarted;
+        private bool _showCompletionModal;
+        private DebugMoment? _initialMoment;
 
-        public GamePage() : this(true, false, null)
-        {
-        }
-
-        public GamePage(bool isTutorial, bool showCompletionModal = false, DebugMoment? initialMoment = null)
+        public GamePage()
         {
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
+            Shell.SetNavBarIsVisible(this, false);
 
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
+        }
+
+        public GamePage(bool isTutorial, bool showCompletionModal = false, DebugMoment? initialMoment = null) : this()
+        {
+            InitializeGame(isTutorial, showCompletionModal, initialMoment);
+        }
+
+        public void ApplyQueryAttributes(IDictionary<string, string> query)
+        {
+            if (_viewModel != null) return;
+
+            bool isTutorial = query == null || !query.TryGetValue("isTutorial", out string tutStr) || !bool.TryParse(tutStr, out bool bTut) || bTut;
+            bool showCompletionModal = query != null && query.TryGetValue("showCompletionModal", out string scStr) && bool.TryParse(scStr, out bool bSc) && bSc;
+            DebugMoment? moment = null;
+            if (query != null && query.TryGetValue("moment", out string mStr) && !string.IsNullOrWhiteSpace(mStr))
+            {
+                if (Enum.TryParse(Uri.UnescapeDataString(mStr), out DebugMoment parsedMoment))
+                {
+                    moment = parsedMoment;
+                }
+            }
+
+            InitializeGame(isTutorial, showCompletionModal, moment);
+        }
+
+        private void InitializeGame(bool isTutorial, bool showCompletionModal, DebugMoment? initialMoment)
+        {
+            if (_viewModel != null) return;
+
+            _showCompletionModal = showCompletionModal;
+            _initialMoment = initialMoment;
+
             _viewModel = new GameViewModel(isTutorial, showCompletionModal);
             BindingContext = _viewModel;
 
@@ -40,6 +71,7 @@ namespace SpaceInvaders.Views
             _viewModel.RequestGoToMainMenu += OnRequestGoToMainMenu;
             _viewModel.RequestOpenSettings += OnRequestOpenSettings;
             _viewModel.RequestOpenDebugMenu += OnRequestOpenDebugMenu;
+            _viewModel.RequestOpenResults += OnRequestOpenResults;
 
             if (initialMoment.HasValue)
             {
@@ -48,28 +80,46 @@ namespace SpaceInvaders.Views
             }
         }
 
-        // Запуск базовой анимации прилёта при первом появлении и возобновление игрового цикла
-        protected override void OnAppearing()
+        // Автовосстановление черновика или запуск прилёта при первом появлении и возобновление цикла
+        protected override async void OnAppearing()
         {
             base.OnAppearing();
+            if (_viewModel == null)
+            {
+                InitializeGame(true, false, null);
+            }
+
             _isTransitioning = false;
             RootGrid.Opacity = 1;
-            _viewModel?.RefreshDebugState();
+            _viewModel.RefreshDebugState();
+
             if (!_sessionStarted)
             {
                 _sessionStarted = true;
-                _viewModel?.StartArrivalAnimation();
+                bool restored = false;
+                if (!_initialMoment.HasValue && !_showCompletionModal)
+                {
+                    restored = await _viewModel.TryRestoreDraftAsync();
+                }
+
+                if (!restored)
+                {
+                    _viewModel.StartArrivalAnimation();
+                }
             }
-            _viewModel?.StartGameLoop();
+
+            _viewModel.StartGameLoop();
         }
 
-        // Остановка игрового цикла при уходе со страницы
+        // Остановка цикла и автосохранение черновика при уходе со страницы
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
             _activeTouches.Clear();
             _viewModel?.ResetMoveTarget();
+            _viewModel?.ResetOnScreenControls();
             _viewModel?.StopGameLoop();
+            _ = _viewModel?.SaveDraftAsync();
         }
 
         // Кнопка «Назад» на телефоне ставит бой на паузу вместо мгновенного выхода
@@ -83,11 +133,13 @@ namespace SpaceInvaders.Views
             return base.OnBackButtonPressed();
         }
 
-        // Вызывается из App.OnSleep при сворачивании приложения
+        // Вызывается из App.OnSleep при сворачивании приложения: пауза и сохранение черновика
         public void HandleAppSleep()
         {
             _activeTouches.Clear();
+            _viewModel?.ResetOnScreenControls();
             _viewModel?.TriggerAutoPause();
+            _ = _viewModel?.SaveDraftAsync();
         }
 
         private void OnRequestInvalidateSurface()
@@ -132,7 +184,6 @@ namespace SpaceInvaders.Views
             DrawGear(e, false);
         }
 
-        // Общая отрисовка шестерёнки для паузы и кнопки настроек
         private void DrawGear(SKPaintSurfaceEventArgs e, bool highlight)
         {
             float animTime = _viewModel != null ? _viewModel.Renderer.AnimTime : 0f;
@@ -166,12 +217,27 @@ namespace SpaceInvaders.Views
             if (_isTransitioning) return;
             _isTransitioning = true;
 
-            _viewModel?.StopGameLoop();
+            if (_viewModel != null)
+            {
+                await _viewModel.SaveDraftAsync();
+                _viewModel.StopGameLoop();
+            }
             await RootGrid.FadeTo(0, 150, Easing.CubicOut);
             await _navigation.PopToRootAsync(false);
         }
 
-        // Открытие экрана настроек поверх текущей игры на паузе
+        // Переход на экран результатов с заменой GamePage в стеке
+        private async void OnRequestOpenResults(int score, int wave, bool isNewRecord)
+        {
+            if (_isTransitioning) return;
+            _isTransitioning = true;
+
+            _viewModel?.StopGameLoop();
+            await RootGrid.FadeTo(0, 150, Easing.CubicOut);
+            await _navigation.PushResultsAsync(score, wave, isNewRecord, replaceCurrent: true);
+        }
+
+        // Открытие экрана настроек модально поверх текущей игры на паузе
         private async void OnRequestOpenSettings()
         {
             if (_isTransitioning) return;
@@ -185,9 +251,15 @@ namespace SpaceInvaders.Views
             await _navigation.PushDebugMenuAsync(_viewModel);
         }
 
-        // Сенсорное управление одним кораблём любым из двух активных пальцев без телепортации
+        // Сенсорное управление: либо прямой палец (свайп), либо экранные кнопки ◀ ▶ ОГОНЬ (мультитач)
         private void OnCanvasTouch(object sender, SKTouchEventArgs e)
         {
+            if (_viewModel != null && _viewModel.UseOnScreenButtons)
+            {
+                HandleOnScreenButtonTouch(e);
+                return;
+            }
+
             switch (e.ActionType)
             {
                 case SKTouchAction.Pressed:
@@ -233,6 +305,68 @@ namespace SpaceInvaders.Views
                     e.Handled = true;
                     break;
             }
+        }
+
+        private void HandleOnScreenButtonTouch(SKTouchEventArgs e)
+        {
+            switch (e.ActionType)
+            {
+                case SKTouchAction.Pressed:
+                    if (_activeTouches.Count < 4 || _activeTouches.ContainsKey(e.Id))
+                    {
+                        _activeTouches[e.Id] = e.Location;
+                    }
+                    break;
+
+                case SKTouchAction.Moved:
+                    if (!e.InContact)
+                    {
+                        _activeTouches.Remove(e.Id);
+                    }
+                    else if (_activeTouches.ContainsKey(e.Id))
+                    {
+                        _activeTouches[e.Id] = e.Location;
+                    }
+                    break;
+
+                case SKTouchAction.Released:
+                case SKTouchAction.Cancelled:
+                case SKTouchAction.Exited:
+                    _activeTouches.Remove(e.Id);
+                    if (!e.InContact)
+                    {
+                        _activeTouches.Clear();
+                    }
+                    break;
+            }
+
+            UpdateOnScreenControlsFromTouches();
+            e.Handled = true;
+        }
+
+        private void UpdateOnScreenControlsFromTouches()
+        {
+            float pxWidth = GameCanvas.CanvasSize.Width;
+            float pxHeight = GameCanvas.CanvasSize.Height;
+            if (pxWidth <= 0 || pxHeight <= 0 || _activeTouches.Count == 0)
+            {
+                _viewModel?.SetOnScreenControls(default);
+                return;
+            }
+
+            float vw = (float)GameConfig.VirtualWidth;
+            float scale = pxWidth / vw;
+            if (scale <= 0f) scale = 1f;
+            float vh = pxHeight / scale;
+
+            var pts = new List<(float x, float y)>(_activeTouches.Count);
+            foreach (var p in _activeTouches.Values)
+            {
+                pts.Add((p.X / scale, p.Y / scale));
+            }
+
+            var state = OnScreenControlsLayout.EvaluateTouches(pts, vw, vh);
+            _viewModel?.SetOnScreenControls(state);
         }
     }
 }

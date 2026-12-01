@@ -1,6 +1,6 @@
 # Чек-лист требований задания (честный аудит)
 
-Исходный текст задания — [`assignment.md`](assignment.md). Здесь требования сопоставлены с фактическим состоянием кода после архитектурного рефакторинга.
+Исходный текст задания — [`assignment.md`](assignment.md). Здесь требования сопоставлены с фактическим состоянием кода после закрытия вехи `v0.65`.
 
 Статусы: ✅ работает · 🟡 частично · ⬜ не реализовано / сознательно изменено.
 
@@ -11,9 +11,9 @@
 | Требование | Где в коде | Статус |
 |---|---|---|
 | Игровое поле, обновление в реальном времени | `SKCanvasView` + цикл 60 FPS (`GameRenderer`, `GameViewModel`) | ✅ работает |
-| Управление: экранные кнопки, перетаскивание, клавиатура | `GamePage`, `PlayerFlightController`, `IKeyboardService` | ✅ работает |
-| Столкновения, набор очков, победа/поражение, пауза, перезапуск | `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `GameViewModel` | ✅ работает |
-| Сохранение локального рекорда | `IScoreService.SaveGameScoreAsync` при Game Over + `DatabaseService` | ✅ работает |
+| Управление: экранные кнопки, перетаскивание, клавиатура | Выбор в `SettingsPage` («Пальцем по экрану» / «Экранные кнопки ◀ ▶ ОГОНЬ»), `OnScreenControlsLayout`, `PlayerFlightController`, `IKeyboardService` | ✅ работает |
+| Столкновения, набор очков, победа/поражение, пауза, перезапуск | `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `GameViewModel`, `PauseOverlay` («Начать заново») | ✅ работает |
+| Экран результатов и сохранение локального рекорда | `ResultsPage` / `ResultsViewModel` (переход с `GameOverOverlay`), `IScoreService.SaveGameScoreAsync` + `DatabaseService` | ✅ работает |
 
 ---
 
@@ -21,9 +21,9 @@
 
 | Требование | Где в коде | Статус |
 |---|---|---|
-| Адаптивный интерфейс и слои `Models / ViewModels / Views / Services` | Виртуальная сетка `360×640`, чёткое разделение слоёв и контроллеров | ✅ работает |
+| Слои `Models / ViewModels / Views / Services` и портретный интерфейс | Виртуальная сетка `360×640`, чёткое разделение слоёв, портретная фиксация в `MainActivity.cs` (альбом отключён по решению пользователя) | ✅ работает |
 | DI-контейнер и минимум логики в code-behind | `App.xaml.cs` (`ServiceCollection`), переходы через `INavigationService` | ✅ работает |
-| Навигация | Единый `INavigationService` поверх `NavigationPage` (`AppShell` и `Flyout` сознательно убраны под игровой UX) | 🟡 изменено под проект |
+| Навигация через `AppShell` | `AppShell` (`Routing.RegisterRoute`, `Shell.Current.GoToAsync`, `IQueryAttributable`, модальный `SettingsPage`), `NavBar`/`TabBar`/`Flyout` скрыты под космический дизайн; доступ к разделам с `MenuPage` | ✅ работает |
 
 ---
 
@@ -31,10 +31,10 @@
 
 | Требование | Где в коде | Статус |
 |---|---|---|
-| Светлая / тёмная / системная тема и расписание | `IThemeService` подключён в DI и `SettingsViewModel` | ✅ работает |
-| Локализация (RU + EN, баннеры, `CultureInfo`) | `ILocalizationService` подключён в DI, `AppResources.resx`, `banner_ru/en.png` | ✅ работает |
-| SQLite: инициализация при старте и рекорды | `DatabaseService.InitAsync()` в `App.OnStart()`, `ScoreRecord`, `ScoreService` | ✅ работает |
-| SQLite: автосохранение черновика партии (`GameDraft`) | Таблица и методы в `DatabaseService` готовы, автосохранение в бою ещё не подключено | 🟡 частично |
+| Светлая / тёмная / системная тема и расписание | `IThemeService`, `AppThemeBinding` на `SettingsPage`, `ResultsPage`, `ScoresPage`, `AboutPage` | ✅ работает |
+| Локализация (RU + EN, баннеры, `CultureInfo`) | `ILocalizationService`, `AppResources.resx` / `AppResources.en.resx`, `banner_ru/en.png`, форматирование чисел и дат через `CultureInfo` | ✅ работает |
+| SQLite: инициализация при старте и рекорды | `DatabaseService.InitAsync()` в `App.OnStart()`, `ScoreRecord`, `ScoreService`, честный `EmptyView` на `ScoresPage` | ✅ работает |
+| SQLite: автосохранение черновика партии (`GameDraft`) | `GameDraft` (`SchemaVersion` + `PayloadJson`), `GameDraftSerializer`, автосохранение в `OnDisappearing` и `App.OnSleep()`, автовосстановление при входе | ✅ работает |
 
 ---
 
@@ -45,4 +45,4 @@
 | Сюжетное вступление и 3-шаговое обучение с боссом | `IntroPage`, `IntroSceneRenderer`, `TutorialDirector` | ✅ работает |
 | Скрытое меню разработчика (17 чекпоинтов) | `DebugMenuPage`, `DebugSettings`, `DebugCatalog` | ✅ работает |
 | Свои спрайты и слайды без чужой графики | `Resources/Images/`, `SpriteCache` | ✅ работает |
-| Звуковые эффекты | `IAudioService` / `Assets/Sounds/` | ⬜ не реализовано |
+| Звуковые эффекты | Перенесено в `v0.8` по решению пользователя | ⬜ в планах (`v0.8`) |

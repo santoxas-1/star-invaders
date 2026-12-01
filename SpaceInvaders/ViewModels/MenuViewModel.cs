@@ -35,10 +35,16 @@ namespace SpaceInvaders.ViewModels
         public event Action RequestInvalidateBackground;
         public event Action RequestStartNewGame;
         public event Action RequestStartEndlessMode;
+        public event Action RequestOpenScores;
+        public event Action RequestOpenSettings;
+        public event Action RequestOpenAbout;
         public event Action RequestOpenDebugMenu;
 
         public string NewGameText => _loc["Menu_NewGame"];
         public string EndlessModeText => _loc["Menu_EndlessMode"];
+        public string ScoresText => _loc["Menu_Scores"];
+        public string SettingsText => _loc["Menu_Settings"];
+        public string AboutText => _loc["Menu_About"];
         public string DebugMenuText => _loc["Menu_DebugMenu"];
         public bool ShowEndlessButton => Preferences.Get(GameConfig.TutorialCompletedKey, false);
         public bool ShowDebugButton => DebugSettings.Enabled;
@@ -64,6 +70,9 @@ namespace SpaceInvaders.ViewModels
 
         public ICommand NewGameCommand { get; }
         public ICommand EndlessModeCommand { get; }
+        public ICommand OpenScoresCommand { get; }
+        public ICommand OpenSettingsCommand { get; }
+        public ICommand OpenAboutCommand { get; }
         public ICommand OpenDebugMenuCommand { get; }
 
         public MenuViewModel()
@@ -80,6 +89,21 @@ namespace SpaceInvaders.ViewModels
             EndlessModeCommand = new Command(() =>
             {
                 RequestStartEndlessMode?.Invoke();
+            });
+
+            OpenScoresCommand = new Command(() =>
+            {
+                RequestOpenScores?.Invoke();
+            });
+
+            OpenSettingsCommand = new Command(() =>
+            {
+                RequestOpenSettings?.Invoke();
+            });
+
+            OpenAboutCommand = new Command(() =>
+            {
+                RequestOpenAbout?.Invoke();
             });
 
             OpenDebugMenuCommand = new Command(() =>
@@ -100,6 +124,9 @@ namespace SpaceInvaders.ViewModels
         {
             OnPropertyChanged(nameof(NewGameText));
             OnPropertyChanged(nameof(EndlessModeText));
+            OnPropertyChanged(nameof(ScoresText));
+            OnPropertyChanged(nameof(SettingsText));
+            OnPropertyChanged(nameof(AboutText));
             OnPropertyChanged(nameof(DebugMenuText));
             EnsureBannerLoaded();
             RequestInvalidateBackground?.Invoke();
@@ -220,7 +247,7 @@ namespace SpaceInvaders.ViewModels
                 float dstH = 148f;
                 float floatY = (float)Math.Sin(_background.AnimTime * 1.7f) * 3.5f;
                 float cx = vw * 0.5f;
-                float cy = virtualHeight * 0.36f + floatY;
+                float cy = virtualHeight * 0.28f + floatY;
 
                 float glowPulse = 0.75f + 0.25f * (float)Math.Sin(_background.AnimTime * 2.4f);
                 _bannerGlowPaint.Color = _loadedLang == "en"

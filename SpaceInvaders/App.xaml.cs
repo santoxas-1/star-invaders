@@ -28,12 +28,7 @@ namespace SpaceInvaders
             var localization = GetService<ILocalizationService>();
             LocalizationResourceManager.Instance.Initialize(localization);
 
-            MainPage = new NavigationPage(new MenuPage())
-            {
-                BackgroundColor = Color.FromHex("#050811"),
-                BarBackgroundColor = Color.FromHex("#050811"),
-                BarTextColor = Color.FromHex("#F0F6FC")
-            };
+            MainPage = new AppShell();
         }
 
         private static IServiceProvider BuildServiceProvider()
@@ -76,7 +71,13 @@ namespace SpaceInvaders
 
         protected override void OnSleep()
         {
-            if (MainPage is NavigationPage nav && nav.CurrentPage is GamePage gamePage)
+            var currentPage = Shell.Current?.CurrentPage;
+            if (currentPage == null && MainPage is NavigationPage nav)
+            {
+                currentPage = nav.CurrentPage;
+            }
+
+            if (currentPage is GamePage gamePage)
             {
                 gamePage.HandleAppSleep();
             }

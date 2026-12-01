@@ -5,6 +5,7 @@
              xmlns:controls="clr-namespace:SpaceInvaders.Controls"
              x:Class="SpaceInvaders.Views.IntroPage"
              NavigationPage.HasNavigationBar="False"
+             Shell.NavBarIsVisible="False"
              BackgroundColor="#050811">
 
     <!-- 4 фиксированные зоны вступления: прогресс, живая сцена, плашка рации и кнопка под палец -->
