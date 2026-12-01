@@ -2,15 +2,16 @@
 <ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:loc="clr-namespace:SpaceInvaders.Services"
+             xmlns:controls="clr-namespace:SpaceInvaders.Controls"
              x:Class="SpaceInvaders.Views.DebugTutorialPage"
              NavigationPage.HasNavigationBar="False"
              Shell.NavBarIsVisible="False"
-             BackgroundColor="#050811">
+             BackgroundColor="{AppThemeBinding Light={StaticResource LightBackgroundColor}, Dark={StaticResource DarkBackgroundColor}}">
 
     <ContentPage.Resources>
         <DataTemplate x:Key="DebugRowTemplate">
-            <Frame BackgroundColor="#161B22"
-                   BorderColor="#3858A6FF"
+            <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
                    CornerRadius="12"
                    HasShadow="False"
                    Padding="14,10"
@@ -21,18 +22,18 @@
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                     <StackLayout Grid.Column="0" Spacing="2">
                         <Label Text="{Binding Title}"
-                               TextColor="#F0F6FC"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
                                FontSize="14.5"
                                FontAttributes="Bold"
                                LineBreakMode="WordWrap" />
                         <Label Text="{Binding Note}"
-                               TextColor="#8B949E"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
                                FontSize="12"
                                LineBreakMode="WordWrap" />
                     </StackLayout>
                     <Label Grid.Column="1"
                            Text="›"
-                           TextColor="#7DD3FC"
+                           TextColor="{AppThemeBinding Light={StaticResource BlueColor}, Dark=#7DD3FC}"
                            FontSize="20"
                            FontAttributes="Bold"
                            VerticalTextAlignment="Center" />
@@ -41,32 +42,41 @@
         </DataTemplate>
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="Auto,*" Padding="16,12,16,16" BackgroundColor="#050811">
+    <Grid RowDefinitions="Auto,*" Padding="18,14,18,16">
 
         <!-- Шапка со стрелкой назад -->
-        <Grid Grid.Row="0" ColumnDefinitions="44,*,44" Margin="0,4,0,12">
-            <Label Grid.Column="0"
-                   Text="←"
-                   TextColor="#F0F6FC"
-                   FontSize="22"
-                   FontAttributes="Bold"
-                   HorizontalTextAlignment="Center"
-                   VerticalTextAlignment="Center">
-                <Label.GestureRecognizers>
+        <Grid Grid.Row="0" ColumnDefinitions="42,*,42" Margin="0,4,0,14">
+            <Frame Grid.Column="0"
+                   WidthRequest="40"
+                   HeightRequest="40"
+                   CornerRadius="12"
+                   Padding="0"
+                   HasShadow="False"
+                   BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                   HorizontalOptions="Start"
+                   VerticalOptions="Center">
+                <Frame.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding BackCommand}" />
-                </Label.GestureRecognizers>
-            </Label>
+                </Frame.GestureRecognizers>
+                <Label Text="←"
+                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                       FontSize="20"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center"
+                       VerticalTextAlignment="Center" />
+            </Frame>
 
             <StackLayout Grid.Column="1" HorizontalOptions="Center" VerticalOptions="Center">
                 <Label Text="{Binding [Debug_TutTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                       TextColor="#7DD3FC"
+                       TextColor="{AppThemeBinding Light={StaticResource BlueColor}, Dark=#7DD3FC}"
                        FontSize="17"
                        FontAttributes="Bold"
                        CharacterSpacing="1.2"
                        LineBreakMode="WordWrap"
                        HorizontalTextAlignment="Center" />
                 <Label Text="{Binding [Debug_TutSubtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                       TextColor="#8B949E"
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
                        FontSize="12"
                        LineBreakMode="WordWrap"
                        HorizontalTextAlignment="Center" />
@@ -80,16 +90,17 @@
                      HorizontalOptions="Center"
                      Spacing="14">
             <Label Text="{Binding [Debug_Disabled], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                   TextColor="#8B949E"
+                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
                    FontSize="16"
                    LineBreakMode="WordWrap"
                    HorizontalTextAlignment="Center" />
-            <Button Text="{Binding [Debug_Back], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                    Command="{Binding BackCommand}"
-                    BackgroundColor="#30363D"
-                    TextColor="#F0F6FC"
-                    CornerRadius="8"
-                    Padding="24,10" />
+            <controls:GlassButton WidthRequest="180"
+                                  Text="{Binding [Debug_Back], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                  Command="{Binding BackCommand}"
+                                  FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                  BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                  TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                  FontSize="14" />
         </StackLayout>
 
         <!-- Прокручиваемый список чекпоинтов обучения -->
@@ -97,7 +108,7 @@
             <StackLayout Spacing="4" Padding="0,0,0,12">
 
                 <Label Text="{Binding [Debug_GroupSlides], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                       TextColor="#7DD3FC"
+                       TextColor="{AppThemeBinding Light={StaticResource BlueColor}, Dark=#7DD3FC}"
                        FontSize="12"
                        FontAttributes="Bold"
                        CharacterSpacing="1.2"
@@ -107,7 +118,7 @@
                              Spacing="0" />
 
                 <Label Text="{Binding [Debug_GroupStep1], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                       TextColor="#7DD3FC"
+                       TextColor="{AppThemeBinding Light={StaticResource BlueColor}, Dark=#7DD3FC}"
                        FontSize="12"
                        FontAttributes="Bold"
                        CharacterSpacing="1.2"
@@ -117,7 +128,7 @@
                              Spacing="0" />
 
                 <Label Text="{Binding [Debug_GroupStep2], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                       TextColor="#7DD3FC"
+                       TextColor="{AppThemeBinding Light={StaticResource BlueColor}, Dark=#7DD3FC}"
                        FontSize="12"
                        FontAttributes="Bold"
                        CharacterSpacing="1.2"
@@ -127,7 +138,7 @@
                              Spacing="0" />
 
                 <Label Text="{Binding [Debug_GroupStep3], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                       TextColor="#7DD3FC"
+                       TextColor="{AppThemeBinding Light={StaticResource BlueColor}, Dark=#7DD3FC}"
                        FontSize="12"
                        FontAttributes="Bold"
                        CharacterSpacing="1.2"
@@ -137,7 +148,7 @@
                              Spacing="0" />
 
                 <Label Text="{Binding [Debug_GroupFinal], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                       TextColor="#7DD3FC"
+                       TextColor="{AppThemeBinding Light={StaticResource BlueColor}, Dark=#7DD3FC}"
                        FontSize="12"
                        FontAttributes="Bold"
                        CharacterSpacing="1.2"
@@ -147,13 +158,13 @@
                              Spacing="0" />
 
                 <Label Text="{Binding [Debug_GroupData], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                       TextColor="#7DD3FC"
+                       TextColor="{AppThemeBinding Light={StaticResource BlueColor}, Dark=#7DD3FC}"
                        FontSize="12"
                        FontAttributes="Bold"
                        CharacterSpacing="1.2"
                        Margin="4,12,0,6" />
-                <Frame BackgroundColor="#24DA3633"
-                       BorderColor="#78F85149"
+                <Frame BackgroundColor="{AppThemeBinding Light=#14DA3633, Dark=#24DA3633}"
+                       BorderColor="{AppThemeBinding Light=#60DA3633, Dark=#78F85149}"
                        CornerRadius="12"
                        HasShadow="False"
                        Padding="14,12">
@@ -162,12 +173,12 @@
                     </Frame.GestureRecognizers>
                     <StackLayout Spacing="2">
                         <Label Text="{Binding [Debug_ResetTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                               TextColor="#F0F6FC"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
                                FontSize="14.5"
                                FontAttributes="Bold"
                                LineBreakMode="WordWrap" />
                         <Label Text="{Binding [Debug_ResetNote], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                               TextColor="#F85149"
+                               TextColor="{AppThemeBinding Light=#B62324, Dark=#F85149}"
                                FontSize="12"
                                LineBreakMode="WordWrap" />
                     </StackLayout>
