@@ -37,8 +37,13 @@ if (-not $PruneOnly) {
         throw "APK не найден: $apkPath"
     }
 
-    $existing = gh release view $tag 2>$null
-    if ($LASTEXITCODE -eq 0) {
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $null = gh release view $tag 2>&1
+    $existsCode = $LASTEXITCODE
+    $ErrorActionPreference = $prevPref
+
+    if ($existsCode -eq 0) {
         Write-Host "Релиз $tag уже существует на GitHub — обновляем ассет $apkPath"
         if (-not $DryRun) {
             gh release upload $tag $apkPath --clobber
