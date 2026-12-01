@@ -1,59 +1,45 @@
 <div align="center">
 
-<img src="SpaceInvaders/Resources/Images/banner_ru.png" alt="Star Invaders" width="560" />
+<img src="SpaceInvaders/Resources/Images/banner_ru.png" alt="Star Invaders" width="580" />
 
 # Star Invaders — «Космические захватчики»
 
-**Аркадный космический шутер для Android на Xamarin.Forms и SkiaSharp**
+**Космический аркадный шутер для Android**
 
-[![Release](https://img.shields.io/github/v/release/santoxas-1/star-invaders?label=APK&color=2ea44f&style=flat-square)](https://github.com/santoxas-1/star-invaders/releases/latest)
-![Platform](https://img.shields.io/badge/Android-arm64--v8a-3DDC84?style=flat-square&logo=android&logoColor=white)
-![Stack](https://img.shields.io/badge/Xamarin.Forms-SkiaSharp-512BD4?style=flat-square&logo=dotnet&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-14%2F14%20passing-2ea44f?style=flat-square)
+[![Скачать APK](https://img.shields.io/github/v/release/santoxas-1/star-invaders?label=%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20APK&color=2ea44f&style=for-the-badge)](https://github.com/santoxas-1/star-invaders/releases/latest)
+![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+
+[Как установить игру на телефон за 1 минуту →](APK/README.md)
 
 </div>
 
 ---
 
-## Скачать игру (`.apk`)
+> *«Внимание, тревога периметра! Все эскадрильи отрезаны в соседнем секторе. Запускаю протокол „Последний в очереди“... Поздравляю, курсант: твоя капсула оказалась ближе всех к двери.»*  
+> — **Арес-2**, ворчливый тактический ИИ на борту
 
-> Готовые сборки для Android публикуются в **[GitHub Releases](https://github.com/santoxas-1/star-invaders/releases/latest)** и не хранятся в истории Git.
-
-- **Последняя версия:** [`v0.603`](https://github.com/santoxas-1/star-invaders/releases/latest) (`arm64-v8a`)
-- **Как установить на телефон:** пошаговая памятка в [`APK/README.md`](APK/README.md)
+Ты просыпаешься из криосна посреди космической тревоги. Впереди — пояс астероидов, налёты Роя, схватка с передовым боссом и битва за рекорды в бесконечном секторе.
 
 ---
 
-## Что есть в игре
+## Что ждёт в вылете
 
-- **Сюжетное вступление:** 6 иллюстрированных слайдов пролога и эпилога с живыми сценками на SkiaSharp.
-- **Обучение в 3 этапа:** базовый полёт и стрельба, раскалывающийся астероид и дроны, тренировочный босс в 3 фазах с ЭМИ-разрядом, подкреплением и гиперпрыжком.
-- **Бесконечный режим:** нарастающие волны врагов, щит с регенерацией, пауза с обратным отсчётом и таблица рекордов на SQLite.
-- **Управление и настройки:** мультитач-перетаскивание, экранные кнопки, клавиатура, светлая/тёмная темы (включая расписание) и языки `RU / EN`.
-
----
-
-## Запуск из исходников
-
-```powershell
-git clone https://github.com/santoxas-1/star-invaders.git
-```
-
-1. Откройте [`SpaceInvaders.sln`](SpaceInvaders.sln) в **Visual Studio 2022** (нагрузка *«Разработка мобильных приложений на .NET»*).
-2. Выберите стартовый проект **`SpaceInvaders.Android`**.
-3. Подключите Android-устройство или запустите эмулятор.
-4. Нажмите **F5**.
-
-Для запуска модульных тестов: `dotnet test SpaceInvaders.Tests`. Подробности по окружению и сборке — в [`docs/setup.md`](docs/setup.md).
-
----
-
-## Документация
-
-| Файл | О чём |
+| 🚀 Сюжет и корабли | 💥 Динамичный бой и босс |
 |---|---|
-| [`CHANGELOG.md`](CHANGELOG.md) | История версий и изменений |
-| [`APK/README.md`](APK/README.md) | Установка `.apk` на Android-телефон |
-| [`docs/architecture.md`](docs/architecture.md) | Архитектура, слои, игровой цикл и БД |
-| [`docs/setup.md`](docs/setup.md) | Настройка окружения и решение проблем сборки |
-| [`balance/README.md`](balance/README.md) | Игровой баланс и синхронизация с Excel (CSV) |
+| 6 сюжетных сцен с репликами Ареса-2, старт на мощном прототипе **«Авангард»** и эвакуация на верный **«Стриж-1»**. | Астероиды, распадающиеся на осколки, дроны-разведчики, пикирующие камикадзе и 3-фазный босс с ЭМИ-ударом. |
+
+| ♾️ Бесконечный режим | 🎮 Удобно на смартфоне |
+|---|---|
+| Нарастающие волны врагов, перезаряжаемый щит, пауза с обратным отсчётом и таблица личных рекордов. | Управление одним или двумя пальцами, экранные кнопки, светлая/тёмная темы и языки **RU / EN**. |
+
+---
+
+## Как начать играть
+
+1. Открой **[последний релиз](https://github.com/santoxas-1/star-invaders/releases/latest)** и скачай файл `.apk`.
+2. Установи его на Android-телефон *(подсказка в [APK/README.md](APK/README.md))*.
+3. Запускай игру — Арес-2 уже открывает шлюзы.
+
+---
+
+<sub>История версий — [CHANGELOG](CHANGELOG.md) · Сборка и документация проекта — [docs/setup.md](docs/setup.md)</sub>
