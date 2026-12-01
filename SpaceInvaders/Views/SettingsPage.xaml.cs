@@ -1,3 +1,4 @@
+using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
@@ -9,6 +10,7 @@ namespace SpaceInvaders.Views
     public partial class SettingsPage : ContentPage
     {
         private readonly SettingsViewModel _viewModel;
+        private readonly INavigationService _navigation;
         private bool _isClosing;
 
         public SettingsPage()
@@ -16,7 +18,8 @@ namespace SpaceInvaders.Views
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
 
-            _viewModel = new SettingsViewModel();
+            _navigation = App.GetService<INavigationService>() ?? new NavigationService();
+            _viewModel = App.GetService<SettingsViewModel>() ?? new SettingsViewModel();
             _viewModel.RequestClose += OnRequestClose;
             BindingContext = _viewModel;
         }
@@ -32,10 +35,7 @@ namespace SpaceInvaders.Views
             if (_isClosing) return;
             _isClosing = true;
 
-            if (Navigation.NavigationStack.Count > 1)
-            {
-                await Navigation.PopAsync();
-            }
+            await _navigation.PopAsync(true);
         }
     }
 }

@@ -62,12 +62,11 @@
 ├── version.json                 источник правды для версии (chat / build)
 ├── SpaceInvaders.sln            решение Visual Studio
 ├── SpaceInvaders\               общий проект netstandard2.0
-│   ├── Models\                  игровые модели, конфиг, таблицы БД
+│   ├── Models\                  игровые модели, конфиг, таблицы БД, Enemies\ (EnemyBase и подклассы)
 │   ├── ViewModels\              MVVM ViewModel-и экранов
 │   ├── Views\                   XAML-страницы
-│   ├── Rendering\               GameRenderer, IntroSceneRenderer, PixelFontRenderer, SpaceBackgroundRenderer
-│   ├── Services\                GameEngine, TutorialDirector, DatabaseService, ThemeService, Localization, DebugSettings
-│   ├── Controls\                пустая заготовка
+│   ├── Rendering\               SpriteCache, GameRenderer (слои Game\), IntroSceneRenderer (сцены Intro\), PixelFontRenderer, SpaceBackgroundRenderer
+│   ├── Services\                BattleWorld, TutorialDirector, ArcadeWaveDirector, NavigationService, PlayerFlightController, DialogController, DatabaseService, ThemeService, Localization, DebugSettings
 │   └── Resources\               Images\ (спрайты и слайды), Strings\ (RESX ru/en)
 ├── SpaceInvaders.Android\       Android-хед v13.0 (API 33)
 │   ├── MainActivity.cs
@@ -98,24 +97,16 @@
 
 ---
 
-## 5. Стиль кода — код должен выглядеть как студенческий
+## 5. Стиль кода и архитектурные принципы
 
-Это требование пользователя: работу смотрит преподаватель, код не должен пахнуть ИИ.
+Пользователь выбрал **чистый, модульный, оптимизированный ООП-код** (аналог 3НФ в БД: одна ответственность — один класс/модуль, без дублей и сцеплений).
 
-**Нужно:**
-- Комментарии **по-русски**, строчными, короткие, объясняют *зачем*, а не пересказывают строку.
-- Примерно один комментарий на 5–10 строк, плюс заголовок у группы методов.
-- Обычные `for`/`foreach`, обычный `switch`, простые поля и константы.
-- Имена — как в XAML (`BtnLeft`, `LblScore`, `GameCanvas`).
-- Методы короткие и линейные, одна ответственность.
-
-**Нельзя:**
-- Никаких XML-документаций (`/// <summary>`), `#region`, `TODO`, подписей автора, эмодзи.
-- Никаких LINQ-цепочек там, где понятнее цикл; никаких лямбд внутри лямбд.
-- Никаких `try/catch` вокруг кода, который не может бросить исключение.
-- Никакого продакшен-стиля «на всякий случай»: лишние интерфейсы, `ArgumentNullException` в обработчиках.
-
-**Исключение:** слои `Services` и MVVM — это требование задания, интерфейсы сервисов, `ICommand`, `INotifyPropertyChanged` здесь уместны.
+**Правила:**
+- **Единая ответственность и полиморфизм:** новые типы врагов наследуются от `EnemyBase` и регистрируются в `EnemyRendererRegistry` (без длинных `switch` по типу).
+- **Общее ядро боя:** `BattleWorld` отвечает за врагов, пули, коллизии, взрывы и очки; режимы (`TutorialDirector`, `ArcadeWaveDirector`, будущая кампания) работают поверх `BattleWorld`.
+- **Производительность 60 FPS:** переиспользовать `SKPaint`, `SKPath`, `SKColorFilter` через палитры и `SpriteCache`, избегать лишних аллокаций на каждый кадр.
+- **DI и навигация:** зависимости регистрируются в `App.xaml.cs`, переходы идут через `INavigationService` поверх `NavigationPage`.
+- **Читаемость:** короткие осмысленные методы, русские комментарии объясняют *зачем*, без лишнего шума (`#region`, мёртвого кода, закомментированных блоков).
 
 ---
 

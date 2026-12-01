@@ -23,38 +23,40 @@ namespace SpaceInvaders.ViewModels
     public class ScoresViewModel : BaseViewModel
     {
         private readonly IScoreService _scoreService;
+        private readonly INavigationService _navigation;
 
         public ObservableCollection<ScoreItem> Scores { get; } = new ObservableCollection<ScoreItem>();
 
-        private bool hasScores;
+        private bool _hasScores;
         public bool HasScores
         {
-            get => hasScores;
-            set => SetProperty(ref hasScores, value);
+            get => _hasScores;
+            set => SetProperty(ref _hasScores, value);
         }
 
         public ICommand BackToMenuCommand { get; }
         public ICommand ClearScoresCommand { get; }
 
-        public ScoresViewModel() : this(App.GetService<IScoreService>())
+        public ScoresViewModel() : this(
+            App.GetService<IScoreService>(),
+            App.GetService<INavigationService>())
         {
         }
 
-        public ScoresViewModel(IScoreService scoreService)
+        public ScoresViewModel(IScoreService scoreService, INavigationService navigation)
         {
             _scoreService = scoreService;
+            _navigation = navigation;
             Title = "Таблица рекордов";
 
-            // Начальная загрузка
-            Task.Run(async () => await LoadScoresAsync());
-
-            // Возврат в главное меню
             BackToMenuCommand = new Command(async () =>
             {
-                await Shell.Current.GoToAsync("//menu");
+                if (_navigation != null)
+                {
+                    await _navigation.PopToRootAsync(false);
+                }
             });
 
-            // Очистка таблицы
             ClearScoresCommand = new Command(() =>
             {
                 Scores.Clear();
@@ -76,21 +78,12 @@ namespace SpaceInvaders.ViewModels
 
                     foreach (var r in records)
                     {
-                        string diffText = (Difficulty)r.Difficulty == Difficulty.Hard ? "Сложно" :
-                                         ((Difficulty)r.Difficulty == Difficulty.Easy ? "Легко" : "Нормально");
-
-                        string dateText = r.DateUtc;
-                        if (DateTime.TryParse(r.DateUtc, out DateTime dt))
-                        {
-                            dateText = dt.ToLocalTime().ToString("d", culture);
-                        }
-
                         Scores.Add(new ScoreItem
                         {
                             Rank = rank++,
                             Score = r.Score,
-                            DifficultyText = diffText,
-                            DateText = dateText,
+                            DifficultyText = FormatDifficulty((Difficulty)r.Difficulty),
+                            DateText = FormatDate(r.DateUtc, culture),
                             Wave = r.Wave
                         });
                     }
@@ -103,7 +96,6 @@ namespace SpaceInvaders.ViewModels
             LoadSampleScores();
         }
 
-        // Загрузка начальных рекордов зала славы
         public void LoadSampleScores()
         {
             Scores.Clear();
@@ -141,22 +133,37 @@ namespace SpaceInvaders.ViewModels
             HasScores = Scores.Count > 0;
         }
 
-        // Добавление новой записи рекорда
         public void AddScore(int score, Difficulty difficulty, int wave)
         {
-            string diffText = difficulty == Difficulty.Hard ? "Сложно" : (difficulty == Difficulty.Easy ? "Легко" : "Нормально");
-            string dateStr = DateTime.UtcNow.ToString("d", CultureInfo.CurrentCulture);
-
             Scores.Add(new ScoreItem
             {
                 Rank = Scores.Count + 1,
                 Score = score,
-                DifficultyText = diffText,
-                DateText = dateStr,
+                DifficultyText = FormatDifficulty(difficulty),
+                DateText = DateTime.UtcNow.ToString("d", CultureInfo.CurrentCulture),
                 Wave = wave
             });
 
             HasScores = true;
+        }
+
+        private static string FormatDifficulty(Difficulty difficulty)
+        {
+            switch (difficulty)
+            {
+                case Difficulty.Hard: return "Сложно";
+                case Difficulty.Easy: return "Легко";
+                default: return "Нормально";
+            }
+        }
+
+        private static string FormatDate(string dateUtc, CultureInfo culture)
+        {
+            if (DateTime.TryParse(dateUtc, out DateTime dt))
+            {
+                return dt.ToLocalTime().ToString("d", culture);
+            }
+            return dateUtc;
         }
     }
 }

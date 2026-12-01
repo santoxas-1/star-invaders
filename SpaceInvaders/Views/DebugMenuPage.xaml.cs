@@ -1,4 +1,5 @@
 using SpaceInvaders.Models;
+using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using Xamarin.Essentials;
 using Xamarin.Forms;
@@ -12,6 +13,7 @@ namespace SpaceInvaders.Views
     {
         private readonly GameViewModel _game;
         private readonly DebugMenuViewModel _viewModel;
+        private readonly INavigationService _navigation;
         private bool _isClosing;
 
         public DebugMenuPage(GameViewModel game = null)
@@ -20,7 +22,8 @@ namespace SpaceInvaders.Views
             NavigationPage.SetHasNavigationBar(this, false);
 
             _game = game;
-            _viewModel = new DebugMenuViewModel();
+            _navigation = App.GetService<INavigationService>() ?? new NavigationService();
+            _viewModel = App.GetService<DebugMenuViewModel>() ?? new DebugMenuViewModel();
             _viewModel.RequestBack += OnRequestBack;
             _viewModel.RequestJump += OnRequestJump;
             _viewModel.RequestPreviewSlide += OnRequestPreviewSlide;
@@ -40,10 +43,7 @@ namespace SpaceInvaders.Views
             if (_isClosing) return;
             _isClosing = true;
 
-            if (Navigation.NavigationStack.Count > 1)
-            {
-                await Navigation.PopAsync(false);
-            }
+            await _navigation.PopAsync(false);
         }
 
         // Прыжок в текущий бой или запуск новой игры сразу на выбранном чекпоинте
@@ -55,23 +55,16 @@ namespace SpaceInvaders.Views
             if (_game != null)
             {
                 _game.JumpToMoment(moment);
-
-                var stack = Navigation.NavigationStack;
-                if (stack.Count > 1 && stack[stack.Count - 1] == this)
-                {
-                    await Navigation.PopAsync(false);
-                }
+                await _navigation.PopAsync(false);
                 return;
             }
 
-            var gamePage = new GamePage(true, false, moment);
-            Navigation.InsertPageBefore(gamePage, this);
-            await Navigation.PopAsync(false);
+            await _navigation.ReplaceTopWithGameAsync(true, false, moment);
         }
 
         private async void OnRequestPreviewSlide(bool isEpilogue, int index)
         {
-            await Navigation.PushAsync(new IntroPage(isEpilogue, index, true), false);
+            await _navigation.PushIntroAsync(isEpilogue, index, true);
         }
 
         // Сброс флага обучения с подтверждением

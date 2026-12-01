@@ -1,81 +1,45 @@
-# Архитектура (фактическая, срез v0.602)
+# Архитектура (актуальная после рефакторинга, v0.602)
+
+## Принцип модульности
+
+Код организован по принципу единственной ответственности (одна роль — один класс/модуль):
+- Добавление нового врага = новый наследник `EnemyBase` + новый `IEnemyRenderer`, зарегистрированный в `EnemyRendererRegistry`.
+- Добавление нового игрового режима (Обучение, Бесконечный режим, Кампания) = новый сценарий поверх общего боевого ядра `BattleWorld`.
+- Все сервисы и ViewModel подключаются через DI в `App.xaml.cs` и навигацию через `INavigationService`.
+
+---
 
 ## Слои приложения (`SpaceInvaders`)
 
-| Слой | Что содержит сейчас | Назначение |
+| Слой | Что содержит | Назначение |
 |---|---|---|
-| **Models** | `GameState`, `GameConfig`, `Player`, `Enemy`, `EnemyType`, `Bullet`, `Explosion`, `Difficulty`, `GameStatus`, `IntroSlide`, `DebugMoment`, `ScoreRecord`, `GameDraft`, `GameSetting` | Данные игры, конфигурация и модели SQLite без UI |
+| **Models** | `GameConfig`, `Player`, `Bullet`, `Explosion`, `Difficulty`, `GameStatus`, `IntroSlide`, `DebugMoment`, `ScoreRecord`, `GameDraft`, `GameSetting` | Данные игры, конфигурация и модели SQLite |
+| **Models/Enemies** | `EnemyBase`, `AsteroidEnemy`, `ScoutEnemy`, `DiverEnemy`, `TutorialBossEnemy` | Полиморфные враги (каждый хранит только свои данные и своё поведение) |
 | **ViewModels** | `BaseViewModel`, `MenuViewModel`, `IntroViewModel`, `GameViewModel`, `ResultsViewModel`, `ScoresViewModel`, `SettingsViewModel`, `AboutViewModel`, `DebugMenuViewModel` | Состояние экранов и команды MVVM |
-| **Views** | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage`, `SettingsPage`, `AboutPage`, `DebugMenuPage` (XAML + code-behind) | Экранный интерфейс; на `GamePage` и `IntroPage` размещён холст `SKCanvasView` |
-| **Rendering** | `GameRenderer`, `IntroSceneRenderer`, `PixelFontRenderer`, `SpaceBackgroundRenderer` | Отрисовка космического поля, кораблей, врагов, босса, частиц, HUD и интро-сцен через SkiaSharp |
-| **Services** | `GameEngine`, `TutorialDirector`, `DatabaseService`, `ScoreService`, `ThemeService`, `LocalizationService`, `LocalizationResourceManager`, `KeyboardService`, `DebugSettings` (и интерфейсы `IDatabaseService`, `IScoreService`, `IThemeService`, `ILocalizationService`, `IKeyboardService`) | Игровая логика, сценарий обучения, хранение данных, темы, перевод и отладочные переходы |
+| **Views** | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage`, `SettingsPage`, `AboutPage`, `DebugMenuPage` | XAML-интерфейс поверх `NavigationPage` |
+| **Rendering** | `SpriteCache`, `GameRenderer`, `IntroSceneRenderer`, `PixelFontRenderer`, `SpaceBackgroundRenderer` | Кэш ресурсов и координаторы рендеринга 60 FPS |
+| **Rendering/Game** | `RenderPalette`, `IEnemyRenderer`, `EnemyRendererRegistry`, `AsteroidRenderer`, `ScoutRenderer`, `DiverRenderer`, `TutorialBossRenderer`, `PlayerShipRenderer`, `BattleEffectsRenderer`, `GameHudRenderer` | Модульные отрисовщики слоёв боя и врагов без переаллокации кистей |
+| **Rendering/Intro** | `SlideParticleSystem`, `IntroEffectPalette`, `IIntroSlideEffect`, `Slide1CryoEffect`…`Slide4LaunchEffect` | Модульные эффекты сюжетных слайдов |
+| **Services** | `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `PlayerFlightController`, `DialogController`, `NavigationService`, `DatabaseService`, `ScoreService`, `ThemeService`, `LocalizationService`, `LocalizationResourceManager`, `KeyboardService`, `DebugSettings` | Боевое ядро, сценарии, контроллеры полёта/диалогов, навигация, БД, темы, локализация |
 
 ---
 
-## Структура репозитория
+## Навигация и DI
+
+- Композиционный корень DI — `App.BuildServiceProvider()` в `App.xaml.cs`: регистрирует все сервисы (`IDatabaseService`, `IScoreService`, `IThemeService`, `ILocalizationService`, `IKeyboardService`, `INavigationService`) и ViewModel.
+- В `App.OnStart()` запускается `IDatabaseService.InitAsync()` для создания таблиц SQLite.
+- Все переходы между страницами идут через `INavigationService` (`NavigationService`) поверх `NavigationPage(new MenuPage())` — без `AppShell` и без лишних системных шапок.
+
+---
+
+## Игровой цикл
 
 ```
-.
-├── README.md                    описание проекта для человека
-├── AGENTS.md                    указатель для ИИ
-├── version.json                 источник правды для версии (chat / build)
-├── SpaceInvaders.sln            решение Visual Studio
-├── SpaceInvaders/               общий проект netstandard2.0
-│   ├── App.xaml(.cs)            точка входа и жизненный цикл (OnSleep)
-│   ├── AppShell.xaml(.cs)       заготовка Shell (сейчас не используется как MainPage)
-│   ├── Models/
-│   ├── ViewModels/
-│   ├── Views/
-│   ├── Rendering/
-│   ├── Services/
-│   ├── Controls/                пустая заготовка
-│   └── Resources/
-│       ├── Images/              PNG/JPG спрайты кораблей, астероидов, босса, слайдов, баннеров
-│       └── Strings/             AppResources.resx (ru), AppResources.en.resx (en)
-├── SpaceInvaders.Android/       Android-хед (MonoAndroid v13.0 / API 33)
-│   ├── MainActivity.cs          обработка клавиш и жизненный цикл Android
-│   ├── Properties/AndroidManifest.xml
-│   └── Resources/               иконки mipmap, цвета, стили
-├── APK/                         локальная папка для актуального APK (в .gitignore, кроме README)
-├── scripts/                     bump-version.ps1, clean-build.ps1, publish-release.ps1, generate_assets.py
-├── scenario/                    сюжет и тайминги обучения
-├── docs/                        документация для человека
-└── AGENTS/                      инструкции, регламенты и спецификации для ИИ
+Device.StartTimer (60 FPS, dt)
+  └─ GameViewModel.StepFrame(dt)
+       ├─ PlayerFlightController  — прилёт и физика движения с инерцией
+       ├─ DialogController        — посимвольная печать реплик Ареса-2
+       ├─ TutorialDirector        — шаги обучения / переключение в ArcadeWaveDirector
+       │    └─ BattleWorld        — обновление врагов (EnemyBase.Update), пуль, коллизий, взрывов, очков
+       └─ GameRenderer.Draw       — фон, искры, пули, EnemyRendererRegistry, корабль, HUD
 ```
-
----
-
-## Навигация и экраны
-
-- Фактически приложение стартует через `MainPage = new NavigationPage(new MenuPage())` (`App.xaml.cs`), а не через `AppShell`.
-- Из главного меню (`MenuPage`) доступны:
-  - **Вступление / Обучение / Бесконечный режим** → `IntroPage` и `GamePage`
-  - **Рекорды** → `ScoresPage`
-  - **Настройки** → `SettingsPage` (в т.ч. из меню паузы во время боя)
-  - **О программе** → `AboutPage`
-  - **Меню разработчика** → `DebugMenuPage` (открывается в режиме разработчика после 7 тапов по версии)
-- После завершения боя из `GamePage` открывается `ResultsPage`.
-
----
-
-## Игровой цикл и управление
-
-- Виртуальное поле фиксировано (`360×640`), масштабируется под экран устройства при отрисовке в `GameRenderer`.
-- Игровой цикл обновляется с шагом `dt`: `GameViewModel` → `GameEngine.Update(dt)` / `TutorialDirector` → `SKCanvasView.InvalidateSurface()` → `GameRenderer.Draw(...)`.
-- Управление: экранные кнопки (`BtnLeft`, `BtnRight`, `BtnFire`), перетаскивание пальцем с поддержкой мультитача, физическая/эмуляторная клавиатура (`MainActivity` → `KeyboardService`).
-
----
-
-## Хранение данных и настройки
-
-- **SQLite (`sqlite-net-pcl`):** модели `ScoreRecord`, `GameDraft`, `GameSetting` и сервис `DatabaseService` реализованы.
-- **Preferences:** тема, язык, настройки отладки (`DebugSettings`), прогресс обучения.
-
----
-
-## Текущие расхождения и техдолг (`v0.602`)
-
-1. **Заглушка DI в `App.xaml.cs`:** `App.Services` не инициализируется, `App.GetService<T>()` возвращает `null`, а `DatabaseService.InitAsync()` не вызывается в `App.OnStart()`. Из-за этого сервисы, завязанные на `App.GetService<T>()`, не подключаются автоматически.
-2. **Неиспользуемый `AppShell`:** файл `AppShell.xaml` присутствует в проекте, но корневой страницей выставлен `NavigationPage`.
-3. **Пустая папка `Controls/` и отсутствие звука:** папка `SpaceInvaders/Controls/` пуста; `IAudioService` и `Assets/Sounds/` ещё не реализованы.
-4. **Крупные классы:** `TutorialDirector.cs` (1466 строк), `GameRenderer.cs` (1352 строки) и `IntroSceneRenderer.cs` (1069 строк) стоит разделить на модули перед развитием Ангара (`v0.7`).

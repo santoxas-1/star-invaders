@@ -1,5 +1,6 @@
 using System;
 using SkiaSharp.Views.Forms;
+using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
@@ -11,6 +12,7 @@ namespace SpaceInvaders.Views
     public partial class IntroPage : ContentPage
     {
         private readonly IntroViewModel _viewModel;
+        private readonly INavigationService _navigation;
         private bool _isTransitioning;
 
         public IntroPage() : this(false, 0, false)
@@ -22,6 +24,7 @@ namespace SpaceInvaders.Views
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
 
+            _navigation = App.GetService<INavigationService>() ?? new NavigationService();
             _viewModel = new IntroViewModel(isEpilogue, startSlide, isPreview);
             BindingContext = _viewModel;
 
@@ -97,13 +100,12 @@ namespace SpaceInvaders.Views
 
             if (isPreview)
             {
-                await Navigation.PopAsync(false);
+                await _navigation.PopAsync(false);
                 return;
             }
 
             // После вступления запускаем обучение на «Авангарде»; после эпилога — бесконечный режим с окном завершения
-            Navigation.InsertPageBefore(new GamePage(!isEpilogue, showCompletionModal: isEpilogue), this);
-            await Navigation.PopAsync(false);
+            await _navigation.ReplaceTopWithGameAsync(!isEpilogue, showCompletionModal: isEpilogue);
         }
     }
 }

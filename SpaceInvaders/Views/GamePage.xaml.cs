@@ -4,6 +4,7 @@ using SkiaSharp;
 using SkiaSharp.Views.Forms;
 using SpaceInvaders.Models;
 using SpaceInvaders.Rendering;
+using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
@@ -15,6 +16,7 @@ namespace SpaceInvaders.Views
     public partial class GamePage : ContentPage
     {
         private readonly GameViewModel _viewModel;
+        private readonly INavigationService _navigation;
         private readonly Dictionary<long, SKPoint> _activeTouches = new Dictionary<long, SKPoint>();
         private bool _isTransitioning;
         private bool _wasPauseHighlighted;
@@ -29,6 +31,7 @@ namespace SpaceInvaders.Views
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
 
+            _navigation = App.GetService<INavigationService>() ?? new NavigationService();
             _viewModel = new GameViewModel(isTutorial, showCompletionModal);
             BindingContext = _viewModel;
 
@@ -154,9 +157,7 @@ namespace SpaceInvaders.Views
             _isTransitioning = true;
 
             await RootGrid.FadeTo(0, 180, Easing.CubicOut);
-            var epiloguePage = new IntroPage(true);
-            Navigation.InsertPageBefore(epiloguePage, this);
-            await Navigation.PopAsync(false);
+            await _navigation.ReplaceTopWithIntroAsync(true);
         }
 
         // Выход на главный экран из меню паузы или поражения
@@ -167,21 +168,21 @@ namespace SpaceInvaders.Views
 
             _viewModel?.StopGameLoop();
             await RootGrid.FadeTo(0, 150, Easing.CubicOut);
-            await Navigation.PopToRootAsync(false);
+            await _navigation.PopToRootAsync(false);
         }
 
         // Открытие экрана настроек поверх текущей игры на паузе
         private async void OnRequestOpenSettings()
         {
             if (_isTransitioning) return;
-            await Navigation.PushAsync(new SettingsPage());
+            await _navigation.PushSettingsAsync();
         }
 
         // Открытие меню разработчика поверх текущей игры на паузе
         private async void OnRequestOpenDebugMenu()
         {
             if (_isTransitioning) return;
-            await Navigation.PushAsync(new DebugMenuPage(_viewModel), false);
+            await _navigation.PushDebugMenuAsync(_viewModel);
         }
 
         // Сенсорное управление одним кораблём любым из двух активных пальцев без телепортации
