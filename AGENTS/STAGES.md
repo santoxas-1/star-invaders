@@ -1,6 +1,6 @@
 # STAGES.md — этапы проекта и техдолг (для ИИ)
 
-Документация по этапам для человека — [`docs/roadmap.md`](../docs/roadmap.md), [`docs/plan.md`](../docs/plan.md) и [`docs/00-status.md`](../docs/00-status.md).
+Документация по этапам для человека — [`docs/roadmap.md`](../docs/roadmap.md), [`docs/implementation-plan.md`](../docs/implementation-plan.md), [`docs/plan.md`](../docs/plan.md) и [`docs/00-status.md`](../docs/00-status.md).
 
 ---
 

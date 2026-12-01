@@ -43,6 +43,6 @@
 
 <div align="center">
 
-<sub>[Дорожная карта (`v0.65 → v1.0`)](docs/roadmap.md) · [Вики игры и бестиарий](docs/wiki.md) · [Установка APK на телефон](APK/README.md) · [История версий](CHANGELOG.md) · [Сборка проекта](docs/setup.md)</sub>
+<sub>[Дорожная карта (`v0.65 → v1.0`)](docs/roadmap.md) · [План реализации (15 шагов)](docs/implementation-plan.md) · [Вики игры и бестиарий](docs/wiki.md) · [Установка APK на телефон](APK/README.md) · [История версий](CHANGELOG.md) · [Сборка проекта](docs/setup.md)</sub>
 
 </div>
