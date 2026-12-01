@@ -1,0 +1,351 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:skia="clr-namespace:SkiaSharp.Views.Forms;assembly=SkiaSharp.Views.Forms"
+             x:Class="SpaceInvaders.Views.GamePage"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="#050811">
+
+    <!-- Полноэкранный игровой холст, кнопка-шестерёнка паузы, рация Ареса-2 и оверлеи паузы/поражения -->
+    <Grid x:Name="RootGrid" Padding="0" Margin="0" BackgroundColor="#050811">
+        <skia:SKCanvasView x:Name="GameCanvas"
+                           PaintSurface="OnPaintSurface"
+                           EnableTouchEvents="True"
+                           Touch="OnCanvasTouch"
+                           HorizontalOptions="FillAndExpand"
+                           VerticalOptions="FillAndExpand" />
+
+        <!-- Кнопка-шестерёнка паузы сверху слева (над вертикальной полоской здоровья) -->
+        <Frame x:Name="BtnPause"
+               IsVisible="{Binding ShowPauseButton}"
+               WidthRequest="38"
+               HeightRequest="38"
+               CornerRadius="12"
+               Padding="0"
+               Margin="10,12,0,0"
+               HasShadow="False"
+               BackgroundColor="#247DD3FC"
+               BorderColor="#66BAE6FD"
+               HorizontalOptions="Start"
+               VerticalOptions="Start">
+            <Frame.GestureRecognizers>
+                <TapGestureRecognizer Command="{Binding PauseCommand}" />
+            </Frame.GestureRecognizers>
+
+            <Grid>
+                <BoxView HeightRequest="1"
+                         Margin="8,0"
+                         BackgroundColor="#44FFFFFF"
+                         VerticalOptions="Start"
+                         InputTransparent="True" />
+                <skia:SKCanvasView x:Name="GearIconCanvas"
+                                   PaintSurface="OnPaintGearIcon"
+                                   InputTransparent="True"
+                                   HorizontalOptions="FillAndExpand"
+                                   VerticalOptions="FillAndExpand" />
+            </Grid>
+        </Frame>
+
+        <!-- Компактная плашка рации Ареса-2 по центру ниже полоски HP босса (не блокирует касания) -->
+        <Frame IsVisible="{Binding ShowDialogBar}"
+               InputTransparent="True"
+               CascadeInputTransparent="True"
+               BackgroundColor="#CC101724"
+               BorderColor="#447DD3FC"
+               CornerRadius="11"
+               HasShadow="False"
+               Padding="9,6"
+               Margin="46,78,46,0"
+               HorizontalOptions="FillAndExpand"
+               VerticalOptions="Start">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <skia:SKCanvasView x:Name="HudAiCanvas"
+                                   Grid.Column="0"
+                                   WidthRequest="24"
+                                   HeightRequest="24"
+                                   PaintSurface="OnPaintAiAvatar"
+                                   VerticalOptions="Start" />
+                <StackLayout Grid.Column="1" Spacing="1">
+                    <Label Text="{Binding SpeakerName}"
+                           TextColor="#7DD3FC"
+                           FontSize="13"
+                           FontAttributes="Bold" />
+                    <Label Text="{Binding DialogText}"
+                           TextColor="#F0F6FC"
+                           FontSize="13.5"
+                           LineHeight="1.12" />
+                </StackLayout>
+            </Grid>
+        </Frame>
+
+        <!-- Меню паузы: затемнение и стеклянные кнопки (Возобновить, Настройки, На главный экран) -->
+        <Grid x:Name="PauseOverlay"
+              IsVisible="{Binding IsPaused}"
+              BackgroundColor="#B8050811"
+              InputTransparent="False">
+            <StackLayout Spacing="14"
+                         WidthRequest="232"
+                         HorizontalOptions="Center"
+                         VerticalOptions="Center">
+                <Label Text="{Binding PauseTitle}"
+                       TextColor="#F0F6FC"
+                       FontSize="24"
+                       FontAttributes="Bold"
+                       CharacterSpacing="2.4"
+                       HorizontalTextAlignment="Center"
+                       Margin="0,0,0,8" />
+
+                <Frame HeightRequest="48"
+                       CornerRadius="14"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="#247DD3FC"
+                       BorderColor="#78BAE6FD">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ResumeCommand}" />
+                    </Frame.GestureRecognizers>
+                    <Grid>
+                        <BoxView HeightRequest="1"
+                                 Margin="14,0"
+                                 BackgroundColor="#44FFFFFF"
+                                 VerticalOptions="Start" />
+                        <Label Text="{Binding ResumeText}"
+                               TextColor="#F0F6FC"
+                               FontSize="14.5"
+                               FontAttributes="Bold"
+                               CharacterSpacing="1.1"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+
+                <Frame HeightRequest="46"
+                       CornerRadius="14"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="#207DD3FC"
+                       BorderColor="#60BAE6FD">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenSettingsCommand}" />
+                    </Frame.GestureRecognizers>
+                    <Grid>
+                        <BoxView HeightRequest="1"
+                                 Margin="14,0"
+                                 BackgroundColor="#36FFFFFF"
+                                 VerticalOptions="Start" />
+                        <StackLayout Orientation="Horizontal"
+                                     Spacing="8"
+                                     HorizontalOptions="Center"
+                                     VerticalOptions="Center">
+                            <skia:SKCanvasView WidthRequest="22"
+                                               HeightRequest="22"
+                                               PaintSurface="OnPaintSettingsGearIcon"
+                                               InputTransparent="True"
+                                               VerticalOptions="Center" />
+                            <Label Text="{Binding SettingsText}"
+                                   TextColor="#F0F6FC"
+                                   FontSize="13.5"
+                                   FontAttributes="Bold"
+                                   CharacterSpacing="1.0"
+                                   VerticalOptions="Center" />
+                        </StackLayout>
+                    </Grid>
+                </Frame>
+
+                <Frame HeightRequest="46"
+                       CornerRadius="14"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="#208B949E"
+                       BorderColor="#558B949E">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding MainMenuCommand}" />
+                    </Frame.GestureRecognizers>
+                    <Grid>
+                        <BoxView HeightRequest="1"
+                                 Margin="14,0"
+                                 BackgroundColor="#28FFFFFF"
+                                 VerticalOptions="Start" />
+                        <Label Text="{Binding MainMenuText}"
+                               TextColor="#C9D1D9"
+                               FontSize="13.5"
+                               FontAttributes="Bold"
+                               CharacterSpacing="1.0"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+
+                <!-- Отдельная кнопка меню разработчика видна только при включённом дебаг-режиме -->
+                <Frame IsVisible="{Binding ShowDebugButton}"
+                       HeightRequest="44"
+                       CornerRadius="14"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="#2058A6FF"
+                       BorderColor="#707DD3FC">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding OpenDebugMenuCommand}" />
+                    </Frame.GestureRecognizers>
+                    <Grid>
+                        <BoxView HeightRequest="1"
+                                 Margin="14,0"
+                                 BackgroundColor="#36FFFFFF"
+                                 VerticalOptions="Start" />
+                        <Label Text="{Binding DebugMenuText}"
+                               TextColor="#7DD3FC"
+                               FontSize="12.5"
+                               FontAttributes="Bold"
+                               CharacterSpacing="1.0"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+            </StackLayout>
+        </Grid>
+
+        <!-- Экран поражения (при падении HP корпуса до 0) -->
+        <Grid x:Name="GameOverOverlay"
+              IsVisible="{Binding IsGameOver}"
+              BackgroundColor="#CC050811"
+              InputTransparent="False">
+            <StackLayout Spacing="14"
+                         WidthRequest="248"
+                         HorizontalOptions="Center"
+                         VerticalOptions="Center">
+                <Label Text="{Binding GameOverTitle}"
+                       TextColor="#F85149"
+                       FontSize="21"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.4"
+                       HorizontalTextAlignment="Center" />
+
+                <Label Text="{Binding GameOverSubtitle}"
+                       TextColor="#9BA7B4"
+                       FontSize="13.5"
+                       HorizontalTextAlignment="Center"
+                       Margin="0,0,0,6" />
+
+                <Frame HeightRequest="48"
+                       CornerRadius="14"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="#263FB950"
+                       BorderColor="#883FB950">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding RetryCommand}" />
+                    </Frame.GestureRecognizers>
+                    <Grid>
+                        <BoxView HeightRequest="1"
+                                 Margin="14,0"
+                                 BackgroundColor="#44FFFFFF"
+                                 VerticalOptions="Start" />
+                        <Label Text="{Binding RetryText}"
+                               TextColor="#F0F6FC"
+                               FontSize="14"
+                               FontAttributes="Bold"
+                               CharacterSpacing="1.0"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+
+                <Frame HeightRequest="46"
+                       CornerRadius="14"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="#208B949E"
+                       BorderColor="#558B949E">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding MainMenuCommand}" />
+                    </Frame.GestureRecognizers>
+                    <Grid>
+                        <BoxView HeightRequest="1"
+                                 Margin="14,0"
+                                 BackgroundColor="#28FFFFFF"
+                                 VerticalOptions="Start" />
+                        <Label Text="{Binding MainMenuText}"
+                               TextColor="#C9D1D9"
+                               FontSize="13.5"
+                               FontAttributes="Bold"
+                               CharacterSpacing="1.0"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+            </StackLayout>
+        </Grid>
+        <!-- Окно после 6-го слайда и прилёта «Стрижа-1»: обучение пройдено, дальше бесконечный режим -->
+        <Grid x:Name="TutorialCompletedOverlay"
+              IsVisible="{Binding IsTutorialCompletedModal}"
+              BackgroundColor="#CC050811"
+              InputTransparent="False">
+            <StackLayout Spacing="14"
+                         WidthRequest="258"
+                         HorizontalOptions="Center"
+                         VerticalOptions="Center">
+                <Label Text="{Binding TutorialDoneTitle}"
+                       TextColor="#7DD3FC"
+                       FontSize="20"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.3"
+                       HorizontalTextAlignment="Center" />
+
+                <Label Text="{Binding TutorialDoneSubtitle}"
+                       TextColor="#C9D1D9"
+                       FontSize="14.5"
+                       HorizontalTextAlignment="Center"
+                       Margin="0,0,0,6" />
+
+                <Frame HeightRequest="48"
+                       CornerRadius="14"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="#263FB950"
+                       BorderColor="#883FB950">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding ContinueCommand}" />
+                    </Frame.GestureRecognizers>
+                    <Grid>
+                        <BoxView HeightRequest="1"
+                                 Margin="14,0"
+                                 BackgroundColor="#44FFFFFF"
+                                 VerticalOptions="Start" />
+                        <Label Text="{Binding TutorialDoneContinue}"
+                               TextColor="#F0F6FC"
+                               FontSize="14.5"
+                               FontAttributes="Bold"
+                               CharacterSpacing="1.1"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+
+                <Frame HeightRequest="46"
+                       CornerRadius="14"
+                       Padding="0"
+                       HasShadow="False"
+                       BackgroundColor="#208B949E"
+                       BorderColor="#558B949E">
+                    <Frame.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding MainMenuCommand}" />
+                    </Frame.GestureRecognizers>
+                    <Grid>
+                        <BoxView HeightRequest="1"
+                                 Margin="14,0"
+                                 BackgroundColor="#28FFFFFF"
+                                 VerticalOptions="Start" />
+                        <Label Text="{Binding TutorialDoneMainMenu}"
+                               TextColor="#C9D1D9"
+                               FontSize="13.5"
+                               FontAttributes="Bold"
+                               CharacterSpacing="1.0"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+            </StackLayout>
+        </Grid>
+    </Grid>
+
+</ContentPage>

@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SpaceInvaders.Views.SettingsPage"
+             Title="Настройки"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource LightBackgroundColor}, Dark={StaticResource DarkBackgroundColor}}">
+
+    <!-- Разметка экрана настроек -->
+    <Grid RowDefinitions="Auto,*,Auto" Padding="20">
+
+        <!-- Заголовок настроек со стрелкой назад -->
+        <Grid Grid.Row="0" ColumnDefinitions="44,*,44" Margin="0,8,0,16">
+            <Label Grid.Column="0"
+                   Text="←"
+                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                   FontSize="22"
+                   FontAttributes="Bold"
+                   HorizontalTextAlignment="Center"
+                   VerticalTextAlignment="Center">
+                <Label.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CloseCommand}" />
+                </Label.GestureRecognizers>
+            </Label>
+
+            <StackLayout Grid.Column="1" HorizontalOptions="Center" VerticalOptions="Center">
+                <Label Text="НАСТРОЙКИ" 
+                       TextColor="{StaticResource GoldColor}" 
+                       FontSize="24" 
+                       FontAttributes="Bold" 
+                       HorizontalTextAlignment="Center" />
+                <Label Text="Параметры игры и интерфейса" 
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
+                       FontSize="13" 
+                       HorizontalTextAlignment="Center" />
+            </StackLayout>
+        </Grid>
+
+        <!-- Список параметров -->
+        <ScrollView Grid.Row="1">
+            <StackLayout Spacing="14">
+
+                <!-- Тема оформления (Picker) -->
+                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="6">
+                        <Label Text="Тема оформления" 
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
+                               FontSize="15" FontAttributes="Bold" />
+                        <Picker ItemsSource="{Binding ThemeOptions}"
+                                SelectedIndex="{Binding SelectedThemeIndex}"
+                                TextColor="{StaticResource BlueColor}"
+                                FontSize="14"
+                                FontAttributes="Bold" />
+                    </StackLayout>
+                </Frame>
+
+                <!-- Расписание темного режима (день / ночь) -->
+                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <StackLayout Grid.Column="0" VerticalOptions="Center">
+                                <Label Text="Тёмная тема по расписанию" 
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
+                                       FontSize="15" FontAttributes="Bold" />
+                                <Label Text="Автоматическое включение ночной темы" 
+                                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
+                                       FontSize="12" />
+                            </StackLayout>
+                            <Switch Grid.Column="1" 
+                                    IsToggled="{Binding IsScheduleEnabled}" 
+                                    OnColor="#238636" 
+                                    ThumbColor="White" 
+                                    VerticalOptions="Center" />
+                        </Grid>
+
+                        <Grid ColumnDefinitions="*,*" IsVisible="{Binding IsScheduleEnabled}">
+                            <StackLayout Grid.Column="0">
+                                <Label Text="Начало (ночь):" 
+                                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
+                                       FontSize="12" />
+                                <TimePicker Time="{Binding DarkTimeFrom}" TextColor="{StaticResource BlueColor}" Format="HH:mm" />
+                            </StackLayout>
+                            <StackLayout Grid.Column="1">
+                                <Label Text="Окончание (день):" 
+                                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
+                                       FontSize="12" />
+                                <TimePicker Time="{Binding DarkTimeTo}" TextColor="{StaticResource BlueColor}" Format="HH:mm" />
+                            </StackLayout>
+                        </Grid>
+                    </StackLayout>
+                </Frame>
+
+                <!-- Язык интерфейса (Picker) -->
+                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="6">
+                        <Label Text="Язык интерфейса" 
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
+                               FontSize="15" FontAttributes="Bold" />
+                        <Picker ItemsSource="{Binding LanguageOptions}"
+                                SelectedIndex="{Binding SelectedLanguageIndex}"
+                                TextColor="{StaticResource BlueColor}"
+                                FontSize="14"
+                                FontAttributes="Bold" />
+                    </StackLayout>
+                </Frame>
+
+                <!-- Сложность по умолчанию (Picker) -->
+                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="6">
+                        <Label Text="Сложность по умолчанию" 
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
+                               FontSize="15" FontAttributes="Bold" />
+                        <Picker ItemsSource="{Binding DifficultyOptions}"
+                                SelectedIndex="{Binding SelectedDifficultyIndex}"
+                                TextColor="{StaticResource BlueColor}"
+                                FontSize="14"
+                                FontAttributes="Bold" />
+                    </StackLayout>
+                </Frame>
+
+            </StackLayout>
+        </ScrollView>
+
+        <!-- Кнопка закрытия модального окна -->
+        <Button Grid.Row="2"
+                Text="ЗАКРЫТЬ"
+                Command="{Binding CloseCommand}"
+                BackgroundColor="{StaticResource GreenColor}"
+                TextColor="White"
+                FontAttributes="Bold"
+                FontSize="15"
+                HeightRequest="48"
+                CornerRadius="8"
+                Margin="0,16,0,8" />
+
+    </Grid>
+
+</ContentPage>

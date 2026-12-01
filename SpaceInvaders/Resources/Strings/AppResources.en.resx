@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Menu_Title" xml:space="preserve">
+    <value>STAR INVADERS</value>
+  </data>
+  <data name="Menu_Play" xml:space="preserve">
+    <value>PLAY</value>
+  </data>
+  <data name="Menu_Scores" xml:space="preserve">
+    <value>HIGH SCORES</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>SETTINGS</value>
+  </data>
+  <data name="Menu_About" xml:space="preserve">
+    <value>ABOUT</value>
+  </data>
+  <data name="Menu_Difficulty" xml:space="preserve">
+    <value>Difficulty:</value>
+  </data>
+
+  <data name="Game_Score" xml:space="preserve">
+    <value>SCORE</value>
+  </data>
+  <data name="Game_Wave" xml:space="preserve">
+    <value>WAVE</value>
+  </data>
+  <data name="Game_Lives" xml:space="preserve">
+    <value>LIVES</value>
+  </data>
+  <data name="Game_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Game_Restart" xml:space="preserve">
+    <value>Restart</value>
+  </data>
+  <data name="Game_ToMenu" xml:space="preserve">
+    <value>To Menu</value>
+  </data>
+  <data name="Game_Fire" xml:space="preserve">
+    <value>FIRE</value>
+  </data>
+
+  <data name="Results_GameOver" xml:space="preserve">
+    <value>GAME OVER</value>
+  </data>
+  <data name="Results_NewRecord" xml:space="preserve">
+    <value>★ NEW SESSION RECORD! ★</value>
+  </data>
+  <data name="Results_YourScore" xml:space="preserve">
+    <value>YOUR SCORE</value>
+  </data>
+  <data name="Results_WavesCleared" xml:space="preserve">
+    <value>Waves Cleared</value>
+  </data>
+  <data name="Results_SessionRecord" xml:space="preserve">
+    <value>Session Record</value>
+  </data>
+  <data name="Results_PlayAgain" xml:space="preserve">
+    <value>PLAY AGAIN</value>
+  </data>
+  <data name="Results_BackToMenu" xml:space="preserve">
+    <value>MAIN MENU</value>
+  </data>
+
+  <data name="Scores_Title" xml:space="preserve">
+    <value>HIGH SCORES</value>
+  </data>
+  <data name="Scores_Subtitle" xml:space="preserve">
+    <value>★ Galactic Hall of Fame ★</value>
+  </data>
+  <data name="Scores_Rank" xml:space="preserve">
+    <value>#</value>
+  </data>
+  <data name="Scores_Points" xml:space="preserve">
+    <value>SCORE</value>
+  </data>
+  <data name="Scores_Difficulty" xml:space="preserve">
+    <value>DIFFICULTY</value>
+  </data>
+  <data name="Scores_Date" xml:space="preserve">
+    <value>DATE</value>
+  </data>
+  <data name="Scores_Empty" xml:space="preserve">
+    <value>No records yet</value>
+  </data>
+
+  <data name="About_Title" xml:space="preserve">
+    <value>ABOUT</value>
+  </data>
+  <data name="About_Rules" xml:space="preserve">
+    <value>★ GAME RULES</value>
+  </data>
+  <data name="About_Controls" xml:space="preserve">
+    <value>★ CONTROLS</value>
+  </data>
+  <data name="About_Project" xml:space="preserve">
+    <value>★ PROJECT INFO</value>
+  </data>
+
+  <data name="Settings_Title" xml:space="preserve">
+    <value>SETTINGS</value>
+  </data>
+  <data name="Settings_Subtitle" xml:space="preserve">
+    <value>Game &amp; UI Options</value>
+  </data>
+  <data name="Settings_Sound" xml:space="preserve">
+    <value>Sound Effects</value>
+  </data>
+  <data name="Settings_SoundDesc" xml:space="preserve">
+    <value>Play laser shots and explosion sounds</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Color Theme</value>
+  </data>
+  <data name="Settings_Schedule" xml:space="preserve">
+    <value>Scheduled Theme</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Settings_Close" xml:space="preserve">
+    <value>CLOSE</value>
+  </data>
+
+  <data name="Diff_Easy" xml:space="preserve">
+    <value>Easy</value>
+  </data>
+  <data name="Diff_Normal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="Diff_Hard" xml:space="preserve">
+    <value>Hard</value>
+  </data>
+
+  <data name="Menu_NewGame" xml:space="preserve">
+    <value>TUTORIAL</value>
+  </data>
+  <data name="Menu_EndlessMode" xml:space="preserve">
+    <value>ENDLESS MODE</value>
+  </data>
+  <data name="Story_Speaker_Ares" xml:space="preserve">
+    <value>ARES-2</value>
+  </data>
+  <data name="Story_Btn_Next" xml:space="preserve">
+    <value>NEXT</value>
+  </data>
+  <data name="Story_Btn_Skip" xml:space="preserve">
+    <value>SKIP</value>
+  </data>
+  <data name="Story_Btn_Launch" xml:space="preserve">
+    <value>LAUNCH!</value>
+  </data>
+  <data name="Story_Tag_1" xml:space="preserve">
+    <value>ALERT</value>
+  </data>
+  <data name="Story_Tag_2" xml:space="preserve">
+    <value>ONLINE</value>
+  </data>
+  <data name="Story_Tag_3" xml:space="preserve">
+    <value>PROTOTYPE</value>
+  </data>
+  <data name="Story_Tag_4" xml:space="preserve">
+    <value>LAUNCH</value>
+  </data>
+  <data name="Story_Intro_1" xml:space="preserve">
+    <value>Perimeter alert! All squadrons are cut off in the next sector. Initiating 'Last in Line' protocol... Congrats, cadet: your cryo-pod was closest to the door.</value>
+  </data>
+  <data name="Story_Intro_2" xml:space="preserve">
+    <value>I'm Ares-2, an ex-cruiser tactical AI exiled to babysit rookies. Don't look at me like that—I expected retirement, not babysitting a half-asleep cadet in deep space.</value>
+  </data>
+  <data name="Story_Intro_3" xml:space="preserve">
+    <value>Since it's an emergency, I'm unsealing the restricted bay. You're flying the 'Vanguard' prototype: heavy cannons, fresh shields, firepower for a whole squad. Just don't scratch the paint!</value>
+  </data>
+  <data name="Story_Intro_4" xml:space="preserve">
+    <value>Airlocks open, engines at full thrust. Let's check if cryo-sleep wiped your memory of left and right. Let's move!</value>
+  </data>
+
+  <data name="Tut_Step1_Start" xml:space="preserve">
+    <value>Drag your finger across the screen—let's test RCS thrusters. Weapons are on safety for now, cadet.</value>
+  </data>
+  <data name="Tut_Step1_Moved" xml:space="preserve">
+    <value>Systems checked! Asteroid cluster ahead—hold your finger on screen and blast them with both laser miniguns.</value>
+  </data>
+  <data name="Tut_Step1_RockBroken" xml:space="preserve">
+    <value>Boom! Now that's firepower! Gotta admit, a combat cockpit beats warehouse duty any day.</value>
+  </data>
+  <data name="Tut_Step1_HudShield" xml:space="preserve">
+    <value>Check your HUD: left is hull integrity, right is energy shield. Shield absorbs hits first and recharges shortly after avoiding fire.</value>
+  </data>
+  <data name="Tut_Step1_ExplainHealth" xml:space="preserve">
+    <value>Look left—this is your hull health. If it drops to zero, the ship is destroyed.</value>
+  </data>
+  <data name="Tut_Step1_ExplainShield" xml:space="preserve">
+    <value>And on the right is your energy shield. It absorbs damage first and recharges shortly after avoiding hits.</value>
+  </data>
+  <data name="Tut_Step1_ExplainSettings" xml:space="preserve">
+    <value>Top-left is the settings and pause button. Tap it anytime if you need a break or want to return to menu.</value>
+  </data>
+  <data name="Tut_Step2_Spawn" xml:space="preserve">
+    <value>Wait... Who spawned targets here? Scanning... Oh. Not holograms—real Swarm scouts! Tear them apart while shields hold!</value>
+  </data>
+  <data name="Tut_Step2_Wave2" xml:space="preserve">
+    <value>Another group incoming—and assault divers with them! Stay sharp.</value>
+  </data>
+  <data name="Tut_Step2_Diver" xml:space="preserve">
+    <value>One is diving straight at us! Dodge sideways!</value>
+  </data>
+  <data name="Tut_Step2_Cleared" xml:space="preserve">
+    <value>All clear! Imagine rushing a prototype with pea-shooters. Two more flights like this and we're getting medals!</value>
+  </data>
+  <data name="Tut_Step3_BossSpawn" xml:space="preserve">
+    <value>Spoke too soon... Massive radar signature. Heavy interceptor! Shields up—light it up!</value>
+  </data>
+  <data name="Tut_Step3_Boss75" xml:space="preserve">
+    <value>Looking good! Its armor is melting faster than my pride in storage!</value>
+  </data>
+  <data name="Tut_Step3_BossPhase2" xml:space="preserve">
+    <value>First armor layer down! Watch out—it switched patterns: aimed wing shots and wide salvos!</value>
+  </data>
+  <data name="Tut_Step3_Boss50" xml:space="preserve">
+    <value>Wait—it's overcharging its core! Evade— Damn! Shields offline, weapons fried!</value>
+  </data>
+  <data name="Tut_Step3_BossCoreCharge" xml:space="preserve">
+    <value>Wait—it's overcharging its central core! Get out of the line of fire!</value>
+  </data>
+  <data name="Tut_Step3_BossEmpHit" xml:space="preserve">
+    <value>Damn! Massive EMP blast—shields offline, weapons fried!</value>
+  </data>
+  <data name="Tut_Step3_Hyperjump" xml:space="preserve">
+    <value>Main bus is frying! Triggering blind hyperjump before we're spaced! Hang on, cadet!</value>
+  </data>
+
+  <data name="Tut_Boss_Name" xml:space="preserve">
+    <value>SWARM INTERCEPTOR</value>
+  </data>
+  <data name="Game_Pause_Title" xml:space="preserve">
+    <value>PAUSED</value>
+  </data>
+  <data name="Game_Pause_Resume" xml:space="preserve">
+    <value>RESUME</value>
+  </data>
+  <data name="Game_Pause_MainMenu" xml:space="preserve">
+    <value>MAIN MENU</value>
+  </data>
+  <data name="Game_Pause_Settings" xml:space="preserve">
+    <value>SETTINGS</value>
+  </data>
+  <data name="Menu_DebugMenu" xml:space="preserve">
+    <value>DEV MENU</value>
+  </data>
+  <data name="Game_Over_Title" xml:space="preserve">
+    <value>HULL DESTROYED</value>
+  </data>
+  <data name="Game_Over_Subtitle" xml:space="preserve">
+    <value>The Vanguard couldn't hold. Let's try again, cadet!</value>
+  </data>
+  <data name="Game_Over_Retry" xml:space="preserve">
+    <value>RETRY TUTORIAL</value>
+  </data>
+  <data name="Game_Over_Arcade_Subtitle" xml:space="preserve">
+    <value>The Swift-1 was shot down. Let's launch again, pilot!</value>
+  </data>
+  <data name="Game_Over_Arcade_Retry" xml:space="preserve">
+    <value>RETRY MISSION</value>
+  </data>
+  <data name="Tutorial_Done_Title" xml:space="preserve">
+    <value>TRAINING COMPLETE</value>
+  </data>
+  <data name="Tutorial_Done_Subtitle" xml:space="preserve">
+    <value>Next up: Endless Mode</value>
+  </data>
+  <data name="Tutorial_Done_Continue" xml:space="preserve">
+    <value>CONTINUE</value>
+  </data>
+  <data name="Tutorial_Done_MainMenu" xml:space="preserve">
+    <value>MAIN MENU</value>
+  </data>
+
+  <data name="Story_Epilogue_Tag_1" xml:space="preserve">
+    <value>ADRIFT</value>
+  </data>
+  <data name="Story_Epilogue_Tag_2" xml:space="preserve">
+    <value>DRYDOCK</value>
+  </data>
+  <data name="Story_Epilogue_1" xml:space="preserve">
+    <value>Comms up? We're alive... mostly. Dropped out of hyperspace near a remote orbital station. Local tugboats already hooked our tin can and are towing us into drydock.</value>
+  </data>
+  <data name="Story_Epilogue_2" xml:space="preserve">
+    <value>Bad news: the station has zero parts or resources to rebuild the 'Vanguard'—it's mothballed for now. They moved us into a beat-up 'Swift-1' with a basic blaster. Don't grimace—at least it flies! Want better guns? Earn them out there.</value>
+  </data>
+  <data name="Story_Btn_ToBattle" xml:space="preserve">
+    <value>TO BATTLE!</value>
+  </data>
+</root>

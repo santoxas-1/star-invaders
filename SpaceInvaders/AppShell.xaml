@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Shell xmlns="http://xamarin.com/schemas/2014/forms" 
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:views="clr-namespace:SpaceInvaders.Views"
+       x:Class="SpaceInvaders.AppShell"
+       FlyoutBehavior="Flyout"
+       BackgroundColor="#161B22"
+       ForegroundColor="#FFD700"
+       TitleColor="#FFD700"
+       FlyoutBackgroundColor="#0D1117">
+
+    <!-- Заголовок бокового меню Flyout -->
+    <Shell.FlyoutHeader>
+        <Grid HeightRequest="130" BackgroundColor="#161B22" Padding="20">
+            <StackLayout VerticalOptions="Center">
+                <Label Text="STAR INVADERS" 
+                       TextColor="#FFD700" 
+                       FontSize="22" 
+                       FontAttributes="Bold" />
+                <Label Text="Космические захватчики" 
+                       TextColor="#8B949E" 
+                       FontSize="13" />
+            </StackLayout>
+        </Grid>
+    </Shell.FlyoutHeader>
+
+    <!-- Уровень 1: Главное меню -->
+    <FlyoutItem Title="Главное меню" Route="menu">
+        <ShellContent ContentTemplate="{DataTemplate views:MenuPage}" />
+    </FlyoutItem>
+
+    <!-- Уровень 1 -> Уровень 2: Экран игры -->
+    <FlyoutItem Title="Игра" Route="game">
+        <ShellContent ContentTemplate="{DataTemplate views:GamePage}" />
+    </FlyoutItem>
+
+    <!-- Уровень 1 -> Уровень 2: Таблица рекордов -->
+    <FlyoutItem Title="Рекорды" Route="scores">
+        <ShellContent ContentTemplate="{DataTemplate views:ScoresPage}" />
+    </FlyoutItem>
+
+    <!-- Уровень 1 -> Модальное окно: Настройки -->
+    <FlyoutItem Title="Настройки" Route="settings">
+        <ShellContent ContentTemplate="{DataTemplate views:SettingsPage}" />
+    </FlyoutItem>
+
+    <!-- Уровень 1 -> Уровень 2: О программе -->
+    <FlyoutItem Title="О программе" Route="about">
+        <ShellContent ContentTemplate="{DataTemplate views:AboutPage}" />
+    </FlyoutItem>
+
+</Shell>

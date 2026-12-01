@@ -1,0 +1,335 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <data name="Menu_Title" xml:space="preserve">
+    <value>STAR INVADERS</value>
+  </data>
+  <data name="Menu_Play" xml:space="preserve">
+    <value>ИГРАТЬ</value>
+  </data>
+  <data name="Menu_Scores" xml:space="preserve">
+    <value>ТАБЛИЦА РЕКОРДОВ</value>
+  </data>
+  <data name="Menu_Settings" xml:space="preserve">
+    <value>НАСТРОЙКИ</value>
+  </data>
+  <data name="Menu_About" xml:space="preserve">
+    <value>О ПРОГРАММЕ</value>
+  </data>
+  <data name="Menu_Difficulty" xml:space="preserve">
+    <value>Сложность:</value>
+  </data>
+
+  <data name="Game_Score" xml:space="preserve">
+    <value>ОЧКИ</value>
+  </data>
+  <data name="Game_Wave" xml:space="preserve">
+    <value>ВОЛНА</value>
+  </data>
+  <data name="Game_Lives" xml:space="preserve">
+    <value>ЖИЗНИ</value>
+  </data>
+  <data name="Game_Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Game_Restart" xml:space="preserve">
+    <value>Заново</value>
+  </data>
+  <data name="Game_ToMenu" xml:space="preserve">
+    <value>В меню</value>
+  </data>
+  <data name="Game_Fire" xml:space="preserve">
+    <value>ОГОНЬ</value>
+  </data>
+
+  <data name="Results_GameOver" xml:space="preserve">
+    <value>ИГРА ОКОНЧЕНА</value>
+  </data>
+  <data name="Results_NewRecord" xml:space="preserve">
+    <value>★ НОВЫЙ РЕКОРД СЕССИИ! ★</value>
+  </data>
+  <data name="Results_YourScore" xml:space="preserve">
+    <value>ВАШ СЧЁТ</value>
+  </data>
+  <data name="Results_WavesCleared" xml:space="preserve">
+    <value>Пройдено волн</value>
+  </data>
+  <data name="Results_SessionRecord" xml:space="preserve">
+    <value>Рекорд сессии</value>
+  </data>
+  <data name="Results_PlayAgain" xml:space="preserve">
+    <value>ИГРАТЬ ЕЩЁ РАЗ</value>
+  </data>
+  <data name="Results_BackToMenu" xml:space="preserve">
+    <value>В ГЛАВНОЕ МЕНЮ</value>
+  </data>
+
+  <data name="Scores_Title" xml:space="preserve">
+    <value>ТАБЛИЦА РЕКОРДОВ</value>
+  </data>
+  <data name="Scores_Subtitle" xml:space="preserve">
+    <value>★ Зал славы защитников галактики ★</value>
+  </data>
+  <data name="Scores_Rank" xml:space="preserve">
+    <value>#</value>
+  </data>
+  <data name="Scores_Points" xml:space="preserve">
+    <value>ОЧКИ</value>
+  </data>
+  <data name="Scores_Difficulty" xml:space="preserve">
+    <value>СЛОЖНОСТЬ</value>
+  </data>
+  <data name="Scores_Date" xml:space="preserve">
+    <value>ДАТА</value>
+  </data>
+  <data name="Scores_Empty" xml:space="preserve">
+    <value>Пока нет рекордов</value>
+  </data>
+
+  <data name="About_Title" xml:space="preserve">
+    <value>О ПРОГРАММЕ</value>
+  </data>
+  <data name="About_Rules" xml:space="preserve">
+    <value>★ ПРАВИЛА ИГРЫ</value>
+  </data>
+  <data name="About_Controls" xml:space="preserve">
+    <value>★ УПРАВЛЕНИЕ</value>
+  </data>
+  <data name="About_Project" xml:space="preserve">
+    <value>★ СВЕДЕНИЯ О ПРОЕКТЕ</value>
+  </data>
+
+  <data name="Settings_Title" xml:space="preserve">
+    <value>НАСТРОЙКИ</value>
+  </data>
+  <data name="Settings_Subtitle" xml:space="preserve">
+    <value>Параметры игры и интерфейса</value>
+  </data>
+  <data name="Settings_Sound" xml:space="preserve">
+    <value>Звуковые эффекты</value>
+  </data>
+  <data name="Settings_SoundDesc" xml:space="preserve">
+    <value>Воспроизводить звуки выстрелов и взрывов</value>
+  </data>
+  <data name="Settings_Theme" xml:space="preserve">
+    <value>Тема оформления</value>
+  </data>
+  <data name="Settings_Schedule" xml:space="preserve">
+    <value>Тема по расписанию</value>
+  </data>
+  <data name="Settings_Language" xml:space="preserve">
+    <value>Язык интерфейса</value>
+  </data>
+  <data name="Settings_Close" xml:space="preserve">
+    <value>ЗАКРЫТЬ</value>
+  </data>
+
+  <data name="Diff_Easy" xml:space="preserve">
+    <value>Легко</value>
+  </data>
+  <data name="Diff_Normal" xml:space="preserve">
+    <value>Нормально</value>
+  </data>
+  <data name="Diff_Hard" xml:space="preserve">
+    <value>Сложно</value>
+  </data>
+
+  <data name="Menu_NewGame" xml:space="preserve">
+    <value>ОБУЧЕНИЕ</value>
+  </data>
+  <data name="Menu_EndlessMode" xml:space="preserve">
+    <value>БЕСКОНЕЧНЫЙ РЕЖИМ</value>
+  </data>
+  <data name="Story_Speaker_Ares" xml:space="preserve">
+    <value>АРЕС-2</value>
+  </data>
+  <data name="Story_Btn_Next" xml:space="preserve">
+    <value>ДАЛЕЕ</value>
+  </data>
+  <data name="Story_Btn_Skip" xml:space="preserve">
+    <value>ПРОПУСТИТЬ</value>
+  </data>
+  <data name="Story_Btn_Launch" xml:space="preserve">
+    <value>В ПОЛЁТ!</value>
+  </data>
+  <data name="Story_Tag_1" xml:space="preserve">
+    <value>ТРЕВОГА</value>
+  </data>
+  <data name="Story_Tag_2" xml:space="preserve">
+    <value>В СЕТИ</value>
+  </data>
+  <data name="Story_Tag_3" xml:space="preserve">
+    <value>ПРОТОТИП</value>
+  </data>
+  <data name="Story_Tag_4" xml:space="preserve">
+    <value>ЗАПУСК</value>
+  </data>
+  <data name="Story_Intro_1" xml:space="preserve">
+    <value>Внимание, тревога периметра! Все эскадрильи отрезаны в соседнем секторе. Запускаю протокол «Последний в очереди»... Поздравляю, курсант: твоя капсула оказалась ближе всех к двери.</value>
+  </data>
+  <data name="Story_Intro_2" xml:space="preserve">
+    <value>Я — Арес-2, бывший тактический ИИ крейсера, сосланный нянчить стажёров. Не смотри на меня так: да, я хотел на пенсию, а не лететь в космос с полусонным новичком.</value>
+  </data>
+  <data name="Story_Intro_3" xml:space="preserve">
+    <value>Раз уж у нас ЧП, открываю опечатанный бокс. Полетишь на прототипе «Авангард»: усиленные пушки, свежие щиты, дури — на целый взвод. Только не поцарапай краску!</value>
+  </data>
+  <data name="Story_Intro_4" xml:space="preserve">
+    <value>Шлюзы открыты, двигатели на полную. Сейчас проверим, не забыл ли ты в криосне, где у штурвала право и лево. Поехали!</value>
+  </data>
+
+  <data name="Tut_Step1_Start" xml:space="preserve">
+    <value>Веди пальцем по экрану — проверим маневровые сопла. Орудия пока на предохранителе, курсант.</value>
+  </data>
+  <data name="Tut_Step1_Moved" xml:space="preserve">
+    <value>Системы проверены! Впереди пояс астероидов — зажми палец на экране и раскроши их лазерными миниганами.</value>
+  </data>
+  <data name="Tut_Step1_RockBroken" xml:space="preserve">
+    <value>Бам! Вот это я понимаю — калибр! В боевом кресле мне нравится куда больше, чем на складе.</value>
+  </data>
+  <data name="Tut_Step1_HudShield" xml:space="preserve">
+    <value>Глянь на приборы: слева — броня корпуса, справа — силовой щит. Щит гасит первые удары и перезаряжается спустя пару секунд без урона.</value>
+  </data>
+  <data name="Tut_Step1_ExplainHealth" xml:space="preserve">
+    <value>Смотри слева — это здоровье корпуса. Если оно упадёт до нуля, корабль будет уничтожен.</value>
+  </data>
+  <data name="Tut_Step1_ExplainShield" xml:space="preserve">
+    <value>А справа — твой силовой щит. Он первым принимает урон и перезаряжается спустя пару секунд без попаданий.</value>
+  </data>
+  <data name="Tut_Step1_ExplainSettings" xml:space="preserve">
+    <value>Сверху слева — кнопка настроек и паузы. Нажми её в любой момент, если нужно передохнуть или выйти в меню.</value>
+  </data>
+  <data name="Tut_Step2_Spawn" xml:space="preserve">
+    <value>Стоп... Откуда здесь цели? Сканер... Ох. Это не голограммы — настоящие разведчики Роя! Разбери их, пока щиты держат!</value>
+  </data>
+  <data name="Tut_Step2_Wave2" xml:space="preserve">
+    <value>Ещё одна группа на подходе — и среди них штурмовые камикадзе! Будь начеку.</value>
+  </data>
+  <data name="Tut_Step2_Diver" xml:space="preserve">
+    <value>Один пошёл на таран! Уводи «Авангард» в сторону!</value>
+  </data>
+  <data name="Tut_Step2_Cleared" xml:space="preserve">
+    <value>Чисто! Ну ты посмотри на них — полезли на прототип с пукалками. Ещё пара таких вылетов, и нам выпишут медаль!</value>
+  </data>
+  <data name="Tut_Step3_BossSpawn" xml:space="preserve">
+    <value>Рано обрадовался... На радаре жирная отметка. Крупный перехватчик! Щиты на полную — жги по центру!</value>
+  </data>
+  <data name="Tut_Step3_Boss75" xml:space="preserve">
+    <value>Отлично пошло! Его броня сыпется быстрее, чем моя самооценка на складе!</value>
+  </data>
+  <data name="Tut_Step3_BossPhase2" xml:space="preserve">
+    <value>Первая броня пробита! Осторожнее — он сменил тактику: прицельные крыльевые и веерные залпы!</value>
+  </data>
+  <data name="Tut_Step3_Boss50" xml:space="preserve">
+    <value>Стоп — он перегружает ядро! Уходи... Чёрт! Щиты в ноль, орудия выжгло!</value>
+  </data>
+  <data name="Tut_Step3_BossCoreCharge" xml:space="preserve">
+    <value>Стоп — он перегружает центральное ядро! Уходи с линии огня!</value>
+  </data>
+  <data name="Tut_Step3_BossEmpHit" xml:space="preserve">
+    <value>Чёрт! Мощный ЭМИ-разряд — щиты в ноль, орудия выжгло!</value>
+  </data>
+  <data name="Tut_Step3_Hyperjump" xml:space="preserve">
+    <value>Главная шина горит! Врубаю слепой гиперпрыжок, пока нас не добили! Держись, курсант!</value>
+  </data>
+
+  <data name="Tut_Boss_Name" xml:space="preserve">
+    <value>ПЕРЕХВАТЧИК РОЯ</value>
+  </data>
+  <data name="Game_Pause_Title" xml:space="preserve">
+    <value>ПАУЗА</value>
+  </data>
+  <data name="Game_Pause_Resume" xml:space="preserve">
+    <value>ВОЗОБНОВИТЬ</value>
+  </data>
+  <data name="Game_Pause_MainMenu" xml:space="preserve">
+    <value>НА ГЛАВНЫЙ ЭКРАН</value>
+  </data>
+  <data name="Game_Pause_Settings" xml:space="preserve">
+    <value>НАСТРОЙКИ</value>
+  </data>
+  <data name="Menu_DebugMenu" xml:space="preserve">
+    <value>МЕНЮ РАЗРАБОТЧИКА</value>
+  </data>
+  <data name="Game_Over_Title" xml:space="preserve">
+    <value>КОРПУС УНИЧТОЖЕН</value>
+  </data>
+  <data name="Game_Over_Subtitle" xml:space="preserve">
+    <value>«Авангард» не выдержал огня. Попробуем ещё раз, курсант!</value>
+  </data>
+  <data name="Game_Over_Retry" xml:space="preserve">
+    <value>ПОВТОРИТЬ ОБУЧЕНИЕ</value>
+  </data>
+  <data name="Game_Over_Arcade_Subtitle" xml:space="preserve">
+    <value>«Стриж-1» уничтожен в бою. Попробуем ещё раз, пилот!</value>
+  </data>
+  <data name="Game_Over_Arcade_Retry" xml:space="preserve">
+    <value>ПОВТОРИТЬ ВЫЛЕТ</value>
+  </data>
+  <data name="Tutorial_Done_Title" xml:space="preserve">
+    <value>ВЫ ПРОШЛИ ОБУЧЕНИЕ</value>
+  </data>
+  <data name="Tutorial_Done_Subtitle" xml:space="preserve">
+    <value>Дальше — бесконечный режим</value>
+  </data>
+  <data name="Tutorial_Done_Continue" xml:space="preserve">
+    <value>ПРОДОЛЖИТЬ</value>
+  </data>
+  <data name="Tutorial_Done_MainMenu" xml:space="preserve">
+    <value>ГЛАВНОЕ МЕНЮ</value>
+  </data>
+
+  <data name="Story_Epilogue_Tag_1" xml:space="preserve">
+    <value>ДРЕЙФ</value>
+  </data>
+  <data name="Story_Epilogue_Tag_2" xml:space="preserve">
+    <value>СТАНЦИЯ</value>
+  </data>
+  <data name="Story_Epilogue_1" xml:space="preserve">
+    <value>Связь есть? Мы живы... вроде бы. Нас выбросило на границе отдалённой орбитальной станции. Местные буксиры уже подцепили нашу консервную банку и тащат в ремонтный док.</value>
+  </data>
+  <data name="Story_Epilogue_2" xml:space="preserve">
+    <value>Плохие новости: на станции нет ни запчастей, ни ресурсов для «Авангарда» — его законсервировали до лучших времён. Нас с тобой пересадили на старый добрый «Стриж-1» с базовым бластером. Не кривись, зато летает! А на пушки покруче заработаешь в бою сам.</value>
+  </data>
+  <data name="Story_Btn_ToBattle" xml:space="preserve">
+    <value>В БОЙ!</value>
+  </data>
+</root>

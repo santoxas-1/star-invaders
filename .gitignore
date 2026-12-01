@@ -1,0 +1,22 @@
+# Бинарники и кэши сборки (.NET / Visual Studio / Xamarin)
+bin/
+obj/
+.vs/
+packages/
+TestResults/
+NuGet/
+out/
+*.mSYM/
+
+# Пользовательские файлы IDE
+*.user
+*.suo
+*.cache
+*.lock
+
+# Готовые APK и временные артефакты (APK публикуются через GitHub Releases)
+*.apk
+*.aab
+*.apk.idsig
+_probe/
+*.zip

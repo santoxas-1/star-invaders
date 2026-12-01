@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SpaceInvaders.ViewModels"
+             x:Class="SpaceInvaders.Views.AboutPage"
+             Title="О программе"
+             BackgroundColor="#0D1117">
+
+    <ContentPage.BindingContext>
+        <vm:AboutViewModel />
+    </ContentPage.BindingContext>
+
+    <!-- Разметка экрана "О программе" -->
+    <ScrollView>
+        <Grid RowDefinitions="Auto,*,Auto" Padding="18">
+
+            <!-- Заголовок -->
+            <StackLayout Grid.Row="0" Margin="0,16,0,14" HorizontalOptions="Center">
+                <Label Text="{Binding AppName}" 
+                       TextColor="#FFD700" 
+                       FontSize="26" 
+                       FontAttributes="Bold" 
+                       HorizontalTextAlignment="Center" />
+                <Label Text="{Binding Version}" 
+                       TextColor="#58A6FF" 
+                       FontSize="13" 
+                       HorizontalTextAlignment="Center" />
+            </StackLayout>
+
+            <!-- Основные карточки с инструкциями и правилами -->
+            <StackLayout Grid.Row="1" Spacing="14">
+
+                <!-- Карточка: Правила игры -->
+                <Frame BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="8">
+                        <Label Text="★ ПРАВИЛА ИГРЫ" TextColor="#FFD700" FontSize="15" FontAttributes="Bold" />
+                        <Label Text="• Управляйте космическим кораблём и отражайте волны захватчиков.&#10;• Враги маршируют стройными рядами и ускоряются по мере уменьшения их числа.&#10;• Не допускайте высадки пришельцев на нижнюю границу поля!&#10;• Стоимость врагов: Кальмар — 30 очков, Краб — 20 очков, Осьминог — 10 очков." 
+                               TextColor="#C9D1D9" FontSize="13" LineHeight="1.25" />
+                    </StackLayout>
+                </Frame>
+
+                <!-- Карточка: Схема управления -->
+                <Frame BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="8">
+                        <Label Text="★ УПРАВЛЕНИЕ" TextColor="#58A6FF" FontSize="15" FontAttributes="Bold" />
+                        <Label Text="1. Экранные кнопки: ◀ Влево, ▶ Вправо (зажмите для непрерывного хода), красная кнопка «ОГОНЬ».&#10;2. Перетаскивание (Touch Drag): проведите пальцем по экрану для плавного позиционирования корабля.&#10;3. Клавиатура (ПК / эмулятор):&#10;   • Стрелки [← / →] или [A / D] — перемещение&#10;   • [Пробел] — выстрел орудием&#10;   • [P / Escape] — пауза" 
+                               TextColor="#C9D1D9" FontSize="13" LineHeight="1.25" />
+                    </StackLayout>
+                </Frame>
+
+                <!-- Карточка: Информация о проекте -->
+                <Frame BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="8" Padding="16">
+                    <StackLayout Spacing="6">
+                        <Label Text="★ СВЕДЕНИЯ О ПРОЕКТЕ" TextColor="#7EE787" FontSize="15" FontAttributes="Bold" />
+                        <Label Text="{Binding StudentInfo}" TextColor="#C9D1D9" FontSize="12" />
+                        <Label Text="{Binding StackInfo}" TextColor="#8B949E" FontSize="11" />
+                        <Label Text="Дисплей: 360×640 (виртуальное поле) • Холст: SkiaSharp 2D" TextColor="#8B949E" FontSize="11" />
+                    </StackLayout>
+                </Frame>
+
+            </StackLayout>
+
+            <!-- Кнопка возврата в меню -->
+            <Button Grid.Row="2"
+                    Text="В ГЛАВНОЕ МЕНЮ"
+                    Command="{Binding BackToMenuCommand}"
+                    BackgroundColor="#30363D"
+                    TextColor="#F0F6FC"
+                    FontSize="15"
+                    HeightRequest="48"
+                    CornerRadius="8"
+                    Margin="0,16,0,8" />
+
+        </Grid>
+    </ScrollView>
+
+</ContentPage>
