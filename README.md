@@ -2,8 +2,6 @@
 
 <img src="docs/media/banner_readme.png" alt="Космические захватчики" width="420" />
 
-# Star Invaders
-
 [![Скачать APK](https://img.shields.io/github/v/release/santoxas-1/star-invaders?label=%D0%A1%D0%BA%D0%B0%D1%87%D0%B0%D1%82%D1%8C%20APK&color=2ea44f&style=for-the-badge)](https://github.com/santoxas-1/star-invaders/releases/latest)
 ![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 
