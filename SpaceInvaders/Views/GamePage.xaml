@@ -56,8 +56,8 @@
                BorderColor="#447DD3FC"
                CornerRadius="11"
                HasShadow="False"
-               Padding="9,6"
-               Margin="46,78,46,0"
+               Padding="10,7"
+               Margin="52,70,52,0"
                HorizontalOptions="FillAndExpand"
                VerticalOptions="Start">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
@@ -67,107 +67,112 @@
                                    HeightRequest="24"
                                    PaintSurface="OnPaintAiAvatar"
                                    VerticalOptions="Start" />
-                <StackLayout Grid.Column="1" Spacing="1">
+                <StackLayout Grid.Column="1" Spacing="2">
                     <Label Text="{Binding SpeakerName}"
                            TextColor="#7DD3FC"
-                           FontSize="13"
+                           FontSize="12.5"
                            FontAttributes="Bold" />
                     <Label Text="{Binding DialogText}"
                            TextColor="#F0F6FC"
-                           FontSize="13.5"
-                           LineHeight="1.12" />
+                           FontSize="13"
+                           LineHeight="1.15"
+                           LineBreakMode="WordWrap" />
                 </StackLayout>
             </Grid>
         </Frame>
 
-        <!-- Меню паузы: затемнение и стеклянные кнопки (Возобновить, Настройки, На главный экран) -->
+        <!-- Меню паузы: затемнение и стеклянные кнопки -->
         <Grid x:Name="PauseOverlay"
               IsVisible="{Binding IsPaused}"
               BackgroundColor="#B8050811"
               InputTransparent="False">
-            <StackLayout Spacing="14"
-                         WidthRequest="232"
-                         HorizontalOptions="Center"
-                         VerticalOptions="Center">
-                <Label Text="{Binding PauseTitle}"
-                       TextColor="#F0F6FC"
-                       FontSize="24"
-                       FontAttributes="Bold"
-                       CharacterSpacing="2.4"
-                       HorizontalTextAlignment="Center"
-                       Margin="0,0,0,8" />
+            <ScrollView VerticalScrollBarVisibility="Never" VerticalOptions="Center">
+                <StackLayout Spacing="12"
+                             WidthRequest="268"
+                             Padding="0,16"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Center">
+                    <Label Text="{Binding PauseTitle}"
+                           TextColor="#F0F6FC"
+                           FontSize="24"
+                           FontAttributes="Bold"
+                           CharacterSpacing="2.4"
+                           HorizontalTextAlignment="Center"
+                           Margin="0,0,0,8" />
 
-                <controls:GlassButton HeightRequest="48"
-                                      FillColor="#247DD3FC"
-                                      BorderColor="#78BAE6FD"
-                                      Text="{Binding ResumeText}"
-                                      Command="{Binding ResumeCommand}"
-                                      FontSize="14.5"
-                                      CharacterSpacing="1.1" />
+                    <controls:GlassButton FillColor="#247DD3FC"
+                                          BorderColor="#78BAE6FD"
+                                          Text="{Binding ResumeText}"
+                                          Command="{Binding ResumeCommand}"
+                                          FontSize="14"
+                                          CharacterSpacing="1.0" />
 
-                <controls:GlassButton HeightRequest="46"
-                                      FillColor="#203FB950"
-                                      BorderColor="#683FB950"
-                                      Text="{Binding RestartText}"
-                                      Command="{Binding RestartFromPauseCommand}"
-                                      FontSize="13.5"
-                                      CharacterSpacing="1.0" />
+                    <controls:GlassButton FillColor="#207DD3FC"
+                                          BorderColor="#66BAE6FD"
+                                          Text="{Binding RestartText}"
+                                          Command="{Binding RestartFromPauseCommand}"
+                                          FontSize="14"
+                                          CharacterSpacing="1.0" />
 
-                <Frame HeightRequest="46"
-                       CornerRadius="14"
-                       Padding="0"
-                       HasShadow="False"
-                       BackgroundColor="#207DD3FC"
-                       BorderColor="#60BAE6FD">
-                    <Frame.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding OpenSettingsCommand}" />
-                    </Frame.GestureRecognizers>
-                    <Grid>
-                        <BoxView HeightRequest="1"
-                                 Margin="14,0"
-                                 BackgroundColor="#36FFFFFF"
-                                 VerticalOptions="Start" />
-                        <StackLayout Orientation="Horizontal"
-                                     Spacing="8"
-                                     HorizontalOptions="Center"
-                                     VerticalOptions="Center">
-                            <skia:SKCanvasView WidthRequest="22"
-                                               HeightRequest="22"
-                                               PaintSurface="OnPaintSettingsGearIcon"
-                                               InputTransparent="True"
-                                               VerticalOptions="Center" />
-                            <Label Text="{Binding SettingsText}"
-                                   TextColor="#F0F6FC"
-                                   FontSize="13.5"
-                                   FontAttributes="Bold"
-                                   CharacterSpacing="1.0"
-                                   VerticalOptions="Center" />
-                        </StackLayout>
-                    </Grid>
-                </Frame>
+                    <Frame CornerRadius="14"
+                           Padding="0"
+                           HasShadow="False"
+                           BackgroundColor="#207DD3FC"
+                           BorderColor="#60BAE6FD">
+                        <Frame.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding OpenSettingsCommand}" />
+                        </Frame.GestureRecognizers>
+                        <Grid>
+                            <BoxView HeightRequest="48"
+                                     WidthRequest="0"
+                                     Opacity="0"
+                                     InputTransparent="True" />
+                            <BoxView HeightRequest="1"
+                                     Margin="14,0"
+                                     BackgroundColor="#36FFFFFF"
+                                     VerticalOptions="Start" />
+                            <StackLayout Orientation="Horizontal"
+                                         Spacing="8"
+                                         Padding="16,12"
+                                         HorizontalOptions="Center"
+                                         VerticalOptions="Center">
+                                <skia:SKCanvasView WidthRequest="22"
+                                                   HeightRequest="22"
+                                                   PaintSurface="OnPaintSettingsGearIcon"
+                                                   InputTransparent="True"
+                                                   VerticalOptions="Center" />
+                                <Label Text="{Binding SettingsText}"
+                                       TextColor="#F0F6FC"
+                                       FontSize="14"
+                                       FontAttributes="Bold"
+                                       CharacterSpacing="1.0"
+                                       LineBreakMode="WordWrap"
+                                       VerticalOptions="Center" />
+                            </StackLayout>
+                        </Grid>
+                    </Frame>
 
-                <controls:GlassButton HeightRequest="46"
-                                      FillColor="#208B949E"
-                                      BorderColor="#558B949E"
-                                      HighlightColor="#28FFFFFF"
-                                      Text="{Binding MainMenuText}"
-                                      TextColor="#C9D1D9"
-                                      Command="{Binding MainMenuCommand}"
-                                      FontSize="13.5"
-                                      CharacterSpacing="1.0" />
+                    <controls:GlassButton FillColor="#208B949E"
+                                          BorderColor="#558B949E"
+                                          HighlightColor="#28FFFFFF"
+                                          Text="{Binding MainMenuText}"
+                                          TextColor="#C9D1D9"
+                                          Command="{Binding MainMenuCommand}"
+                                          FontSize="14"
+                                          CharacterSpacing="1.0" />
 
-                <!-- Отдельная кнопка меню разработчика видна только при включённом дебаг-режиме -->
-                <controls:GlassButton IsVisible="{Binding ShowDebugButton}"
-                                      HeightRequest="44"
-                                      FillColor="#2058A6FF"
-                                      BorderColor="#707DD3FC"
-                                      HighlightColor="#36FFFFFF"
-                                      Text="{Binding DebugMenuText}"
-                                      TextColor="#7DD3FC"
-                                      Command="{Binding OpenDebugMenuCommand}"
-                                      FontSize="12.5"
-                                      CharacterSpacing="1.0" />
-            </StackLayout>
+                    <!-- Отдельная кнопка меню разработчика видна только при включённом дебаг-режиме -->
+                    <controls:GlassButton IsVisible="{Binding ShowDebugButton}"
+                                          FillColor="#2058A6FF"
+                                          BorderColor="#707DD3FC"
+                                          HighlightColor="#36FFFFFF"
+                                          Text="{Binding DebugMenuText}"
+                                          TextColor="#7DD3FC"
+                                          Command="{Binding OpenDebugMenuCommand}"
+                                          FontSize="14"
+                                          CharacterSpacing="1.0" />
+                </StackLayout>
+            </ScrollView>
         </Grid>
 
         <!-- Экран поражения (при падении HP корпуса до 0) -->
@@ -175,92 +180,96 @@
               IsVisible="{Binding IsGameOver}"
               BackgroundColor="#CC050811"
               InputTransparent="False">
-            <StackLayout Spacing="14"
-                         WidthRequest="248"
-                         HorizontalOptions="Center"
-                         VerticalOptions="Center">
-                <Label Text="{Binding GameOverTitle}"
-                       TextColor="#F85149"
-                       FontSize="21"
-                       FontAttributes="Bold"
-                       CharacterSpacing="1.4"
-                       HorizontalTextAlignment="Center" />
+            <ScrollView VerticalScrollBarVisibility="Never" VerticalOptions="Center">
+                <StackLayout Spacing="12"
+                             WidthRequest="268"
+                             Padding="0,16"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Center">
+                    <Label Text="{Binding GameOverTitle}"
+                           TextColor="#F85149"
+                           FontSize="21"
+                           FontAttributes="Bold"
+                           CharacterSpacing="1.3"
+                           HorizontalTextAlignment="Center" />
 
-                <Label Text="{Binding GameOverSubtitle}"
-                       TextColor="#9BA7B4"
-                       FontSize="13.5"
-                       HorizontalTextAlignment="Center"
-                       Margin="0,0,0,6" />
+                    <Label Text="{Binding GameOverSubtitle}"
+                           TextColor="#9BA7B4"
+                           FontSize="13.5"
+                           LineBreakMode="WordWrap"
+                           HorizontalTextAlignment="Center"
+                           Margin="0,0,0,6" />
 
-                <controls:GlassButton IsVisible="{Binding ShowResultsButton}"
-                                      HeightRequest="48"
-                                      FillColor="#2658A6FF"
-                                      BorderColor="#887DD3FC"
-                                      Text="{Binding ResultsText}"
-                                      TextColor="#7DD3FC"
-                                      Command="{Binding OpenResultsCommand}"
-                                      FontSize="14.5"
-                                      CharacterSpacing="1.0" />
+                    <controls:GlassButton IsVisible="{Binding ShowResultsButton}"
+                                          FillColor="#247DD3FC"
+                                          BorderColor="#78BAE6FD"
+                                          Text="{Binding ResultsText}"
+                                          TextColor="#F0F6FC"
+                                          Command="{Binding OpenResultsCommand}"
+                                          FontSize="14"
+                                          CharacterSpacing="1.0" />
 
-                <controls:GlassButton HeightRequest="48"
-                                      FillColor="#263FB950"
-                                      BorderColor="#883FB950"
-                                      Text="{Binding RetryText}"
-                                      Command="{Binding RetryCommand}"
-                                      FontSize="14"
-                                      CharacterSpacing="1.0" />
+                    <controls:GlassButton FillColor="#207DD3FC"
+                                          BorderColor="#66BAE6FD"
+                                          Text="{Binding RetryText}"
+                                          Command="{Binding RetryCommand}"
+                                          FontSize="14"
+                                          CharacterSpacing="1.0" />
 
-                <controls:GlassButton HeightRequest="46"
-                                      FillColor="#208B949E"
-                                      BorderColor="#558B949E"
-                                      HighlightColor="#28FFFFFF"
-                                      Text="{Binding MainMenuText}"
-                                      TextColor="#C9D1D9"
-                                      Command="{Binding MainMenuCommand}"
-                                      FontSize="13.5"
-                                      CharacterSpacing="1.0" />
-            </StackLayout>
+                    <controls:GlassButton FillColor="#208B949E"
+                                          BorderColor="#558B949E"
+                                          HighlightColor="#28FFFFFF"
+                                          Text="{Binding MainMenuText}"
+                                          TextColor="#C9D1D9"
+                                          Command="{Binding MainMenuCommand}"
+                                          FontSize="14"
+                                          CharacterSpacing="1.0" />
+                </StackLayout>
+            </ScrollView>
         </Grid>
+
         <!-- Окно после 6-го слайда и прилёта «Стрижа-1»: обучение пройдено, дальше бесконечный режим -->
         <Grid x:Name="TutorialCompletedOverlay"
               IsVisible="{Binding IsTutorialCompletedModal}"
               BackgroundColor="#CC050811"
               InputTransparent="False">
-            <StackLayout Spacing="14"
-                         WidthRequest="258"
-                         HorizontalOptions="Center"
-                         VerticalOptions="Center">
-                <Label Text="{Binding TutorialDoneTitle}"
-                       TextColor="#7DD3FC"
-                       FontSize="20"
-                       FontAttributes="Bold"
-                       CharacterSpacing="1.3"
-                       HorizontalTextAlignment="Center" />
+            <ScrollView VerticalScrollBarVisibility="Never" VerticalOptions="Center">
+                <StackLayout Spacing="12"
+                             WidthRequest="268"
+                             Padding="0,16"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Center">
+                    <Label Text="{Binding TutorialDoneTitle}"
+                           TextColor="#7DD3FC"
+                           FontSize="20"
+                           FontAttributes="Bold"
+                           CharacterSpacing="1.2"
+                           HorizontalTextAlignment="Center" />
 
-                <Label Text="{Binding TutorialDoneSubtitle}"
-                       TextColor="#C9D1D9"
-                       FontSize="14.5"
-                       HorizontalTextAlignment="Center"
-                       Margin="0,0,0,6" />
+                    <Label Text="{Binding TutorialDoneSubtitle}"
+                           TextColor="#C9D1D9"
+                           FontSize="14.5"
+                           LineBreakMode="WordWrap"
+                           HorizontalTextAlignment="Center"
+                           Margin="0,0,0,6" />
 
-                <controls:GlassButton HeightRequest="48"
-                                      FillColor="#263FB950"
-                                      BorderColor="#883FB950"
-                                      Text="{Binding TutorialDoneContinue}"
-                                      Command="{Binding ContinueCommand}"
-                                      FontSize="14.5"
-                                      CharacterSpacing="1.1" />
+                    <controls:GlassButton FillColor="#247DD3FC"
+                                          BorderColor="#78BAE6FD"
+                                          Text="{Binding TutorialDoneContinue}"
+                                          Command="{Binding ContinueCommand}"
+                                          FontSize="14"
+                                          CharacterSpacing="1.0" />
 
-                <controls:GlassButton HeightRequest="46"
-                                      FillColor="#208B949E"
-                                      BorderColor="#558B949E"
-                                      HighlightColor="#28FFFFFF"
-                                      Text="{Binding TutorialDoneMainMenu}"
-                                      TextColor="#C9D1D9"
-                                      Command="{Binding MainMenuCommand}"
-                                      FontSize="13.5"
-                                      CharacterSpacing="1.0" />
-            </StackLayout>
+                    <controls:GlassButton FillColor="#208B949E"
+                                          BorderColor="#558B949E"
+                                          HighlightColor="#28FFFFFF"
+                                          Text="{Binding TutorialDoneMainMenu}"
+                                          TextColor="#C9D1D9"
+                                          Command="{Binding MainMenuCommand}"
+                                          FontSize="14"
+                                          CharacterSpacing="1.0" />
+                </StackLayout>
+            </ScrollView>
         </Grid>
     </Grid>
 

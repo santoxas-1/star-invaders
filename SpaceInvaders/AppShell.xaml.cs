@@ -19,6 +19,7 @@ namespace SpaceInvaders
             Routing.RegisterRoute("settings", typeof(SettingsPage));
             Routing.RegisterRoute("about", typeof(AboutPage));
             Routing.RegisterRoute("debug", typeof(DebugMenuPage));
+            Routing.RegisterRoute("debugTutorial", typeof(DebugTutorialPage));
         }
     }
 }

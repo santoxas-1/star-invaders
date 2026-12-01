@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionCode="60004" android:versionName="0.604" package="com.companyname.spaceinvaders">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" android:versionCode="60005" android:versionName="0.605" package="com.companyname.spaceinvaders">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="33" />
     <application android:label="Star Invaders" android:theme="@style/MainTheme" android:icon="@mipmap/icon" android:roundIcon="@mipmap/icon_round" android:allowBackup="false"></application>
 </manifest>

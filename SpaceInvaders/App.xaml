@@ -4,24 +4,45 @@
              x:Class="SpaceInvaders.App">
     <Application.Resources>
         <!-- Палитра цветов для светлой и тёмной тем оформления -->
-        <Color x:Key="LightBackgroundColor">#F6F8FA</Color>
-        <Color x:Key="DarkBackgroundColor">#0D1117</Color>
+        <Color x:Key="LightBackgroundColor">#F2F6FB</Color>
+        <Color x:Key="DarkBackgroundColor">#0B1018</Color>
 
         <Color x:Key="LightCardColor">#FFFFFF</Color>
-        <Color x:Key="DarkCardColor">#161B22</Color>
+        <Color x:Key="DarkCardColor">#151C26</Color>
 
-        <Color x:Key="LightBorderColor">#D0D7DE</Color>
-        <Color x:Key="DarkBorderColor">#30363D</Color>
+        <Color x:Key="LightBorderColor">#D0DCE8</Color>
+        <Color x:Key="DarkBorderColor">#283445</Color>
 
-        <Color x:Key="LightTextColor">#1F2328</Color>
+        <Color x:Key="LightTextColor">#16202A</Color>
         <Color x:Key="DarkTextColor">#F0F6FC</Color>
 
-        <Color x:Key="LightSecondaryTextColor">#656D76</Color>
-        <Color x:Key="DarkSecondaryTextColor">#8B949E</Color>
+        <Color x:Key="LightSecondaryTextColor">#576574</Color>
+        <Color x:Key="DarkSecondaryTextColor">#8B9BB0</Color>
 
-        <Color x:Key="GoldColor">#FFD700</Color>
+        <!-- Стеклянные кнопки с высоким контрастом в обеих темах -->
+        <Color x:Key="LightPrimaryGlassFill">#1F6FEB</Color>
+        <Color x:Key="DarkPrimaryGlassFill">#227DD3FC</Color>
+        <Color x:Key="LightPrimaryGlassBorder">#1557C0</Color>
+        <Color x:Key="DarkPrimaryGlassBorder">#70BAE6FD</Color>
+        <Color x:Key="LightPrimaryGlassText">#FFFFFF</Color>
+        <Color x:Key="DarkPrimaryGlassText">#F0F6FC</Color>
+
+        <Color x:Key="LightSecondaryGlassFill">#E6EEF6</Color>
+        <Color x:Key="DarkSecondaryGlassFill">#1E8B9BB0</Color>
+        <Color x:Key="LightSecondaryGlassBorder">#BCCAD9</Color>
+        <Color x:Key="DarkSecondaryGlassBorder">#558B9BB0</Color>
+        <Color x:Key="LightSecondaryGlassText">#1F2B37</Color>
+        <Color x:Key="DarkSecondaryGlassText">#C9D6E5</Color>
+
+        <Color x:Key="LightPillFill">#EEF3F8</Color>
+        <Color x:Key="DarkPillFill">#0E141D</Color>
+
+        <Color x:Key="GoldColor">#F5B700</Color>
+        <Color x:Key="SilverColor">#9FB0C4</Color>
+        <Color x:Key="BronzeColor">#CD7F32</Color>
         <Color x:Key="GreenColor">#238636</Color>
         <Color x:Key="BlueColor">#1F6FEB</Color>
+        <Color x:Key="SkyColor">#58A6FF</Color>
         <Color x:Key="RedColor">#DA3633</Color>
     </Application.Resources>
 </Application>

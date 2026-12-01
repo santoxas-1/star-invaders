@@ -1,14 +1,12 @@
 using System.Collections.Generic;
-using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
-using Xamarin.Essentials;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Экран меню разработчика для прыжков по обучению и просмотра слайдов
+    // Верхнеуровневый экран меню разработчика с выбором разделов отладки
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class DebugMenuPage : ContentPage, IQueryAttributable
     {
@@ -31,9 +29,7 @@ namespace SpaceInvaders.Views
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
             _viewModel = App.GetService<DebugMenuViewModel>() ?? new DebugMenuViewModel();
             _viewModel.RequestBack += OnRequestBack;
-            _viewModel.RequestJump += OnRequestJump;
-            _viewModel.RequestPreviewSlide += OnRequestPreviewSlide;
-            _viewModel.RequestResetTutorial += OnRequestResetTutorial;
+            _viewModel.RequestOpenTutorial += OnRequestOpenTutorial;
             BindingContext = _viewModel;
         }
 
@@ -59,46 +55,14 @@ namespace SpaceInvaders.Views
             if (_isClosing) return;
             _isClosing = true;
 
+            _viewModel.Unsubscribe();
             await _navigation.PopAsync(false);
         }
 
-        // Прыжок в текущий бой или запуск новой игры сразу на выбранном чекпоинте
-        private async void OnRequestJump(DebugMoment moment)
+        private async void OnRequestOpenTutorial()
         {
             if (_isClosing) return;
-            _isClosing = true;
-
-            if (_game != null)
-            {
-                _game.JumpToMoment(moment);
-                await _navigation.PopAsync(false);
-                return;
-            }
-
-            await _navigation.ReplaceTopWithGameAsync(true, false, moment);
-        }
-
-        private async void OnRequestPreviewSlide(bool isEpilogue, int index)
-        {
-            await _navigation.PushIntroAsync(isEpilogue, index, true);
-        }
-
-        // Сброс флага обучения с подтверждением
-        private async void OnRequestResetTutorial()
-        {
-            bool confirm = await DisplayAlert(
-                "Сброс обучения",
-                "Удалить флаг пройденного обучения? Бесконечный режим снова скроется в главном меню.",
-                "Сбросить",
-                "Отмена");
-
-            if (!confirm) return;
-
-            Preferences.Remove(GameConfig.TutorialCompletedKey);
-            await DisplayAlert(
-                "Обучение сброшено",
-                "Флаг обучения удалён и применится при выходе в главное меню.",
-                "ОК");
+            await _navigation.PushDebugTutorialAsync(_game);
         }
     }
 }

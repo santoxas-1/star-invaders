@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Windows.Input;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
@@ -8,146 +7,53 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Модель представления настроек (модальное окно) с поддержкой тем, расписания и языка
+    // Модель представления настроек (модальное окно): тема, язык и схема управления
     public class SettingsViewModel : BaseViewModel
     {
         private readonly IThemeService _themeService;
         private readonly ILocalizationService _localizationService;
 
-        // Списки параметров для выбора
-        private List<string> _themeOptions;
-        public List<string> ThemeOptions
-        {
-            get => _themeOptions;
-            private set => SetProperty(ref _themeOptions, value);
-        }
+        private string _currentTheme = "dark";
+        private string _currentLanguage = "ru";
+        private string _currentControlScheme = GameConfig.ControlSchemeTouch;
 
-        public List<string> LanguageOptions { get; } = new List<string> { "Русский", "English" };
-
-        private List<string> _difficultyOptions;
-        public List<string> DifficultyOptions
+        public sealed class PillVisual
         {
-            get => _difficultyOptions;
-            private set => SetProperty(ref _difficultyOptions, value);
-        }
+            public Color Background { get; }
+            public Color Border { get; }
+            public Color Text { get; }
 
-        private List<string> _controlSchemeOptions;
-        public List<string> ControlSchemeOptions
-        {
-            get => _controlSchemeOptions;
-            private set => SetProperty(ref _controlSchemeOptions, value);
-        }
-
-        // Выбранная тема оформления
-        private int _selectedThemeIndex = 0;
-        public int SelectedThemeIndex
-        {
-            get => _selectedThemeIndex;
-            set
+            public PillVisual(Color background, Color border, Color text)
             {
-                if (SetProperty(ref _selectedThemeIndex, value))
-                {
-                    string themeKey = value == 1 ? "light" : (value == 2 ? "system" : "dark");
-                    _themeService?.SetTheme(themeKey);
-                }
+                Background = background;
+                Border = border;
+                Text = text;
             }
         }
 
-        // Включение темного режима по расписанию
-        public bool IsScheduleEnabled
-        {
-            get => _themeService?.IsScheduleEnabled ?? Preferences.Get("theme.schedule.enabled", false);
-            set
-            {
-                if (_themeService != null)
-                {
-                    _themeService.IsScheduleEnabled = value;
-                }
-                else
-                {
-                    Preferences.Set("theme.schedule.enabled", value);
-                }
-                OnPropertyChanged();
-            }
-        }
+        public bool IsDarkTheme => _currentTheme == "dark";
+        public bool IsLightTheme => _currentTheme == "light";
+        public bool IsSystemTheme => _currentTheme == "system";
 
-        // Время начала действия ночной темы
-        public TimeSpan DarkTimeFrom
-        {
-            get => _themeService?.DarkTimeFrom ?? new TimeSpan(20, 0, 0);
-            set
-            {
-                if (_themeService != null)
-                {
-                    _themeService.DarkTimeFrom = value;
-                }
-                OnPropertyChanged();
-            }
-        }
+        public bool IsRussianLanguage => _currentLanguage != "en";
+        public bool IsEnglishLanguage => _currentLanguage == "en";
 
-        // Время окончания действия ночной темы
-        public TimeSpan DarkTimeTo
-        {
-            get => _themeService?.DarkTimeTo ?? new TimeSpan(8, 0, 0);
-            set
-            {
-                if (_themeService != null)
-                {
-                    _themeService.DarkTimeTo = value;
-                }
-                OnPropertyChanged();
-            }
-        }
+        public bool IsTouchControl => _currentControlScheme != GameConfig.ControlSchemeButtons;
+        public bool IsButtonsControl => _currentControlScheme == GameConfig.ControlSchemeButtons;
 
-        // Выбранный язык интерфейса
-        private int _selectedLanguageIndex = 0;
-        public int SelectedLanguageIndex
-        {
-            get => _selectedLanguageIndex;
-            set
-            {
-                if (SetProperty(ref _selectedLanguageIndex, value))
-                {
-                    string langKey = value == 1 ? "en" : "ru";
-                    _localizationService?.SetLanguage(langKey);
-                }
-            }
-        }
-
-        // Сложность по умолчанию
-        private int _selectedDifficultyIndex = 1;
-        public int SelectedDifficultyIndex
-        {
-            get => _selectedDifficultyIndex;
-            set
-            {
-                if (value < 0) return;
-                if (SetProperty(ref _selectedDifficultyIndex, value))
-                {
-                    string diffKey = value == 0 ? "Easy" : (value == 2 ? "Hard" : "Normal");
-                    Preferences.Set("difficulty", diffKey);
-                }
-            }
-        }
-
-        // Схема управления в бою (пальцем или экранными кнопками)
-        private int _selectedControlSchemeIndex = 0;
-        public int SelectedControlSchemeIndex
-        {
-            get => _selectedControlSchemeIndex;
-            set
-            {
-                if (value < 0) return;
-                if (SetProperty(ref _selectedControlSchemeIndex, value))
-                {
-                    string scheme = value == 1 ? GameConfig.ControlSchemeButtons : GameConfig.ControlSchemeTouch;
-                    Preferences.Set(GameConfig.ControlSchemeKey, scheme);
-                }
-            }
-        }
+        public PillVisual DarkThemePill => BuildPillVisual(IsDarkTheme);
+        public PillVisual LightThemePill => BuildPillVisual(IsLightTheme);
+        public PillVisual SystemThemePill => BuildPillVisual(IsSystemTheme);
+        public PillVisual RussianPill => BuildPillVisual(IsRussianLanguage);
+        public PillVisual EnglishPill => BuildPillVisual(IsEnglishLanguage);
+        public PillVisual TouchControlPill => BuildPillVisual(IsTouchControl);
+        public PillVisual ButtonsControlPill => BuildPillVisual(IsButtonsControl);
 
         public event Action RequestClose;
 
+        public ICommand SelectThemeCommand { get; }
+        public ICommand SelectLanguageCommand { get; }
+        public ICommand SelectControlSchemeCommand { get; }
         public ICommand CloseCommand { get; }
 
         public SettingsViewModel() : this(
@@ -161,71 +67,194 @@ namespace SpaceInvaders.ViewModels
             _themeService = themeService;
             _localizationService = localizationService;
 
-            // Восстановление выбранных индексов и локализованных списков
             LoadPreferences();
-            RefreshLocalizedOptions();
+            UpdateLocalizedTitle();
 
             if (_localizationService != null)
             {
                 _localizationService.LanguageChanged += OnLanguageChanged;
             }
 
-            // Закрытие экрана настроек через NavigationPage
+            if (_themeService != null)
+            {
+                _themeService.ThemeChanged += OnThemeChanged;
+            }
+
+            SelectThemeCommand = new Command<string>(SelectTheme);
+            SelectLanguageCommand = new Command<string>(SelectLanguage);
+            SelectControlSchemeCommand = new Command<string>(SelectControlScheme);
             CloseCommand = new Command(() =>
             {
                 if (_localizationService != null)
                 {
                     _localizationService.LanguageChanged -= OnLanguageChanged;
                 }
+                if (_themeService != null)
+                {
+                    _themeService.ThemeChanged -= OnThemeChanged;
+                }
                 RequestClose?.Invoke();
             });
         }
 
-        private void OnLanguageChanged(string _)
+        private void SelectTheme(string themeKey)
         {
-            RefreshLocalizedOptions();
+            if (string.IsNullOrWhiteSpace(themeKey) || _currentTheme == themeKey)
+            {
+                return;
+            }
+
+            _currentTheme = themeKey;
+            _themeService?.SetTheme(themeKey);
+            NotifyThemeFlags();
         }
 
-        private void RefreshLocalizedOptions()
+        private void SelectLanguage(string langKey)
         {
-            string T(string key, string fallback) => _localizationService?.GetString(key) ?? fallback;
+            if (string.IsNullOrWhiteSpace(langKey) || _currentLanguage == langKey)
+            {
+                return;
+            }
 
-            Title = T("Settings_Title", "Настройки");
-            ThemeOptions = new List<string>
+            _currentLanguage = langKey;
+            _localizationService?.SetLanguage(langKey);
+            NotifyLanguageFlags();
+        }
+
+        private void SelectControlScheme(string scheme)
+        {
+            if (string.IsNullOrWhiteSpace(scheme) || _currentControlScheme == scheme)
             {
-                T("Settings_ThemeDark", "Тёмная"),
-                T("Settings_ThemeLight", "Светлая"),
-                T("Settings_ThemeAuto", "Системная")
-            };
-            DifficultyOptions = new List<string>
+                return;
+            }
+
+            _currentControlScheme = scheme;
+            SafeSetPreference(GameConfig.ControlSchemeKey, scheme);
+            NotifyControlFlags();
+        }
+
+        private void OnLanguageChanged(string _)
+        {
+            UpdateLocalizedTitle();
+        }
+
+        private void OnThemeChanged(string themeKey)
+        {
+            if (!string.IsNullOrWhiteSpace(themeKey))
             {
-                T("Diff_Easy", "Легко"),
-                T("Diff_Normal", "Нормально"),
-                T("Diff_Hard", "Сложно")
-            };
-            ControlSchemeOptions = new List<string>
-            {
-                T("Settings_ControlTouch", "Пальцем по экрану"),
-                T("Settings_ControlButtons", "Экранные кнопки (◀ ▶ Огонь)")
-            };
-            OnPropertyChanged(nameof(SelectedThemeIndex));
-            OnPropertyChanged(nameof(SelectedDifficultyIndex));
-            OnPropertyChanged(nameof(SelectedControlSchemeIndex));
+                _currentTheme = themeKey.ToLowerInvariant();
+            }
+            NotifyThemeFlags();
+        }
+
+        private void UpdateLocalizedTitle()
+        {
+            Title = _localizationService?.GetString("Settings_Title") ?? "Настройки";
         }
 
         private void LoadPreferences()
         {
-            string theme = _themeService?.CurrentTheme ?? Preferences.Get("theme.mode", "dark");
-            _selectedThemeIndex = theme == "light" ? 1 : (theme == "system" ? 2 : 0);
+            _currentTheme = (_themeService?.CurrentTheme ?? SafeGetPreference("theme.mode", "dark")).ToLowerInvariant();
+            _currentLanguage = (_localizationService?.CurrentLanguage ?? SafeGetPreference("language", "ru")).ToLowerInvariant();
+            _currentControlScheme = SafeGetPreference(GameConfig.ControlSchemeKey, GameConfig.ControlSchemeTouch);
 
-            string lang = _localizationService?.CurrentLanguage ?? Preferences.Get("language", "ru");
-            _selectedLanguageIndex = lang == "en" ? 1 : 0;
+            NotifyThemeFlags();
+            NotifyLanguageFlags();
+            NotifyControlFlags();
+        }
 
-            string diff = Preferences.Get("difficulty", "Normal");
-            _selectedDifficultyIndex = diff == "Easy" ? 0 : (diff == "Hard" ? 2 : 1);
+        private bool IsDarkEffectiveTheme()
+        {
+            if (_currentTheme == "light") return false;
+            if (_currentTheme == "dark") return true;
+            return Application.Current == null || Application.Current.RequestedTheme != OSAppTheme.Light;
+        }
 
-            string scheme = Preferences.Get(GameConfig.ControlSchemeKey, GameConfig.ControlSchemeTouch);
-            _selectedControlSchemeIndex = scheme == GameConfig.ControlSchemeButtons ? 1 : 0;
+        private PillVisual BuildPillVisual(bool isSelected)
+        {
+            if (isSelected)
+            {
+                return new PillVisual(
+                    Color.FromHex("#1F6FEB"),
+                    Color.FromHex("#58A6FF"),
+                    Color.White);
+            }
+
+            if (IsDarkEffectiveTheme())
+            {
+                return new PillVisual(
+                    GetThemeColor("DarkPillFill", "#1A2230"),
+                    GetThemeColor("DarkBorderColor", "#2A3447"),
+                    GetThemeColor("DarkSecondaryTextColor", "#9CA3AF"));
+            }
+
+            return new PillVisual(
+                GetThemeColor("LightPillFill", "#EEF3F8"),
+                GetThemeColor("LightBorderColor", "#D0D7DE"),
+                GetThemeColor("LightSecondaryTextColor", "#57606A"));
+        }
+
+        private static Color GetThemeColor(string resourceKey, string fallbackHex)
+        {
+            var resources = Application.Current?.Resources;
+            if (resources != null && resources.TryGetValue(resourceKey, out var value) && value is Color color)
+            {
+                return color;
+            }
+            return Color.FromHex(fallbackHex);
+        }
+
+        private static string SafeGetPreference(string key, string defaultValue)
+        {
+            try
+            {
+                return Preferences.Get(key, defaultValue);
+            }
+            catch (NotImplementedException)
+            {
+                return defaultValue;
+            }
+        }
+
+        private static void SafeSetPreference(string key, string value)
+        {
+            try
+            {
+                Preferences.Set(key, value);
+            }
+            catch (NotImplementedException)
+            {
+            }
+        }
+
+        private void NotifyThemeFlags()
+        {
+            OnPropertyChanged(nameof(IsDarkTheme));
+            OnPropertyChanged(nameof(IsLightTheme));
+            OnPropertyChanged(nameof(IsSystemTheme));
+            OnPropertyChanged(nameof(DarkThemePill));
+            OnPropertyChanged(nameof(LightThemePill));
+            OnPropertyChanged(nameof(SystemThemePill));
+            OnPropertyChanged(nameof(RussianPill));
+            OnPropertyChanged(nameof(EnglishPill));
+            OnPropertyChanged(nameof(TouchControlPill));
+            OnPropertyChanged(nameof(ButtonsControlPill));
+        }
+
+        private void NotifyLanguageFlags()
+        {
+            OnPropertyChanged(nameof(IsRussianLanguage));
+            OnPropertyChanged(nameof(IsEnglishLanguage));
+            OnPropertyChanged(nameof(RussianPill));
+            OnPropertyChanged(nameof(EnglishPill));
+        }
+
+        private void NotifyControlFlags()
+        {
+            OnPropertyChanged(nameof(IsTouchControl));
+            OnPropertyChanged(nameof(IsButtonsControl));
+            OnPropertyChanged(nameof(TouchControlPill));
+            OnPropertyChanged(nameof(ButtonsControlPill));
         }
     }
 }

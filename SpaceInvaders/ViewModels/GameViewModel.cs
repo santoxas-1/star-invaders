@@ -755,17 +755,6 @@ namespace SpaceInvaders.ViewModels
             Renderer.Draw(canvas, width, height, Player, Director, digit, progress, IsPaused, ShowOnScreenButtons, _onScreenControls);
         }
 
-        private static Difficulty GetConfiguredDifficulty()
-        {
-            try
-            {
-                string diffStr = Preferences.Get("difficulty", "Normal");
-                return diffStr == "Easy" ? Difficulty.Easy : (diffStr == "Hard" ? Difficulty.Hard : Difficulty.Normal);
-            }
-            catch
-            {
-                return Difficulty.Normal;
-            }
-        }
+        private static Difficulty GetConfiguredDifficulty() => Difficulty.Normal;
     }
 }

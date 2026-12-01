@@ -1,104 +1,93 @@
 using System;
 using System.Collections.Generic;
 using System.Windows.Input;
-using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Элемент строки момента обучения в меню разработчика
-    public class DebugMomentItem
+    // Карточка раздела на главном экране меню разработчика
+    public class DebugCategoryItem
     {
         public string Title { get; set; }
         public string Note { get; set; }
         public ICommand Command { get; set; }
     }
 
-    // Элемент строки сюжетного слайда для предпросмотра
-    public class DebugSlideItem
-    {
-        public string Title { get; set; }
-        public string Note { get; set; }
-        public ICommand Command { get; set; }
-    }
-
-    // Модель представления экрана меню разработчика
+    // Модель представления главного экрана меню разработчика (выбор категории отладки)
     public class DebugMenuViewModel : BaseViewModel
     {
+        private readonly ILocalizationService _localization;
+
         public bool IsDebugEnabled => DebugSettings.Enabled;
         public bool IsDebugDisabled => !DebugSettings.Enabled;
 
-        public List<DebugSlideItem> Slides { get; } = new List<DebugSlideItem>();
-        public List<DebugMomentItem> Step1 { get; } = new List<DebugMomentItem>();
-        public List<DebugMomentItem> Step2 { get; } = new List<DebugMomentItem>();
-        public List<DebugMomentItem> Step3 { get; } = new List<DebugMomentItem>();
-        public List<DebugMomentItem> Final { get; } = new List<DebugMomentItem>();
+        public List<DebugCategoryItem> Categories { get; private set; } = new List<DebugCategoryItem>();
 
         public ICommand BackCommand { get; }
-        public ICommand ResetTutorialCommand { get; }
+        public ICommand OpenTutorialCommand { get; }
 
         public event Action RequestBack;
-        public event Action<DebugMoment> RequestJump;
-        public event Action<bool, int> RequestPreviewSlide;
-        public event Action RequestResetTutorial;
+        public event Action RequestOpenTutorial;
 
-        public DebugMenuViewModel()
+        public DebugMenuViewModel() : this(App.GetService<ILocalizationService>())
         {
-            Title = "Меню разработчика";
+        }
 
-            BackCommand = new Command(() => RequestBack?.Invoke());
-            ResetTutorialCommand = new Command(() => RequestResetTutorial?.Invoke());
-
-            for (int i = 0; i < DebugCatalog.Slides.Length; i++)
+        public DebugMenuViewModel(ILocalizationService localization)
+        {
+            _localization = localization;
+            if (_localization != null)
             {
-                var slide = DebugCatalog.Slides[i];
-                bool isEpilogue = slide.IsEpilogue;
-                int index = slide.Index;
-
-                Slides.Add(new DebugSlideItem
-                {
-                    Title = slide.Title,
-                    Note = slide.Note,
-                    Command = new Command(() => RequestPreviewSlide?.Invoke(isEpilogue, index))
-                });
+                _localization.LanguageChanged += OnLanguageChanged;
             }
 
-            for (int i = 0; i < DebugCatalog.Moments.Length; i++)
+            BackCommand = new Command(() => RequestBack?.Invoke());
+            OpenTutorialCommand = new Command(() => RequestOpenTutorial?.Invoke());
+
+            RebuildCategories();
+        }
+
+        public void Unsubscribe()
+        {
+            if (_localization != null)
             {
-                var info = DebugCatalog.Moments[i];
-                DebugMoment moment = info.Moment;
-
-                var item = new DebugMomentItem
-                {
-                    Title = info.Title,
-                    Note = info.Note,
-                    Command = new Command(() => RequestJump?.Invoke(moment))
-                };
-
-                switch (info.Group)
-                {
-                    case DebugGroup.Step1:
-                        Step1.Add(item);
-                        break;
-                    case DebugGroup.Step2:
-                        Step2.Add(item);
-                        break;
-                    case DebugGroup.Step3:
-                        Step3.Add(item);
-                        break;
-                    case DebugGroup.Final:
-                        Final.Add(item);
-                        break;
-                }
+                _localization.LanguageChanged -= OnLanguageChanged;
             }
         }
 
-        // Обновляет видимость списка при возврате на экран
+        // Обновляет видимость списка и локализованные подписи при возврате на экран
         public void RefreshDebugState()
         {
+            RebuildCategories();
             OnPropertyChanged(nameof(IsDebugEnabled));
             OnPropertyChanged(nameof(IsDebugDisabled));
+        }
+
+        private void OnLanguageChanged(string _)
+        {
+            RebuildCategories();
+        }
+
+        private void RebuildCategories()
+        {
+            Title = Loc("Debug_Title", "Меню разработчика");
+            Categories = new List<DebugCategoryItem>
+            {
+                new DebugCategoryItem
+                {
+                    Title = Loc("Debug_CatTutorialTitle", "Обучение"),
+                    Note = Loc("Debug_CatTutorialNote", "Слайды сюжета, шаги 1–3, босс, финал и сброс"),
+                    Command = OpenTutorialCommand
+                }
+            };
+            OnPropertyChanged(nameof(Categories));
+        }
+
+        private string Loc(string key, string fallback)
+        {
+            string value = _localization?.GetString(key);
+            return string.IsNullOrEmpty(value) ? fallback : value;
         }
     }
 }

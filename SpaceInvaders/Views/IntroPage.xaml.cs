@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using SkiaSharp.Views.Forms;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
@@ -50,6 +51,38 @@ namespace SpaceInvaders.Views
             _viewModel.RequestInvalidateCanvases += OnRequestInvalidateCanvases;
             _viewModel.RequestFinishStory += OnRequestFinishStory;
             _viewModel.RequestNextTapFeedback += OnRequestNextTapFeedback;
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            DialogTextLabel.SizeChanged += OnDialogTextSizeChanged;
+        }
+
+        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(IntroViewModel.VisibleText) || _viewModel == null) return;
+
+            if (string.IsNullOrEmpty(_viewModel.VisibleText))
+            {
+                Device.BeginInvokeOnMainThread(async () =>
+                {
+                    if (DialogScrollView != null)
+                    {
+                        await DialogScrollView.ScrollToAsync(0, 0, false);
+                    }
+                });
+            }
+        }
+
+        private void OnDialogTextSizeChanged(object sender, EventArgs e)
+        {
+            if (_viewModel == null || DialogScrollView == null || DialogTextLabel == null) return;
+            if (string.IsNullOrEmpty(_viewModel.VisibleText)) return;
+
+            Device.BeginInvokeOnMainThread(async () =>
+            {
+                if (DialogScrollView != null && DialogTextLabel != null)
+                {
+                    await DialogScrollView.ScrollToAsync(DialogTextLabel, ScrollToPosition.End, false);
+                }
+            });
         }
 
         private async void OnRequestNextTapFeedback()
@@ -122,6 +155,11 @@ namespace SpaceInvaders.Views
             await RootGrid.FadeTo(0, 140, Easing.CubicOut);
             bool isEpilogue = _viewModel.IsEpilogue;
             bool isPreview = _viewModel.IsPreview;
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            if (DialogTextLabel != null)
+            {
+                DialogTextLabel.SizeChanged -= OnDialogTextSizeChanged;
+            }
             _viewModel.DisposeResources();
 
             if (isPreview)

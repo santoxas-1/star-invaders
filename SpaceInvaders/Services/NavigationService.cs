@@ -70,6 +70,40 @@ namespace SpaceInvaders.Services
             await GoToAsync($"debug?hasGame={hasGame}", false);
         }
 
+        public async Task PushDebugTutorialAsync(GameViewModel activeGame = null)
+        {
+            _pendingDebugGame = activeGame;
+            string hasGame = activeGame != null ? "true" : "false";
+            await GoToAsync($"debugTutorial?hasGame={hasGame}", false);
+        }
+
+        public async Task ReturnFromDebugToActiveGameAsync()
+        {
+            RemoveIntermediateDebugHub();
+            await PopAsync(false);
+        }
+
+        public async Task ReplaceDebugWithGameAsync(DebugMoment moment)
+        {
+            RemoveIntermediateDebugHub();
+            await ReplaceTopWithGameAsync(true, false, moment);
+        }
+
+        private static void RemoveIntermediateDebugHub()
+        {
+            var nav = Shell.Current?.Navigation ?? Application.Current?.MainPage?.Navigation;
+            if (nav?.NavigationStack == null || nav.NavigationStack.Count < 2) return;
+
+            for (int i = nav.NavigationStack.Count - 2; i >= 0; i--)
+            {
+                if (nav.NavigationStack[i] is DebugMenuPage page)
+                {
+                    nav.RemovePage(page);
+                    break;
+                }
+            }
+        }
+
         public async Task PopAsync(bool animated = false)
         {
             if (Shell.Current != null)

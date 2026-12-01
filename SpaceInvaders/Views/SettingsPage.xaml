@@ -2,162 +2,219 @@
 <ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:loc="clr-namespace:SpaceInvaders.Services"
+             xmlns:controls="clr-namespace:SpaceInvaders.Controls"
              x:Class="SpaceInvaders.Views.SettingsPage"
              Title="{Binding Title}"
              NavigationPage.HasNavigationBar="False"
              Shell.NavBarIsVisible="False"
              BackgroundColor="{AppThemeBinding Light={StaticResource LightBackgroundColor}, Dark={StaticResource DarkBackgroundColor}}">
 
-    <!-- Разметка экрана настроек -->
-    <Grid RowDefinitions="Auto,*,Auto" Padding="20">
+    <ContentPage.Resources>
+        <Style x:Key="PillFrameStyle" TargetType="Frame">
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="8,10" />
+            <Setter Property="HasShadow" Value="False" />
+        </Style>
+        <Style x:Key="PillLabelStyle" TargetType="Label">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="VerticalTextAlignment" Value="Center" />
+            <Setter Property="LineBreakMode" Value="WordWrap" />
+        </Style>
+    </ContentPage.Resources>
 
-        <!-- Заголовок настроек со стрелкой назад -->
-        <Grid Grid.Row="0" ColumnDefinitions="44,*,44" Margin="0,8,0,16">
-            <Label Grid.Column="0"
-                   Text="←"
-                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
-                   FontSize="22"
-                   FontAttributes="Bold"
-                   HorizontalTextAlignment="Center"
-                   VerticalTextAlignment="Center">
-                <Label.GestureRecognizers>
+    <!-- Разметка модального экрана настроек с 1-тапными переключателями -->
+    <Grid RowDefinitions="Auto,*,Auto" Padding="20,16">
+
+        <!-- Шапка настроек -->
+        <Grid Grid.Row="0" ColumnDefinitions="42,*,42" Margin="0,4,0,16">
+            <Frame Grid.Column="0"
+                   WidthRequest="40"
+                   HeightRequest="40"
+                   CornerRadius="12"
+                   Padding="0"
+                   HasShadow="False"
+                   BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                   HorizontalOptions="Start"
+                   VerticalOptions="Center">
+                <Frame.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding CloseCommand}" />
-                </Label.GestureRecognizers>
-            </Label>
+                </Frame.GestureRecognizers>
+                <Label Text="←"
+                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                       FontSize="20"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center"
+                       VerticalTextAlignment="Center" />
+            </Frame>
 
-            <StackLayout Grid.Column="1" HorizontalOptions="Center" VerticalOptions="Center">
-                <Label Text="{Binding [Settings_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
-                       TextColor="{StaticResource GoldColor}" 
-                       FontSize="24" 
-                       FontAttributes="Bold" 
+            <StackLayout Grid.Column="1" Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
+                <Label Text="{Binding [Settings_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       TextColor="{StaticResource GoldColor}"
+                       FontSize="22"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.1"
                        HorizontalTextAlignment="Center" />
-                <Label Text="{Binding [Settings_Subtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
-                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
-                       FontSize="13" 
+                <Label Text="{Binding [Settings_SubtitleClean], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                       FontSize="12.5"
+                       LineBreakMode="WordWrap"
                        HorizontalTextAlignment="Center" />
             </StackLayout>
         </Grid>
 
-        <!-- Список параметров -->
-        <ScrollView Grid.Row="1">
-            <StackLayout Spacing="14">
+        <!-- Карточки параметров -->
+        <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Never">
+            <StackLayout Spacing="14" Padding="0,2,0,8">
 
-                <!-- Тема оформления (Picker) -->
+                <!-- Тема оформления -->
                 <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
                        BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                       CornerRadius="8" Padding="16">
-                    <StackLayout Spacing="6">
-                        <Label Text="{Binding [Settings_Theme], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
-                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
-                               FontSize="15" FontAttributes="Bold" />
-                        <Picker ItemsSource="{Binding ThemeOptions}"
-                                SelectedIndex="{Binding SelectedThemeIndex}"
-                                TextColor="{StaticResource BlueColor}"
-                                FontSize="14"
-                                FontAttributes="Bold" />
-                    </StackLayout>
-                </Frame>
+                       CornerRadius="14"
+                       HasShadow="False"
+                       Padding="16">
+                    <StackLayout Spacing="12">
+                        <Label Text="{Binding [Settings_Theme], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15"
+                               FontAttributes="Bold" />
 
-                <!-- Расписание темного режима (день / ночь) -->
-                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
-                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                       CornerRadius="8" Padding="16">
-                    <StackLayout Spacing="10">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <StackLayout Grid.Column="0" VerticalOptions="Center">
-                                <Label Text="{Binding [Settings_Schedule], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
-                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
-                                       FontSize="15" FontAttributes="Bold" />
-                                <Label Text="{Binding [Settings_ScheduleDesc], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
-                                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
-                                       FontSize="12" />
-                            </StackLayout>
-                            <Switch Grid.Column="1" 
-                                    IsToggled="{Binding IsScheduleEnabled}" 
-                                    OnColor="#238636" 
-                                    ThumbColor="White" 
-                                    VerticalOptions="Center" />
-                        </Grid>
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Frame Grid.Column="0"
+                                   Style="{StaticResource PillFrameStyle}"
+                                   BackgroundColor="{Binding DarkThemePill.Background}"
+                                   BorderColor="{Binding DarkThemePill.Border}">
+                                <Frame.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectThemeCommand}" CommandParameter="dark" />
+                                </Frame.GestureRecognizers>
+                                <Label Text="{Binding [Settings_ThemeDark], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       Style="{StaticResource PillLabelStyle}"
+                                       TextColor="{Binding DarkThemePill.Text}" />
+                            </Frame>
 
-                        <Grid ColumnDefinitions="*,*" IsVisible="{Binding IsScheduleEnabled}">
-                            <StackLayout Grid.Column="0">
-                                <Label Text="{Binding [Settings_NightStart], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
-                                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
-                                       FontSize="12" />
-                                <TimePicker Time="{Binding DarkTimeFrom}" TextColor="{StaticResource BlueColor}" Format="HH:mm" />
-                            </StackLayout>
-                            <StackLayout Grid.Column="1">
-                                <Label Text="{Binding [Settings_DayEnd], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
-                                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
-                                       FontSize="12" />
-                                <TimePicker Time="{Binding DarkTimeTo}" TextColor="{StaticResource BlueColor}" Format="HH:mm" />
-                            </StackLayout>
+                            <Frame Grid.Column="1"
+                                   Style="{StaticResource PillFrameStyle}"
+                                   BackgroundColor="{Binding LightThemePill.Background}"
+                                   BorderColor="{Binding LightThemePill.Border}">
+                                <Frame.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectThemeCommand}" CommandParameter="light" />
+                                </Frame.GestureRecognizers>
+                                <Label Text="{Binding [Settings_ThemeLight], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       Style="{StaticResource PillLabelStyle}"
+                                       TextColor="{Binding LightThemePill.Text}" />
+                            </Frame>
+
+                            <Frame Grid.Column="2"
+                                   Style="{StaticResource PillFrameStyle}"
+                                   BackgroundColor="{Binding SystemThemePill.Background}"
+                                   BorderColor="{Binding SystemThemePill.Border}">
+                                <Frame.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectThemeCommand}" CommandParameter="system" />
+                                </Frame.GestureRecognizers>
+                                <Label Text="{Binding [Settings_ThemeAuto], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       Style="{StaticResource PillLabelStyle}"
+                                       TextColor="{Binding SystemThemePill.Text}" />
+                            </Frame>
                         </Grid>
                     </StackLayout>
                 </Frame>
 
-                <!-- Язык интерфейса (Picker) -->
+                <!-- Язык интерфейса -->
                 <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
                        BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                       CornerRadius="8" Padding="16">
-                    <StackLayout Spacing="6">
-                        <Label Text="{Binding [Settings_Language], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
-                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
-                               FontSize="15" FontAttributes="Bold" />
-                        <Picker ItemsSource="{Binding LanguageOptions}"
-                                SelectedIndex="{Binding SelectedLanguageIndex}"
-                                TextColor="{StaticResource BlueColor}"
-                                FontSize="14"
-                                FontAttributes="Bold" />
+                       CornerRadius="14"
+                       HasShadow="False"
+                       Padding="16">
+                    <StackLayout Spacing="12">
+                        <Label Text="{Binding [Settings_Language], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Frame Grid.Column="0"
+                                   Style="{StaticResource PillFrameStyle}"
+                                   BackgroundColor="{Binding RussianPill.Background}"
+                                   BorderColor="{Binding RussianPill.Border}">
+                                <Frame.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectLanguageCommand}" CommandParameter="ru" />
+                                </Frame.GestureRecognizers>
+                                <Label Text="Русский"
+                                       Style="{StaticResource PillLabelStyle}"
+                                       TextColor="{Binding RussianPill.Text}" />
+                            </Frame>
+
+                            <Frame Grid.Column="1"
+                                   Style="{StaticResource PillFrameStyle}"
+                                   BackgroundColor="{Binding EnglishPill.Background}"
+                                   BorderColor="{Binding EnglishPill.Border}">
+                                <Frame.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectLanguageCommand}" CommandParameter="en" />
+                                </Frame.GestureRecognizers>
+                                <Label Text="English"
+                                       Style="{StaticResource PillLabelStyle}"
+                                       TextColor="{Binding EnglishPill.Text}" />
+                            </Frame>
+                        </Grid>
                     </StackLayout>
                 </Frame>
 
-                <!-- Сложность по умолчанию (Picker) -->
+                <!-- Схема управления в бою -->
                 <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
                        BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                       CornerRadius="8" Padding="16">
-                    <StackLayout Spacing="6">
-                        <Label Text="{Binding [Settings_DefaultDifficulty], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
-                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
-                               FontSize="15" FontAttributes="Bold" />
-                        <Picker ItemsSource="{Binding DifficultyOptions}"
-                                SelectedIndex="{Binding SelectedDifficultyIndex}"
-                                TextColor="{StaticResource BlueColor}"
-                                FontSize="14"
-                                FontAttributes="Bold" />
-                    </StackLayout>
-                </Frame>
+                       CornerRadius="14"
+                       HasShadow="False"
+                       Padding="16">
+                    <StackLayout Spacing="12">
+                        <Label Text="{Binding [Settings_ControlScheme], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15"
+                               FontAttributes="Bold" />
 
-                <!-- Схема управления в бою (Пальцем / Экранные кнопки) -->
-                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
-                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                       CornerRadius="8" Padding="16">
-                    <StackLayout Spacing="6">
-                        <Label Text="{Binding [Settings_ControlScheme], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
-                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
-                               FontSize="15" FontAttributes="Bold" />
-                        <Picker ItemsSource="{Binding ControlSchemeOptions}"
-                                SelectedIndex="{Binding SelectedControlSchemeIndex}"
-                                TextColor="{StaticResource BlueColor}"
-                                FontSize="14"
-                                FontAttributes="Bold" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Frame Grid.Column="0"
+                                   Style="{StaticResource PillFrameStyle}"
+                                   BackgroundColor="{Binding TouchControlPill.Background}"
+                                   BorderColor="{Binding TouchControlPill.Border}">
+                                <Frame.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectControlSchemeCommand}" CommandParameter="touch" />
+                                </Frame.GestureRecognizers>
+                                <Label Text="{Binding [Settings_ControlTouch], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       Style="{StaticResource PillLabelStyle}"
+                                       TextColor="{Binding TouchControlPill.Text}" />
+                            </Frame>
+
+                            <Frame Grid.Column="1"
+                                   Style="{StaticResource PillFrameStyle}"
+                                   BackgroundColor="{Binding ButtonsControlPill.Background}"
+                                   BorderColor="{Binding ButtonsControlPill.Border}">
+                                <Frame.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectControlSchemeCommand}" CommandParameter="buttons" />
+                                </Frame.GestureRecognizers>
+                                <Label Text="{Binding [Settings_ControlButtons], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       Style="{StaticResource PillLabelStyle}"
+                                       TextColor="{Binding ButtonsControlPill.Text}" />
+                            </Frame>
+                        </Grid>
                     </StackLayout>
                 </Frame>
 
             </StackLayout>
         </ScrollView>
 
-        <!-- Кнопка закрытия модального окна -->
-        <Button Grid.Row="2"
-                Text="{Binding [Settings_Close], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                Command="{Binding CloseCommand}"
-                BackgroundColor="{StaticResource GreenColor}"
-                TextColor="White"
-                FontAttributes="Bold"
-                FontSize="15"
-                HeightRequest="48"
-                CornerRadius="8"
-                Margin="0,16,0,8" />
+        <!-- Кнопка закрытия модального окна в едином стеклянном стиле -->
+        <controls:GlassButton Grid.Row="2"
+                              MinimumHeightRequest="48"
+                              Margin="0,12,0,6"
+                              Text="{Binding [Settings_Close], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                              Command="{Binding CloseCommand}"
+                              FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                              BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                              FontSize="15"
+                              CharacterSpacing="1.0" />
 
     </Grid>
 

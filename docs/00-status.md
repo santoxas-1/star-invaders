@@ -1,8 +1,8 @@
 # Статус проекта
 
 **Дата среза:** 2026-12-01  
-**Текущая версия:** **v0.604** (`version.json`: `chat=6, build=4`)  
-**Текущий этап:** Завершена веха **`v0.65` — Закрытие всех обязательных требований ТЗ**: навигация переведена на `AppShell` со скрытыми системными панелями, на `MenuPage` добавлены стеклянные кнопки «Таблица рекордов», «Настройки» и «О программе», `ResultsPage` / `ScoresPage` / `AboutPage` полностью локализованы и переведены на `AppThemeBinding` с форматированием через `CultureInfo`, подключено автосохранение/автовосстановление черновика `GameDraft` (`SchemaVersion` + `PayloadJson`) для обучения и аркады, добавлен выбор схемы управления (пальцем или экранные кнопки `◀ ▶ ОГОНЬ`), а ориентация жёстко зафиксирована в портретном режиме.
+**Текущая версия:** **v0.605** (`version.json`: `chat=6, build=5`)  
+**Текущий этап:** Завершена веха **`v0.65`** и финальная полировка UI (`v0.605`): единые сине-голубые стеклянные кнопки `GlassButton` унифицированного размера (`48 dp`) без зелёных акцентов, обновлённые `SettingsPage` (пилюли в 1 касание без выбора сложности и расписания), `AboutPage` (авторы и сведения о проекте), `ScoresPage` (волна вместо сложности, сводка и подиум `#1–#3`), локализованное меню разработчика с отдельным подразделом `DebugTutorialPage`, а также плавная автопрокрутка диалогов `IntroPage` без скачков иллюстрации.
 
 ---
 
@@ -13,9 +13,9 @@
 | Архитектура, DI и навигация | ✅ готово | `Microsoft.Extensions.DependencyInjection` в `App.xaml.cs`, `AppShell` (`Routing.RegisterRoute`, `IQueryAttributable`, модальный `SettingsPage`), `INavigationService` |
 | Модульное боевое ядро и враги | ✅ готово | `BattleWorld`, `ArcadeWaveDirector`, `TutorialDirector`, полиморфные `EnemyBase` (`AsteroidEnemy`, `ScoutEnemy`, `DiverEnemy`, `TutorialBossEnemy`) |
 | Рендеринг 60 FPS | ✅ готово | Общий `SpriteCache`, слои `GameRenderer` (`PlayerShipRenderer`, `EnemyRendererRegistry`, `BattleEffectsRenderer`, `GameHudRenderer`), модульные сцены `IntroSceneRenderer` |
-| Управление и черновик `GameDraft` | ✅ готово | Выбор в Настройках «Пальцем по экрану / Экранные кнопки (`◀ ▶ ОГОНЬ`)» + клавиатура; автосохранение/восстановление `GameDraft` в `OnDisappearing` и `App.OnSleep()` + кнопка «Начать заново» в паузе |
-| Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (без демо-заглушек), `SettingsPage`, `AboutPage`, `DebugMenuPage` (17 чекпоинтов), `AppThemeBinding` + `CultureInfo` |
-| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 20 MSTest-тестов (`net8.0`): `BalanceService`, `Player`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `DialogController`, `KeyboardService`, `LocalizationResourceManager`, `GameDraftSerializer`, `OnScreenControlsLayout`, `ScoresViewModel`, `ResultsViewModel` |
+| Управление и черновик `GameDraft` | ✅ готово | Выбор в Настройках «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; автосохранение/восстановление `GameDraft` в `OnDisappearing` и `App.OnSleep()` + кнопка «Начать заново» в паузе |
+| Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (сводка + `Волна N`), `SettingsPage`, `AboutPage`, `DebugMenuPage` + `DebugTutorialPage` (17 чекпоинтов), `AppThemeBinding` + `CultureInfo` |
+| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 23 MSTest-теста (`net8.0`): `BalanceService`, `Player`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `DialogController`, `KeyboardService`, `LocalizationResourceManager`, `GameDraftSerializer`, `OnScreenControlsLayout`, `ScoresViewModel`, `ResultsViewModel`, `SettingsViewModel`, `DebugMenuViewModel`, `DebugTutorialViewModel` |
 | Звук | ⬜ перенесено в `v0.8` | По согласованию с пользователем на этапе `v0.65` игра остаётся без звука; озвучка и эмбиент запланированы на `v0.8` |
 
 ---
