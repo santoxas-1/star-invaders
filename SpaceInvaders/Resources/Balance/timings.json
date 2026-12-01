@@ -13,7 +13,7 @@
   "wave2ClearedGapSeconds": 1.5,
   "arrivalDurationSeconds": 1.30,
   "arrivalOvershootOffsetY": 58.0,
-  "countdownStepDurationSeconds": 0.75,
+  "countdownStepDurationSeconds": 1.0,
   "shieldRegenDelaySeconds": 2.5,
   "shieldRegenRatePerSecond": 30.0,
   "playerInvulnSeconds": 0.40,
