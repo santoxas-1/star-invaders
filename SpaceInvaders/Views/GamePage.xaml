@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:skia="clr-namespace:SkiaSharp.Views.Forms;assembly=SkiaSharp.Views.Forms"
+             xmlns:controls="clr-namespace:SpaceInvaders.Controls"
              x:Class="SpaceInvaders.Views.GamePage"
              NavigationPage.HasNavigationBar="False"
              BackgroundColor="#050811">
@@ -95,29 +96,13 @@
                        HorizontalTextAlignment="Center"
                        Margin="0,0,0,8" />
 
-                <Frame HeightRequest="48"
-                       CornerRadius="14"
-                       Padding="0"
-                       HasShadow="False"
-                       BackgroundColor="#247DD3FC"
-                       BorderColor="#78BAE6FD">
-                    <Frame.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding ResumeCommand}" />
-                    </Frame.GestureRecognizers>
-                    <Grid>
-                        <BoxView HeightRequest="1"
-                                 Margin="14,0"
-                                 BackgroundColor="#44FFFFFF"
-                                 VerticalOptions="Start" />
-                        <Label Text="{Binding ResumeText}"
-                               TextColor="#F0F6FC"
-                               FontSize="14.5"
-                               FontAttributes="Bold"
-                               CharacterSpacing="1.1"
-                               HorizontalOptions="Center"
-                               VerticalOptions="Center" />
-                    </Grid>
-                </Frame>
+                <controls:GlassButton HeightRequest="48"
+                                      FillColor="#247DD3FC"
+                                      BorderColor="#78BAE6FD"
+                                      Text="{Binding ResumeText}"
+                                      Command="{Binding ResumeCommand}"
+                                      FontSize="14.5"
+                                      CharacterSpacing="1.1" />
 
                 <Frame HeightRequest="46"
                        CornerRadius="14"
@@ -152,55 +137,27 @@
                     </Grid>
                 </Frame>
 
-                <Frame HeightRequest="46"
-                       CornerRadius="14"
-                       Padding="0"
-                       HasShadow="False"
-                       BackgroundColor="#208B949E"
-                       BorderColor="#558B949E">
-                    <Frame.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding MainMenuCommand}" />
-                    </Frame.GestureRecognizers>
-                    <Grid>
-                        <BoxView HeightRequest="1"
-                                 Margin="14,0"
-                                 BackgroundColor="#28FFFFFF"
-                                 VerticalOptions="Start" />
-                        <Label Text="{Binding MainMenuText}"
-                               TextColor="#C9D1D9"
-                               FontSize="13.5"
-                               FontAttributes="Bold"
-                               CharacterSpacing="1.0"
-                               HorizontalOptions="Center"
-                               VerticalOptions="Center" />
-                    </Grid>
-                </Frame>
+                <controls:GlassButton HeightRequest="46"
+                                      FillColor="#208B949E"
+                                      BorderColor="#558B949E"
+                                      HighlightColor="#28FFFFFF"
+                                      Text="{Binding MainMenuText}"
+                                      TextColor="#C9D1D9"
+                                      Command="{Binding MainMenuCommand}"
+                                      FontSize="13.5"
+                                      CharacterSpacing="1.0" />
 
                 <!-- Отдельная кнопка меню разработчика видна только при включённом дебаг-режиме -->
-                <Frame IsVisible="{Binding ShowDebugButton}"
-                       HeightRequest="44"
-                       CornerRadius="14"
-                       Padding="0"
-                       HasShadow="False"
-                       BackgroundColor="#2058A6FF"
-                       BorderColor="#707DD3FC">
-                    <Frame.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding OpenDebugMenuCommand}" />
-                    </Frame.GestureRecognizers>
-                    <Grid>
-                        <BoxView HeightRequest="1"
-                                 Margin="14,0"
-                                 BackgroundColor="#36FFFFFF"
-                                 VerticalOptions="Start" />
-                        <Label Text="{Binding DebugMenuText}"
-                               TextColor="#7DD3FC"
-                               FontSize="12.5"
-                               FontAttributes="Bold"
-                               CharacterSpacing="1.0"
-                               HorizontalOptions="Center"
-                               VerticalOptions="Center" />
-                    </Grid>
-                </Frame>
+                <controls:GlassButton IsVisible="{Binding ShowDebugButton}"
+                                      HeightRequest="44"
+                                      FillColor="#2058A6FF"
+                                      BorderColor="#707DD3FC"
+                                      HighlightColor="#36FFFFFF"
+                                      Text="{Binding DebugMenuText}"
+                                      TextColor="#7DD3FC"
+                                      Command="{Binding OpenDebugMenuCommand}"
+                                      FontSize="12.5"
+                                      CharacterSpacing="1.0" />
             </StackLayout>
         </Grid>
 
@@ -226,53 +183,23 @@
                        HorizontalTextAlignment="Center"
                        Margin="0,0,0,6" />
 
-                <Frame HeightRequest="48"
-                       CornerRadius="14"
-                       Padding="0"
-                       HasShadow="False"
-                       BackgroundColor="#263FB950"
-                       BorderColor="#883FB950">
-                    <Frame.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding RetryCommand}" />
-                    </Frame.GestureRecognizers>
-                    <Grid>
-                        <BoxView HeightRequest="1"
-                                 Margin="14,0"
-                                 BackgroundColor="#44FFFFFF"
-                                 VerticalOptions="Start" />
-                        <Label Text="{Binding RetryText}"
-                               TextColor="#F0F6FC"
-                               FontSize="14"
-                               FontAttributes="Bold"
-                               CharacterSpacing="1.0"
-                               HorizontalOptions="Center"
-                               VerticalOptions="Center" />
-                    </Grid>
-                </Frame>
+                <controls:GlassButton HeightRequest="48"
+                                      FillColor="#263FB950"
+                                      BorderColor="#883FB950"
+                                      Text="{Binding RetryText}"
+                                      Command="{Binding RetryCommand}"
+                                      FontSize="14"
+                                      CharacterSpacing="1.0" />
 
-                <Frame HeightRequest="46"
-                       CornerRadius="14"
-                       Padding="0"
-                       HasShadow="False"
-                       BackgroundColor="#208B949E"
-                       BorderColor="#558B949E">
-                    <Frame.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding MainMenuCommand}" />
-                    </Frame.GestureRecognizers>
-                    <Grid>
-                        <BoxView HeightRequest="1"
-                                 Margin="14,0"
-                                 BackgroundColor="#28FFFFFF"
-                                 VerticalOptions="Start" />
-                        <Label Text="{Binding MainMenuText}"
-                               TextColor="#C9D1D9"
-                               FontSize="13.5"
-                               FontAttributes="Bold"
-                               CharacterSpacing="1.0"
-                               HorizontalOptions="Center"
-                               VerticalOptions="Center" />
-                    </Grid>
-                </Frame>
+                <controls:GlassButton HeightRequest="46"
+                                      FillColor="#208B949E"
+                                      BorderColor="#558B949E"
+                                      HighlightColor="#28FFFFFF"
+                                      Text="{Binding MainMenuText}"
+                                      TextColor="#C9D1D9"
+                                      Command="{Binding MainMenuCommand}"
+                                      FontSize="13.5"
+                                      CharacterSpacing="1.0" />
             </StackLayout>
         </Grid>
         <!-- Окно после 6-го слайда и прилёта «Стрижа-1»: обучение пройдено, дальше бесконечный режим -->
@@ -297,53 +224,23 @@
                        HorizontalTextAlignment="Center"
                        Margin="0,0,0,6" />
 
-                <Frame HeightRequest="48"
-                       CornerRadius="14"
-                       Padding="0"
-                       HasShadow="False"
-                       BackgroundColor="#263FB950"
-                       BorderColor="#883FB950">
-                    <Frame.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding ContinueCommand}" />
-                    </Frame.GestureRecognizers>
-                    <Grid>
-                        <BoxView HeightRequest="1"
-                                 Margin="14,0"
-                                 BackgroundColor="#44FFFFFF"
-                                 VerticalOptions="Start" />
-                        <Label Text="{Binding TutorialDoneContinue}"
-                               TextColor="#F0F6FC"
-                               FontSize="14.5"
-                               FontAttributes="Bold"
-                               CharacterSpacing="1.1"
-                               HorizontalOptions="Center"
-                               VerticalOptions="Center" />
-                    </Grid>
-                </Frame>
+                <controls:GlassButton HeightRequest="48"
+                                      FillColor="#263FB950"
+                                      BorderColor="#883FB950"
+                                      Text="{Binding TutorialDoneContinue}"
+                                      Command="{Binding ContinueCommand}"
+                                      FontSize="14.5"
+                                      CharacterSpacing="1.1" />
 
-                <Frame HeightRequest="46"
-                       CornerRadius="14"
-                       Padding="0"
-                       HasShadow="False"
-                       BackgroundColor="#208B949E"
-                       BorderColor="#558B949E">
-                    <Frame.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding MainMenuCommand}" />
-                    </Frame.GestureRecognizers>
-                    <Grid>
-                        <BoxView HeightRequest="1"
-                                 Margin="14,0"
-                                 BackgroundColor="#28FFFFFF"
-                                 VerticalOptions="Start" />
-                        <Label Text="{Binding TutorialDoneMainMenu}"
-                               TextColor="#C9D1D9"
-                               FontSize="13.5"
-                               FontAttributes="Bold"
-                               CharacterSpacing="1.0"
-                               HorizontalOptions="Center"
-                               VerticalOptions="Center" />
-                    </Grid>
-                </Frame>
+                <controls:GlassButton HeightRequest="46"
+                                      FillColor="#208B949E"
+                                      BorderColor="#558B949E"
+                                      HighlightColor="#28FFFFFF"
+                                      Text="{Binding TutorialDoneMainMenu}"
+                                      TextColor="#C9D1D9"
+                                      Command="{Binding MainMenuCommand}"
+                                      FontSize="13.5"
+                                      CharacterSpacing="1.0" />
             </StackLayout>
         </Grid>
     </Grid>
