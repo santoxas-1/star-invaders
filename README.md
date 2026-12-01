@@ -53,7 +53,8 @@ powershell -ExecutionPolicy Bypass -File scripts\clean-build.ps1
 
 | Файл / папка | О чём |
 |---|---|
-| [`docs/00-status.md`](docs/00-status.md) | Актуальное состояние проекта на `v0.602` и ближайшие планы |
+| [`CHANGELOG.md`](CHANGELOG.md) | **История версий и подрелизов** (что изменилось в каждой сборке APK) |
+| [`docs/00-status.md`](docs/00-status.md) | Актуальное состояние проекта на `v0.603` и ближайшие планы |
 | [`docs/plan.md`](docs/plan.md) | План разработки по этапам (от каркаса до Ангара и карты секторов) |
 | [`docs/architecture.md`](docs/architecture.md) | Устройство проекта: слои, экраны, игровой цикл, БД и известные пробелы |
 | [`docs/setup.md`](docs/setup.md) | Как собрать и запустить проект у себя |
