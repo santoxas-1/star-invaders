@@ -42,7 +42,7 @@
 | Пункт | Состояние |
 |-------|-----------|
 | Текущая версия | **v0.602** (`version.json`: `chat=6, build=2`) |
-| Решение | `SpaceInvaders.sln` (`SpaceInvaders` `netstandard2.0` + `SpaceInvaders.Android` `v13.0`) |
+| Решение | `SpaceInvaders.sln` (`SpaceInvaders` `netstandard2.0` + `SpaceInvaders.Android` `v13.0` + `SpaceInvaders.Tests` `net8.0`) |
 | Что работает | Меню, 6 интро/эпилог-слайдов, 3-шаговое обучение + босс (3 стадии), бесконечный режим, пауза с отсчётом, меню разработчика (17 чекпоинтов), настройки, рекорды, темы, локализация RU/EN |
 | Следующий этап | **Этап 10 — Ангар и прокачка (`v0.7`)** + закрытие техдолга (см. `AGENTS/STAGES.md`) |
 | Эмулятор / Устройство | `pixel_5_-_api_28` (1080×2340, API 28); реальный телефон — Huawei Pura 70 (`arm64-v8a`) |
@@ -62,16 +62,18 @@
 ├── version.json                 источник правды для версии (chat / build)
 ├── SpaceInvaders.sln            решение Visual Studio
 ├── SpaceInvaders\               общий проект netstandard2.0
+│   ├── Controls\                переиспользуемые XAML-контролы (`GlassButton`)
 │   ├── Models\                  игровые модели, конфиг, таблицы БД, Enemies\ (EnemyBase и подклассы)
 │   ├── ViewModels\              MVVM ViewModel-и экранов
 │   ├── Views\                   XAML-страницы
 │   ├── Rendering\               SpriteCache, GameRenderer (слои Game\), IntroSceneRenderer (сцены Intro\), PixelFontRenderer, SpaceBackgroundRenderer
-│   ├── Services\                BalanceService, BattleWorld, TutorialDirector, ArcadeWaveDirector, NavigationService, PlayerFlightController, DialogController, DatabaseService, ThemeService, Localization, DebugSettings
+│   ├── Services\                BalanceService, BattleWorld, TutorialDirector, ArcadeWaveDirector, NavigationService, PlayerFlightController, DialogController, FrameLoop, DatabaseService, ThemeService, Localization, DebugSettings
 │   └── Resources\               Balance\ (*.json конфиги баланса), Images\ (спрайты и слайды), Strings\ (RESX ru/en)
 ├── SpaceInvaders.Android\       Android-хед v13.0 (API 33)
 │   ├── MainActivity.cs
 │   ├── Properties\              AndroidManifest.xml
 │   └── Resources\               иконки, стили, цвета
+├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0) ядра, баланса и сервисов
 ├── APK\                         локальный релизный APK (в .gitignore, кроме README.md)
 │   └── README.md                инструкция по установке APK на телефон
 ├── balance\                     таблицы баланса для человека (.md) и Excel (csv/*.csv), синхронизируются с Resources/Balance/*.json
