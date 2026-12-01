@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Windows.Input;
 using SpaceInvaders.Models;
 using SpaceInvaders.Rendering;
@@ -13,6 +14,8 @@ namespace SpaceInvaders.ViewModels
     {
         private readonly List<IntroSlide> _slides;
         private readonly LocalizationResourceManager _loc = LocalizationResourceManager.Instance;
+        private readonly DialogController _dialog = new DialogController();
+        private readonly FrameLoop _loop;
 
         public IntroSceneRenderer Renderer { get; }
         public bool IsEpilogue { get; }
@@ -21,24 +24,14 @@ namespace SpaceInvaders.ViewModels
         public event Action RequestFinishStory;
         public event Action RequestNextTapFeedback;
 
-        private bool _isRunning;
-        private DateTime _lastTick;
         private int _currentIndex;
-        private string _fullText = string.Empty;
-        private string _visibleText = string.Empty;
-        private double _typeAccumulator;
-        private bool _isTyping;
         private double _slideButtonTimer;
         private bool _wasNextEnabled;
 
         private static double CharsPerSecond => BalanceService.Current.Config.Timings.IntroDialogCharsPerSecond;
         private static double NextButtonDelaySeconds => BalanceService.Current.Config.Timings.IntroNextButtonDelaySeconds;
 
-        public string VisibleText
-        {
-            get => _visibleText;
-            private set => SetProperty(ref _visibleText, value);
-        }
+        public string VisibleText => _dialog.VisibleText;
 
         public string SpeakerName => _loc["Story_Speaker_Ares"];
         public string SkipText => _loc["Story_Btn_Skip"];
@@ -76,7 +69,7 @@ namespace SpaceInvaders.ViewModels
         public Color Segment3Color => GetSegmentColor(3);
 
         public SlideMood CurrentMood => CurrentSlide.Mood;
-        public bool IsTyping => _isTyping;
+        public bool IsTyping => _dialog.IsTyping;
 
         private IntroSlide CurrentSlide => _slides[_currentIndex];
 
@@ -158,6 +151,8 @@ namespace SpaceInvaders.ViewModels
             else if (startSlide >= _slides.Count) startSlide = _slides.Count - 1;
 
             Renderer = new IntroSceneRenderer(isEpilogue, startSlide);
+            _loop = new FrameLoop(StepFrame);
+            _loc.PropertyChanged += OnLocalizationChanged;
 
             NextCommand = new Command(OnNextPressed);
             SkipCommand = new Command(OnSkipPressed);
@@ -166,41 +161,36 @@ namespace SpaceInvaders.ViewModels
             LoadSlide(startSlide);
         }
 
-        public void StartLoop()
-        {
-            if (_isRunning) return;
-            _isRunning = true;
-            _lastTick = DateTime.UtcNow;
+        public void StartLoop() => _loop.Start();
 
-            Device.StartTimer(TimeSpan.FromMilliseconds(16), () =>
+        public void StopLoop() => _loop.Stop();
+
+        private void StepFrame(double dt)
+        {
+            UpdateButtonDelay(dt);
+            if (_dialog.Update(dt, CharsPerSecond))
             {
-                if (!_isRunning) return false;
-
-                var now = DateTime.UtcNow;
-                double dt = (now - _lastTick).TotalSeconds;
-                _lastTick = now;
-
-                if (dt > 0.1) dt = 0.1;
-                if (dt <= 0) dt = 0.016;
-
-                UpdateButtonDelay(dt);
-                UpdateTyping(dt);
-                Renderer.Update((float)dt);
-                RequestInvalidateCanvases?.Invoke();
-
-                return true;
-            });
-        }
-
-        public void StopLoop()
-        {
-            _isRunning = false;
+                OnPropertyChanged(nameof(VisibleText));
+            }
+            Renderer.Update((float)dt);
+            RequestInvalidateCanvases?.Invoke();
         }
 
         public void DisposeResources()
         {
             StopLoop();
+            _loc.PropertyChanged -= OnLocalizationChanged;
             Renderer.Dispose();
+        }
+
+        private void OnLocalizationChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (string.IsNullOrEmpty(e.PropertyName))
+            {
+                OnPropertyChanged(nameof(SpeakerName));
+                OnPropertyChanged(nameof(SkipText));
+                OnPropertyChanged(nameof(NextButtonText));
+            }
         }
 
         private void UpdateButtonDelay(double dt)
@@ -247,10 +237,8 @@ namespace SpaceInvaders.ViewModels
             _currentIndex = index;
             Renderer.SetSlide(index);
 
-            _fullText = _loc[CurrentSlide.TextKey] ?? string.Empty;
-            _typeAccumulator = 0;
-            _isTyping = _fullText.Length > 0;
-            VisibleText = string.Empty;
+            _dialog.Start(_loc[CurrentSlide.TextKey] ?? string.Empty, CurrentSlide.Mood);
+            OnPropertyChanged(nameof(VisibleText));
 
             // Сброс 0.6 сек задержки кнопки на каждом новом слайде
             _slideButtonTimer = 0;
@@ -267,38 +255,13 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(Segment3Color));
         }
 
-        private void UpdateTyping(double dt)
-        {
-            if (!_isTyping)
-            {
-                return;
-            }
-
-            _typeAccumulator += dt * CharsPerSecond;
-            int targetCount = (int)_typeAccumulator;
-            if (targetCount >= _fullText.Length)
-            {
-                VisibleText = _fullText;
-                _isTyping = false;
-                return;
-            }
-
-            if (targetCount > VisibleText.Length)
-            {
-                VisibleText = _fullText.Substring(0, targetCount);
-            }
-        }
-
         // Мгновенное допечатывание реплики при тапе по плашке рации
         private void CompleteTyping()
         {
-            if (!_isTyping)
+            if (_dialog.Complete())
             {
-                return;
+                OnPropertyChanged(nameof(VisibleText));
             }
-
-            VisibleText = _fullText;
-            _isTyping = false;
         }
 
         private Color GetSegmentColor(int index)

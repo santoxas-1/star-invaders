@@ -17,10 +17,12 @@
 | **Models/Enemies** | `EnemyBase`, `AsteroidEnemy`, `ScoutEnemy`, `DiverEnemy`, `TutorialBossEnemy` | Полиморфные враги (каждый хранит только свои данные и своё поведение) |
 | **ViewModels** | `BaseViewModel`, `MenuViewModel`, `IntroViewModel`, `GameViewModel`, `ResultsViewModel`, `ScoresViewModel`, `SettingsViewModel`, `AboutViewModel`, `DebugMenuViewModel` | Состояние экранов и команды MVVM |
 | **Views** | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage`, `SettingsPage`, `AboutPage`, `DebugMenuPage` | XAML-интерфейс поверх `NavigationPage` |
+| **Controls** | `GlassButton` | Переиспользуемая стеклянная кнопка меню и оверлеев |
 | **Rendering** | `SpriteCache`, `GameRenderer`, `IntroSceneRenderer`, `PixelFontRenderer`, `SpaceBackgroundRenderer` | Кэш ресурсов и координаторы рендеринга 60 FPS |
 | **Rendering/Game** | `RenderPalette`, `IEnemyRenderer`, `EnemyRendererRegistry`, `AsteroidRenderer`, `ScoutRenderer`, `DiverRenderer`, `TutorialBossRenderer`, `PlayerShipRenderer`, `BattleEffectsRenderer`, `GameHudRenderer` | Модульные отрисовщики слоёв боя и врагов без переаллокации кистей |
 | **Rendering/Intro** | `SlideParticleSystem`, `IntroEffectPalette`, `IIntroSlideEffect`, `Slide1CryoEffect`…`Slide4LaunchEffect` | Модульные эффекты сюжетных слайдов |
-| **Services** | `BalanceService`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `PlayerFlightController`, `DialogController`, `NavigationService`, `DatabaseService`, `ScoreService`, `ThemeService`, `LocalizationService`, `LocalizationResourceManager`, `KeyboardService`, `DebugSettings` | Загрузка баланса (`Resources/Balance/*.json`), боевое ядро, сценарии, контроллеры, навигация, БД, темы, локализация |
+| **Services** | `BalanceService`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `PlayerFlightController`, `DialogController`, `FrameLoop`, `NavigationService`, `DatabaseService`, `ScoreService`, `ThemeService`, `LocalizationService`, `LocalizationResourceManager`, `KeyboardService`, `DebugSettings` | Загрузка баланса (`Resources/Balance/*.json`), боевое ядро, сценарии, цикл 60 FPS, контроллеры, навигация, БД, темы, локализация |
+| **SpaceInvaders.Tests** | `BalanceServiceTests`, `PlayerTests`, `BattleWorldTests`, `DirectorsAndControllersTests`, `LocalizationResourceManagerTests` | Автономные MSTest-тесты (`net8.0`) баланса, физики/урона, боевого ядра, директоров и сервисов |
 
 ---
 

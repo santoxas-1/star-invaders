@@ -14,7 +14,15 @@ namespace SpaceInvaders.Services
 
         public ILocalizationService Service
         {
-            get => _localizationService ?? (_localizationService = App.GetService<ILocalizationService>() ?? new LocalizationService());
+            get
+            {
+                if (_localizationService == null)
+                {
+                    var resolved = App.GetService<ILocalizationService>() ?? new LocalizationService();
+                    Service = resolved;
+                }
+                return _localizationService;
+            }
             set
             {
                 if (_localizationService != null)

@@ -14,9 +14,21 @@ namespace SpaceInvaders.ViewModels
         private readonly ILocalizationService _localizationService;
 
         // Списки параметров для выбора
-        public List<string> ThemeOptions { get; } = new List<string> { "Тёмная", "Светлая", "Системная" };
+        private List<string> _themeOptions;
+        public List<string> ThemeOptions
+        {
+            get => _themeOptions;
+            private set => SetProperty(ref _themeOptions, value);
+        }
+
         public List<string> LanguageOptions { get; } = new List<string> { "Русский", "English" };
-        public List<string> DifficultyOptions { get; } = new List<string> { "Легко", "Нормально", "Сложно" };
+
+        private List<string> _difficultyOptions;
+        public List<string> DifficultyOptions
+        {
+            get => _difficultyOptions;
+            private set => SetProperty(ref _difficultyOptions, value);
+        }
 
         // Выбранная тема оформления
         private int _selectedThemeIndex = 0;
@@ -121,15 +133,53 @@ namespace SpaceInvaders.ViewModels
 
         public SettingsViewModel(IThemeService themeService, ILocalizationService localizationService)
         {
-            Title = "Настройки";
             _themeService = themeService;
             _localizationService = localizationService;
 
-            // Восстановление выбранных индексов
+            // Восстановление выбранных индексов и локализованных списков
             LoadPreferences();
+            RefreshLocalizedOptions();
+
+            if (_localizationService != null)
+            {
+                _localizationService.LanguageChanged += OnLanguageChanged;
+            }
 
             // Закрытие экрана настроек через NavigationPage
-            CloseCommand = new Command(() => RequestClose?.Invoke());
+            CloseCommand = new Command(() =>
+            {
+                if (_localizationService != null)
+                {
+                    _localizationService.LanguageChanged -= OnLanguageChanged;
+                }
+                RequestClose?.Invoke();
+            });
+        }
+
+        private void OnLanguageChanged(string _)
+        {
+            RefreshLocalizedOptions();
+        }
+
+        private void RefreshLocalizedOptions()
+        {
+            string T(string key, string fallback) => _localizationService?.GetString(key) ?? fallback;
+
+            Title = T("Settings_Title", "Настройки");
+            ThemeOptions = new List<string>
+            {
+                T("Settings_ThemeDark", "Тёмная"),
+                T("Settings_ThemeLight", "Светлая"),
+                T("Settings_ThemeAuto", "Системная")
+            };
+            DifficultyOptions = new List<string>
+            {
+                T("Diff_Easy", "Легко"),
+                T("Diff_Normal", "Нормально"),
+                T("Diff_Hard", "Сложно")
+            };
+            OnPropertyChanged(nameof(SelectedThemeIndex));
+            OnPropertyChanged(nameof(SelectedDifficultyIndex));
         }
 
         private void LoadPreferences()

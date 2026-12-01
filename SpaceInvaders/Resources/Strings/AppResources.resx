@@ -154,10 +154,31 @@
     <value>Тема оформления</value>
   </data>
   <data name="Settings_Schedule" xml:space="preserve">
-    <value>Тема по расписанию</value>
+    <value>Тёмная тема по расписанию</value>
+  </data>
+  <data name="Settings_ScheduleDesc" xml:space="preserve">
+    <value>Автоматическое включение ночной темы</value>
+  </data>
+  <data name="Settings_NightStart" xml:space="preserve">
+    <value>Начало (ночь):</value>
+  </data>
+  <data name="Settings_DayEnd" xml:space="preserve">
+    <value>Окончание (день):</value>
   </data>
   <data name="Settings_Language" xml:space="preserve">
     <value>Язык интерфейса</value>
+  </data>
+  <data name="Settings_DefaultDifficulty" xml:space="preserve">
+    <value>Сложность по умолчанию</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>Тёмная</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>Светлая</value>
+  </data>
+  <data name="Settings_ThemeAuto" xml:space="preserve">
+    <value>Системная</value>
   </data>
   <data name="Settings_Close" xml:space="preserve">
     <value>ЗАКРЫТЬ</value>

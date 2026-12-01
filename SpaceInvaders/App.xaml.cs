@@ -25,7 +25,8 @@ namespace SpaceInvaders
 
             // Инициализируем базовые сервисы темы и локализации при старте
             GetService<IThemeService>();
-            GetService<ILocalizationService>();
+            var localization = GetService<ILocalizationService>();
+            LocalizationResourceManager.Instance.Initialize(localization);
 
             MainPage = new NavigationPage(new MenuPage())
             {

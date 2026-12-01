@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:SpaceInvaders.Services"
              x:Class="SpaceInvaders.Views.SettingsPage"
-             Title="Настройки"
+             Title="{Binding Title}"
              NavigationPage.HasNavigationBar="False"
              BackgroundColor="{AppThemeBinding Light={StaticResource LightBackgroundColor}, Dark={StaticResource DarkBackgroundColor}}">
 
@@ -24,12 +25,12 @@
             </Label>
 
             <StackLayout Grid.Column="1" HorizontalOptions="Center" VerticalOptions="Center">
-                <Label Text="НАСТРОЙКИ" 
+                <Label Text="{Binding [Settings_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
                        TextColor="{StaticResource GoldColor}" 
                        FontSize="24" 
                        FontAttributes="Bold" 
                        HorizontalTextAlignment="Center" />
-                <Label Text="Параметры игры и интерфейса" 
+                <Label Text="{Binding [Settings_Subtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
                        TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
                        FontSize="13" 
                        HorizontalTextAlignment="Center" />
@@ -45,7 +46,7 @@
                        BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
                        CornerRadius="8" Padding="16">
                     <StackLayout Spacing="6">
-                        <Label Text="Тема оформления" 
+                        <Label Text="{Binding [Settings_Theme], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
                                TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
                                FontSize="15" FontAttributes="Bold" />
                         <Picker ItemsSource="{Binding ThemeOptions}"
@@ -63,10 +64,10 @@
                     <StackLayout Spacing="10">
                         <Grid ColumnDefinitions="*,Auto">
                             <StackLayout Grid.Column="0" VerticalOptions="Center">
-                                <Label Text="Тёмная тема по расписанию" 
+                                <Label Text="{Binding [Settings_Schedule], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
                                        TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
                                        FontSize="15" FontAttributes="Bold" />
-                                <Label Text="Автоматическое включение ночной темы" 
+                                <Label Text="{Binding [Settings_ScheduleDesc], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
                                        TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
                                        FontSize="12" />
                             </StackLayout>
@@ -79,13 +80,13 @@
 
                         <Grid ColumnDefinitions="*,*" IsVisible="{Binding IsScheduleEnabled}">
                             <StackLayout Grid.Column="0">
-                                <Label Text="Начало (ночь):" 
+                                <Label Text="{Binding [Settings_NightStart], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
                                        TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
                                        FontSize="12" />
                                 <TimePicker Time="{Binding DarkTimeFrom}" TextColor="{StaticResource BlueColor}" Format="HH:mm" />
                             </StackLayout>
                             <StackLayout Grid.Column="1">
-                                <Label Text="Окончание (день):" 
+                                <Label Text="{Binding [Settings_DayEnd], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
                                        TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" 
                                        FontSize="12" />
                                 <TimePicker Time="{Binding DarkTimeTo}" TextColor="{StaticResource BlueColor}" Format="HH:mm" />
@@ -99,7 +100,7 @@
                        BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
                        CornerRadius="8" Padding="16">
                     <StackLayout Spacing="6">
-                        <Label Text="Язык интерфейса" 
+                        <Label Text="{Binding [Settings_Language], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
                                TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
                                FontSize="15" FontAttributes="Bold" />
                         <Picker ItemsSource="{Binding LanguageOptions}"
@@ -115,7 +116,7 @@
                        BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
                        CornerRadius="8" Padding="16">
                     <StackLayout Spacing="6">
-                        <Label Text="Сложность по умолчанию" 
+                        <Label Text="{Binding [Settings_DefaultDifficulty], Source={x:Static loc:LocalizationResourceManager.Instance}}" 
                                TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" 
                                FontSize="15" FontAttributes="Bold" />
                         <Picker ItemsSource="{Binding DifficultyOptions}"
@@ -131,7 +132,7 @@
 
         <!-- Кнопка закрытия модального окна -->
         <Button Grid.Row="2"
-                Text="ЗАКРЫТЬ"
+                Text="{Binding [Settings_Close], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                 Command="{Binding CloseCommand}"
                 BackgroundColor="{StaticResource GreenColor}"
                 TextColor="White"

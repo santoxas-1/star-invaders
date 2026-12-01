@@ -2,6 +2,7 @@
 <ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:skia="clr-namespace:SkiaSharp.Views.Forms;assembly=SkiaSharp.Views.Forms"
+             xmlns:controls="clr-namespace:SpaceInvaders.Controls"
              x:Class="SpaceInvaders.Views.IntroPage"
              NavigationPage.HasNavigationBar="False"
              BackgroundColor="#050811">
@@ -96,38 +97,18 @@
 
         <!-- Зона 4 (~14%): стеклянная кнопка переключения слайда с задержкой 0.6 сек от случайного тапа -->
         <Grid Grid.Row="3" Padding="20,4,20,10">
-            <Frame x:Name="BtnNextGlass"
-                   HeightRequest="50"
-                   CornerRadius="14"
-                   Padding="0"
-                   HasShadow="False"
-                   Opacity="{Binding NextButtonOpacity}"
-                   BackgroundColor="{Binding GlassBackgroundColor}"
-                   BorderColor="{Binding GlassBorderColor}"
-                   HorizontalOptions="FillAndExpand"
-                   VerticalOptions="Center">
-                <Frame.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding NextCommand}" />
-                </Frame.GestureRecognizers>
-
-                <Grid>
-                    <!-- Верхний стеклянный блик по кромке кнопки -->
-                    <BoxView HeightRequest="1"
-                             Margin="16,0"
-                             BackgroundColor="#44FFFFFF"
-                             VerticalOptions="Start" />
-
-                    <Label Text="{Binding NextButtonText}"
-                           TextColor="#F0F6FC"
-                           FontSize="15.5"
-                           FontAttributes="Bold"
-                           CharacterSpacing="1.0"
-                           HorizontalOptions="Center"
-                           VerticalOptions="Center"
-                           HorizontalTextAlignment="Center"
-                           VerticalTextAlignment="Center" />
-                </Grid>
-            </Frame>
+            <controls:GlassButton x:Name="BtnNextGlass"
+                                  HeightRequest="50"
+                                  HorizontalOptions="FillAndExpand"
+                                  VerticalOptions="Center"
+                                  Opacity="{Binding NextButtonOpacity}"
+                                  FillColor="{Binding GlassBackgroundColor}"
+                                  BorderColor="{Binding GlassBorderColor}"
+                                  HighlightMargin="16,0"
+                                  Text="{Binding NextButtonText}"
+                                  Command="{Binding NextCommand}"
+                                  FontSize="15.5"
+                                  CharacterSpacing="1.0" />
         </Grid>
 
     </Grid>

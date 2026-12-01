@@ -180,7 +180,7 @@ namespace SpaceInvaders.Services
             return false;
         }
 
-        public void UpdatePhysics(double dt, Player player, GameRenderer renderer)
+        public void UpdatePhysics(double dt, Player player, GameRenderer renderer, int keyboardHorizontalDir = 0)
         {
             ClampTargetToBounds(player);
 
@@ -217,6 +217,17 @@ namespace SpaceInvaders.Services
                     _vx *= k;
                     _vy *= k;
                 }
+            }
+            else if (keyboardHorizontalDir != 0)
+            {
+                double desiredVx = Math.Sign(keyboardHorizontalDir) * player.Speed;
+                double accelX = (desiredVx * _vx < -10) ? _acceleration * 1.7 : _acceleration;
+                _vx = StepToward(_vx, desiredVx, accelX * dt);
+                _vy *= Math.Exp(-dt * 8.5);
+                if (Math.Abs(_vy) <= 6.0) _vy = 0;
+
+                _targetX = player.X;
+                _targetY = player.Y;
             }
             else
             {
@@ -257,7 +268,7 @@ namespace SpaceInvaders.Services
                 }
             }
 
-            bool isCoasting = !IsTouching && (Math.Abs(_vx) > 12.0 || Math.Abs(_vy) > 12.0);
+            bool isCoasting = !IsTouching && keyboardHorizontalDir == 0 && (Math.Abs(_vx) > 12.0 || Math.Abs(_vy) > 12.0);
             renderer.NotifyPlayerPhysics((float)_vx, (float)_vy, (float)player.Speed, isCoasting);
         }
 

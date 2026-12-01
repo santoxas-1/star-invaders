@@ -4,6 +4,7 @@ using Android.Content.PM;
 using Android.Runtime;
 using Android.OS;
 using Android.Views;
+using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Droid
 {
@@ -31,6 +32,25 @@ namespace SpaceInvaders.Droid
 
             // Загрузка общего приложения
             LoadApplication(new App());
+        }
+
+        // Проброс нажатий аппаратной/внешней клавиатуры в общий IKeyboardService
+        public override bool OnKeyDown(Keycode keyCode, KeyEvent e)
+        {
+            if (keyCode != Keycode.Back)
+            {
+                App.GetService<IKeyboardService>()?.HandleKeyDown((int)keyCode);
+            }
+            return base.OnKeyDown(keyCode, e);
+        }
+
+        public override bool OnKeyUp(Keycode keyCode, KeyEvent e)
+        {
+            if (keyCode != Keycode.Back)
+            {
+                App.GetService<IKeyboardService>()?.HandleKeyUp((int)keyCode);
+            }
+            return base.OnKeyUp(keyCode, e);
         }
 
         // Обработка разрешений от пользователя

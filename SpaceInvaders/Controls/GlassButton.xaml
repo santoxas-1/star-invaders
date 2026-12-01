@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SpaceInvaders.Controls.GlassButton"
+             x:Name="Root">
+
+    <Frame CornerRadius="{Binding CornerRadius, Source={x:Reference Root}}"
+           Padding="0"
+           HasShadow="False"
+           BackgroundColor="{Binding FillColor, Source={x:Reference Root}}"
+           BorderColor="{Binding BorderColor, Source={x:Reference Root}}">
+        <Frame.GestureRecognizers>
+            <TapGestureRecognizer Command="{Binding Command, Source={x:Reference Root}}" />
+        </Frame.GestureRecognizers>
+
+        <Grid>
+            <!-- Верхний стеклянный блик по кромке кнопки -->
+            <BoxView HeightRequest="1"
+                     Margin="{Binding HighlightMargin, Source={x:Reference Root}}"
+                     BackgroundColor="{Binding HighlightColor, Source={x:Reference Root}}"
+                     VerticalOptions="Start" />
+
+            <Label Text="{Binding Text, Source={x:Reference Root}}"
+                   TextColor="{Binding TextColor, Source={x:Reference Root}}"
+                   FontSize="{Binding FontSize, Source={x:Reference Root}}"
+                   FontAttributes="Bold"
+                   CharacterSpacing="{Binding CharacterSpacing, Source={x:Reference Root}}"
+                   HorizontalOptions="Center"
+                   VerticalOptions="Center"
+                   HorizontalTextAlignment="Center"
+                   VerticalTextAlignment="Center" />
+        </Grid>
+    </Frame>
+
+</ContentView>

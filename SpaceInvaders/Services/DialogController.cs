@@ -39,6 +39,18 @@ namespace SpaceInvaders.Services
             IsVisible = false;
         }
 
+        public bool Complete()
+        {
+            if (!IsTyping)
+            {
+                return false;
+            }
+
+            VisibleText = _fullText;
+            IsTyping = false;
+            return true;
+        }
+
         public bool Update(double dt, double charsPerSecond = DefaultCharsPerSecond)
         {
             if (!IsTyping)

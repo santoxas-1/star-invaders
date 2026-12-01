@@ -98,24 +98,28 @@ JDK пинится в двух местах (оба обязательны):
 ```
 SpaceInvaders.sln
 ├── SpaceInvaders\                 общий проект netstandard2.0
-│   ├── App.xaml / AppShell.xaml
+│   ├── App.xaml / App.xaml.cs
 │   ├── Models\ ViewModels\ Views\ Services\ Rendering\ Controls\
-│   └── Resources\ Images, Strings
-└── SpaceInvaders.Android\         Android-хед v13.0
-    ├── JavaSdkDirectory — путь к JDK 17
-    ├── MainActivity.cs            клавиатура и жизненный цикл
-    └── Properties\AndroidManifest.xml
+│   └── Resources\ Balance, Images, Strings
+├── SpaceInvaders.Android\         Android-хед v13.0
+│   ├── JavaSdkDirectory — путь к JDK 17
+│   ├── MainActivity.cs            клавиатура и жизненный цикл
+│   └── Properties\AndroidManifest.xml
+└── SpaceInvaders.Tests\           модульные тесты MSTest (net8.0)
 ```
 
 Пакет приложения: `com.companyname.spaceinvaders`.
 
 ---
 
-## 7. Сборка, очистка и релизы из командной строки
+## 7. Сборка, тесты, очистка и релизы из командной строки
 
 ```powershell
 $msb = "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe"
 $root = "C:\Users\20051\Desktop\РМП\Project"
+
+# прогон модульных тестов
+dotnet test "$root\SpaceInvaders.Tests\SpaceInvaders.Tests.csproj"
 
 # проверка компиляции Android-хеда (Debug)
 & $msb "$root\SpaceInvaders.Android\SpaceInvaders.Android.csproj" `

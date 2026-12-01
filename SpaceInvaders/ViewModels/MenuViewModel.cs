@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Reflection;
 using System.Windows.Input;
 using SkiaSharp;
@@ -29,8 +30,7 @@ namespace SpaceInvaders.ViewModels
             MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 14f)
         };
 
-        private bool _isRunning;
-        private DateTime _lastTick;
+        private readonly FrameLoop _loop;
 
         public event Action RequestInvalidateBackground;
         public event Action RequestStartNewGame;
@@ -68,6 +68,8 @@ namespace SpaceInvaders.ViewModels
 
         public MenuViewModel()
         {
+            _loop = new FrameLoop(StepBackground);
+            _loc.PropertyChanged += OnLocalizationChanged;
             EnsureBannerLoaded();
 
             NewGameCommand = new Command(() =>
@@ -86,9 +88,27 @@ namespace SpaceInvaders.ViewModels
             });
         }
 
+        private void OnLocalizationChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (string.IsNullOrEmpty(e.PropertyName))
+            {
+                RefreshLocalizedContent();
+            }
+        }
+
+        private void RefreshLocalizedContent()
+        {
+            OnPropertyChanged(nameof(NewGameText));
+            OnPropertyChanged(nameof(EndlessModeText));
+            OnPropertyChanged(nameof(DebugMenuText));
+            EnsureBannerLoaded();
+            RequestInvalidateBackground?.Invoke();
+        }
+
         // Обновление видимости кнопки «Бесконечный режим» и статуса отладки при возврате на главный экран
         public void RefreshUnlockState()
         {
+            RefreshLocalizedContent();
             OnPropertyChanged(nameof(ShowEndlessButton));
             NotifyDebugChanged();
         }
@@ -159,36 +179,17 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
-        public void StartBackgroundLoop()
+        public void StartBackgroundLoop() => _loop.Start();
+
+        public void StopBackgroundLoop() => _loop.Stop();
+
+        private void StepBackground(double dt)
         {
-            if (_isRunning) return;
-            _isRunning = true;
-            _lastTick = DateTime.UtcNow;
+            float vh = (float)GameConfig.VirtualHeight;
+            if (vh <= 0) vh = 640f;
 
-            Device.StartTimer(TimeSpan.FromMilliseconds(16), () =>
-            {
-                if (!_isRunning) return false;
-
-                var now = DateTime.UtcNow;
-                double dt = (now - _lastTick).TotalSeconds;
-                _lastTick = now;
-
-                if (dt > 0.1) dt = 0.1;
-                if (dt <= 0) dt = 0.016;
-
-                float vh = (float)GameConfig.VirtualHeight;
-                if (vh <= 0) vh = 640f;
-
-                _background.Update((float)dt, (float)GameConfig.VirtualWidth, vh);
-                RequestInvalidateBackground?.Invoke();
-
-                return true;
-            });
-        }
-
-        public void StopBackgroundLoop()
-        {
-            _isRunning = false;
+            _background.Update((float)dt, (float)GameConfig.VirtualWidth, vh);
+            RequestInvalidateBackground?.Invoke();
         }
 
         // Отрисовка живого космоса и увеличенного ретро-заголовка без размытия пикселей

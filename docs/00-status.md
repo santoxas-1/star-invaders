@@ -13,8 +13,10 @@
 | Архитектура, DI и навигация | ✅ готово | `Microsoft.Extensions.DependencyInjection` в `App.xaml.cs`, `DatabaseService.InitAsync()` в `OnStart()`, `INavigationService` |
 | Модульное боевое ядро и враги | ✅ готово | `BattleWorld`, `ArcadeWaveDirector`, `TutorialDirector`, полиморфные `EnemyBase` (`AsteroidEnemy`, `ScoutEnemy`, `DiverEnemy`, `TutorialBossEnemy`) |
 | Рендеринг 60 FPS | ✅ готово | Общий `SpriteCache`, слои `GameRenderer` (`PlayerShipRenderer`, `EnemyRendererRegistry`, `BattleEffectsRenderer`, `GameHudRenderer`), модульные сцены `IntroSceneRenderer` |
-| Контроллеры и экраны | ✅ готово | `PlayerFlightController`, `DialogController`, `GameViewModel`, `MenuPage`, `IntroPage`, `GamePage`, `SettingsPage`, `DebugMenuPage` (17 чекпоинтов) |
+| Контроллеры и экраны | ✅ готово | `PlayerFlightController`, `DialogController`, `FrameLoop`, `Controls/GlassButton`, `GameViewModel`, `MenuPage`, `IntroPage`, `GamePage`, `SettingsPage`, `DebugMenuPage` (17 чекпоинтов) |
+| Локализация RU/EN и клавиатура | ✅ готово | Динамическое обновление `LocalizationResourceManager` (включая `SettingsPage` и баннеры), ввод клавиатуры через `MainActivity` → `IKeyboardService` |
 | Сохранение рекордов | ✅ готово | `ScoreService.SaveGameScoreAsync(...)` вызывается при Game Over в бесконечном режиме |
+| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | MSTest (`net8.0`): `BalanceService`, `Player`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `DialogController`, `KeyboardService`, `LocalizationResourceManager` |
 | Звук | ⬜ не начато | Звуковая подсистема (`IAudioService`, `Assets/Sounds/`) пока не добавлена |
 
 ---

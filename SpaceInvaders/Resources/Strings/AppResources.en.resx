@@ -156,8 +156,29 @@
   <data name="Settings_Schedule" xml:space="preserve">
     <value>Scheduled Theme</value>
   </data>
+  <data name="Settings_ScheduleDesc" xml:space="preserve">
+    <value>Automatically enable dark theme</value>
+  </data>
+  <data name="Settings_NightStart" xml:space="preserve">
+    <value>Start (night):</value>
+  </data>
+  <data name="Settings_DayEnd" xml:space="preserve">
+    <value>End (day):</value>
+  </data>
   <data name="Settings_Language" xml:space="preserve">
     <value>Language</value>
+  </data>
+  <data name="Settings_DefaultDifficulty" xml:space="preserve">
+    <value>Default Difficulty</value>
+  </data>
+  <data name="Settings_ThemeDark" xml:space="preserve">
+    <value>Dark</value>
+  </data>
+  <data name="Settings_ThemeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="Settings_ThemeAuto" xml:space="preserve">
+    <value>System</value>
   </data>
   <data name="Settings_Close" xml:space="preserve">
     <value>CLOSE</value>
