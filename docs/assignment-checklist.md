@@ -1,8 +1,8 @@
-# Чек-лист требований задания (честный аудит на v0.602)
+# Чек-лист требований задания (честный аудит)
 
-Исходный текст задания — [`assignment.md`](assignment.md). Здесь требования сопоставлены с фактическим состоянием кода.
+Исходный текст задания — [`assignment.md`](assignment.md). Здесь требования сопоставлены с фактическим состоянием кода после архитектурного рефакторинга.
 
-Статусы: ✅ работает · 🟡 код есть / требует доводки · ⬜ не реализовано.
+Статусы: ✅ работает · 🟡 частично · ⬜ не реализовано / сознательно изменено.
 
 ---
 
@@ -10,15 +10,10 @@
 
 | Требование | Где в коде | Статус |
 |---|---|---|
-| Игровое поле, обновление в реальном времени | `SKCanvasView` + игровой цикл (`GameRenderer.cs`, `GameViewModel.cs`) | ✅ работает |
-| Управление: экранные кнопки | Кнопки под полем в `GamePage.xaml` → команды `GameViewModel` | ✅ работает |
-| Управление: свайпы/перетаскивание | Touch / перетаскивание в `GamePage.xaml.cs` + `GameViewModel` | ✅ работает |
-| Управление: клавиатура | `MainActivity` KeyEvent → `IKeyboardService` (`KeyboardService.cs`) | ✅ работает |
-| Столкновения | AABB в `GameEngine.cs` (снаряды, корабль, враги, астероиды) | ✅ работает |
-| Набор очков и волны | `GameEngine.cs`, `TutorialDirector.cs`, HUD (`GamePage.xaml`) | ✅ работает |
-| Условия проигрыша/победы, пауза, перезапуск | `GameEngine.cs`, `GamePage.xaml.cs`, `App.OnSleep()` | ✅ работает |
-| Экран результатов: текущий счёт и лучший за сессию | `ResultsPage.xaml` + `ResultsViewModel.cs` | ✅ работает |
-| Сохранение локального рекорда | `ScoreRecord`, `DatabaseService.cs`, `ScoreService.cs` | 🟡 требует подключения DI (`App.GetService` сейчас возвращает `null`) |
+| Игровое поле, обновление в реальном времени | `SKCanvasView` + цикл 60 FPS (`GameRenderer`, `GameViewModel`) | ✅ работает |
+| Управление: экранные кнопки, перетаскивание, клавиатура | `GamePage`, `PlayerFlightController`, `IKeyboardService` | ✅ работает |
+| Столкновения, набор очков, победа/поражение, пауза, перезапуск | `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `GameViewModel` | ✅ работает |
+| Сохранение локального рекорда | `IScoreService.SaveGameScoreAsync` при Game Over + `DatabaseService` | ✅ работает |
 
 ---
 
@@ -26,10 +21,9 @@
 
 | Требование | Где в коде | Статус |
 |---|---|---|
-| Адаптивный интерфейс (портрет/альбом) | Виртуальные координаты `360×640`, `GameRenderer.cs`, адаптивная вёрстка XAML | ✅ работает |
-| Слои `Models / ViewModels / Views / Services` | Структура проекта `SpaceInvaders` | ✅ работает |
-| Минимум логики в code-behind, команды VM | Команды MVVM в `ViewModels/` | 🟡 частично (`GamePage.xaml.cs` 237 строк из-за мультитача/жизненного цикла) |
-| Навигация (3+ уровня, модальные настройки) | `NavigationPage` (`MenuPage` → `GamePage` → `ResultsPage`, `SettingsPage`) | 🟡 работает на `NavigationPage`, но `AppShell` / `Shell.Current.GoToAsync` не подключены как `MainPage` |
+| Адаптивный интерфейс и слои `Models / ViewModels / Views / Services` | Виртуальная сетка `360×640`, чёткое разделение слоёв и контроллеров | ✅ работает |
+| DI-контейнер и минимум логики в code-behind | `App.xaml.cs` (`ServiceCollection`), переходы через `INavigationService` | ✅ работает |
+| Навигация | Единый `INavigationService` поверх `NavigationPage` (`AppShell` и `Flyout` сознательно убраны под игровой UX) | 🟡 изменено под проект |
 
 ---
 
@@ -37,17 +31,18 @@
 
 | Требование | Где в коде | Статус |
 |---|---|---|
-| Светлая / тёмная / системная тема и расписание | `ThemeService.cs`, `SettingsViewModel.cs` | 🟡 код есть, но `SettingsViewModel` получает `null` из `App.GetService<IThemeService>()` |
-| Локализация (RU + EN, баннеры, `CultureInfo`) | `AppResources.resx`, `AppResources.en.resx`, `LocalizationService.cs`, `banner_ru/en.png` | 🟡 ресурсы есть, но `LocalizationResourceManager` получает `null` из `App.GetService<ILocalizationService>()` |
-| SQLite (рекорды, черновик, настройки) | `DatabaseService.cs`, `ScoreRecord`, `GameDraft`, `GameSetting` | 🟡 таблицы и методы написаны, нужно инициализировать `App.Services` и вызвать `InitAsync()` в `App.OnStart()` |
+| Светлая / тёмная / системная тема и расписание | `IThemeService` подключён в DI и `SettingsViewModel` | ✅ работает |
+| Локализация (RU + EN, баннеры, `CultureInfo`) | `ILocalizationService` подключён в DI, `AppResources.resx`, `banner_ru/en.png` | ✅ работает |
+| SQLite: инициализация при старте и рекорды | `DatabaseService.InitAsync()` в `App.OnStart()`, `ScoreRecord`, `ScoreService` | ✅ работает |
+| SQLite: автосохранение черновика партии (`GameDraft`) | Таблица и методы в `DatabaseService` готовы, автосохранение в бою ещё не подключено | 🟡 частично |
 
 ---
 
-## Вне задания и дополнительные фичи
+## Дополнительные фичи
 
 | Пункт | Где в коде | Статус |
 |---|---|---|
-| Сюжетное вступление и 3-шаговое обучение с боссом | `IntroPage`, `IntroSceneRenderer.cs`, `TutorialDirector.cs` | ✅ работает |
-| Скрытое меню разработчика (17 чекпоинтов) | `DebugMenuPage`, `DebugSettings.cs`, `DebugMoment.cs` | ✅ работает |
-| Свои спрайты и слайды без чужой графики | `Resources/Images/` + `scripts/generate_assets.py` | ✅ работает |
+| Сюжетное вступление и 3-шаговое обучение с боссом | `IntroPage`, `IntroSceneRenderer`, `TutorialDirector` | ✅ работает |
+| Скрытое меню разработчика (17 чекпоинтов) | `DebugMenuPage`, `DebugSettings`, `DebugCatalog` | ✅ работает |
+| Свои спрайты и слайды без чужой графики | `Resources/Images/`, `SpriteCache` | ✅ работает |
 | Звуковые эффекты | `IAudioService` / `Assets/Sounds/` | ⬜ не реализовано |

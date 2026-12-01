@@ -1,8 +1,8 @@
 # Статус проекта
 
 **Дата среза:** 2026-12-01  
-**Текущая версия:** **v0.602** (`version.json`: `chat=6`, `build=2`; сборка `SpaceInvaders_0.602.apk` для `arm64-v8a`)  
-**Текущий этап:** Обучение, HUD со щитом и прочностью корпуса, пауза с отсчётом, три стадии босса, бесконечный режим и скрытое меню разработчика (17 чекпоинтов + предпросмотр слайдов) реализованы. Репозиторий перенесён в корень проекта и очищен от бинарной истории.
+**Текущая версия:** **v0.602** (`version.json`: `chat=6, build=2`)  
+**Текущий этап:** Проведён полный архитектурный рефакторинг кода под модульную ООП-структуру («3НФ» для классов): подключён DI и инициализация SQLite при старте, введён единый `INavigationService` поверх `NavigationPage`, удалены мёртвые заготовки (`GameEngine`, `AppShell`, пустая `Controls/`), враги переведены на полиморфизм (`EnemyBase`), бой вынесен в общее ядро `BattleWorld`, а `GameRenderer`, `IntroSceneRenderer` и `GameViewModel` разделены на компактные модули.
 
 ---
 
@@ -10,29 +10,25 @@
 
 | Блок | Статус | Что внутри |
 |---|---|---|
-| База и экраны (Этапы 1–5) | ✅ готово | Решение `SpaceInvaders.sln`, страницы меню, игры, результатов, рекордов, настроек, «О программе», интро и отладки |
-| Игровое ядро и рендеринг (Этапы 2–4) | ✅ готово | `GameEngine`, 4 рендерера на SkiaSharp (`GameRenderer`, `IntroSceneRenderer`, `PixelFontRenderer`, `SpaceBackgroundRenderer`), кнопки + палец (мультитач) + клавиатура |
-| Сюжет, обучение и бесконечный режим (`v0.4`–`v0.602`) | ✅ готово | `TutorialDirector`, 6 слайдов (интро + эпилог), астероиды с осколками, босс с ЭМИ и подкреплениями, гиперпрыжок, бесконечный режим |
-| Меню разработчика (`v0.602`) | ✅ готово | Скрытый режим по 7 тапам по версии, 17 чекпоинтов обучения, предпросмотр слайдов, сброс флага первого прохождения |
-| SQLite, темы, локализация | 🟡 частично | Классы `DatabaseService`, `ThemeService`, `LocalizationService` и RESX написаны, но `App.Services` / `App.GetService<T>()` сейчас возвращают `null` |
-| Звук | ⬜ не начато | Звуковая подсистема (`IAudioService`, `Assets/Sounds/`) в коде пока отсутствует |
+| Архитектура, DI и навигация | ✅ готово | `Microsoft.Extensions.DependencyInjection` в `App.xaml.cs`, `DatabaseService.InitAsync()` в `OnStart()`, `INavigationService` |
+| Модульное боевое ядро и враги | ✅ готово | `BattleWorld`, `ArcadeWaveDirector`, `TutorialDirector`, полиморфные `EnemyBase` (`AsteroidEnemy`, `ScoutEnemy`, `DiverEnemy`, `TutorialBossEnemy`) |
+| Рендеринг 60 FPS | ✅ готово | Общий `SpriteCache`, слои `GameRenderer` (`PlayerShipRenderer`, `EnemyRendererRegistry`, `BattleEffectsRenderer`, `GameHudRenderer`), модульные сцены `IntroSceneRenderer` |
+| Контроллеры и экраны | ✅ готово | `PlayerFlightController`, `DialogController`, `GameViewModel`, `MenuPage`, `IntroPage`, `GamePage`, `SettingsPage`, `DebugMenuPage` (17 чекпоинтов) |
+| Сохранение рекордов | ✅ готово | `ScoreService.SaveGameScoreAsync(...)` вызывается при Game Over в бесконечном режиме |
+| Звук | ⬜ не начато | Звуковая подсистема (`IAudioService`, `Assets/Sounds/`) пока не добавлена |
 
 ---
 
 ## Что дальше
 
-1. **Следующая игровая фича — Этап 10: Ангар и прокачка (`v0.7`):** валюта (кредиты), экран `HangarPage`, ветки прокачки щита и корпуса (см. [`plan.md`](plan.md) и [`future-design.md`](future-design.md)).
-2. **Техдолг по коду (отдельная задача перед или вместе с Этапом 10):**
-   - Подключить реальный DI-контейнер в `App.xaml.cs` (`App.Services` / `App.GetService<T>()`) и вызов `DatabaseService.InitAsync()` в `OnStart()`.
-   - Определиться с навигацией (`NavigationPage` vs `AppShell`) и убрать пустую папку `SpaceInvaders/Controls/`.
-   - Декомпозировать крупные классы (`TutorialDirector.cs` — 1466 строк, `GameRenderer.cs` — 1352 строки, `IntroSceneRenderer.cs` — 1069 строк) на более мелкие модули.
-   - При необходимости добавить звуковой сервис и перенести пароль keystore из `.csproj` в локальный `Directory.Build.props`.
+1. **Этап 10 — Ангар и прокачка (`v0.7`):** валюта (кредиты), экран `HangarPage`, ветки прокачки щита и корпуса (см. [`plan.md`](plan.md) и [`future-design.md`](future-design.md)).
+2. **Этап 11 — Кампания и карта секторов:** подключается как новый сценарий поверх уже готового `BattleWorld` и `EnemyBase`.
 
 ---
 
 ## Полезные ссылки
 
 - Установка APK на телефон: [`../APK/README.md`](../APK/README.md) и [GitHub Releases](https://github.com/santoxas-1/star-invaders/releases).
-- Чек-лист требований задания: [`assignment-checklist.md`](assignment-checklist.md).
 - Архитектура проекта: [`architecture.md`](architecture.md).
+- Чек-лист требований задания: [`assignment-checklist.md`](assignment-checklist.md).
 - Служебная папка для ИИ-ассистентов: [`../AGENTS/AGENTS.md`](../AGENTS/AGENTS.md).
