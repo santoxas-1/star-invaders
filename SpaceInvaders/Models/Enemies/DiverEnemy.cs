@@ -38,8 +38,9 @@ namespace SpaceInvaders.Models.Enemies
                     X = BattleWorld.ClampX(TargetX + Math.Sin(StateTimer * (2.2 + (Column % 2) * 0.5)) * 20, Width, 20);
                     if (StateTimer <= 0 && player.IsAlive)
                     {
+                        var cfg = BalanceService.Current.Config.Enemies.Diver;
                         BehaviorState = EnemyBehaviorState.Telegraphing;
-                        StateTimer = 0.85;
+                        StateTimer = cfg.TelegraphSeconds;
                         TargetX = player.X + player.Width * 0.5;
                         TargetY = player.Y + player.Height * 0.5;
                         world.NotifyDiverTelegraphing();
@@ -58,12 +59,13 @@ namespace SpaceInvaders.Models.Enemies
                     }
                     if (StateTimer <= 0)
                     {
+                        var cfg = BalanceService.Current.Config.Enemies.Diver;
                         double cx = X + Width * 0.5;
                         double cy = Y + Height * 0.5;
                         double dx = TargetX - cx;
                         double dy = Math.Max(80, TargetY - cy);
                         double len = Math.Sqrt(dx * dx + dy * dy);
-                        double diveSpeed = 268.0 + (Column % 3) * 20.0;
+                        double diveSpeed = cfg.DiveBaseSpeed + (Column % 3) * cfg.DiveColumnBonusSpeed;
                         Vx = (dx / len) * diveSpeed;
                         Vy = (dy / len) * diveSpeed;
                         RotationAngle = Math.Atan2(-Vx, Vy) * (180.0 / Math.PI);
@@ -78,7 +80,7 @@ namespace SpaceInvaders.Models.Enemies
 
                     if (player.IsAlive && Intersects(player.X + 6, player.Y + 6, player.Width - 12, player.Height - 12))
                     {
-                        world.DamagePlayer(player, 35);
+                        world.DamagePlayer(player, BalanceService.Current.Config.Enemies.Diver.RamDamage);
                         IsAlive = false;
                         BehaviorState = EnemyBehaviorState.Defeated;
                         world.AddExplosion(new Explosion(X, Y, Width + 10, Height + 10, 0.35));

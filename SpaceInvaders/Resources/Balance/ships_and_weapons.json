@@ -1,0 +1,39 @@
+{
+  "vanguard": {
+    "name": "Прототип «Авангард»",
+    "sprite": "SpaceInvaders.Resources.Images.player_ship_2.png",
+    "maxHp": 100.0,
+    "maxShield": 100.0,
+    "engineUpgradeLevel": 3,
+    "baseSpeed": 195.0,
+    "baseAcceleration": 1350.0,
+    "fireCooldownSeconds": 0.1719,
+    "bulletDamage": 9.45,
+    "bulletSpeed": -460.0,
+    "bulletWidth": 3.2,
+    "bulletHeight": 14.0,
+    "barrels": 2
+  },
+  "swift1": {
+    "name": "«Стриж-1»",
+    "sprite": "SpaceInvaders.Resources.Images.player_ship_1.png",
+    "maxHp": 100.0,
+    "maxShield": 50.0,
+    "engineUpgradeLevel": 1,
+    "baseSpeed": 195.0,
+    "baseAcceleration": 1350.0,
+    "fireCooldownSeconds": 0.3125,
+    "bulletDamage": 9.45,
+    "bulletSpeed": -420.0,
+    "bulletWidth": 4.0,
+    "bulletHeight": 14.0,
+    "barrels": 1
+  },
+  "engineMultipliers": [1.00, 1.10, 1.20, 1.30, 1.45],
+  "plannedWeapons": [
+    { "id": "blaster", "name": "Плазменный бластер (базовый)", "damage": 9.45, "cooldown": 0.3125, "projectiles": 1, "price": 0 },
+    { "id": "rapid_laser", "name": "Скорострельный лазер [План]", "damage": 6.5, "cooldown": 0.14, "projectiles": 1, "price": 500 },
+    { "id": "spread_shot", "name": "Импульсный дробовик [План]", "damage": 8.0, "cooldown": 0.45, "projectiles": 3, "price": 900 },
+    { "id": "homing_missiles", "name": "Самонаводящиеся ракеты [План]", "damage": 24.0, "cooldown": 0.65, "projectiles": 2, "price": 1400 }
+  ]
+}

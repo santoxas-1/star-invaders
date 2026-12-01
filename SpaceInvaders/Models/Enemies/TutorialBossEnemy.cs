@@ -38,8 +38,9 @@ namespace SpaceInvaders.Models.Enemies
                 return;
             }
 
+            var bossCfg = BalanceService.Current.Config.Enemies.TutorialBoss;
             const double margin = 28;
-            double moveSpeed = Phase >= 2 ? 96 : 74;
+            double moveSpeed = Phase >= 2 ? bossCfg.Phase2Speed : bossCfg.Phase1Speed;
             X += MoveDir * moveSpeed * dt;
             if (X <= margin)
             {
@@ -52,7 +53,7 @@ namespace SpaceInvaders.Models.Enemies
                 MoveDir = -1;
             }
 
-            double telegraphWindow = Phase >= 2 ? 0.50 : 0.55;
+            double telegraphWindow = Phase >= 2 ? bossCfg.Phase2TelegraphWindow : bossCfg.Phase1TelegraphWindow;
             ShootTimer -= dt;
             if (ShootTimer <= telegraphWindow && ShootTimer > 0)
             {
@@ -66,10 +67,10 @@ namespace SpaceInvaders.Models.Enemies
                 return;
             }
 
-            FirePattern(world, player);
+            FirePattern(world, player, bossCfg);
         }
 
-        private void FirePattern(BattleWorld world, Player player)
+        private void FirePattern(BattleWorld world, Player player, TutorialBossBalance bossCfg)
         {
             double cx = X + Width * 0.5 - 4;
             double cy = Y + Height * 0.85;
@@ -79,40 +80,40 @@ namespace SpaceInvaders.Models.Enemies
 
             if (Phase >= 2)
             {
-                ShootTimer = 1.22;
+                ShootTimer = bossCfg.Phase2ShootCooldown;
                 AttackPatternIndex = (AttackPatternIndex + 1) % 3;
 
                 if (AttackPatternIndex == 0)
                 {
-                    FireAimedVolley(world, player, leftWingX, rightWingX, wy, 218.0, 22);
-                    world.AddBullet(new Bullet(cx, cy, 8, 12, 195, false, 0, 22, BulletKind.BossPlasma));
+                    FireAimedVolley(world, player, leftWingX, rightWingX, wy, bossCfg.Phase2AimedSpeed, bossCfg.Phase2Damage);
+                    world.AddBullet(new Bullet(cx, cy, 8, 12, 195, false, 0, bossCfg.Phase2Damage, BulletKind.BossPlasma));
                 }
                 else if (AttackPatternIndex == 1)
                 {
                     double[] vxs = { -112, -56, 0, 56, 112 };
-                    FireFanVolley(world, cx, cy, vxs, 185, 22);
+                    FireFanVolley(world, cx, cy, vxs, bossCfg.Phase2FanSpeed, bossCfg.Phase2Damage);
                 }
                 else
                 {
-                    world.AddBullet(new Bullet(leftWingX, wy, 8, 12, 198, false, 74, 22, BulletKind.BossPlasma));
-                    world.AddBullet(new Bullet(rightWingX, wy, 8, 12, 198, false, -74, 22, BulletKind.BossPlasma));
-                    world.AddBullet(new Bullet(leftWingX, wy, 8, 12, 195, false, -22, 22, BulletKind.BossPlasma));
-                    world.AddBullet(new Bullet(rightWingX, wy, 8, 12, 195, false, 22, 22, BulletKind.BossPlasma));
+                    world.AddBullet(new Bullet(leftWingX, wy, 8, 12, 198, false, 74, bossCfg.Phase2Damage, BulletKind.BossPlasma));
+                    world.AddBullet(new Bullet(rightWingX, wy, 8, 12, 198, false, -74, bossCfg.Phase2Damage, BulletKind.BossPlasma));
+                    world.AddBullet(new Bullet(leftWingX, wy, 8, 12, 195, false, -22, bossCfg.Phase2Damage, BulletKind.BossPlasma));
+                    world.AddBullet(new Bullet(rightWingX, wy, 8, 12, 195, false, 22, bossCfg.Phase2Damage, BulletKind.BossPlasma));
                 }
             }
             else
             {
-                ShootTimer = 1.55;
+                ShootTimer = bossCfg.Phase1ShootCooldown;
                 AttackPatternIndex = (AttackPatternIndex + 1) % 2;
 
                 if (AttackPatternIndex == 0)
                 {
                     double[] vxs = { -62, 0, 62 };
-                    FireFanVolley(world, cx, cy, vxs, 180, 24);
+                    FireFanVolley(world, cx, cy, vxs, bossCfg.Phase1FanSpeed, bossCfg.Phase1FanDamage);
                 }
                 else
                 {
-                    FireAimedVolley(world, player, leftWingX, rightWingX, wy, 200.0, 22);
+                    FireAimedVolley(world, player, leftWingX, rightWingX, wy, bossCfg.Phase1AimedSpeed, bossCfg.Phase1AimedDamage);
                 }
             }
         }

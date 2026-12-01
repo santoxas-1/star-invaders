@@ -66,16 +66,17 @@
 │   ├── ViewModels\              MVVM ViewModel-и экранов
 │   ├── Views\                   XAML-страницы
 │   ├── Rendering\               SpriteCache, GameRenderer (слои Game\), IntroSceneRenderer (сцены Intro\), PixelFontRenderer, SpaceBackgroundRenderer
-│   ├── Services\                BattleWorld, TutorialDirector, ArcadeWaveDirector, NavigationService, PlayerFlightController, DialogController, DatabaseService, ThemeService, Localization, DebugSettings
-│   └── Resources\               Images\ (спрайты и слайды), Strings\ (RESX ru/en)
+│   ├── Services\                BalanceService, BattleWorld, TutorialDirector, ArcadeWaveDirector, NavigationService, PlayerFlightController, DialogController, DatabaseService, ThemeService, Localization, DebugSettings
+│   └── Resources\               Balance\ (*.json конфиги баланса), Images\ (спрайты и слайды), Strings\ (RESX ru/en)
 ├── SpaceInvaders.Android\       Android-хед v13.0 (API 33)
 │   ├── MainActivity.cs
 │   ├── Properties\              AndroidManifest.xml
 │   └── Resources\               иконки, стили, цвета
 ├── APK\                         локальный релизный APK (в .gitignore, кроме README.md)
 │   └── README.md                инструкция по установке APK на телефон
-├── scripts\                     bump-version.ps1, clean-build.ps1, publish-release.ps1, generate_assets.py
-├── scenario\                    сценарий и таблица таймингов обучения (для человека и геймдизайна)
+├── balance\                     таблицы баланса для человека (.md) и Excel (csv/*.csv), синхронизируются с Resources/Balance/*.json
+├── scripts\                     bump-version.ps1, clean-build.ps1, publish-release.ps1, sync-balance.ps1, generate_assets.py
+├── scenario\                    сюжет и реплики обучения (`intro-and-tutorial.md`)
 ├── docs\                        документация для человека
 │   ├── 00-status.md             актуальный срез проекта
 │   ├── architecture.md          архитектура и реальная структура кода

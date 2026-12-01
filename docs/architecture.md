@@ -13,14 +13,14 @@
 
 | Слой | Что содержит | Назначение |
 |---|---|---|
-| **Models** | `GameConfig`, `Player`, `Bullet`, `Explosion`, `Difficulty`, `GameStatus`, `IntroSlide`, `DebugMoment`, `ScoreRecord`, `GameDraft`, `GameSetting` | Данные игры, конфигурация и модели SQLite |
+| **Models** | `BalanceConfig`, `GameConfig`, `Player`, `Bullet`, `Explosion`, `Difficulty`, `GameStatus`, `IntroSlide`, `DebugMoment`, `ScoreRecord`, `GameDraft`, `GameSetting` | Данные игры, схема баланса, конфигурация и модели SQLite |
 | **Models/Enemies** | `EnemyBase`, `AsteroidEnemy`, `ScoutEnemy`, `DiverEnemy`, `TutorialBossEnemy` | Полиморфные враги (каждый хранит только свои данные и своё поведение) |
 | **ViewModels** | `BaseViewModel`, `MenuViewModel`, `IntroViewModel`, `GameViewModel`, `ResultsViewModel`, `ScoresViewModel`, `SettingsViewModel`, `AboutViewModel`, `DebugMenuViewModel` | Состояние экранов и команды MVVM |
 | **Views** | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage`, `SettingsPage`, `AboutPage`, `DebugMenuPage` | XAML-интерфейс поверх `NavigationPage` |
 | **Rendering** | `SpriteCache`, `GameRenderer`, `IntroSceneRenderer`, `PixelFontRenderer`, `SpaceBackgroundRenderer` | Кэш ресурсов и координаторы рендеринга 60 FPS |
 | **Rendering/Game** | `RenderPalette`, `IEnemyRenderer`, `EnemyRendererRegistry`, `AsteroidRenderer`, `ScoutRenderer`, `DiverRenderer`, `TutorialBossRenderer`, `PlayerShipRenderer`, `BattleEffectsRenderer`, `GameHudRenderer` | Модульные отрисовщики слоёв боя и врагов без переаллокации кистей |
 | **Rendering/Intro** | `SlideParticleSystem`, `IntroEffectPalette`, `IIntroSlideEffect`, `Slide1CryoEffect`…`Slide4LaunchEffect` | Модульные эффекты сюжетных слайдов |
-| **Services** | `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `PlayerFlightController`, `DialogController`, `NavigationService`, `DatabaseService`, `ScoreService`, `ThemeService`, `LocalizationService`, `LocalizationResourceManager`, `KeyboardService`, `DebugSettings` | Боевое ядро, сценарии, контроллеры полёта/диалогов, навигация, БД, темы, локализация |
+| **Services** | `BalanceService`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `PlayerFlightController`, `DialogController`, `NavigationService`, `DatabaseService`, `ScoreService`, `ThemeService`, `LocalizationService`, `LocalizationResourceManager`, `KeyboardService`, `DebugSettings` | Загрузка баланса (`Resources/Balance/*.json`), боевое ядро, сценарии, контроллеры, навигация, БД, темы, локализация |
 
 ---
 

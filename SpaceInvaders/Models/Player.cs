@@ -35,6 +35,7 @@ namespace SpaceInvaders.Models
 
         public Player(double x, double y, double width, double height, double speed, double maxHp = 100, double maxShield = 100)
         {
+            var t = Services.BalanceService.Current.Config.Timings;
             X = x;
             Y = y;
             Width = width;
@@ -45,6 +46,8 @@ namespace SpaceInvaders.Models
             Hp = maxHp;
             MaxShield = maxShield;
             Shield = maxShield;
+            ShieldRegenDelay = t.ShieldRegenDelaySeconds;
+            ShieldRegenRate = t.ShieldRegenRatePerSecond;
         }
 
         // Обновление таймеров неуязвимости, эффектов попадания и перезарядки щита
@@ -81,7 +84,7 @@ namespace SpaceInvaders.Models
             }
 
             TimeSinceLastHit = 0;
-            InvulnTimer = 0.40;
+            InvulnTimer = Services.BalanceService.Current.Config.Timings.PlayerInvulnSeconds;
 
             if (!ShieldsFried && Shield > 0)
             {

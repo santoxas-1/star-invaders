@@ -1,0 +1,64 @@
+{
+  "asteroidLarge": {
+    "hp": 125.0,
+    "points": 50,
+    "ramDamage": 20.0,
+    "selfRamDamage": 25.0,
+    "minShards": 2,
+    "maxShards": 4
+  },
+  "asteroidSmall": {
+    "hp": 45.0,
+    "points": 20,
+    "ramDamage": 15.0
+  },
+  "scout": {
+    "hp": 60.0,
+    "points": 20,
+    "width": 36.0,
+    "height": 34.0,
+    "bulletSpeed": 165.0,
+    "bulletDamage": 25.0,
+    "shootMinSeconds": 1.85,
+    "shootRandomExtraSeconds": 1.10
+  },
+  "diver": {
+    "hp": 50.0,
+    "points": 35,
+    "width": 28.0,
+    "height": 42.0,
+    "telegraphSeconds": 0.85,
+    "diveBaseSpeed": 268.0,
+    "diveColumnBonusSpeed": 20.0,
+    "ramDamage": 35.0
+  },
+  "tutorialBoss": {
+    "hp": 3000.0,
+    "points": 500,
+    "width": 94.0,
+    "height": 115.0,
+    "targetY": 158.0,
+    "phase2HpRatio": 0.6667,
+    "phase3HpThreshold": 900.0,
+    "phase1Speed": 74.0,
+    "phase2Speed": 96.0,
+    "phase1ShootCooldown": 1.55,
+    "phase2ShootCooldown": 1.22,
+    "phase1TelegraphWindow": 0.55,
+    "phase2TelegraphWindow": 0.50,
+    "phase1FanSpeed": 180.0,
+    "phase1FanDamage": 24.0,
+    "phase1AimedSpeed": 200.0,
+    "phase1AimedDamage": 22.0,
+    "phase2AimedSpeed": 218.0,
+    "phase2FanSpeed": 185.0,
+    "phase2Damage": 22.0,
+    "empRemainHpCap": 18.0
+  },
+  "plannedEnemies": [
+    { "id": "sniper", "name": "Снайпер дальнего боя [План]", "hp": 70.0, "damage": 40.0, "points": 55, "note": "Телеграф 1.5 сек, прицельный луч" },
+    { "id": "shield_bearer", "name": "Щитовик [План]", "hp": 110.0, "damage": 20.0, "points": 65, "note": "Фронтальное поле, прикрывает строй" },
+    { "id": "sector2_boss", "name": "Дредноут-Бурильщик [План]", "hp": 5500.0, "damage": 30.0, "points": 1200, "note": "3 разрушаемые части (Сектор 2)" },
+    { "id": "sector3_boss", "name": "Флагман Роя [План]", "hp": 8500.0, "damage": 35.0, "points": 2500, "note": "Финальный босс кампании (Сектор 3)" }
+  ]
+}

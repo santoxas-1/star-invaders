@@ -101,18 +101,19 @@ namespace SpaceInvaders.Models.Enemies
 
             if (player.IsAlive && Intersects(player.X + 6, player.Y + 6, player.Width - 12, player.Height - 12))
             {
+                var cfg = BalanceService.Current.Config.Enemies;
                 if (IsSmall)
                 {
-                    world.DamagePlayer(player, 15);
+                    world.DamagePlayer(player, cfg.AsteroidSmall.RamDamage);
                     IsAlive = false;
                     BehaviorState = EnemyBehaviorState.Defeated;
                     world.AddExplosion(new Explosion(X - 4, Y - 4, Width + 8, Height + 8, 0.28));
                 }
                 else
                 {
-                    world.DamagePlayer(player, 20);
+                    world.DamagePlayer(player, cfg.AsteroidLarge.RamDamage);
                     Y = Math.Max(40, Y - 26);
-                    if (ApplyDamage(25))
+                    if (ApplyDamage(cfg.AsteroidLarge.SelfRamDamage))
                     {
                         world.AddExplosion(new Explosion(X - 6, Y - 6, Width + 12, Height + 12, 0.36));
                         OnKilled(world);
@@ -121,7 +122,7 @@ namespace SpaceInvaders.Models.Enemies
             }
         }
 
-        // Раскалывает большой астероид на 2..4 осколка при уничтожении
+        // Раскалывает большой астероид на осколки при уничтожении
         public override void OnKilled(BattleWorld world)
         {
             if (Kind != AsteroidKind.Large)
@@ -129,8 +130,11 @@ namespace SpaceInvaders.Models.Enemies
                 return;
             }
 
+            var cfg = BalanceService.Current.Config.Enemies;
             var rng = world.Rng;
-            int count = rng.Next(2, 5);
+            int minS = Math.Max(1, cfg.AsteroidLarge.MinShards);
+            int maxS = Math.Max(minS, cfg.AsteroidLarge.MaxShards);
+            int count = rng.Next(minS, maxS + 1);
             double cx = X + Width * 0.5;
             double cy = Y + Height * 0.5;
 
@@ -153,8 +157,8 @@ namespace SpaceInvaders.Models.Enemies
                     cy - h * 0.5,
                     w,
                     h,
-                    20,
-                    45)
+                    cfg.AsteroidSmall.Points,
+                    cfg.AsteroidSmall.Hp)
                 {
                     BehaviorState = EnemyBehaviorState.Patrol,
                     CruiseVx = cruiseVx,

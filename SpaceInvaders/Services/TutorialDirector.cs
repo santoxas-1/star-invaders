@@ -58,11 +58,15 @@ namespace SpaceInvaders.Services
         public int ArcadeWaveNumber => ArcadeDirector.WaveNumber;
         public int Score => World.Score;
 
-        private const double DialogHoldSeconds = 5.5;
-        private const double QuietGapSeconds = 3.0;
-        private const double ReinforcementKilledRatio = 0.70;
-        private const int Wave1InitialCount = 4;
-        private const int Wave2InitialCount = 4;
+        private static TimingsBalance Timings => BalanceService.Current.Config.Timings;
+        private static EnemiesAndBossesBalance EnemiesCfg => BalanceService.Current.Config.Enemies;
+        private static TutorialWavesBalance WavesCfg => BalanceService.Current.Config.Waves.Tutorial;
+
+        private static double DialogHoldSeconds => Timings.DialogHoldSeconds;
+        private static double QuietGapSeconds => Timings.QuietGapSeconds;
+        private static double ReinforcementKilledRatio => WavesCfg.ReinforcementKilledRatio;
+        private static int Wave1InitialCount => WavesCfg.Wave1InitialCount;
+        private static int Wave2InitialCount => WavesCfg.Wave2InitialCount;
 
         private double _stageTimer;
         private double _quietAfterDialogTimer;
@@ -103,8 +107,8 @@ namespace SpaceInvaders.Services
             }
         }
 
-        private bool IsDialogAndGapFinished(double gapSeconds = QuietGapSeconds) =>
-            !_isDialogTyping && DialogVisibleTimer <= 0 && _quietAfterDialogTimer >= gapSeconds;
+        private bool IsDialogAndGapFinished(double? gapSeconds = null) =>
+            !_isDialogTyping && DialogVisibleTimer <= 0 && _quietAfterDialogTimer >= (gapSeconds ?? QuietGapSeconds);
 
         public void Reset(Player player, bool isTutorial, bool deferArcadeStart = false)
         {
@@ -382,13 +386,13 @@ namespace SpaceInvaders.Services
             player.ShieldsFried = true;
             player.WeaponsFried = true;
             player.WeaponsEnabled = false;
-            player.Hp = Math.Min(player.Hp, 18);
+            player.Hp = Math.Min(player.Hp, EnemiesCfg.TutorialBoss.EmpRemainHpCap);
 
             if (withBeam && boss != null)
             {
-                World.TriggerEmpBeam(boss.X + boss.Width * 0.5, boss.Y + boss.Height * 0.85, 0.75);
-                World.TriggerShake(0.60);
-                player.HullHitTimer = 0.75;
+                World.TriggerEmpBeam(boss.X + boss.Width * 0.5, boss.Y + boss.Height * 0.85, Timings.BossEmpBeamSeconds);
+                World.TriggerShake(Timings.BossEmpScreenShakeSeconds);
+                player.HullHitTimer = Timings.BossEmpBeamSeconds;
             }
         }
 
@@ -415,7 +419,7 @@ namespace SpaceInvaders.Services
                         HighlightPauseButton = false;
                         Stage = TutorialStage.HudExplainShield;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_ExplainShield", SlideMood.Prototype, 2.5);
+                        SetDialog("Tut_Step1_ExplainShield", SlideMood.Prototype, Timings.HudExplainHoldSeconds);
                     }
                     break;
 
@@ -427,7 +431,7 @@ namespace SpaceInvaders.Services
                         HighlightPauseButton = true;
                         Stage = TutorialStage.HudExplainSettings;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_ExplainSettings", SlideMood.Prototype, 2.5);
+                        SetDialog("Tut_Step1_ExplainSettings", SlideMood.Prototype, Timings.HudExplainHoldSeconds);
                     }
                     break;
 
@@ -444,7 +448,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.AsteroidWarningPause:
-                    if (IsDialogAndGapFinished(2.0))
+                    if (IsDialogAndGapFinished(Timings.AsteroidWarningGapSeconds))
                     {
                         Stage = TutorialStage.AsteroidTest;
                         _stageTimer = 0;
@@ -458,7 +462,7 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.RockBrokenPause;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step1_RockBroken", SlideMood.Prototype, 3.5);
+                        SetDialog("Tut_Step1_RockBroken", SlideMood.Prototype, Timings.RockBrokenHoldSeconds);
                     }
                     break;
 
@@ -486,7 +490,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.Wave1ClearedPause:
-                    if (_stageTimer >= 3.5 && IsDialogAndGapFinished())
+                    if (_stageTimer >= Timings.Wave1ClearedDelaySeconds && IsDialogAndGapFinished())
                     {
                         Stage = TutorialStage.Wave2Divers;
                         _stageTimer = 0;
@@ -505,12 +509,12 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.Wave2ClearedPause;
                         _stageTimer = 0;
-                        SetDialog("Tut_Step2_Cleared", SlideMood.Launch, 4.5);
+                        SetDialog("Tut_Step2_Cleared", SlideMood.Launch, Timings.Wave2ClearedHoldSeconds);
                     }
                     break;
 
                 case TutorialStage.Wave2ClearedPause:
-                    if (IsDialogAndGapFinished(1.5))
+                    if (IsDialogAndGapFinished(Timings.Wave2ClearedGapSeconds))
                     {
                         Stage = TutorialStage.BossFight;
                         _stageTimer = 0;
@@ -528,7 +532,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.Hyperjump:
-                    HyperjumpProgress = Math.Min(1.0, _stageTimer / 3.0);
+                    HyperjumpProgress = Math.Min(1.0, _stageTimer / Math.Max(0.1, Timings.HyperjumpDurationSeconds));
                     if (HyperjumpProgress >= 1.0)
                     {
                         Stage = TutorialStage.Completed;
@@ -539,7 +543,7 @@ namespace SpaceInvaders.Services
                 case TutorialStage.ArcadeEndless:
                     if (!World.HasAliveEnemies())
                     {
-                        if (_stageTimer >= 1.2)
+                        if (_stageTimer >= Timings.ArcadeWaveDelaySeconds)
                         {
                             ArcadeDirector.SpawnNextWave(World);
                             _stageTimer = 0;
@@ -582,7 +586,7 @@ namespace SpaceInvaders.Services
             _lastPlayerX = player.X;
             _lastPlayerY = player.Y;
 
-            if (_flightDistance >= 65 && _stageTimer >= 2.2 && IsDialogAndGapFinished())
+            if (_flightDistance >= Timings.FlightCheckMinDistance && _stageTimer >= Timings.FlightCheckMinSeconds && IsDialogAndGapFinished())
             {
                 Stage = TutorialStage.HudExplainHealth;
                 _stageTimer = 0;
@@ -590,7 +594,7 @@ namespace SpaceInvaders.Services
                 HighlightHealthBar = true;
                 HighlightShieldBar = false;
                 HighlightPauseButton = false;
-                SetDialog("Tut_Step1_ExplainHealth", SlideMood.Prototype, 2.5);
+                SetDialog("Tut_Step1_ExplainHealth", SlideMood.Prototype, Timings.HudExplainHoldSeconds);
             }
         }
 
@@ -599,9 +603,10 @@ namespace SpaceInvaders.Services
             var boss = ActiveBoss;
             if (boss == null) return;
 
+            var bossCfg = EnemiesCfg.TutorialBoss;
             double hpRatio = boss.Hp / boss.MaxHp;
 
-            if (boss.Phase == 1 && hpRatio <= 2.0 / 3.0)
+            if (boss.Phase == 1 && hpRatio <= bossCfg.Phase2HpRatio)
             {
                 boss.Phase = 2;
                 boss.HitFlashTimer = 0.25;
@@ -612,9 +617,9 @@ namespace SpaceInvaders.Services
                 SetDialog("Tut_Step3_BossPhase2", SlideMood.Alert, DialogHoldSeconds);
             }
 
-            if (boss.Hp <= 900.0)
+            if (boss.Hp <= bossCfg.Phase3HpThreshold)
             {
-                boss.Hp = 900.0;
+                boss.Hp = bossCfg.Phase3HpThreshold;
                 boss.Phase = 3;
                 boss.IsInvulnerable = true;
                 boss.BehaviorState = EnemyBehaviorState.Overcharging;
@@ -625,7 +630,7 @@ namespace SpaceInvaders.Services
                 World.ClearEnemyBullets();
                 Stage = TutorialStage.BossOvercharge;
                 _stageTimer = 0;
-                SetDialog("Tut_Step3_BossCoreCharge", SlideMood.Alert, 4.0);
+                SetDialog("Tut_Step3_BossCoreCharge", SlideMood.Alert, Timings.BossCoreChargeSeconds);
             }
         }
 
@@ -634,7 +639,7 @@ namespace SpaceInvaders.Services
             var boss = ActiveBoss;
             if (boss == null) return;
 
-            const double chargeDuration = 4.0;
+            double chargeDuration = Math.Max(0.1, Timings.BossCoreChargeSeconds);
             if (!_empHitApplied)
             {
                 BossOverchargeProgress = Math.Min(1.0, _stageTimer / chargeDuration);
@@ -644,21 +649,23 @@ namespace SpaceInvaders.Services
                     BossOverchargeProgress = 0;
                     ApplyEmpState(player, boss, true);
                     World.AddExplosion(new Explosion(player.X - 6, player.Y - 6, player.Width + 12, player.Height + 12, 0.5));
-                    SetDialog("Tut_Step3_BossEmpHit", SlideMood.Alert, 2.0);
+                    SetDialog("Tut_Step3_BossEmpHit", SlideMood.Alert, Timings.BossEmpPostHitHoldSeconds);
                 }
             }
-            else if (IsDialogAndGapFinished(1.2))
+            else if (IsDialogAndGapFinished(Timings.BossEmpPostHitGapSeconds))
             {
                 Stage = TutorialStage.Hyperjump;
                 _stageTimer = 0;
                 HyperjumpProgress = 0;
-                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, 3.0);
+                SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, Timings.HyperjumpDurationSeconds);
             }
         }
 
         private void SpawnInitialAsteroids()
         {
             var rng = World.Rng;
+            var bigCfg = EnemiesCfg.AsteroidLarge;
+            var smallCfg = EnemiesCfg.AsteroidSmall;
             double[] bigXs = { 56, 178, 298 };
             double[] bigStartYs = { -38, -112, -176 };
             double[] bigTargetYs = { 126, 178, 146 };
@@ -670,7 +677,7 @@ namespace SpaceInvaders.Services
                 double h = scale * (0.93 + rng.NextDouble() * 0.14);
                 double spawnX = BattleWorld.ClampX(bigXs[i] + (rng.NextDouble() - 0.5) * 20 - w * 0.5, w, 18);
 
-                World.AddEnemy(new AsteroidEnemy(AsteroidKind.Large, i, spawnX, bigStartYs[i], w, h, 50, 125)
+                World.AddEnemy(new AsteroidEnemy(AsteroidKind.Large, i, spawnX, bigStartYs[i], w, h, bigCfg.Points, bigCfg.Hp)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
                     TargetY = bigTargetYs[i] + (rng.NextDouble() - 0.5) * 14,
@@ -696,7 +703,7 @@ namespace SpaceInvaders.Services
                 double h = baseSize * (0.88 + rng.NextDouble() * 0.24);
                 double spawnX = BattleWorld.ClampX(smallXs[i] + (rng.NextDouble() - 0.5) * 18 - w * 0.5, w, 18);
 
-                World.AddEnemy(new AsteroidEnemy(AsteroidKind.InitialSmall, (variantOffset + i) % 7, spawnX, smallStartYs[i], w, h, 20, 45)
+                World.AddEnemy(new AsteroidEnemy(AsteroidKind.InitialSmall, (variantOffset + i) % 7, spawnX, smallStartYs[i], w, h, smallCfg.Points, smallCfg.Hp)
                 {
                     BehaviorState = EnemyBehaviorState.Patrol,
                     CruiseVy = smallCruiseVys[i],
@@ -712,9 +719,10 @@ namespace SpaceInvaders.Services
 
         private void AddScout(int row, int col, double centerX, double targetY, double startY, double shootTimer, double moveDir)
         {
-            const double w = 36;
-            const double h = 34;
-            World.AddEnemy(new ScoutEnemy(row, col, centerX - w * 0.5, startY, w, h, 20, 60)
+            var scoutCfg = EnemiesCfg.Scout;
+            double w = scoutCfg.Width;
+            double h = scoutCfg.Height;
+            World.AddEnemy(new ScoutEnemy(row, col, centerX - w * 0.5, startY, w, h, scoutCfg.Points, scoutCfg.Hp)
             {
                 BehaviorState = EnemyBehaviorState.Entering,
                 TargetX = centerX - w * 0.5,
@@ -726,9 +734,10 @@ namespace SpaceInvaders.Services
 
         private void AddDiver(int col, double centerX, double targetY, double startY, double stateTimer)
         {
-            const double w = 28;
-            const double h = 42;
-            World.AddEnemy(new DiverEnemy(col, centerX - w * 0.5, startY, w, h, 35, 50)
+            var diverCfg = EnemiesCfg.Diver;
+            double w = diverCfg.Width;
+            double h = diverCfg.Height;
+            World.AddEnemy(new DiverEnemy(col, centerX - w * 0.5, startY, w, h, diverCfg.Points, diverCfg.Hp)
             {
                 BehaviorState = EnemyBehaviorState.Entering,
                 TargetX = centerX - w * 0.5,
@@ -800,14 +809,15 @@ namespace SpaceInvaders.Services
 
         private void SpawnTutorialBoss()
         {
-            const double w = 94;
-            const double h = 115;
-            World.AddEnemy(new TutorialBossEnemy((GameConfig.VirtualWidth - w) * 0.5, -120, w, h, 500, 3000)
+            var bossCfg = EnemiesCfg.TutorialBoss;
+            double w = bossCfg.Width;
+            double h = bossCfg.Height;
+            World.AddEnemy(new TutorialBossEnemy((GameConfig.VirtualWidth - w) * 0.5, -120, w, h, bossCfg.Points, bossCfg.Hp)
             {
                 BehaviorState = EnemyBehaviorState.Entering,
                 TargetX = (GameConfig.VirtualWidth - w) * 0.5,
-                TargetY = 158,
-                ShootTimer = 1.35,
+                TargetY = bossCfg.TargetY,
+                ShootTimer = bossCfg.Phase1ShootCooldown,
                 MoveDir = 1,
                 Phase = 1
             });

@@ -41,10 +41,11 @@ namespace SpaceInvaders.Models.Enemies
             ShootTimer -= dt;
             if (ShootTimer <= 0 && player.IsAlive)
             {
-                ShootTimer = 1.85 + world.Rng.NextDouble() * 1.1;
+                var cfg = BalanceService.Current.Config.Enemies.Scout;
+                ShootTimer = cfg.ShootMinSeconds + world.Rng.NextDouble() * cfg.ShootRandomExtraSeconds;
                 double bx = X + Width * 0.5 - 3;
                 double by = Y + Height;
-                world.AddBullet(new Bullet(bx, by, 6, 11, 165, false, 0, 25, BulletKind.EnemyPlasma));
+                world.AddBullet(new Bullet(bx, by, 6, 11, cfg.BulletSpeed, false, 0, cfg.BulletDamage, BulletKind.EnemyPlasma));
             }
         }
     }

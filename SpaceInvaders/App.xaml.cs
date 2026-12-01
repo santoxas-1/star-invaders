@@ -39,6 +39,7 @@ namespace SpaceInvaders
         {
             var services = new ServiceCollection();
 
+            services.AddSingleton<IBalanceService>(BalanceService.Current);
             services.AddSingleton<IDatabaseService, DatabaseService>();
             services.AddSingleton<IScoreService, ScoreService>();
             services.AddSingleton<IThemeService, ThemeService>();
