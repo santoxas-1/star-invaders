@@ -118,14 +118,23 @@ git push -u origin feature/<имя-ветки>
    ```
    Должно быть строго **0 ошибок**.
 
-5. **Влить ветку в `master` и отправить на GitHub:**
+5. **Поднять версию (если менялись код/UI/ресурсы приложения) и влить в `master`:**
    ```powershell
+   powershell -File scripts\bump-version.ps1 -Next
+   git add -A
+   git commit -m "chore(release): bump version"
    git checkout master
-   git merge feature/<ваша-ветка>
+   git merge --no-ff feature/<ваша-ветка>
    git push origin master
    ```
 
-6. **(Опционально) Удалить завершённую ветку фичи:**
+6. **Обязательно собрать и опубликовать APK (для всех правок приложения):**
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1 -Build
+   ```
+   Скрипт собирает подписанный `Release` APK (`arm64-v8a`), сохраняет копию в `APK/SpaceInvaders_<версия>.apk`, публикует релиз `v<версия>` в GitHub Releases и автоматически удаляет старые подрелизы сверх 5 последних.
+
+7. **(Опционально) Удалить завершённую ветку фичи:**
    ```powershell
    git branch -d feature/<ваша-ветка>
    git push origin --delete feature/<ваша-ветка>
@@ -167,9 +176,10 @@ powershell -File scripts\bump-version.ps1 -NextChat -Build 1   # новый ча
 Скрипт обновляет `version.json`, `SpaceInvaders/Models/GameConfig.cs` (`AppVersion`) и
 `SpaceInvaders.Android/Properties/AndroidManifest.xml` (`versionCode`, `versionName`).
 
-### Что попадает в git и в GitHub Releases
+### Что попадает в git и в GitHub Releases (обязательный регламент)
 
 - Файлы `*.apk` исключены из Git через `.gitignore`, чтобы не раздувать историю репозитория.
 - Локально актуальный APK кладётся в `APK/SpaceInvaders_<версия>.apk`.
+- **После каждой завершённой правки игры/UI/ресурсов (влитой в `master`)** новая версия **всегда** собирается и публикуется в GitHub Releases (`scripts/publish-release.ps1 -Build`), чтобы пользователь мог сразу скачать и проверить APK на телефоне (не требуется только для правок, затрагивающих исключительно `.md`, тесты или скрипты).
 - **Основные релизы** (`v0.1`, `v0.2`, `v0.3`, `v0.6`, `v0.7`...) хранятся в GitHub Releases **постоянно** и никогда не удаляются.
-- **Подрелизы** (`0.<chat>0<build>`, например `0.602`, `0.605`) публикуются скриптом `scripts/publish-release.ps1` и автоматически хранятся в количестве **не более 5 последних** как локально в `APK/`, так и в GitHub Releases.
+- **Подрелизы** (`0.<chat>0<build>`, например `0.602`, `0.603`) публикуются скриптом `scripts/publish-release.ps1` и автоматически хранятся в количестве **не более 5 последних** как локально в `APK/`, так и в GitHub Releases.

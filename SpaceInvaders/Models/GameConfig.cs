@@ -4,7 +4,7 @@
     public class GameConfig
     {
         // Текущая версия игры (обновляется после каждой пользовательской правки)
-        public const string AppVersion = "0.602";
+        public const string AppVersion = "0.603";
         public const string TutorialCompletedKey = "TutorialCompleted";
 
         // Размеры виртуального экрана (адаптивные под экран телефона)

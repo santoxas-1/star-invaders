@@ -135,11 +135,12 @@ powershell -ExecutionPolicy Bypass -File "$root\scripts\clean-build.ps1"
 
 В `SpaceInvaders.Android.csproj` для `Release` отключены `DebugSymbols` и `AndroidManagedSymbols`, а перед сборкой запускается target `CleanStaleMsym`, чтобы папки `.mSYM` не копились.
 
-Инкремент версии и публикация подрелиза в GitHub Releases (хранятся все основные релизы `0.<chat>` и максимум 5 последних подрелизов `0.<chat>0<build>`):
+Инкремент версии, сборка подписанного Release APK и публикация подрелиза в GitHub Releases (обязательно после каждой правки кода/UI/ресурсов в `master`; хранятся все основные релизы `0.<chat>` и максимум 5 последних подрелизов `0.<chat>0<build>`):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File "$root\scripts\bump-version.ps1" -Next
-powershell -ExecutionPolicy Bypass -File "$root\scripts\publish-release.ps1"
+git add -A; git commit -m "chore(release): bump version"; git push origin master
+powershell -ExecutionPolicy Bypass -File "$root\scripts\publish-release.ps1" -Build
 ```
 
 Проверить, какой JDK реально подхватился:

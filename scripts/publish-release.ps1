@@ -5,7 +5,9 @@
 
 param(
     [int]$KeepCount = 5,
+    [string]$Notes = '',
     [string]$NotesFile = '',
+    [switch]$Build,
     [switch]$PruneOnly,
     [switch]$DryRun
 )
@@ -14,6 +16,8 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $apkDir = Join-Path $root 'APK'
 $versionPath = Join-Path $root 'version.json'
+$msbuildPath = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe'
+$javaSdkDir = 'C:\Program Files (x86)\Android\openjdk\jdk-17.0.14'
 
 function Parse-SubReleaseVersion([string]$text) {
     # Матчим только подрелизы формата 0.<chat>0<build> (не матчим 0.1, 0.2, 0.6)
@@ -31,6 +35,31 @@ $state = Get-Content $versionPath -Raw -Encoding UTF8 | ConvertFrom-Json
 $ver = "0.$($state.chat)0$($state.build)"
 $tag = "v$ver"
 $apkPath = Join-Path $apkDir "SpaceInvaders_$ver.apk"
+
+if ($Build -and -not $PruneOnly) {
+    if (-not (Test-Path $msbuildPath)) {
+        throw "MSBuild не найден: $msbuildPath"
+    }
+    $androidProj = Join-Path $root 'SpaceInvaders.Android\SpaceInvaders.Android.csproj'
+    Write-Host "Собираем и подписываем Release APK для версии $ver..."
+    if (-not $DryRun) {
+        & $msbuildPath $androidProj /t:Restore,SignAndroidPackage /p:Configuration=Release "/p:JavaSdkDirectory=$javaSdkDir" /v:m
+        if ($LASTEXITCODE -ne 0) {
+            throw "Сборка APK завершилась с кодом $LASTEXITCODE"
+        }
+
+        $signedApk = Join-Path $root 'SpaceInvaders.Android\bin\Release\com.companyname.spaceinvaders-Signed.apk'
+        if (-not (Test-Path $signedApk)) {
+            throw "Подписанный APK не найден: $signedApk"
+        }
+
+        if (-not (Test-Path $apkDir)) {
+            New-Item -ItemType Directory -Path $apkDir | Out-Null
+        }
+        Copy-Item $signedApk $apkPath -Force
+        Write-Host "APK скопирован: $apkPath"
+    }
+}
 
 if (-not $PruneOnly) {
     if (-not (Test-Path $apkPath)) {
@@ -52,10 +81,11 @@ if (-not $PruneOnly) {
         Write-Host "Создаём подрелиз $tag на GitHub..."
         if (-not $DryRun) {
             $title = "Star Invaders $ver"
+            $releaseNotes = if ($Notes) { $Notes } else { "Сборка $ver (arm64-v8a)" }
             if ($NotesFile -and (Test-Path $NotesFile)) {
                 gh release create $tag $apkPath --title $title --notes-file $NotesFile --target master
             } else {
-                gh release create $tag $apkPath --title $title --notes "Сборка $ver (arm64-v8a)" --target master
+                gh release create $tag $apkPath --title $title --notes $releaseNotes --target master
             }
         }
     }

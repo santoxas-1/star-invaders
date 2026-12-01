@@ -55,7 +55,7 @@ powershell -ExecutionPolicy Bypass -File scripts\clean-build.ps1
 
 Актуальный пакет игры для установки на личный телефон:
 - в **[GitHub Releases](https://github.com/santoxas-1/star-invaders/releases)**;
-- локально в папке **`APK/SpaceInvaders_<версия>.apk`** (сейчас `SpaceInvaders_0.602.apk`).
+- локально в папке **`APK/SpaceInvaders_<версия>.apk`** (сейчас `SpaceInvaders_0.603.apk`).
 
 Чтобы установить его на телефон:
 1. Перекиньте файл `.apk` на телефон (через Telegram «Избранное», облако или кабель).
