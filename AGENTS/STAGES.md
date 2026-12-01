@@ -16,7 +16,7 @@
 | **9.5 (рефакторинг и тесты)** | **Модульная ООП-архитектура: DI, `INavigationService`, `EnemyBase`, `BattleWorld`, `FrameLoop`, `Controls/GlassButton`, ввод с клавиатуры и `SpaceInvaders.Tests` (MSTest)** | **✅ завершён** |
 | **10 (`v0.65`)** | **Закрытие всех обязательных требований ТЗ (`AppShell` без изменения дизайна, `ResultsPage`/`ScoresPage`, `GameDraft`, `IAudioService` + настройки, альбомная адаптация)** — [`specs/v0.65-tz-closure.md`](specs/v0.65-tz-closure.md) | **⬜ следующий** |
 | **11 (`v0.7`)** | **Ангар, экономика (кредиты/лом + Магнит) и послойный визуальный обвес «Стрижа»** — [`specs/v0.7-hangar-swift.md`](specs/v0.7-hangar-swift.md) | **⬜ в планах** |
-| **12 (`v0.8`)** | **Арсенал (5 пушек на корпусе), Бестиарий (7 угроз + 3 изменённые элитные модели) и полный звук** — [`specs/v0.8-arsenal-bestiary-audio.md`](specs/v0.8-arsenal-bestiary-audio.md) | **⬜ в планах** |
+| **12 (`v0.8`)** | **Арсенал (5 пушек на корпусе), Конструктор врагов (`5×5×5×5 = 625+` сборок с ролями и элитными надстройками) и полный звук** — [`specs/v0.8-arsenal-bestiary-audio.md`](specs/v0.8-arsenal-bestiary-audio.md) | **⬜ в планах** |
 | **13 (`v0.9`)** | **Космическая карта секторов + накапливаемые модули (без таймера, 16 модулей, передышка, 4 босса с новыми моделями, Новый круг)** — [`specs/v0.9-sector-map-modules.md`](specs/v0.9-sector-map-modules.md) | **⬜ в планах** |
 | **14 (`v1.0`)** | **Нарратив Ареса-2, 15 достижений (с открытием модулей), Кодекс и финальная полировка** — [`specs/v1.0-narrative-achievements-codex.md`](specs/v1.0-narrative-achievements-codex.md) | **⬜ в планах** |
 
