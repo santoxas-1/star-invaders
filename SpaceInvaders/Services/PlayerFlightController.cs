@@ -7,8 +7,8 @@ namespace SpaceInvaders.Services
     // Контроллер полёта игрока: прилёт в бой, сенсорное наведение, инерция и уровень двигателей
     public class PlayerFlightController
     {
-        private const double ArrivalDuration = 1.30;
-        private const double OvershootOffsetY = 58.0;
+        private static double ArrivalDuration => BalanceService.Current.Config.Timings.ArrivalDurationSeconds;
+        private static double OvershootOffsetY => BalanceService.Current.Config.Timings.ArrivalOvershootOffsetY;
 
         private double _targetX;
         private double _targetY;

@@ -31,8 +31,8 @@ namespace SpaceInvaders.ViewModels
         private double _slideButtonTimer;
         private bool _wasNextEnabled;
 
-        private const double CharsPerSecond = 46.0;
-        private const double NextButtonDelaySeconds = 0.60;
+        private static double CharsPerSecond => BalanceService.Current.Config.Timings.IntroDialogCharsPerSecond;
+        private static double NextButtonDelaySeconds => BalanceService.Current.Config.Timings.IntroNextButtonDelaySeconds;
 
         public string VisibleText
         {

@@ -119,22 +119,24 @@ namespace SpaceInvaders.Services
                 return;
             }
 
-            if (isPrototypeShip)
+            var ships = BalanceService.Current.Config.ShipsAndWeapons;
+            var profile = isPrototypeShip ? ships.Vanguard : ships.Swift1;
+            _playerFireTimer = profile.FireCooldownSeconds;
+
+            if (profile.Barrels >= 2)
             {
-                _playerFireTimer = 0.1719;
-                double leftX = player.X + player.Width * 0.21 - 1.6;
-                double rightX = player.X + player.Width * 0.79 - 1.6;
+                double leftX = player.X + player.Width * 0.21 - profile.BulletWidth * 0.5;
+                double rightX = player.X + player.Width * 0.79 - profile.BulletWidth * 0.5;
                 double muzzleY = player.Y + player.Height * 0.12;
 
-                Bullets.Add(new Bullet(leftX, muzzleY, 3.2, 14, -460, true, 0, 9.45, BulletKind.PlayerLaser));
-                Bullets.Add(new Bullet(rightX, muzzleY, 3.2, 14, -460, true, 0, 9.45, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(leftX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, profile.BulletDamage, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(rightX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, profile.BulletDamage, BulletKind.PlayerLaser));
             }
             else
             {
-                _playerFireTimer = 0.3125;
-                double centerX = player.X + player.Width * 0.5 - 2.0;
+                double centerX = player.X + player.Width * 0.5 - profile.BulletWidth * 0.5;
                 double muzzleY = player.Y + 2;
-                Bullets.Add(new Bullet(centerX, muzzleY, 4.0, 14, -420, true, 0, 9.45, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(centerX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, profile.BulletDamage, BulletKind.PlayerLaser));
             }
 
             MuzzleFlashTimer = 0.05;

@@ -12,7 +12,7 @@ namespace SpaceInvaders.ViewModels
     // Модель представления игрового поля: цикл кадров, состояния паузы/боя и координация контроллеров
     public class GameViewModel : BaseViewModel
     {
-        private const double CountdownStepDuration = 0.75;
+        private static double CountdownStepDuration => BalanceService.Current.Config.Timings.CountdownStepDurationSeconds;
 
         private readonly LocalizationResourceManager _loc = LocalizationResourceManager.Instance;
         private readonly IScoreService _scoreService;
@@ -141,17 +141,16 @@ namespace SpaceInvaders.ViewModels
             _scoreService = App.GetService<IScoreService>();
             Title = "Игра";
 
+            var ships = BalanceService.Current.Config.ShipsAndWeapons;
+            var profile = isTutorial ? ships.Vanguard : ships.Swift1;
+
             double startX = (GameConfig.VirtualWidth - GameConfig.PlayerWidth) / 2;
             double startY = GameConfig.PlayerStartY;
-            double maxShield = isTutorial ? 100 : 50;
-            Player = new Player(startX, startY, GameConfig.PlayerWidth, GameConfig.PlayerHeight, GameConfig.PlayerBaseSpeed, 100, maxShield);
+            Player = new Player(startX, startY, GameConfig.PlayerWidth, GameConfig.PlayerHeight, profile.BaseSpeed, profile.MaxHp, profile.MaxShield);
             _flight.InitializeAtStart(Player);
-            _flight.SetEngineUpgradeLevel(Player, isTutorial ? 3 : 1);
+            _flight.SetEngineUpgradeLevel(Player, profile.EngineUpgradeLevel);
 
-            string shipSprite = isTutorial
-                ? "SpaceInvaders.Resources.Images.player_ship_2.png"
-                : "SpaceInvaders.Resources.Images.player_ship_1.png";
-            Renderer = new GameRenderer(shipSprite);
+            Renderer = new GameRenderer(profile.Sprite);
 
             Director = new TutorialDirector();
             Director.OnDialogChanged += HandleDialogChanged;
@@ -353,7 +352,7 @@ namespace SpaceInvaders.ViewModels
                 _flight.UpdatePhysics(dt, Player, Renderer);
             }
 
-            if (_dialog.Update(dt))
+            if (_dialog.Update(dt, BalanceService.Current.Config.Timings.DialogCharsPerSecond))
             {
                 OnPropertyChanged(nameof(DialogText));
             }

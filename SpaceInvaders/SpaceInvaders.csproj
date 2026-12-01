@@ -25,5 +25,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources\Images\*.png" />
     <EmbeddedResource Include="Resources\Images\*.jpg" />
+    <EmbeddedResource Include="Resources\Balance\*.json" />
   </ItemGroup>
 </Project>

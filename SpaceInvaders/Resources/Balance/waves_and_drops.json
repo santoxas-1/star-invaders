@@ -1,0 +1,27 @@
+{
+  "tutorial": {
+    "wave1InitialCount": 4,
+    "wave2InitialCount": 4,
+    "reinforcementKilledRatio": 0.70,
+    "initialBigAsteroids": 3,
+    "initialSmallAsteroids": 5
+  },
+  "arcade": {
+    "baseScouts": 3,
+    "maxScouts": 6,
+    "scoutBaseHp": 40.0,
+    "scoutHpPerTwoWaves": 10.0,
+    "scoutPoints": 25,
+    "diverStartWave": 2,
+    "maxDivers": 3,
+    "diverHp": 40.0,
+    "diverPoints": 40
+  },
+  "plannedDrops": [
+    { "id": "scrap_small", "name": "Малый лом (кредиты) [План]", "source": "Разведчик / осколок", "chancePercent": 45.0, "amount": "5-12" },
+    { "id": "scrap_medium", "name": "Средний лом [План]", "source": "Камикадзе / крупный астероид", "chancePercent": 65.0, "amount": "15-30" },
+    { "id": "shield_capsule", "name": "Временный барьер [План]", "source": "Элитный враг", "chancePercent": 12.0, "amount": "1-2 удара" },
+    { "id": "emp_charge", "name": "Заряд ЭМИ-бомбы [План]", "source": "Мини-босс / волна 5+", "chancePercent": 8.0, "amount": "1 заряд" },
+    { "id": "hull_repair", "name": "Ремкомплект корпуса [План]", "source": "Волна / босс", "chancePercent": 10.0, "amount": "+25 HP" }
+  ]
+}

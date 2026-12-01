@@ -62,8 +62,8 @@ powershell -ExecutionPolicy Bypass -File scripts\clean-build.ps1
 | [`docs/decisions.md`](docs/decisions.md) | Принятые технические решения (ADR) |
 | [`docs/future-design.md`](docs/future-design.md) | Геймдизайн будущего развития (Ангар, сектора, бестиарий) |
 | [`docs/changelog-v0.1.md`](docs/changelog-v0.1.md) | Заметки по полировке v0.1 |
-| [`scenario/intro-and-tutorial.md`](scenario/intro-and-tutorial.md) | Сюжетный сценарий вступления и обучения |
-| [`scenario/tutorial-timings.md`](scenario/tutorial-timings.md) | Таблица таймингов и баланса обучения |
+| [`balance/README.md`](balance/README.md) | **Все цифры игры и баланс** (тайминги, HP, урон, DPS, волны, цены, шансы) + CSV для Excel |
+| [`scenario/intro-and-tutorial.md`](scenario/intro-and-tutorial.md) | Сюжетный сценарий и реплики вступления и обучения |
 | [`APK/README.md`](APK/README.md) | Как установить `.apk` на телефон |
 
 ---
