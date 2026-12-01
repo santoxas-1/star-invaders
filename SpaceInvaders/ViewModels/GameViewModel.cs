@@ -286,8 +286,9 @@ namespace SpaceInvaders.ViewModels
                 }
 
                 _startedFromDebug = false;
-                _flight.InitializeAtStart(Player);
                 Director.RestoreDraftPayload(payload, Player);
+                _flight.InitializeAtStart(Player);
+                StartCountdown();
 
                 if (string.IsNullOrEmpty(Director.CurrentDialogKey) || Director.DialogVisibleTimer <= 0)
                 {
@@ -452,6 +453,11 @@ namespace SpaceInvaders.ViewModels
             if (!IsPaused) return;
             RefreshControlScheme();
             IsPaused = false;
+            StartCountdown();
+        }
+
+        private void StartCountdown()
+        {
             _countdownRemaining = CountdownStepDuration * 3.0;
             IsCountingDown = true;
         }

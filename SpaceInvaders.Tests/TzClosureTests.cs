@@ -201,5 +201,35 @@ namespace SpaceInvaders.Tests
                 Assert.IsFalse(string.IsNullOrWhiteSpace(rm.GetString(m.NoteKey, new CultureInfo("en"))), m.NoteKey);
             }
         }
+        private sealed class FakeDatabaseService : IDatabaseService
+        {
+            private GameDraft _draft;
+            public Task InitAsync() => Task.CompletedTask;
+            public Task<int> AddScoreAsync(ScoreRecord record) => Task.FromResult(1);
+            public Task<List<ScoreRecord>> GetTopScoresAsync(int limit = 10) => Task.FromResult(new List<ScoreRecord>());
+            public Task<List<ScoreRecord>> GetAllScoresAsync() => Task.FromResult(new List<ScoreRecord>());
+            public Task SaveDraftAsync(GameDraft draft) { _draft = draft; return Task.CompletedTask; }
+            public Task<GameDraft> GetDraftAsync() => Task.FromResult(_draft);
+            public Task DeleteDraftAsync() { _draft = null; return Task.CompletedTask; }
+            public Task SetSettingAsync(string key, string value) => Task.CompletedTask;
+            public Task<string> GetSettingAsync(string key, string defaultValue = null) => Task.FromResult(defaultValue);
+        }
+
+        [TestMethod]
+        public async Task GameViewModel_ResumeFromDraft_StartsThreeSecondCountdown()
+        {
+            Assert.AreEqual(1.0, BalanceService.Current.Config.Timings.CountdownStepDurationSeconds, 0.001);
+            LocalizationResourceManager.Instance.Initialize(new TestLocService());
+
+            var db = new FakeDatabaseService();
+            var initialVm = new GameViewModel(false, false, null, null, db);
+            await initialVm.SaveDraftAsync();
+
+            var resumedVm = new GameViewModel(false, false, null, null, db);
+            bool restored = await resumedVm.TryRestoreDraftAsync();
+
+            Assert.IsTrue(restored);
+            Assert.IsTrue(resumedVm.IsCountingDown);
+        }
     }
 }
