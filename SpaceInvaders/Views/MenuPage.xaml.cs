@@ -14,6 +14,7 @@ namespace SpaceInvaders.Views
         private const double VersionTapWindowSeconds = 2.5;
 
         private readonly MenuViewModel _viewModel;
+        private readonly INavigationService _navigation;
         private bool _isNavigating;
         private int _versionTapCount;
         private DateTime _lastVersionTap;
@@ -23,7 +24,8 @@ namespace SpaceInvaders.Views
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
 
-            _viewModel = new MenuViewModel();
+            _navigation = App.GetService<INavigationService>() ?? new NavigationService();
+            _viewModel = App.GetService<MenuViewModel>() ?? new MenuViewModel();
             BindingContext = _viewModel;
 
             _viewModel.RequestInvalidateBackground += OnRequestInvalidateBackground;
@@ -70,7 +72,7 @@ namespace SpaceInvaders.Views
 
             await BtnNewGame.ScaleTo(0.95, 70, Easing.CubicOut);
             await RootGrid.FadeTo(0, 170, Easing.CubicOut);
-            await Navigation.PushAsync(new IntroPage(), false);
+            await _navigation.PushIntroAsync();
         }
 
         private async void OnRequestStartEndlessMode()
@@ -80,7 +82,7 @@ namespace SpaceInvaders.Views
 
             await BtnEndlessMode.ScaleTo(0.95, 70, Easing.CubicOut);
             await RootGrid.FadeTo(0, 170, Easing.CubicOut);
-            await Navigation.PushAsync(new GamePage(false, false), false);
+            await _navigation.PushGameAsync(false, false);
         }
 
         private async void OnRequestOpenDebugMenu()
@@ -89,7 +91,7 @@ namespace SpaceInvaders.Views
             _isNavigating = true;
 
             await BtnDebugMenu.ScaleTo(0.95, 70, Easing.CubicOut);
-            await Navigation.PushAsync(new DebugMenuPage(null), false);
+            await _navigation.PushDebugMenuAsync();
         }
 
         // 7 быстрых тапов по версии переключают скрытый режим разработчика
