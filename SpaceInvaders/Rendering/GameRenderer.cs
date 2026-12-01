@@ -2,6 +2,7 @@ using System;
 using System.Reflection;
 using SkiaSharp;
 using SpaceInvaders.Models;
+using SpaceInvaders.Models.Enemies;
 using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Rendering
@@ -381,8 +382,7 @@ namespace SpaceInvaders.Rendering
         {
             for (int i = 0; i < director.Enemies.Count; i++)
             {
-                var e = director.Enemies[i];
-                if (!e.IsAlive || e.Type != EnemyType.Diver || e.BehaviorState != EnemyBehaviorState.Telegraphing)
+                if (!(director.Enemies[i] is DiverEnemy e) || !e.IsAlive || e.BehaviorState != EnemyBehaviorState.Telegraphing)
                 {
                     continue;
                 }
@@ -456,30 +456,19 @@ namespace SpaceInvaders.Rendering
                 var enemy = director.Enemies[i];
                 if (!enemy.IsAlive) continue;
 
-                switch (enemy.Type)
-                {
-                    case EnemyType.Asteroid:
-                        DrawAsteroid(canvas, enemy);
-                        break;
-                    case EnemyType.Scout:
-                        DrawScout(canvas, enemy);
-                        break;
-                    case EnemyType.Diver:
-                        DrawDiver(canvas, enemy);
-                        break;
-                    case EnemyType.TutorialBoss:
-                        DrawTutorialBoss(canvas, enemy, director);
-                        break;
-                }
+                if (enemy is AsteroidEnemy rock) DrawAsteroid(canvas, rock);
+                else if (enemy is ScoutEnemy scout) DrawScout(canvas, scout);
+                else if (enemy is DiverEnemy diver) DrawDiver(canvas, diver);
+                else if (enemy is TutorialBossEnemy boss) DrawTutorialBoss(canvas, boss, director);
             }
         }
 
-        private void DrawAsteroid(SKCanvas canvas, Enemy rock)
+        private void DrawAsteroid(SKCanvas canvas, AsteroidEnemy rock)
         {
             float cx = (float)(rock.X + rock.Width * 0.5);
             float cy = (float)(rock.Y + rock.Height * 0.5);
             float r = (float)(Math.Min(rock.Width, rock.Height) * 0.48);
-            bool isSmall = rock.Row > 0;
+            bool isSmall = rock.IsSmall;
 
             canvas.Save();
             canvas.Translate(cx, cy);
@@ -490,8 +479,8 @@ namespace SpaceInvaders.Rendering
             }
 
             SKBitmap bmp = isSmall
-                ? GetAsteroidBitmap(_smallAsteroidBitmaps, rock.Column)
-                : GetAsteroidBitmap(_bigAsteroidBitmaps, rock.Column);
+                ? GetAsteroidBitmap(_smallAsteroidBitmaps, rock.VariantIndex)
+                : GetAsteroidBitmap(_bigAsteroidBitmaps, rock.VariantIndex);
             if (bmp != null)
             {
                 if (rock.HitFlashTimer > 0)
@@ -571,7 +560,7 @@ namespace SpaceInvaders.Rendering
             canvas.Restore();
         }
 
-        private void DrawScout(SKCanvas canvas, Enemy scout)
+        private void DrawScout(SKCanvas canvas, ScoutEnemy scout)
         {
             float x = (float)scout.X;
             float y = (float)scout.Y;
@@ -609,7 +598,7 @@ namespace SpaceInvaders.Rendering
             canvas.DrawOval(cx, y + h * 0.45f, w * 0.14f, h * 0.16f, _fxPaint);
         }
 
-        private void DrawDiver(SKCanvas canvas, Enemy diver)
+        private void DrawDiver(SKCanvas canvas, DiverEnemy diver)
         {
             float x = (float)diver.X;
             float y = (float)diver.Y;
@@ -655,7 +644,7 @@ namespace SpaceInvaders.Rendering
             canvas.Restore();
         }
 
-        private void DrawTutorialBoss(SKCanvas canvas, Enemy boss, TutorialDirector director)
+        private void DrawTutorialBoss(SKCanvas canvas, TutorialBossEnemy boss, TutorialDirector director)
         {
             float x = (float)boss.X;
             float y = (float)boss.Y;
@@ -709,7 +698,7 @@ namespace SpaceInvaders.Rendering
                 _glowPaint.Color = new SKColor(255, 130, 50, (byte)(210 * p));
                 canvas.DrawCircle(x + w * 0.08f, y + h * 0.72f, 4f + 5f * p, _glowPaint);
                 canvas.DrawCircle(x + w * 0.92f, y + h * 0.72f, 4f + 5f * p, _glowPaint);
-                if (boss.BossPhase >= 2)
+                if (boss.Phase >= 2)
                 {
                     canvas.DrawCircle(cx, y + h * 0.85f, 4f + 6f * p, _glowPaint);
                 }
@@ -1121,9 +1110,9 @@ namespace SpaceInvaders.Rendering
             if (ratio > 0f)
             {
                 float fillW = (barW - 2f) * ratio;
-                SKColor barColor = boss.BossPhase >= 3
+                SKColor barColor = boss.Phase >= 3
                     ? new SKColor(200, 75, 255, 245)
-                    : (boss.BossPhase == 2 ? new SKColor(255, 110, 50, 245) : new SKColor(248, 81, 73, 245));
+                    : (boss.Phase == 2 ? new SKColor(255, 110, 50, 245) : new SKColor(248, 81, 73, 245));
 
                 _glowPaint.Color = new SKColor(barColor.Red, barColor.Green, barColor.Blue, 135);
                 canvas.DrawRoundRect(x + 1f, y + 1f, fillW, barH - 2f, 4f, 4f, _glowPaint);

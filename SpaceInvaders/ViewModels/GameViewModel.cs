@@ -13,6 +13,7 @@ namespace SpaceInvaders.ViewModels
     public class GameViewModel : BaseViewModel
     {
         private readonly LocalizationResourceManager _loc = LocalizationResourceManager.Instance;
+        private readonly IScoreService _scoreService;
 
         public Player Player { get; }
         public GameRenderer Renderer { get; }
@@ -181,6 +182,7 @@ namespace SpaceInvaders.ViewModels
         public GameViewModel(bool isTutorial, bool showCompletionModal = false)
         {
             IsTutorial = isTutorial;
+            _scoreService = App.GetService<IScoreService>();
             Title = "Игра";
 
             double startX = (GameConfig.VirtualWidth - GameConfig.PlayerWidth) / 2;
@@ -255,10 +257,17 @@ namespace SpaceInvaders.ViewModels
             RequestOpenEpilogue?.Invoke();
         }
 
-        private void HandlePlayerDestroyed()
+        private async void HandlePlayerDestroyed()
         {
             _isTouching = false;
             IsGameOver = true;
+
+            if (!IsTutorial && _scoreService != null && Director.Score > 0)
+            {
+                string diffStr = Preferences.Get("difficulty", "Normal");
+                var diff = diffStr == "Easy" ? Difficulty.Easy : (diffStr == "Hard" ? Difficulty.Hard : Difficulty.Normal);
+                await _scoreService.SaveGameScoreAsync(Director.Score, Math.Max(1, Director.ArcadeWaveNumber), diff);
+            }
         }
 
         private void OnPausePressed()

@@ -1,4 +1,6 @@
-namespace SpaceInvaders.Models
+using SpaceInvaders.Services;
+
+namespace SpaceInvaders.Models.Enemies
 {
     // Состояние поведения врага в аркадном бою и обучении
     public enum EnemyBehaviorState
@@ -11,50 +13,35 @@ namespace SpaceInvaders.Models
         Defeated
     }
 
-    // Вражеский объект на поле (пришелец, астероид, дрон, камикадзе или босс)
-    public class Enemy
+    // Базовый класс любого вражеского объекта на поле (общие координаты, прочность и AABB)
+    public abstract class EnemyBase
     {
-        public int Row { get; set; }
-        public int Column { get; set; }
-        public EnemyType Type { get; set; }
+        public EnemyType Type { get; }
         public double X { get; set; }
         public double Y { get; set; }
-        public double Width { get; set; }
-        public double Height { get; set; }
-        public int Points { get; set; }
+        public double Width { get; }
+        public double Height { get; }
+        public int Points { get; }
         public bool IsAlive { get; set; }
 
-        // Прочность и визуальная отдача при попаданиях
         public double Hp { get; set; }
-        public double MaxHp { get; set; }
+        public double MaxHp { get; }
         public double HitFlashTimer { get; set; }
 
-        // Параметры движения, стрельбы и пикирования
         public EnemyBehaviorState BehaviorState { get; set; }
         public double TargetX { get; set; }
         public double TargetY { get; set; }
-        public double Vx { get; set; }
-        public double Vy { get; set; }
-        public double MoveDir { get; set; }
-        public double StateTimer { get; set; }
-        public double ShootTimer { get; set; }
-        public double RotationAngle { get; set; }
-        public double RotationSpeed { get; set; }
         public bool IsInvulnerable { get; set; }
 
-        // Вариации вида астероидов (отражение, оттенок) и номер фазы босса
-        public bool FlipX { get; set; }
-        public bool FlipY { get; set; }
-        public int VisualTintIndex { get; set; }
-        public int BossPhase { get; set; } = 1;
-
-        // Номер кадра для двухкадровой походки пришельцев (0 или 1)
-        public int AnimationFrame { get; set; }
-
-        public Enemy(int row, int column, EnemyType type, double x, double y, double width, double height, int points, double maxHp = 1)
+        protected EnemyBase(
+            EnemyType type,
+            double x,
+            double y,
+            double width,
+            double height,
+            int points,
+            double maxHp = 1)
         {
-            Row = row;
-            Column = column;
             Type = type;
             X = x;
             Y = y;
@@ -65,8 +52,6 @@ namespace SpaceInvaders.Models
             MaxHp = maxHp > 0 ? maxHp : 1;
             Hp = MaxHp;
             BehaviorState = EnemyBehaviorState.Patrol;
-            MoveDir = 1.0;
-            AnimationFrame = 0;
         }
 
         // Нанесение урона с учётом неуязвимости и вспышки попадания
@@ -86,10 +71,11 @@ namespace SpaceInvaders.Models
                 BehaviorState = EnemyBehaviorState.Defeated;
                 return true;
             }
+
             return false;
         }
 
-        // Проверка столкновения с другим прямоугольником (AABB)
+        // Проверка столкновения с прямоугольником (AABB)
         public bool Intersects(double targetX, double targetY, double targetWidth, double targetHeight)
         {
             if (!IsAlive)
@@ -101,6 +87,14 @@ namespace SpaceInvaders.Models
                    X + Width > targetX &&
                    Y < targetY + targetHeight &&
                    Y + Height > targetY;
+        }
+
+        // Обновление поведения конкретного врага за кадр
+        public abstract void Update(BattleWorld world, Player player, double dt);
+
+        // Реакция на уничтожение (например, раскол крупного астероида на осколки)
+        public virtual void OnKilled(BattleWorld world)
+        {
         }
     }
 }
