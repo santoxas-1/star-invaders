@@ -8,17 +8,17 @@
              Shell.NavBarIsVisible="False"
              BackgroundColor="#050811">
 
-    <!-- 4 фиксированные зоны вступления: прогресс, живая сцена, плашка рации и кнопка под палец -->
+    <!-- Адаптивные 4 зоны: прогресс, живая сцена, фиксированная карточка рации со скроллом (без скачков) и стеклянная кнопка -->
     <Grid x:Name="RootGrid"
-          RowDefinitions="0.08*,0.50*,0.28*,0.14*"
+          RowDefinitions="Auto,*,0.29*,Auto"
           RowSpacing="0"
           Padding="0,8,0,6"
           BackgroundColor="#050811">
 
-        <!-- Зона 1 (~8%): 4 сегмента прогресса и кнопка Пропустить -->
+        <!-- Зона 1: сегменты прогресса и кнопка Пропустить -->
         <Grid Grid.Row="0"
               ColumnDefinitions="*,Auto"
-              Padding="16,4,10,4"
+              Padding="16,6,10,4"
               VerticalOptions="Center">
 
             <Grid Grid.Column="0"
@@ -45,27 +45,31 @@
             </Label>
         </Grid>
 
-        <!-- Зона 2 (~50%): живая сцена в SkiaSharp на фоне #050811 -->
+        <!-- Зона 2: живая сцена в SkiaSharp на фоне #050811 -->
         <skia:SKCanvasView x:Name="IntroCanvas"
                            Grid.Row="1"
+                           MinimumHeightRequest="170"
                            PaintSurface="OnPaintScene"
                            HorizontalOptions="FillAndExpand"
                            VerticalOptions="FillAndExpand" />
 
-        <!-- Зона 3 (~28%): карточка рации ИИ Арес-2 с допечаткой по тапу -->
+        <!-- Зона 3: карточка рации Ареса-2 с фиксированной долей высоты и автопрокруткой текста -->
         <Frame Grid.Row="2"
                BackgroundColor="#161B22"
                BorderColor="#30363D"
-               CornerRadius="12"
+               CornerRadius="14"
                HasShadow="False"
-               Margin="16,4,16,6"
+               Margin="16,6,16,8"
                Padding="14,12">
             <Grid RowDefinitions="Auto,*" RowSpacing="8">
                 <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Grid.GestureRecognizers>
+                        <TapGestureRecognizer Command="{Binding FinishTypingCommand}" />
+                    </Grid.GestureRecognizers>
                     <skia:SKCanvasView x:Name="AiIconCanvas"
                                        Grid.Column="0"
-                                       WidthRequest="32"
-                                       HeightRequest="32"
+                                       WidthRequest="30"
+                                       HeightRequest="30"
                                        PaintSurface="OnPaintAiIcon"
                                        VerticalOptions="Center" />
 
@@ -77,29 +81,27 @@
                            VerticalTextAlignment="Center" />
                 </Grid>
 
-                <Label Grid.Row="1"
-                       Text="{Binding VisibleText}"
-                       TextColor="#F0F6FC"
-                       FontSize="15.5"
-                       LineHeight="1.22"
-                       VerticalOptions="Start" />
-
-                <!-- Прозрачный перехватчик тапа по всей карточке для мгновенной допечатки -->
-                <BoxView Grid.Row="0"
-                         Grid.RowSpan="2"
-                         Color="Transparent"
-                         InputTransparent="False">
-                    <BoxView.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding FinishTypingCommand}" />
-                    </BoxView.GestureRecognizers>
-                </BoxView>
+                <ScrollView x:Name="DialogScrollView"
+                            Grid.Row="1"
+                            VerticalScrollBarVisibility="Default">
+                    <Label x:Name="DialogTextLabel"
+                           Text="{Binding VisibleText}"
+                           TextColor="#F0F6FC"
+                           FontSize="14.5"
+                           LineHeight="1.2"
+                           LineBreakMode="WordWrap"
+                           VerticalOptions="Start">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding FinishTypingCommand}" />
+                        </Label.GestureRecognizers>
+                    </Label>
+                </ScrollView>
             </Grid>
         </Frame>
 
-        <!-- Зона 4 (~14%): стеклянная кнопка переключения слайда с задержкой 0.6 сек от случайного тапа -->
-        <Grid Grid.Row="3" Padding="20,4,20,10">
+        <!-- Зона 4: стеклянная кнопка переключения слайда с защитой от случайного тапа -->
+        <Grid Grid.Row="3" Padding="20,4,20,12">
             <controls:GlassButton x:Name="BtnNextGlass"
-                                  HeightRequest="50"
                                   HorizontalOptions="FillAndExpand"
                                   VerticalOptions="Center"
                                   Opacity="{Binding NextButtonOpacity}"
@@ -108,7 +110,7 @@
                                   HighlightMargin="16,0"
                                   Text="{Binding NextButtonText}"
                                   Command="{Binding NextCommand}"
-                                  FontSize="15.5"
+                                  FontSize="14.5"
                                   CharacterSpacing="1.0" />
         </Grid>
 

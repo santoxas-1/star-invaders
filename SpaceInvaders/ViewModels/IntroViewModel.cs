@@ -54,14 +54,14 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
-        // Матовое стекло: синее для «Далее» и изумрудно-зелёное для «В полёт!»
+        // Единое голубое матовое стекло для всех кнопок слайдов
         public Color GlassBackgroundColor => _currentIndex >= _slides.Count - 1
-            ? Color.FromRgba(35, 134, 54, 0.25)
-            : Color.FromRgba(31, 111, 235, 0.22);
+            ? Color.FromHex("#267DD3FC")
+            : Color.FromHex("#207DD3FC");
 
         public Color GlassBorderColor => _currentIndex >= _slides.Count - 1
-            ? Color.FromHex("#883FB950")
-            : Color.FromHex("#7858A6FF");
+            ? Color.FromHex("#78BAE6FD")
+            : Color.FromHex("#66BAE6FD");
 
         public Color Segment0Color => GetSegmentColor(0);
         public Color Segment1Color => GetSegmentColor(1);

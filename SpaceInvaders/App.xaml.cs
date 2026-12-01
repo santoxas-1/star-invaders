@@ -46,6 +46,7 @@ namespace SpaceInvaders
             services.AddTransient<MenuViewModel>();
             services.AddTransient<SettingsViewModel>();
             services.AddTransient<DebugMenuViewModel>();
+            services.AddTransient<DebugTutorialViewModel>();
             services.AddTransient<AboutViewModel>();
             services.AddTransient<ScoresViewModel>();
             services.AddTransient<ResultsViewModel>();

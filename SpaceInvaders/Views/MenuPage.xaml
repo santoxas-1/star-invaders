@@ -19,60 +19,55 @@
             <ScrollView Grid.Row="1"
                         VerticalScrollBarVisibility="Never"
                         VerticalOptions="Center">
-                <StackLayout Spacing="9"
-                             WidthRequest="214"
+                <StackLayout Spacing="10"
+                             WidthRequest="268"
                              HorizontalOptions="Center"
                              VerticalOptions="Center"
                              Padding="0,4">
                     <controls:GlassButton x:Name="BtnNewGame"
-                                          WidthRequest="214"
-                                          HeightRequest="40"
+                                          WidthRequest="268"
                                           HorizontalOptions="Center"
                                           FillColor="#207DD3FC"
                                           BorderColor="#66BAE6FD"
                                           Text="{Binding NewGameText}"
                                           Command="{Binding NewGameCommand}"
                                           FontSize="13.5"
-                                          CharacterSpacing="1.0" />
+                                          CharacterSpacing="0.95" />
 
                     <!-- Кнопка «Бесконечный режим» открывается после завершения обучения -->
                     <controls:GlassButton x:Name="BtnEndlessMode"
                                           IsVisible="{Binding ShowEndlessButton}"
-                                          WidthRequest="214"
-                                          HeightRequest="40"
+                                          WidthRequest="268"
                                           HorizontalOptions="Center"
-                                          FillColor="#243FB950"
-                                          BorderColor="#783FB950"
+                                          FillColor="#207DD3FC"
+                                          BorderColor="#66BAE6FD"
                                           Text="{Binding EndlessModeText}"
                                           Command="{Binding EndlessModeCommand}"
-                                          FontSize="13"
-                                          CharacterSpacing="0.9" />
+                                          FontSize="13.5"
+                                          CharacterSpacing="0.95" />
 
                     <controls:GlassButton x:Name="BtnScores"
-                                          WidthRequest="214"
-                                          HeightRequest="38"
+                                          WidthRequest="268"
                                           HorizontalOptions="Center"
                                           FillColor="#1C7DD3FC"
                                           BorderColor="#55BAE6FD"
                                           Text="{Binding ScoresText}"
                                           Command="{Binding OpenScoresCommand}"
-                                          FontSize="12.5"
-                                          CharacterSpacing="0.9" />
+                                          FontSize="13.5"
+                                          CharacterSpacing="0.95" />
 
                     <controls:GlassButton x:Name="BtnSettings"
-                                          WidthRequest="214"
-                                          HeightRequest="38"
+                                          WidthRequest="268"
                                           HorizontalOptions="Center"
                                           FillColor="#1C7DD3FC"
                                           BorderColor="#55BAE6FD"
                                           Text="{Binding SettingsText}"
                                           Command="{Binding OpenSettingsCommand}"
-                                          FontSize="12.5"
-                                          CharacterSpacing="0.9" />
+                                          FontSize="13.5"
+                                          CharacterSpacing="0.95" />
 
                     <controls:GlassButton x:Name="BtnAbout"
-                                          WidthRequest="214"
-                                          HeightRequest="38"
+                                          WidthRequest="268"
                                           HorizontalOptions="Center"
                                           FillColor="#188B949E"
                                           BorderColor="#508B949E"
@@ -80,22 +75,21 @@
                                           Text="{Binding AboutText}"
                                           TextColor="#C9D1D9"
                                           Command="{Binding OpenAboutCommand}"
-                                          FontSize="12.5"
-                                          CharacterSpacing="0.9" />
+                                          FontSize="13.5"
+                                          CharacterSpacing="0.95" />
 
                     <!-- Отдельная кнопка меню разработчика видна только при включённом дебаг-режиме -->
                     <controls:GlassButton x:Name="BtnDebugMenu"
                                           IsVisible="{Binding ShowDebugButton}"
-                                          WidthRequest="214"
-                                          HeightRequest="38"
+                                          WidthRequest="268"
                                           HorizontalOptions="Center"
                                           FillColor="#2058A6FF"
                                           BorderColor="#707DD3FC"
                                           Text="{Binding DebugMenuText}"
                                           TextColor="#7DD3FC"
                                           Command="{Binding OpenDebugMenuCommand}"
-                                          FontSize="12"
-                                          CharacterSpacing="0.9" />
+                                          FontSize="13.5"
+                                          CharacterSpacing="0.95" />
                 </StackLayout>
             </ScrollView>
 

@@ -9,19 +9,20 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Модель элемента строки таблицы рекордов
+    // Модель карточки строки таблицы рекордов
     public class ScoreItem
     {
         public int Rank { get; set; }
         public int Score { get; set; }
+        public int Wave { get; set; }
         public string RankText { get; set; }
         public string ScoreText { get; set; }
-        public string DifficultyText { get; set; }
+        public string WaveText { get; set; }
         public string DateText { get; set; }
-        public int Wave { get; set; }
+        public Color RankColor { get; set; }
     }
 
-    // Модель представления таблицы рекордов
+    // Модель представления таблицы рекордов (без сложности — по волне и счёту)
     public class ScoresViewModel : BaseViewModel
     {
         private readonly IScoreService _scoreService;
@@ -35,6 +36,20 @@ namespace SpaceInvaders.ViewModels
         {
             get => _hasScores;
             set => SetProperty(ref _hasScores, value);
+        }
+
+        private string _bestScoreText = "0";
+        public string BestScoreText
+        {
+            get => _bestScoreText;
+            private set => SetProperty(ref _bestScoreText, value);
+        }
+
+        private string _totalRunsText = "0";
+        public string TotalRunsText
+        {
+            get => _totalRunsText;
+            private set => SetProperty(ref _totalRunsText, value);
         }
 
         public ICommand BackToMenuCommand { get; }
@@ -66,14 +81,17 @@ namespace SpaceInvaders.ViewModels
             {
                 Scores.Clear();
                 HasScores = false;
+                BestScoreText = "0";
+                TotalRunsText = "0";
             });
         }
 
-        // Асинхронная загрузка реальных рекордов из SQLite без подмены демо-записями
+        // Асинхронная загрузка реальных рекордов из SQLite без демо-заглушек
         public async Task LoadScoresAsync()
         {
             Scores.Clear();
             var culture = _localization?.CurrentCulture ?? CultureInfo.CurrentCulture;
+            int bestScore = 0;
 
             if (_scoreService != null)
             {
@@ -83,21 +101,19 @@ namespace SpaceInvaders.ViewModels
                     int rank = 1;
                     foreach (var r in records)
                     {
-                        Scores.Add(new ScoreItem
+                        if (r.Score > bestScore)
                         {
-                            Rank = rank,
-                            Score = r.Score,
-                            RankText = $"#{rank}",
-                            ScoreText = r.Score.ToString("N0", culture),
-                            DifficultyText = FormatDifficulty((Difficulty)r.Difficulty),
-                            DateText = FormatDate(r.DateUtc, culture),
-                            Wave = r.Wave
-                        });
+                            bestScore = r.Score;
+                        }
+
+                        Scores.Add(CreateItem(rank, r.Score, Math.Max(1, r.Wave), FormatDate(r.DateUtc, culture), culture));
                         rank++;
                     }
                 }
             }
 
+            BestScoreText = bestScore.ToString("N0", culture);
+            TotalRunsText = Scores.Count.ToString("N0", culture);
             HasScores = Scores.Count > 0;
         }
 
@@ -105,41 +121,48 @@ namespace SpaceInvaders.ViewModels
         {
             var culture = _localization?.CurrentCulture ?? CultureInfo.CurrentCulture;
             int rank = Scores.Count + 1;
-            Scores.Add(new ScoreItem
-            {
-                Rank = rank,
-                Score = score,
-                RankText = $"#{rank}",
-                ScoreText = score.ToString("N0", culture),
-                DifficultyText = FormatDifficulty(difficulty),
-                DateText = DateTime.UtcNow.ToString("d", culture),
-                Wave = wave
-            });
+            Scores.Add(CreateItem(rank, score, Math.Max(1, wave), DateTime.UtcNow.ToString("d", culture), culture));
 
+            int currentBest = 0;
+            for (int i = 0; i < Scores.Count; i++)
+            {
+                if (Scores[i].Score > currentBest) currentBest = Scores[i].Score;
+            }
+            BestScoreText = currentBest.ToString("N0", culture);
+            TotalRunsText = Scores.Count.ToString("N0", culture);
             HasScores = true;
         }
 
-        private string FormatDifficulty(Difficulty difficulty)
+        private ScoreItem CreateItem(int rank, int score, int wave, string dateText, CultureInfo culture)
         {
-            string key;
-            string fallback;
-            switch (difficulty)
+            string waveFmt = _localization?.GetString("Scores_WaveFormat");
+            if (string.IsNullOrEmpty(waveFmt) || waveFmt == "Scores_WaveFormat")
             {
-                case Difficulty.Hard:
-                    key = "Diff_Hard";
-                    fallback = "Сложно";
-                    break;
-                case Difficulty.Easy:
-                    key = "Diff_Easy";
-                    fallback = "Легко";
-                    break;
-                default:
-                    key = "Diff_Normal";
-                    fallback = "Нормально";
-                    break;
+                waveFmt = "Волна {0}";
             }
 
-            return _localization?.GetString(key) ?? fallback;
+            return new ScoreItem
+            {
+                Rank = rank,
+                Score = score,
+                Wave = wave,
+                RankText = $"#{rank}",
+                ScoreText = score.ToString("N0", culture),
+                WaveText = string.Format(culture, waveFmt, wave),
+                DateText = dateText,
+                RankColor = GetRankColor(rank)
+            };
+        }
+
+        private static Color GetRankColor(int rank)
+        {
+            switch (rank)
+            {
+                case 1: return Color.FromHex("#D99B00");
+                case 2: return Color.FromHex("#7B8FA6");
+                case 3: return Color.FromHex("#B86B27");
+                default: return Color.FromHex("#1F6FEB");
+            }
         }
 
         private static string FormatDate(string dateUtc, CultureInfo culture)

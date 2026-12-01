@@ -11,7 +11,7 @@
 | Требование | Где в коде | Статус |
 |---|---|---|
 | Игровое поле, обновление в реальном времени | `SKCanvasView` + цикл 60 FPS (`GameRenderer`, `GameViewModel`) | ✅ работает |
-| Управление: экранные кнопки, перетаскивание, клавиатура | Выбор в `SettingsPage` («Пальцем по экрану» / «Экранные кнопки ◀ ▶ ОГОНЬ»), `OnScreenControlsLayout`, `PlayerFlightController`, `IKeyboardService` | ✅ работает |
+| Управление: экранные кнопки, перетаскивание, клавиатура | Выбор в `SettingsPage` («Пальцем по экрану» / «Кнопки (◀ ▶ Огонь)»), `OnScreenControlsLayout`, `PlayerFlightController`, `IKeyboardService` | ✅ работает |
 | Столкновения, набор очков, победа/поражение, пауза, перезапуск | `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `GameViewModel`, `PauseOverlay` («Начать заново») | ✅ работает |
 | Экран результатов и сохранение локального рекорда | `ResultsPage` / `ResultsViewModel` (переход с `GameOverOverlay`), `IScoreService.SaveGameScoreAsync` + `DatabaseService` | ✅ работает |
 
@@ -31,7 +31,7 @@
 
 | Требование | Где в коде | Статус |
 |---|---|---|
-| Светлая / тёмная / системная тема и расписание | `IThemeService`, `AppThemeBinding` на `SettingsPage`, `ResultsPage`, `ScoresPage`, `AboutPage` | ✅ работает |
+| Светлая / тёмная / системная тема (расписание убрано по решению пользователя) | `IThemeService`, `AppThemeBinding` на `SettingsPage`, `ResultsPage`, `ScoresPage`, `AboutPage` | ✅ работает |
 | Локализация (RU + EN, баннеры, `CultureInfo`) | `ILocalizationService`, `AppResources.resx` / `AppResources.en.resx`, `banner_ru/en.png`, форматирование чисел и дат через `CultureInfo` | ✅ работает |
 | SQLite: инициализация при старте и рекорды | `DatabaseService.InitAsync()` в `App.OnStart()`, `ScoreRecord`, `ScoreService`, честный `EmptyView` на `ScoresPage` | ✅ работает |
 | SQLite: автосохранение черновика партии (`GameDraft`) | `GameDraft` (`SchemaVersion` + `PayloadJson`), `GameDraftSerializer`, автосохранение в `OnDisappearing` и `App.OnSleep()`, автовосстановление при входе | ✅ работает |

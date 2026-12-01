@@ -38,6 +38,12 @@ namespace SpaceInvaders.Controls
         public static readonly BindableProperty CornerRadiusProperty = BindableProperty.Create(
             nameof(CornerRadius), typeof(float), typeof(GlassButton), 14f);
 
+        public static readonly BindableProperty ContentPaddingProperty = BindableProperty.Create(
+            nameof(ContentPadding), typeof(Thickness), typeof(GlassButton), new Thickness(16, 12));
+
+        public static readonly BindableProperty MinHeightProperty = BindableProperty.Create(
+            nameof(MinHeight), typeof(double), typeof(GlassButton), 48d);
+
         public string Text
         {
             get => (string)GetValue(TextProperty);
@@ -96,6 +102,18 @@ namespace SpaceInvaders.Controls
         {
             get => (float)GetValue(CornerRadiusProperty);
             set => SetValue(CornerRadiusProperty, value);
+        }
+
+        public Thickness ContentPadding
+        {
+            get => (Thickness)GetValue(ContentPaddingProperty);
+            set => SetValue(ContentPaddingProperty, value);
+        }
+
+        public double MinHeight
+        {
+            get => (double)GetValue(MinHeightProperty);
+            set => SetValue(MinHeightProperty, value);
         }
 
         public GlassButton()
