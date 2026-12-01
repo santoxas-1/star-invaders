@@ -1,51 +1,76 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:vm="clr-namespace:SpaceInvaders.ViewModels"
+             xmlns:loc="clr-namespace:SpaceInvaders.Services"
              x:Class="SpaceInvaders.Views.ResultsPage"
-             Title="Результаты"
-             BackgroundColor="#0D1117">
-
-    <ContentPage.BindingContext>
-        <vm:ResultsViewModel />
-    </ContentPage.BindingContext>
+             Title="{Binding Title}"
+             NavigationPage.HasNavigationBar="False"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource LightBackgroundColor}, Dark={StaticResource DarkBackgroundColor}}">
 
     <!-- Разметка экрана результатов (уровень 3) -->
     <Grid RowDefinitions="Auto,*,Auto" Padding="24">
 
         <!-- Заголовок окончания игры -->
-        <StackLayout Grid.Row="0" Margin="0,20,0,16" HorizontalOptions="Center">
-            <Label Text="ИГРА ОКОНЧЕНА" 
-                   TextColor="#F85149" 
-                   FontSize="28" 
-                   FontAttributes="Bold" 
+        <StackLayout Grid.Row="0" Margin="0,24,0,16" HorizontalOptions="Center" Spacing="6">
+            <Label Text="{Binding [Results_GameOver], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                   TextColor="{StaticResource RedColor}"
+                   FontSize="28"
+                   FontAttributes="Bold"
                    HorizontalTextAlignment="Center" />
-            <Label Text="★ НОВЫЙ РЕКОРД СЕССИИ! ★" 
-                   TextColor="#FFD700" 
-                   FontSize="14" 
+            <Label Text="{Binding [Results_NewRecord], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                   TextColor="{StaticResource GoldColor}"
+                   FontSize="14"
                    FontAttributes="Bold"
                    IsVisible="{Binding IsNewRecord}"
                    HorizontalTextAlignment="Center" />
         </StackLayout>
 
         <!-- Карточка со счётом и волной -->
-        <Frame Grid.Row="1" BackgroundColor="#161B22" BorderColor="#30363D" CornerRadius="12" Padding="24" VerticalOptions="Center">
+        <Frame Grid.Row="1"
+               BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+               BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+               CornerRadius="12"
+               HasShadow="False"
+               Padding="24"
+               VerticalOptions="Center">
             <StackLayout Spacing="16">
-                <StackLayout>
-                    <Label Text="ВАШ СЧЁТ" TextColor="#8B949E" FontSize="12" HorizontalTextAlignment="Center" />
-                    <Label Text="{Binding Score}" TextColor="#FFD700" FontSize="40" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                <StackLayout Spacing="4">
+                    <Label Text="{Binding [Results_YourScore], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                           FontSize="12"
+                           HorizontalTextAlignment="Center" />
+                    <Label Text="{Binding ScoreText}"
+                           TextColor="{StaticResource GoldColor}"
+                           FontSize="40"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="Center" />
                 </StackLayout>
 
-                <BoxView HeightRequest="1" BackgroundColor="#30363D" Margin="0,8" />
+                <BoxView HeightRequest="1"
+                         BackgroundColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                         Margin="0,8" />
 
                 <Grid ColumnDefinitions="*,*">
                     <StackLayout Grid.Column="0">
-                        <Label Text="Пройдено волн" TextColor="#8B949E" FontSize="11" />
-                        <Label Text="{Binding Wave}" TextColor="#58A6FF" FontSize="20" FontAttributes="Bold" />
+                        <Label Text="{Binding [Results_WavesCleared], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="11" />
+                        <Label Text="{Binding Wave}"
+                               TextColor="{StaticResource BlueColor}"
+                               FontSize="20"
+                               FontAttributes="Bold" />
                     </StackLayout>
                     <StackLayout Grid.Column="1" HorizontalOptions="End">
-                        <Label Text="Рекорд сессии" TextColor="#8B949E" FontSize="11" HorizontalTextAlignment="End" />
-                        <Label Text="{Binding BestScore}" TextColor="#7EE787" FontSize="20" FontAttributes="Bold" HorizontalTextAlignment="End" />
+                        <Label Text="{Binding [Results_SessionRecord], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="11"
+                               HorizontalTextAlignment="End" />
+                        <Label Text="{Binding BestScoreText}"
+                               TextColor="{StaticResource GreenColor}"
+                               FontSize="20"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="End" />
                     </StackLayout>
                 </Grid>
             </StackLayout>
@@ -53,20 +78,21 @@
 
         <!-- Кнопки действий: повтор игры и возврат в меню -->
         <StackLayout Grid.Row="2" Spacing="12" Margin="0,16,0,10">
-            <Button Text="ИГРАТЬ ЕЩЁ РАЗ"
+            <Button Text="{Binding [Results_PlayAgain], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                     Command="{Binding PlayAgainCommand}"
-                    BackgroundColor="#238636"
+                    BackgroundColor="{StaticResource GreenColor}"
                     TextColor="White"
                     FontAttributes="Bold"
                     FontSize="16"
                     HeightRequest="52"
                     CornerRadius="8" />
 
-            <Button Text="В ГЛАВНОЕ МЕНЮ"
+            <Button Text="{Binding [Results_BackToMenu], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                     Command="{Binding BackToMenuCommand}"
-                    BackgroundColor="#30363D"
-                    TextColor="#F0F6FC"
+                    BackgroundColor="{AppThemeBinding Light=#E6EBF0, Dark=#30363D}"
+                    TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
                     FontSize="15"
+                    FontAttributes="Bold"
                     HeightRequest="48"
                     CornerRadius="8" />
         </StackLayout>

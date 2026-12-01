@@ -9,6 +9,11 @@ namespace SpaceInvaders.Services
     {
         public int WaveNumber { get; private set; }
 
+        public void SetWaveNumber(int waveNumber)
+        {
+            WaveNumber = waveNumber > 0 ? waveNumber : 0;
+        }
+
         public void Reset()
         {
             WaveNumber = 0;

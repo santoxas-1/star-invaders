@@ -11,7 +11,9 @@ namespace SpaceInvaders.Views
         public ScoresPage()
         {
             InitializeComponent();
-            BindingContext = (App.Services?.GetService(typeof(ScoresViewModel)) as ScoresViewModel) ?? new ScoresViewModel();
+            NavigationPage.SetHasNavigationBar(this, false);
+            Shell.SetNavBarIsVisible(this, false);
+            BindingContext = App.GetService<ScoresViewModel>() ?? new ScoresViewModel();
         }
 
         // Загрузка рекордов из базы данных при открытии страницы

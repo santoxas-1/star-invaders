@@ -121,6 +121,71 @@ namespace SpaceInvaders.Rendering.Game
             }
         }
 
+        // Полупрозрачные стеклянные кнопки ◀ ▶ и ОГОНЬ в нижней части экрана
+        public void DrawOnScreenControls(SKCanvas canvas, float vw, float vh, OnScreenControlState state, RenderPalette palette)
+        {
+            var leftRect = OnScreenControlsLayout.GetLeftButtonRect(vh);
+            var rightRect = OnScreenControlsLayout.GetRightButtonRect(vh);
+            var fireRect = OnScreenControlsLayout.GetFireButtonRect(vw, vh);
+
+            DrawControlGlassButton(canvas, leftRect, state.LeftHeld, isFire: false, palette);
+            DrawDirectionTriangle(canvas, leftRect, pointLeft: true, state.LeftHeld, palette);
+
+            DrawControlGlassButton(canvas, rightRect, state.RightHeld, isFire: false, palette);
+            DrawDirectionTriangle(canvas, rightRect, pointLeft: false, state.RightHeld, palette);
+
+            DrawControlGlassButton(canvas, fireRect, state.FireHeld, isFire: true, palette);
+            string fireText = LocalizationResourceManager.Instance["Game_Fire"];
+            palette.TextPaint.Color = state.FireHeld
+                ? new SKColor(255, 255, 255, 250)
+                : new SKColor(254, 215, 170, 230);
+            palette.TextPaint.TextSize = 13f;
+            float textY = fireRect.Y + fireRect.Height * 0.5f + palette.TextPaint.TextSize * 0.35f;
+            canvas.DrawText(fireText, fireRect.X + fireRect.Width * 0.5f, textY, palette.TextPaint);
+        }
+
+        private static void DrawControlGlassButton(SKCanvas canvas, VirtualRect rect, bool isPressed, bool isFire, RenderPalette palette)
+        {
+            const float radius = 14f;
+            SKColor fill = isFire
+                ? (isPressed ? new SKColor(248, 81, 73, 115) : new SKColor(218, 54, 51, 56))
+                : (isPressed ? new SKColor(125, 211, 252, 105) : new SKColor(125, 211, 252, 42));
+            SKColor border = isFire
+                ? (isPressed ? new SKColor(255, 180, 170, 230) : new SKColor(248, 113, 113, 145))
+                : (isPressed ? new SKColor(186, 230, 253, 230) : new SKColor(125, 211, 252, 130));
+
+            palette.FxPaint.Color = fill;
+            canvas.DrawRoundRect(rect.X, rect.Y, rect.Width, rect.Height, radius, radius, palette.FxPaint);
+
+            // Верхний стеклянный блик
+            palette.FxPaint.Color = new SKColor(255, 255, 255, (byte)(isPressed ? 95 : 55));
+            canvas.DrawRect(rect.X + 12f, rect.Y + 1f, Math.Max(4f, rect.Width - 24f), 1f, palette.FxPaint);
+
+            palette.StrokePaint.Color = border;
+            palette.StrokePaint.StrokeWidth = isPressed ? 1.8f : 1.2f;
+            canvas.DrawRoundRect(rect.X, rect.Y, rect.Width, rect.Height, radius, radius, palette.StrokePaint);
+        }
+
+        private static void DrawDirectionTriangle(SKCanvas canvas, VirtualRect rect, bool pointLeft, bool isPressed, RenderPalette palette)
+        {
+            float cx = rect.X + rect.Width * 0.5f;
+            float cy = rect.Y + rect.Height * 0.5f;
+            float r = 10f;
+            float dir = pointLeft ? -1f : 1f;
+
+            var path = palette.ShapePath;
+            path.Reset();
+            path.MoveTo(cx + dir * r, cy);
+            path.LineTo(cx - dir * (r * 0.75f), cy - r * 0.82f);
+            path.LineTo(cx - dir * (r * 0.75f), cy + r * 0.82f);
+            path.Close();
+
+            palette.FxPaint.Color = isPressed
+                ? new SKColor(255, 255, 255, 245)
+                : new SKColor(224, 242, 254, 215);
+            canvas.DrawPath(path, palette.FxPaint);
+        }
+
         private static void DrawVerticalBar(
             SKCanvas canvas,
             float x,

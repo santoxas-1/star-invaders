@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows.Input;
+using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using Xamarin.Essentials;
 using Xamarin.Forms;
@@ -28,6 +29,13 @@ namespace SpaceInvaders.ViewModels
         {
             get => _difficultyOptions;
             private set => SetProperty(ref _difficultyOptions, value);
+        }
+
+        private List<string> _controlSchemeOptions;
+        public List<string> ControlSchemeOptions
+        {
+            get => _controlSchemeOptions;
+            private set => SetProperty(ref _controlSchemeOptions, value);
         }
 
         // Выбранная тема оформления
@@ -113,10 +121,27 @@ namespace SpaceInvaders.ViewModels
             get => _selectedDifficultyIndex;
             set
             {
+                if (value < 0) return;
                 if (SetProperty(ref _selectedDifficultyIndex, value))
                 {
                     string diffKey = value == 0 ? "Easy" : (value == 2 ? "Hard" : "Normal");
                     Preferences.Set("difficulty", diffKey);
+                }
+            }
+        }
+
+        // Схема управления в бою (пальцем или экранными кнопками)
+        private int _selectedControlSchemeIndex = 0;
+        public int SelectedControlSchemeIndex
+        {
+            get => _selectedControlSchemeIndex;
+            set
+            {
+                if (value < 0) return;
+                if (SetProperty(ref _selectedControlSchemeIndex, value))
+                {
+                    string scheme = value == 1 ? GameConfig.ControlSchemeButtons : GameConfig.ControlSchemeTouch;
+                    Preferences.Set(GameConfig.ControlSchemeKey, scheme);
                 }
             }
         }
@@ -178,8 +203,14 @@ namespace SpaceInvaders.ViewModels
                 T("Diff_Normal", "Нормально"),
                 T("Diff_Hard", "Сложно")
             };
+            ControlSchemeOptions = new List<string>
+            {
+                T("Settings_ControlTouch", "Пальцем по экрану"),
+                T("Settings_ControlButtons", "Экранные кнопки (◀ ▶ Огонь)")
+            };
             OnPropertyChanged(nameof(SelectedThemeIndex));
             OnPropertyChanged(nameof(SelectedDifficultyIndex));
+            OnPropertyChanged(nameof(SelectedControlSchemeIndex));
         }
 
         private void LoadPreferences()
@@ -192,6 +223,9 @@ namespace SpaceInvaders.ViewModels
 
             string diff = Preferences.Get("difficulty", "Normal");
             _selectedDifficultyIndex = diff == "Easy" ? 0 : (diff == "Hard" ? 2 : 1);
+
+            string scheme = Preferences.Get(GameConfig.ControlSchemeKey, GameConfig.ControlSchemeTouch);
+            _selectedControlSchemeIndex = scheme == GameConfig.ControlSchemeButtons ? 1 : 0;
         }
     }
 }

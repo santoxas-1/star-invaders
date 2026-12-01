@@ -17,6 +17,7 @@ namespace SpaceInvaders.Views
         {
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
+            Shell.SetNavBarIsVisible(this, false);
 
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
             _viewModel = App.GetService<SettingsViewModel>() ?? new SettingsViewModel();
@@ -30,12 +31,18 @@ namespace SpaceInvaders.Views
             _isClosing = false;
         }
 
+        protected override bool OnBackButtonPressed()
+        {
+            _viewModel?.CloseCommand?.Execute(null);
+            return true;
+        }
+
         private async void OnRequestClose()
         {
             if (_isClosing) return;
             _isClosing = true;
 
-            await _navigation.PopAsync(true);
+            await _navigation.PopModalAsync(true);
         }
     }
 }

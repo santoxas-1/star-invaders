@@ -4,16 +4,20 @@ using SpaceInvaders.ViewModels;
 
 namespace SpaceInvaders.Services
 {
-    // Единый сервис навигации поверх стека NavigationPage
+    // Единый сервис навигации поверх AppShell и модального стека
     public interface INavigationService
     {
         Task PushIntroAsync(bool isEpilogue = false, int startSlide = 0, bool isPreview = false);
         Task PushGameAsync(bool isTutorial, bool showCompletionModal = false, DebugMoment? initialMoment = null);
         Task ReplaceTopWithIntroAsync(bool isEpilogue = false);
         Task ReplaceTopWithGameAsync(bool isTutorial, bool showCompletionModal = false, DebugMoment? initialMoment = null);
+        Task PushResultsAsync(int score, int wave, bool isNewRecord, bool replaceCurrent = true);
+        Task PushScoresAsync();
+        Task PushAboutAsync();
         Task PushSettingsAsync();
         Task PushDebugMenuAsync(GameViewModel activeGame = null);
         Task PopAsync(bool animated = false);
+        Task PopModalAsync(bool animated = true);
         Task PopToRootAsync(bool animated = false);
     }
 }

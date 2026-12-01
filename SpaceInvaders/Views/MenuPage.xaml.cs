@@ -1,5 +1,6 @@
 using System;
 using SkiaSharp.Views.Forms;
+using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
@@ -7,7 +8,7 @@ using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Полноэкранное игровое меню с одной стеклянной кнопкой «Новая игра»
+    // Полноэкранное главное меню с живым космосом и колонкой стеклянных кнопок
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class MenuPage : ContentPage
     {
@@ -15,6 +16,7 @@ namespace SpaceInvaders.Views
 
         private readonly MenuViewModel _viewModel;
         private readonly INavigationService _navigation;
+        private readonly IDatabaseService _database;
         private bool _isNavigating;
         private int _versionTapCount;
         private DateTime _lastVersionTap;
@@ -23,14 +25,19 @@ namespace SpaceInvaders.Views
         {
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
+            Shell.SetNavBarIsVisible(this, false);
 
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
+            _database = App.GetService<IDatabaseService>();
             _viewModel = App.GetService<MenuViewModel>() ?? new MenuViewModel();
             BindingContext = _viewModel;
 
             _viewModel.RequestInvalidateBackground += OnRequestInvalidateBackground;
             _viewModel.RequestStartNewGame += OnRequestStartNewGame;
             _viewModel.RequestStartEndlessMode += OnRequestStartEndlessMode;
+            _viewModel.RequestOpenScores += OnRequestOpenScores;
+            _viewModel.RequestOpenSettings += OnRequestOpenSettings;
+            _viewModel.RequestOpenAbout += OnRequestOpenAbout;
             _viewModel.RequestOpenDebugMenu += OnRequestOpenDebugMenu;
         }
 
@@ -41,6 +48,9 @@ namespace SpaceInvaders.Views
             RootGrid.Opacity = 1;
             BtnNewGame.Scale = 1;
             BtnEndlessMode.Scale = 1;
+            BtnScores.Scale = 1;
+            BtnSettings.Scale = 1;
+            BtnAbout.Scale = 1;
             BtnDebugMenu.Scale = 1;
             _viewModel.RefreshUnlockState();
             _viewModel.StartBackgroundLoop();
@@ -72,6 +82,31 @@ namespace SpaceInvaders.Views
 
             await BtnNewGame.ScaleTo(0.95, 70, Easing.CubicOut);
             await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+
+            // Если обучение уже сохранено в черновике — сразу возвращаем игрока в бой без повторного интро
+            bool hasTutorialDraft = false;
+            if (_database != null)
+            {
+                try
+                {
+                    var draft = await _database.GetDraftAsync();
+                    hasTutorialDraft = draft != null &&
+                                       draft.SchemaVersion == GameDraft.CurrentSchemaVersion &&
+                                       draft.IsTutorial &&
+                                       !string.IsNullOrWhiteSpace(draft.PayloadJson);
+                }
+                catch
+                {
+                    hasTutorialDraft = false;
+                }
+            }
+
+            if (hasTutorialDraft)
+            {
+                await _navigation.PushGameAsync(true, false);
+                return;
+            }
+
             await _navigation.PushIntroAsync();
         }
 
@@ -83,6 +118,35 @@ namespace SpaceInvaders.Views
             await BtnEndlessMode.ScaleTo(0.95, 70, Easing.CubicOut);
             await RootGrid.FadeTo(0, 170, Easing.CubicOut);
             await _navigation.PushGameAsync(false, false);
+        }
+
+        private async void OnRequestOpenScores()
+        {
+            if (_isNavigating) return;
+            _isNavigating = true;
+
+            await BtnScores.ScaleTo(0.95, 70, Easing.CubicOut);
+            await _navigation.PushScoresAsync();
+        }
+
+        private async void OnRequestOpenSettings()
+        {
+            if (_isNavigating) return;
+            _isNavigating = true;
+
+            await BtnSettings.ScaleTo(0.95, 70, Easing.CubicOut);
+            BtnSettings.Scale = 1;
+            _isNavigating = false;
+            await _navigation.PushSettingsAsync();
+        }
+
+        private async void OnRequestOpenAbout()
+        {
+            if (_isNavigating) return;
+            _isNavigating = true;
+
+            await BtnAbout.ScaleTo(0.95, 70, Easing.CubicOut);
+            await _navigation.PushAboutAsync();
         }
 
         private async void OnRequestOpenDebugMenu()
@@ -118,10 +182,9 @@ namespace SpaceInvaders.Views
             DebugSettings.Enabled = enabled;
             _viewModel.NotifyDebugChanged();
 
-            string msg = enabled
-                ? "Режим разработчика включён"
-                : "Режим разработчика выключен";
-            await DisplayAlert("Отладка", msg, "ОК");
+            var loc = LocalizationResourceManager.Instance;
+            string msg = loc[enabled ? "Debug_AlertEnabled" : "Debug_AlertDisabled"];
+            await DisplayAlert(loc["Debug_AlertTitle"], msg, loc["Common_Ok"]);
         }
     }
 }

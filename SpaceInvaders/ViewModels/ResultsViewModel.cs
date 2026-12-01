@@ -1,15 +1,18 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Windows.Input;
 using SpaceInvaders.Services;
 using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Модель представления результатов игры
-    public class ResultsViewModel : BaseViewModel
+    // Модель представления экрана результатов игры
+    public class ResultsViewModel : BaseViewModel, IQueryAttributable
     {
         private readonly IScoreService _scoreService;
         private readonly INavigationService _navigation;
+        private readonly ILocalizationService _localization;
 
         private static int _sessionBestScore;
 
@@ -17,7 +20,13 @@ namespace SpaceInvaders.ViewModels
         public int Score
         {
             get => _score;
-            set => SetProperty(ref _score, value);
+            set
+            {
+                if (SetProperty(ref _score, value))
+                {
+                    OnPropertyChanged(nameof(ScoreText));
+                }
+            }
         }
 
         private int _wave = 1;
@@ -31,7 +40,13 @@ namespace SpaceInvaders.ViewModels
         public int BestScore
         {
             get => _bestScore;
-            set => SetProperty(ref _bestScore, value);
+            set
+            {
+                if (SetProperty(ref _bestScore, value))
+                {
+                    OnPropertyChanged(nameof(BestScoreText));
+                }
+            }
         }
 
         private bool _isNewRecord;
@@ -41,20 +56,25 @@ namespace SpaceInvaders.ViewModels
             set => SetProperty(ref _isNewRecord, value);
         }
 
+        public string ScoreText => Score.ToString("N0", GetCulture());
+        public string BestScoreText => BestScore.ToString("N0", GetCulture());
+
         public ICommand PlayAgainCommand { get; }
         public ICommand BackToMenuCommand { get; }
 
         public ResultsViewModel() : this(
             App.GetService<IScoreService>(),
-            App.GetService<INavigationService>())
+            App.GetService<INavigationService>(),
+            App.GetService<ILocalizationService>())
         {
         }
 
-        public ResultsViewModel(IScoreService scoreService, INavigationService navigation)
+        public ResultsViewModel(IScoreService scoreService, INavigationService navigation, ILocalizationService localization = null)
         {
             _scoreService = scoreService;
             _navigation = navigation;
-            Title = "Результаты";
+            _localization = localization;
+            Title = _localization?.GetString("Results_Title") ?? "Результаты";
             BestScore = Math.Max(_sessionBestScore, _scoreService?.SessionBestScore ?? 0);
 
             PlayAgainCommand = new Command(async () =>
@@ -72,6 +92,22 @@ namespace SpaceInvaders.ViewModels
                     await _navigation.PopToRootAsync(false);
                 }
             });
+        }
+
+        public void ApplyQueryAttributes(IDictionary<string, string> query)
+        {
+            if (query == null) return;
+
+            int score = query.TryGetValue("score", out string s) && int.TryParse(s, out int parsedScore) ? parsedScore : 0;
+            int wave = query.TryGetValue("wave", out string w) && int.TryParse(w, out int parsedWave) ? parsedWave : 1;
+            bool parsedNewRecord = false;
+            bool hasNewRecordFlag = query.TryGetValue("isNewRecord", out string nr) && bool.TryParse(nr, out parsedNewRecord);
+
+            SetResult(score, wave);
+            if (hasNewRecordFlag && parsedNewRecord)
+            {
+                IsNewRecord = true;
+            }
         }
 
         public void SetResult(int score, int wave)
@@ -92,6 +128,11 @@ namespace SpaceInvaders.ViewModels
             }
 
             BestScore = Math.Max(_sessionBestScore, currentBest);
+            OnPropertyChanged(nameof(ScoreText));
+            OnPropertyChanged(nameof(BestScoreText));
         }
+
+        private CultureInfo GetCulture() =>
+            _localization?.CurrentCulture ?? CultureInfo.CurrentCulture;
     }
 }

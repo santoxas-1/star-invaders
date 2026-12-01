@@ -54,7 +54,7 @@ namespace SpaceInvaders.Rendering
         }
 
         public void Draw(SKCanvas canvas, int width, int height, Player player) =>
-            Draw(canvas, width, height, player, null, 0, 0f, false);
+            Draw(canvas, width, height, player, null, 0, 0f, false, false, default);
 
         public void Draw(
             SKCanvas canvas,
@@ -64,7 +64,9 @@ namespace SpaceInvaders.Rendering
             TutorialDirector director,
             int countdownDigit,
             float countdownProgress,
-            bool isPausedDimmed)
+            bool isPausedDimmed,
+            bool showOnScreenControls = false,
+            OnScreenControlState onScreenControls = default)
         {
             if (canvas == null || width <= 0 || height <= 0) return;
 
@@ -96,6 +98,11 @@ namespace SpaceInvaders.Rendering
 
             _playerRenderer.DrawShipAndHint(canvas, player, director, _palette, _animTime, countdownDigit, isPausedDimmed);
             _hudRenderer.DrawSideVitalBars(canvas, player, director, _palette, _animTime);
+
+            if (showOnScreenControls && !isPausedDimmed)
+            {
+                _hudRenderer.DrawOnScreenControls(canvas, (float)GameConfig.VirtualWidth, virtualHeight, onScreenControls, _palette);
+            }
 
             if (director != null)
             {

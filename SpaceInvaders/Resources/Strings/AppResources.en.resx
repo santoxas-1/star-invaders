@@ -353,4 +353,66 @@
   <data name="Story_Btn_ToBattle" xml:space="preserve">
     <value>TO BATTLE!</value>
   </data>
+
+  <data name="Game_Pause_Restart" xml:space="preserve">
+    <value>RESTART</value>
+  </data>
+  <data name="Game_Over_Results" xml:space="preserve">
+    <value>RESULTS</value>
+  </data>
+
+  <data name="Settings_ControlScheme" xml:space="preserve">
+    <value>Battle Controls</value>
+  </data>
+  <data name="Settings_ControlTouch" xml:space="preserve">
+    <value>Touch Drag</value>
+  </data>
+  <data name="Settings_ControlButtons" xml:space="preserve">
+    <value>On-Screen Buttons (◀ ▶ Fire)</value>
+  </data>
+
+  <data name="Results_Title" xml:space="preserve">
+    <value>Results</value>
+  </data>
+  <data name="Scores_PageTitle" xml:space="preserve">
+    <value>High Scores</value>
+  </data>
+  <data name="About_PageTitle" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="About_VersionFormat" xml:space="preserve">
+    <value>Version {0}</value>
+  </data>
+  <data name="About_RulesBody" xml:space="preserve">
+    <value>• Pilot your starfighter and fend off incoming Swarm waves.
+• Your energy shield absorbs initial hits and recharges after avoiding damage.
+• Complete the training mission and boss encounter to unlock Endless Mode.
+• Endless Mode high scores are stored locally in SQLite.</value>
+  </data>
+  <data name="About_ControlsBody" xml:space="preserve">
+    <value>1. Touch Drag: drag anywhere to maneuver, hold to auto-fire.
+2. On-Screen Buttons (in Settings): ◀ Left, ▶ Right and FIRE button.
+3. Keyboard: [← / →] or [A / D] to move, [Space] to fire, [P / Esc] to pause.</value>
+  </data>
+  <data name="About_StudentInfo" xml:space="preserve">
+    <value>Mobile Application Development Course Project • Variant 1</value>
+  </data>
+  <data name="About_StackInfo" xml:space="preserve">
+    <value>Xamarin.Forms 5.0.0.2196 • netstandard2.0 + Android 13 (API 33)</value>
+  </data>
+  <data name="About_DisplayInfo" xml:space="preserve">
+    <value>Virtual Field: 360×640 • Rendering: SkiaSharp 2D (60 FPS)</value>
+  </data>
+  <data name="Debug_AlertTitle" xml:space="preserve">
+    <value>Debug</value>
+  </data>
+  <data name="Debug_AlertEnabled" xml:space="preserve">
+    <value>Developer mode enabled</value>
+  </data>
+  <data name="Debug_AlertDisabled" xml:space="preserve">
+    <value>Developer mode disabled</value>
+  </data>
+  <data name="Common_Ok" xml:space="preserve">
+    <value>OK</value>
+  </data>
 </root>

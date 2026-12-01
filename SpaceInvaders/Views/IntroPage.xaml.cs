@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using SkiaSharp.Views.Forms;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
@@ -7,24 +8,42 @@ using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Экран 4-слайдового сюжетного вступления перед вылетом
+    // Экран 4-слайдового сюжетного вступления или 2-слайдового эпилога
     [XamlCompilation(XamlCompilationOptions.Compile)]
-    public partial class IntroPage : ContentPage
+    public partial class IntroPage : ContentPage, IQueryAttributable
     {
-        private readonly IntroViewModel _viewModel;
+        private IntroViewModel _viewModel;
         private readonly INavigationService _navigation;
         private bool _isTransitioning;
 
-        public IntroPage() : this(false, 0, false)
-        {
-        }
-
-        public IntroPage(bool isEpilogue, int startSlide = 0, bool isPreview = false)
+        public IntroPage()
         {
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
-
+            Shell.SetNavBarIsVisible(this, false);
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
+        }
+
+        public IntroPage(bool isEpilogue, int startSlide = 0, bool isPreview = false) : this()
+        {
+            InitializeStory(isEpilogue, startSlide, isPreview);
+        }
+
+        public void ApplyQueryAttributes(IDictionary<string, string> query)
+        {
+            if (_viewModel != null) return;
+
+            bool isEpilogue = query != null && query.TryGetValue("isEpilogue", out string ep) && bool.TryParse(ep, out bool bEp) && bEp;
+            int startSlide = query != null && query.TryGetValue("startSlide", out string ss) && int.TryParse(ss, out int iSs) ? iSs : 0;
+            bool isPreview = query != null && query.TryGetValue("isPreview", out string pr) && bool.TryParse(pr, out bool bPr) && bPr;
+
+            InitializeStory(isEpilogue, startSlide, isPreview);
+        }
+
+        private void InitializeStory(bool isEpilogue, int startSlide, bool isPreview)
+        {
+            if (_viewModel != null) return;
+
             _viewModel = new IntroViewModel(isEpilogue, startSlide, isPreview);
             BindingContext = _viewModel;
 
@@ -42,6 +61,12 @@ namespace SpaceInvaders.Views
         protected override async void OnAppearing()
         {
             base.OnAppearing();
+            if (_viewModel == null)
+            {
+                InitializeStory(false, 0, false);
+            }
+
+            _isTransitioning = false;
             RootGrid.Opacity = 0;
             _viewModel.StartLoop();
             await RootGrid.FadeTo(1, 200, Easing.CubicIn);
@@ -50,7 +75,7 @@ namespace SpaceInvaders.Views
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
-            _viewModel.StopLoop();
+            _viewModel?.StopLoop();
         }
 
         protected override bool OnBackButtonPressed()
@@ -74,11 +99,12 @@ namespace SpaceInvaders.Views
 
         private void OnPaintScene(object sender, SKPaintSurfaceEventArgs e)
         {
-            _viewModel.Renderer.DrawScene(e.Surface.Canvas, e.Info.Width, e.Info.Height);
+            _viewModel?.Renderer.DrawScene(e.Surface.Canvas, e.Info.Width, e.Info.Height);
         }
 
         private void OnPaintAiIcon(object sender, SKPaintSurfaceEventArgs e)
         {
+            if (_viewModel == null) return;
             _viewModel.Renderer.DrawAiAvatar(
                 e.Surface.Canvas,
                 e.Info.Width,
@@ -90,7 +116,7 @@ namespace SpaceInvaders.Views
         // Плавный переход в бесконечный полёт или возврат назад при предпросмотре
         private async void OnRequestFinishStory()
         {
-            if (_isTransitioning) return;
+            if (_isTransitioning || _viewModel == null) return;
             _isTransitioning = true;
 
             await RootGrid.FadeTo(0, 140, Easing.CubicOut);

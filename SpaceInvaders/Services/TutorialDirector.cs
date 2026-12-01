@@ -825,5 +825,154 @@ namespace SpaceInvaders.Services
 
         private bool IsInitialGroupCleared(int initialCount) =>
             (initialCount - World.CountAliveEnemies()) >= initialCount * ReinforcementKilledRatio;
+
+        // Экспорт полного состояния боя для автосохранения черновика GameDraft
+        public GameDraftPayload ExportDraftPayload(Player player, int difficulty)
+        {
+            if (player == null) return null;
+
+            var payload = new GameDraftPayload
+            {
+                SchemaVersion = GameDraft.CurrentSchemaVersion,
+                IsTutorial = IsTutorial,
+                TutorialStage = (int)Stage,
+                ArcadeWaveNumber = ArcadeDirector.WaveNumber,
+                Score = World.Score,
+                Difficulty = difficulty,
+                StageTimer = _stageTimer,
+                QuietAfterDialogTimer = _quietAfterDialogTimer,
+                FlightDistance = _flightDistance,
+                HasTouchedInFlightCheck = _hasTouchedInFlightCheck,
+                FlightPromptShown = _flightPromptShown,
+                SaidDiverWarning = _saidDiverWarning,
+                Wave1Reinforced = _wave1Reinforced,
+                Wave2Reinforced = _wave2Reinforced,
+                EmpHitApplied = _empHitApplied,
+                BossOverchargeProgress = BossOverchargeProgress,
+                HyperjumpProgress = HyperjumpProgress,
+                CurrentDialogKey = CurrentDialogKey,
+                CurrentDialogMood = (int)CurrentDialogMood,
+                DialogVisibleTimer = DialogVisibleTimer,
+                HighlightHealthBar = HighlightHealthBar,
+                HighlightShieldBar = HighlightShieldBar,
+                HighlightPauseButton = HighlightPauseButton,
+                Player = new PlayerDraftDto
+                {
+                    X = player.X,
+                    Y = player.Y,
+                    Hp = player.Hp,
+                    MaxHp = player.MaxHp,
+                    Shield = player.Shield,
+                    MaxShield = player.MaxShield,
+                    TimeSinceLastHit = player.TimeSinceLastHit,
+                    WeaponsEnabled = player.WeaponsEnabled,
+                    WeaponsFried = player.WeaponsFried,
+                    ShieldsFried = player.ShieldsFried
+                }
+            };
+
+            for (int i = 0; i < World.Enemies.Count; i++)
+            {
+                var dto = GameDraftSerializer.ToDto(World.Enemies[i]);
+                if (dto != null)
+                {
+                    payload.Enemies.Add(dto);
+                }
+            }
+
+            for (int i = 0; i < World.Bullets.Count; i++)
+            {
+                var b = World.Bullets[i];
+                if (!b.IsActive) continue;
+                payload.Bullets.Add(new BulletDraftDto
+                {
+                    X = b.X,
+                    Y = b.Y,
+                    Width = b.Width,
+                    Height = b.Height,
+                    VelocityX = b.VelocityX,
+                    VelocityY = b.VelocityY,
+                    Damage = b.Damage,
+                    Kind = (int)b.Kind,
+                    IsFromPlayer = b.IsFromPlayer
+                });
+            }
+
+            return payload;
+        }
+
+        // Восстановление состояния боя из сохранённого черновика GameDraft
+        public void RestoreDraftPayload(GameDraftPayload payload, Player player)
+        {
+            if (payload == null || payload.Player == null || player == null) return;
+
+            IsTutorial = payload.IsTutorial;
+            World.Clear();
+            World.RestoreScore(payload.Score);
+            ArcadeDirector.SetWaveNumber(payload.ArcadeWaveNumber);
+
+            Stage = (TutorialStage)payload.TutorialStage;
+            _stageTimer = payload.StageTimer;
+            _quietAfterDialogTimer = payload.QuietAfterDialogTimer;
+            _flightDistance = payload.FlightDistance;
+            _hasTouchedInFlightCheck = payload.HasTouchedInFlightCheck;
+            _flightPromptShown = payload.FlightPromptShown;
+            _saidDiverWarning = payload.SaidDiverWarning;
+            _wave1Reinforced = payload.Wave1Reinforced;
+            _wave2Reinforced = payload.Wave2Reinforced;
+            _empHitApplied = payload.EmpHitApplied;
+            BossOverchargeProgress = payload.BossOverchargeProgress;
+            HyperjumpProgress = payload.HyperjumpProgress;
+            _hasLastPos = false;
+            _isDialogTyping = false;
+
+            CurrentDialogKey = payload.CurrentDialogKey ?? string.Empty;
+            CurrentDialogMood = (SlideMood)payload.CurrentDialogMood;
+            DialogVisibleTimer = payload.DialogVisibleTimer;
+            HighlightHealthBar = payload.HighlightHealthBar;
+            HighlightShieldBar = payload.HighlightShieldBar;
+            HighlightPauseButton = payload.HighlightPauseButton;
+
+            var p = payload.Player;
+            player.MaxHp = p.MaxHp > 0 ? p.MaxHp : player.MaxHp;
+            player.Hp = Math.Max(1, Math.Min(player.MaxHp, p.Hp));
+            player.MaxShield = p.MaxShield >= 0 ? p.MaxShield : player.MaxShield;
+            player.Shield = Math.Max(0, Math.Min(player.MaxShield, p.Shield));
+            player.IsAlive = true;
+            player.TimeSinceLastHit = p.TimeSinceLastHit;
+            player.InvulnTimer = 0;
+            player.ShieldHitTimer = 0;
+            player.HullHitTimer = 0;
+            player.WeaponsEnabled = p.WeaponsEnabled;
+            player.WeaponsFried = p.WeaponsFried;
+            player.ShieldsFried = p.ShieldsFried;
+            player.SetPosition(p.X, p.Y, 0, GameConfig.VirtualWidth, GameConfig.PlayerMinY, GameConfig.VirtualHeight > 0 ? GameConfig.VirtualHeight : 640);
+
+            if (payload.Enemies != null)
+            {
+                for (int i = 0; i < payload.Enemies.Count; i++)
+                {
+                    var enemy = GameDraftSerializer.FromDto(payload.Enemies[i]);
+                    if (enemy != null)
+                    {
+                        World.AddEnemy(enemy);
+                    }
+                }
+            }
+
+            if (payload.Bullets != null)
+            {
+                for (int i = 0; i < payload.Bullets.Count; i++)
+                {
+                    var b = payload.Bullets[i];
+                    World.AddBullet(new Bullet(b.X, b.Y, b.Width, b.Height, b.VelocityY, b.IsFromPlayer, b.VelocityX, b.Damage, (BulletKind)b.Kind));
+                }
+            }
+
+            if (!string.IsNullOrEmpty(CurrentDialogKey) && DialogVisibleTimer > 0)
+            {
+                OnDialogChanged?.Invoke(CurrentDialogKey, CurrentDialogMood);
+            }
+        }
     }
 }

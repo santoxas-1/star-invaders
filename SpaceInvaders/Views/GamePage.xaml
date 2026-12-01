@@ -5,6 +5,7 @@
              xmlns:controls="clr-namespace:SpaceInvaders.Controls"
              x:Class="SpaceInvaders.Views.GamePage"
              NavigationPage.HasNavigationBar="False"
+             Shell.NavBarIsVisible="False"
              BackgroundColor="#050811">
 
     <!-- Полноэкранный игровой холст, кнопка-шестерёнка паузы, рация Ареса-2 и оверлеи паузы/поражения -->
@@ -104,6 +105,14 @@
                                       FontSize="14.5"
                                       CharacterSpacing="1.1" />
 
+                <controls:GlassButton HeightRequest="46"
+                                      FillColor="#203FB950"
+                                      BorderColor="#683FB950"
+                                      Text="{Binding RestartText}"
+                                      Command="{Binding RestartFromPauseCommand}"
+                                      FontSize="13.5"
+                                      CharacterSpacing="1.0" />
+
                 <Frame HeightRequest="46"
                        CornerRadius="14"
                        Padding="0"
@@ -182,6 +191,16 @@
                        FontSize="13.5"
                        HorizontalTextAlignment="Center"
                        Margin="0,0,0,6" />
+
+                <controls:GlassButton IsVisible="{Binding ShowResultsButton}"
+                                      HeightRequest="48"
+                                      FillColor="#2658A6FF"
+                                      BorderColor="#887DD3FC"
+                                      Text="{Binding ResultsText}"
+                                      TextColor="#7DD3FC"
+                                      Command="{Binding OpenResultsCommand}"
+                                      FontSize="14.5"
+                                      CharacterSpacing="1.0" />
 
                 <controls:GlassButton HeightRequest="48"
                                       FillColor="#263FB950"
