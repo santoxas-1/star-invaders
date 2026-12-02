@@ -135,7 +135,7 @@
     <value>★ CONTROLS</value>
   </data>
   <data name="About_Project" xml:space="preserve">
-    <value>★ PROJECT INFO</value>
+    <value>PROJECT INFO</value>
   </data>
 
   <data name="Settings_Title" xml:space="preserve">
@@ -388,6 +388,9 @@
     <value>TOTAL RUNS</value>
   </data>
 
+  <data name="About_AppName" xml:space="preserve">
+    <value>STAR INVADERS</value>
+  </data>
   <data name="About_AuthorsTitle" xml:space="preserve">
     <value>AUTHORS</value>
   </data>
@@ -438,6 +441,42 @@
   </data>
   <data name="About_DisplayInfo" xml:space="preserve">
     <value>Virtual Field: 360×640 • Rendering: SkiaSharp 2D (60 FPS)</value>
+  </data>
+  <data name="About_SpecFrameworkLabel" xml:space="preserve">
+    <value>UI Framework</value>
+  </data>
+  <data name="About_SpecFrameworkValue" xml:space="preserve">
+    <value>Xamarin.Forms 5.0.0.2196</value>
+  </data>
+  <data name="About_SpecCoreLabel" xml:space="preserve">
+    <value>Shared Core</value>
+  </data>
+  <data name="About_SpecCoreValue" xml:space="preserve">
+    <value>.NET Standard 2.0</value>
+  </data>
+  <data name="About_SpecPlatformLabel" xml:space="preserve">
+    <value>Platform</value>
+  </data>
+  <data name="About_SpecPlatformValue" xml:space="preserve">
+    <value>Android 13 (API 33, min API 21)</value>
+  </data>
+  <data name="About_SpecGraphicsLabel" xml:space="preserve">
+    <value>Graphics</value>
+  </data>
+  <data name="About_SpecGraphicsValue" xml:space="preserve">
+    <value>SkiaSharp 2.88.8 • 2D (60 FPS, 360×640)</value>
+  </data>
+  <data name="About_SpecArchLabel" xml:space="preserve">
+    <value>Architecture</value>
+  </data>
+  <data name="About_SpecArchValue" xml:space="preserve">
+    <value>MVVM • DI • AppShell</value>
+  </data>
+  <data name="About_SpecStorageLabel" xml:space="preserve">
+    <value>Storage</value>
+  </data>
+  <data name="About_SpecStorageValue" xml:space="preserve">
+    <value>SQLite (sqlite-net-pcl) + Preferences</value>
   </data>
   <data name="Debug_AlertTitle" xml:space="preserve">
     <value>Debug</value>
