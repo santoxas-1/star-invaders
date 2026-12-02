@@ -9,6 +9,8 @@ namespace SpaceInvaders.Services
         string PlayerIdentifier { get; }
         string PlayerCallsign { get; }
         bool HasCallsign { get; }
+        int CallsignChangesCount { get; }
+        bool CanChangeCallsign { get; }
         int LastSyncedBestScore { get; }
         int PendingSyncScore { get; }
         int PendingSyncWave { get; }
@@ -22,14 +24,17 @@ namespace SpaceInvaders.Services
     {
         private const string PlayerIdKey = "online.player_id";
         private const string CallsignKey = "online.player_callsign";
+        private const string CallsignChangesKey = "online.callsign_changes_count";
         private const string LastSyncedBestKey = "online.last_synced_best";
         private const string PendingScoreKey = "online.pending_score";
         private const string PendingWaveKey = "online.pending_wave";
 
         public const int MaxCallsignLength = 16;
+        public const int MaxCallsignChanges = 1;
 
         private string _fallbackPlayerId;
         private string _fallbackCallsign = string.Empty;
+        private int _fallbackCallsignChanges;
         private int _fallbackLastSyncedBest;
         private int _fallbackPendingScore;
         private int _fallbackPendingWave = 1;
@@ -57,6 +62,10 @@ namespace SpaceInvaders.Services
 
         public bool HasCallsign => !string.IsNullOrWhiteSpace(PlayerCallsign);
 
+        public int CallsignChangesCount => Math.Max(0, SafeGetInt(CallsignChangesKey, _fallbackCallsignChanges));
+
+        public bool CanChangeCallsign => !HasCallsign || CallsignChangesCount < MaxCallsignChanges;
+
         public int LastSyncedBestScore => SafeGetInt(LastSyncedBestKey, _fallbackLastSyncedBest);
         public int PendingSyncScore => SafeGetInt(PendingScoreKey, _fallbackPendingScore);
         public int PendingSyncWave => Math.Max(1, SafeGetInt(PendingWaveKey, _fallbackPendingWave));
@@ -64,6 +73,27 @@ namespace SpaceInvaders.Services
         public void SetCallsign(string callsign)
         {
             string normalized = NormalizeCallsign(callsign);
+            if (string.IsNullOrEmpty(normalized))
+            {
+                return;
+            }
+
+            string current = PlayerCallsign;
+            bool hadCallsign = !string.IsNullOrWhiteSpace(current);
+
+            if (hadCallsign && !string.Equals(current, normalized, StringComparison.OrdinalIgnoreCase))
+            {
+                // Смена позывного на другой разрешена только ограниченное число раз
+                if (!CanChangeCallsign)
+                {
+                    return;
+                }
+
+                int nextChanges = CallsignChangesCount + 1;
+                _fallbackCallsignChanges = nextChanges;
+                SafeSetInt(CallsignChangesKey, nextChanges);
+            }
+
             _fallbackCallsign = normalized;
             SafeSetString(CallsignKey, normalized);
         }
