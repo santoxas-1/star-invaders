@@ -21,13 +21,6 @@
                      Opacity="0"
                      InputTransparent="True" />
 
-            <!-- Верхний стеклянный блик по кромке кнопки -->
-            <BoxView HeightRequest="1"
-                     Margin="{Binding HighlightMargin, Source={x:Reference Root}}"
-                     BackgroundColor="{Binding HighlightColor, Source={x:Reference Root}}"
-                     VerticalOptions="Start"
-                     InputTransparent="True" />
-
             <!-- Контент кнопки с опциональной левой иконкой (например, шестерёнкой настроек) -->
             <Grid Padding="{Binding ContentPadding, Source={x:Reference Root}}"
                   ColumnDefinitions="Auto,Auto"
