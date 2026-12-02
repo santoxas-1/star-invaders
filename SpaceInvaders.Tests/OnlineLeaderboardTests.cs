@@ -311,21 +311,25 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public async Task SettingsViewModel_ValidatesAndSyncsCallsign()
+        public async Task ScoresViewModel_CallsignPrompt_ValidatesMinAndMaxLength()
         {
             var profile = new FakePlayerProfile();
-            var online = new FakeOnlineService();
-            var vm = new SettingsViewModel(null, new FakeLoc(), profile, online);
+            var online = new FakeOnlineService
+            {
+                NextSnapshot = new OnlineLeaderboardSnapshot { IsOnline = true }
+            };
+            var vm = new ScoresViewModel(new FakeScoreService(), null, new FakeLoc(), online, profile);
 
-            vm.CallsignInput = "A";
-            await vm.SaveCallsignAsync();
+            vm.CallsignDraft = "A";
+            await vm.SaveCallsignAndReloadAsync();
             Assert.IsFalse(profile.HasCallsign);
-            Assert.IsTrue(vm.HasCallsignStatus);
+            Assert.IsTrue(vm.HasCallsignError);
 
-            vm.CallsignInput = "  ОченьДлинныйПозывной12345  ";
-            await vm.SaveCallsignAsync();
+            vm.CallsignDraft = "  ОченьДлинныйПозывной12345  ";
+            await vm.SaveCallsignAndReloadAsync();
             Assert.AreEqual(PlayerProfileService.MaxCallsignLength, profile.PlayerCallsign.Length);
             Assert.AreEqual(profile.PlayerCallsign, online.LastUpdatedName);
+            Assert.IsFalse(vm.HasCallsignError);
         }
     }
 }
