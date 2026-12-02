@@ -90,9 +90,8 @@ namespace SpaceInvaders.ViewModels
                     {
                         IsRestartConfirmVisible = false;
                     }
-                    OnPropertyChanged(nameof(ShowPauseButton));
+                    NotifyTopHudProperties();
                     OnPropertyChanged(nameof(ShowDialogBar));
-                    OnPropertyChanged(nameof(ShowOnScreenButtons));
                 }
             }
         }
@@ -110,10 +109,8 @@ namespace SpaceInvaders.ViewModels
             {
                 if (SetProperty(ref _isCountingDown, value))
                 {
-                    OnPropertyChanged(nameof(ShowPauseButton));
+                    NotifyTopHudProperties();
                     OnPropertyChanged(nameof(ShowDialogBar));
-                    OnPropertyChanged(nameof(ShowOnScreenButtons));
-                    OnPropertyChanged(nameof(TopHudOpacity));
                 }
             }
         }
@@ -125,10 +122,9 @@ namespace SpaceInvaders.ViewModels
             {
                 if (SetProperty(ref _isGameOver, value))
                 {
-                    OnPropertyChanged(nameof(ShowPauseButton));
+                    NotifyTopHudProperties();
                     OnPropertyChanged(nameof(ShowDialogBar));
                     OnPropertyChanged(nameof(ShowResultsButton));
-                    OnPropertyChanged(nameof(ShowOnScreenButtons));
                 }
             }
         }
@@ -140,10 +136,8 @@ namespace SpaceInvaders.ViewModels
             {
                 if (SetProperty(ref _isTutorialCompletedModal, value))
                 {
-                    OnPropertyChanged(nameof(ShowPauseButton));
-                    OnPropertyChanged(nameof(IsPauseButtonVisible));
+                    NotifyTopHudProperties();
                     OnPropertyChanged(nameof(ShowDialogBar));
-                    OnPropertyChanged(nameof(ShowOnScreenButtons));
                 }
             }
         }
@@ -157,15 +151,26 @@ namespace SpaceInvaders.ViewModels
             Director.Stage != TutorialStage.Hyperjump &&
             Director.Stage != TutorialStage.Completed;
 
-        // Шестерёнка остаётся видимой (под затемнением и неактивной) на паузе, отсчёте и Game Over
+        // Шестерёнка остаётся видимой (под единым затемнением и неактивной) на паузе, отсчёте и Game Over
         public bool IsPauseButtonVisible =>
             !_isTutorialCompletedModal &&
             Director.Stage != TutorialStage.Hyperjump &&
             Director.Stage != TutorialStage.Completed;
 
+        public bool IsTopHudBlocked => !ShowPauseButton;
+
         public bool ShowScoreCounter => !IsTutorial;
 
-        public double TopHudOpacity => IsCountingDown ? 0.42 : 1.0;
+        public double TopHudOpacity => ShowPauseButton ? 1.0 : 0.42;
+
+        private void NotifyTopHudProperties()
+        {
+            OnPropertyChanged(nameof(ShowPauseButton));
+            OnPropertyChanged(nameof(IsPauseButtonVisible));
+            OnPropertyChanged(nameof(IsTopHudBlocked));
+            OnPropertyChanged(nameof(TopHudOpacity));
+            OnPropertyChanged(nameof(ShowOnScreenButtons));
+        }
 
         public string ScoreText
         {
@@ -351,11 +356,8 @@ namespace SpaceInvaders.ViewModels
                 }
 
                 Renderer.SetArrivalEffects(0f, 1.0f, 0f);
-                OnPropertyChanged(nameof(ShowPauseButton));
-                OnPropertyChanged(nameof(IsPauseButtonVisible));
+                NotifyTopHudProperties();
                 OnPropertyChanged(nameof(ShowDialogBar));
-                OnPropertyChanged(nameof(ShowOnScreenButtons));
-                OnPropertyChanged(nameof(TopHudOpacity));
                 RequestInvalidateSurface?.Invoke();
                 return true;
             }
@@ -468,9 +470,7 @@ namespace SpaceInvaders.ViewModels
             await DeleteDraftAsync();
             _loc.PropertyChanged -= OnLocalizationChanged;
             StopGameLoop();
-            OnPropertyChanged(nameof(ShowPauseButton));
-            OnPropertyChanged(nameof(IsPauseButtonVisible));
-            OnPropertyChanged(nameof(ShowOnScreenButtons));
+            NotifyTopHudProperties();
             RequestOpenEpilogue?.Invoke();
         }
 
@@ -585,8 +585,7 @@ namespace SpaceInvaders.ViewModels
 
             Director.Reset(Player, IsTutorial);
             SyncScoreImmediate();
-            OnPropertyChanged(nameof(IsPauseButtonVisible));
-            OnPropertyChanged(nameof(TopHudOpacity));
+            NotifyTopHudProperties();
             StartArrivalAnimation();
             StartGameLoop();
         }
@@ -624,12 +623,9 @@ namespace SpaceInvaders.ViewModels
             }
 
             SyncScoreImmediate();
-            OnPropertyChanged(nameof(ShowPauseButton));
-            OnPropertyChanged(nameof(IsPauseButtonVisible));
+            NotifyTopHudProperties();
             OnPropertyChanged(nameof(ShowDialogBar));
             OnPropertyChanged(nameof(HighlightPauseButton));
-            OnPropertyChanged(nameof(ShowOnScreenButtons));
-            OnPropertyChanged(nameof(TopHudOpacity));
 
             Renderer.SetArrivalEffects(0f, 1.0f, 0f);
             RequestInvalidateSurface?.Invoke();
@@ -808,9 +804,7 @@ namespace SpaceInvaders.ViewModels
             bool isHyperjumpOrCompleted = Director.Stage == TutorialStage.Hyperjump || Director.Stage == TutorialStage.Completed;
             if (wasHyperjumpOrCompleted != isHyperjumpOrCompleted)
             {
-                OnPropertyChanged(nameof(ShowPauseButton));
-                OnPropertyChanged(nameof(IsPauseButtonVisible));
-                OnPropertyChanged(nameof(ShowOnScreenButtons));
+                NotifyTopHudProperties();
             }
 
             UpdateScoreHud(dt);

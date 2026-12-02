@@ -82,12 +82,14 @@ namespace SpaceInvaders.Tests
             Assert.IsTrue(endlessVm.ShowPauseButton);
             Assert.AreEqual(1.0, endlessVm.TopHudOpacity, 0.001);
 
-            // Пауза: шестерёнка и счётчик не скрываются, но пауза становится неактивной
+            // Пауза: шестерёнка и счётчик не скрываются, но приглушаются и неактивны
             endlessVm.PauseCommand.Execute(null);
             Assert.IsTrue(endlessVm.IsPaused);
             Assert.IsTrue(endlessVm.IsPauseButtonVisible);
             Assert.IsTrue(endlessVm.ShowScoreCounter);
             Assert.IsFalse(endlessVm.ShowPauseButton);
+            Assert.IsTrue(endlessVm.IsTopHudBlocked);
+            Assert.IsTrue(endlessVm.TopHudOpacity < 1.0);
 
             // Продолжение -> отсчёт 3-2-1: оба элемента затемнены (TopHudOpacity < 1) и шестерёнка отключена
             endlessVm.ResumeCommand.Execute(null);
@@ -95,15 +97,17 @@ namespace SpaceInvaders.Tests
             Assert.IsTrue(endlessVm.IsPauseButtonVisible);
             Assert.IsTrue(endlessVm.ShowScoreCounter);
             Assert.IsFalse(endlessVm.ShowPauseButton);
+            Assert.IsTrue(endlessVm.IsTopHudBlocked);
             Assert.IsTrue(endlessVm.TopHudOpacity < 1.0);
 
             // После завершения отсчёта яркость и активность возвращаются
             endlessVm.StepSimulation(3.5);
             Assert.IsFalse(endlessVm.IsCountingDown);
             Assert.IsTrue(endlessVm.ShowPauseButton);
+            Assert.IsFalse(endlessVm.IsTopHudBlocked);
             Assert.AreEqual(1.0, endlessVm.TopHudOpacity, 0.001);
 
-            // Game Over: шестерёнка и счётчик остаются видимыми позади оверлея поражения
+            // Game Over: шестерёнка и счётчик остаются видимыми, затемнёнными и неактивными
             endlessVm.Director.World.RestoreScore(420);
             await endlessVm.SaveDraftAsync();
             endlessVm.Director.World.DamagePlayer(endlessVm.Player, 9999);
@@ -113,6 +117,8 @@ namespace SpaceInvaders.Tests
             Assert.IsTrue(endlessVm.IsPauseButtonVisible);
             Assert.IsTrue(endlessVm.ShowScoreCounter);
             Assert.IsFalse(endlessVm.ShowPauseButton);
+            Assert.IsTrue(endlessVm.IsTopHudBlocked);
+            Assert.IsTrue(endlessVm.TopHudOpacity < 1.0);
             Assert.AreEqual("420", endlessVm.ScoreText);
         }
 
