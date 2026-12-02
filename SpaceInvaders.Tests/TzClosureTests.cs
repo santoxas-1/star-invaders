@@ -288,5 +288,39 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual("en:About_AppName", vm.AppName);
             Assert.AreEqual("en:About_SpecFrameworkLabel", vm.TechSpecs[0].Label);
         }
+
+        [TestMethod]
+        public void GameViewModel_PauseRestart_ShowsAndCancelsConfirmation_InBothModes()
+        {
+            LocalizationResourceManager.Instance.Initialize(new TestLocService());
+            var db = new FakeDatabaseService();
+
+            // Бесконечный режим
+            var endlessVm = new GameViewModel(false, false, null, null, db);
+            endlessVm.PauseCommand.Execute(null);
+            Assert.IsTrue(endlessVm.IsPaused);
+            Assert.IsFalse(endlessVm.IsRestartConfirmVisible);
+
+            endlessVm.RestartFromPauseCommand.Execute(null);
+            Assert.IsTrue(endlessVm.IsRestartConfirmVisible);
+
+            endlessVm.CancelRestartCommand.Execute(null);
+            Assert.IsFalse(endlessVm.IsRestartConfirmVisible);
+            Assert.IsTrue(endlessVm.IsPaused);
+
+            // Обучение
+            var tutorialVm = new GameViewModel(true, false, null, null, db);
+            bool restartIntroFired = false;
+            tutorialVm.RequestRestartTutorialFromIntro += () => restartIntroFired = true;
+
+            tutorialVm.PauseCommand.Execute(null);
+            tutorialVm.RestartFromPauseCommand.Execute(null);
+            Assert.IsTrue(tutorialVm.IsRestartConfirmVisible);
+            Assert.IsFalse(restartIntroFired);
+
+            tutorialVm.ConfirmRestartCommand.Execute(null);
+            Assert.IsFalse(tutorialVm.IsRestartConfirmVisible);
+            Assert.IsTrue(restartIntroFired);
+        }
     }
 }
