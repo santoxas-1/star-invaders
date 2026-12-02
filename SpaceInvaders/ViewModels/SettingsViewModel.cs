@@ -12,10 +12,16 @@ namespace SpaceInvaders.ViewModels
     {
         private readonly IThemeService _themeService;
         private readonly ILocalizationService _localizationService;
+        private readonly IPlayerProfileService _profile;
+        private readonly IOnlineLeaderboardService _onlineLeaderboard;
 
         private string _currentTheme = "dark";
         private string _currentLanguage = "ru";
         private string _currentControlScheme = GameConfig.ControlSchemeTouch;
+        private string _callsignInput = string.Empty;
+        private string _callsignStatusText = string.Empty;
+        private Color _callsignStatusColor = Color.FromHex("#238636");
+        private bool _isSavingCallsign;
 
         public sealed class PillVisual
         {
@@ -81,23 +87,78 @@ namespace SpaceInvaders.ViewModels
         public PillVisual TouchControlPill => BuildPillVisual(IsTouchControl);
         public PillVisual ButtonsControlPill => BuildPillVisual(IsButtonsControl);
 
+        public string CallsignInput
+        {
+            get => _callsignInput;
+            set
+            {
+                if (SetProperty(ref _callsignInput, value))
+                {
+                    CallsignStatusText = string.Empty;
+                }
+            }
+        }
+
+        public string CallsignStatusText
+        {
+            get => _callsignStatusText;
+            private set
+            {
+                if (SetProperty(ref _callsignStatusText, value))
+                {
+                    OnPropertyChanged(nameof(HasCallsignStatus));
+                }
+            }
+        }
+
+        public bool HasCallsignStatus => !string.IsNullOrWhiteSpace(CallsignStatusText);
+
+        public Color CallsignStatusColor
+        {
+            get => _callsignStatusColor;
+            private set => SetProperty(ref _callsignStatusColor, value);
+        }
+
+        public bool IsSavingCallsign
+        {
+            get => _isSavingCallsign;
+            private set
+            {
+                if (SetProperty(ref _isSavingCallsign, value))
+                {
+                    OnPropertyChanged(nameof(CanSaveCallsign));
+                }
+            }
+        }
+
+        public bool CanSaveCallsign => !IsSavingCallsign;
+
         public event Action RequestClose;
 
         public ICommand SelectThemeCommand { get; }
         public ICommand SelectLanguageCommand { get; }
         public ICommand SelectControlSchemeCommand { get; }
+        public ICommand SaveCallsignCommand { get; }
         public ICommand CloseCommand { get; }
 
         public SettingsViewModel() : this(
             App.GetService<IThemeService>(),
-            App.GetService<ILocalizationService>())
+            App.GetService<ILocalizationService>(),
+            App.GetService<IPlayerProfileService>(),
+            App.GetService<IOnlineLeaderboardService>())
         {
         }
 
-        public SettingsViewModel(IThemeService themeService, ILocalizationService localizationService)
+        public SettingsViewModel(
+            IThemeService themeService,
+            ILocalizationService localizationService,
+            IPlayerProfileService profile = null,
+            IOnlineLeaderboardService onlineLeaderboard = null)
         {
             _themeService = themeService;
             _localizationService = localizationService;
+            _profile = profile;
+            _onlineLeaderboard = onlineLeaderboard;
 
             LoadPreferences();
             UpdateLocalizedTitle();
@@ -115,8 +176,10 @@ namespace SpaceInvaders.ViewModels
             SelectThemeCommand = new Command<string>(SelectTheme);
             SelectLanguageCommand = new Command<string>(SelectLanguage);
             SelectControlSchemeCommand = new Command<string>(SelectControlScheme);
+            SaveCallsignCommand = new Command(async () => await SaveCallsignAsync());
             CloseCommand = new Command(() =>
             {
+                SaveCallsignSilentlyIfValid();
                 if (_localizationService != null)
                 {
                     _localizationService.LanguageChanged -= OnLanguageChanged;
@@ -127,6 +190,53 @@ namespace SpaceInvaders.ViewModels
                 }
                 RequestClose?.Invoke();
             });
+        }
+
+        public async System.Threading.Tasks.Task SaveCallsignAsync()
+        {
+            if (IsSavingCallsign) return;
+
+            string normalized = PlayerProfileService.NormalizeCallsign(CallsignInput);
+            if (normalized.Length < 2)
+            {
+                CallsignStatusColor = Color.FromHex("#DA3633");
+                CallsignStatusText = _localizationService?.GetString("Settings_CallsignTooShort") ?? "Минимум 2 символа";
+                return;
+            }
+
+            IsSavingCallsign = true;
+            try
+            {
+                _callsignInput = normalized;
+                OnPropertyChanged(nameof(CallsignInput));
+                _profile?.SetCallsign(normalized);
+
+                bool synced = false;
+                if (_onlineLeaderboard != null)
+                {
+                    synced = await _onlineLeaderboard.UpdatePlayerNameAsync(normalized);
+                }
+
+                CallsignStatusColor = Color.FromHex("#238636");
+                CallsignStatusText = synced
+                    ? (_localizationService?.GetString("Settings_CallsignSavedOnline") ?? "Позывной сохранён и обновлён в сети")
+                    : (_localizationService?.GetString("Settings_CallsignSavedLocal") ?? "Позывной сохранён");
+            }
+            finally
+            {
+                IsSavingCallsign = false;
+            }
+        }
+
+        private void SaveCallsignSilentlyIfValid()
+        {
+            if (_profile == null) return;
+            string normalized = PlayerProfileService.NormalizeCallsign(CallsignInput);
+            if (normalized.Length >= 2 && !string.Equals(normalized, _profile.PlayerCallsign, StringComparison.Ordinal))
+            {
+                _profile.SetCallsign(normalized);
+                _ = _onlineLeaderboard?.UpdatePlayerNameAsync(normalized);
+            }
         }
 
         private void SelectTheme(string themeKey)
@@ -189,6 +299,8 @@ namespace SpaceInvaders.ViewModels
             _currentTheme = (_themeService?.CurrentTheme ?? SafeGetPreference("theme.mode", "dark")).ToLowerInvariant();
             _currentLanguage = (_localizationService?.CurrentLanguage ?? SafeGetPreference("language", "ru")).ToLowerInvariant();
             _currentControlScheme = SafeGetPreference(GameConfig.ControlSchemeKey, GameConfig.ControlSchemeTouch);
+            _callsignInput = _profile?.PlayerCallsign ?? string.Empty;
+            OnPropertyChanged(nameof(CallsignInput));
 
             NotifyThemeFlags();
             NotifyLanguageFlags();

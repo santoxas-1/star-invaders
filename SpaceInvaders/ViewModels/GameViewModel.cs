@@ -18,6 +18,7 @@ namespace SpaceInvaders.ViewModels
 
         private readonly LocalizationResourceManager _loc = LocalizationResourceManager.Instance;
         private readonly IScoreService _scoreService;
+        private readonly IOnlineLeaderboardService _onlineLeaderboard;
         private readonly IKeyboardService _keyboard;
         private readonly IDatabaseService _database;
         private readonly PlayerFlightController _flight = new PlayerFlightController();
@@ -174,7 +175,13 @@ namespace SpaceInvaders.ViewModels
         }
 
         public GameViewModel(bool isTutorial, bool showCompletionModal = false)
-            : this(isTutorial, showCompletionModal, App.GetService<IScoreService>(), App.GetService<IKeyboardService>(), App.GetService<IDatabaseService>())
+            : this(
+                isTutorial,
+                showCompletionModal,
+                App.GetService<IScoreService>(),
+                App.GetService<IKeyboardService>(),
+                App.GetService<IDatabaseService>(),
+                App.GetService<IOnlineLeaderboardService>())
         {
         }
 
@@ -183,12 +190,14 @@ namespace SpaceInvaders.ViewModels
             bool showCompletionModal,
             IScoreService scoreService,
             IKeyboardService keyboardService,
-            IDatabaseService databaseService = null)
+            IDatabaseService databaseService = null,
+            IOnlineLeaderboardService onlineLeaderboard = null)
         {
             IsTutorial = isTutorial;
             _scoreService = scoreService;
             _keyboard = keyboardService;
             _database = databaseService;
+            _onlineLeaderboard = onlineLeaderboard;
             _loop = new FrameLoop(OnFrameTick);
             _loc.PropertyChanged += OnLocalizationChanged;
             Title = _loc["Menu_NewGame"];
@@ -422,8 +431,10 @@ namespace SpaceInvaders.ViewModels
             ResetOnScreenControls();
             _lastRunIsNewRecord = false;
 
-            if (!IsTutorial && _scoreService != null && Director.Score > 0)
+            if (!IsTutorial && !_startedFromDebug && _scoreService != null && Director.Score > 0)
             {
+                int finalScore = Director.Score;
+                int finalWave = Math.Max(1, Director.ArcadeWaveNumber);
                 int prevBest = _scoreService.SessionBestScore;
                 var top = await _scoreService.GetTopScoresAsync(1);
                 if (top != null && top.Count > 0 && top[0].Score > prevBest)
@@ -431,12 +442,27 @@ namespace SpaceInvaders.ViewModels
                     prevBest = top[0].Score;
                 }
 
-                _lastRunIsNewRecord = Director.Score > prevBest;
-                await _scoreService.SaveGameScoreAsync(Director.Score, Math.Max(1, Director.ArcadeWaveNumber), GetConfiguredDifficulty());
+                _lastRunIsNewRecord = finalScore > prevBest;
+                await _scoreService.SaveGameScoreAsync(finalScore, finalWave, GetConfiguredDifficulty());
+                SubmitOnlineBestInBackground(finalScore, finalWave);
             }
 
             await DeleteDraftAsync();
             IsGameOver = true;
+        }
+
+        private async void SubmitOnlineBestInBackground(int score, int wave)
+        {
+            if (_onlineLeaderboard == null || score <= 0) return;
+
+            try
+            {
+                await _onlineLeaderboard.SubmitScoreAsync(score, wave);
+            }
+            catch
+            {
+                // Не мешаем завершению боя при отсутствии сети; рекорд остался в очереди на синхронизацию
+            }
         }
 
         private void OnPausePressed()

@@ -49,6 +49,8 @@ namespace SpaceInvaders
             services.AddSingleton<ILocalizationService, LocalizationService>();
             services.AddSingleton<IKeyboardService, KeyboardService>();
             services.AddSingleton<INavigationService, NavigationService>();
+            services.AddSingleton<IPlayerProfileService, PlayerProfileService>();
+            services.AddSingleton<IOnlineLeaderboardService, LootLockerLeaderboardService>();
             services.TryAddSingleton<IAppPackageInstaller, DefaultAppPackageInstaller>();
             services.AddSingleton<IUpdateService, GitHubUpdateService>();
 

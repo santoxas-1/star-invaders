@@ -761,6 +761,51 @@
   <data name="Update_PermissionGranted" xml:space="preserve">
     <value>Permission granted — you can install now.</value>
   </data>
+  <data name="Settings_CallsignTitle" xml:space="preserve">
+    <value>Pilot callsign</value>
+  </data>
+  <data name="Settings_CallsignPlaceholder" xml:space="preserve">
+    <value>e.g. Ace-01</value>
+  </data>
+  <data name="Settings_CallsignSave" xml:space="preserve">
+    <value>SAVE</value>
+  </data>
+  <data name="Settings_CallsignTooShort" xml:space="preserve">
+    <value>Minimum 2 characters</value>
+  </data>
+  <data name="Settings_CallsignSavedOnline" xml:space="preserve">
+    <value>Callsign saved and synced online</value>
+  </data>
+  <data name="Settings_CallsignSavedLocal" xml:space="preserve">
+    <value>Callsign saved</value>
+  </data>
+  <data name="Scores_MyRank" xml:space="preserve">
+    <value>MY RANK</value>
+  </data>
+  <data name="Scores_CallsignBtn" xml:space="preserve">
+    <value>CALLSIGN</value>
+  </data>
+  <data name="Scores_OfflineStatus" xml:space="preserve">
+    <value>Offline — showing local records</value>
+  </data>
+  <data name="Scores_OnlineStatusFormat" xml:space="preserve">
+    <value>Global top • Callsign: {0}</value>
+  </data>
+  <data name="Scores_CallsignNotSet" xml:space="preserve">
+    <value>not set</value>
+  </data>
+  <data name="Scores_YouBadge" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Scores_DefaultPilot" xml:space="preserve">
+    <value>Pilot</value>
+  </data>
+  <data name="Scores_CallsignPromptTitle" xml:space="preserve">
+    <value>CALLSIGN FOR LEADERBOARD</value>
+  </data>
+  <data name="Scores_CallsignPromptHint" xml:space="preserve">
+    <value>Enter the name shown next to your best score on other devices. You can change it later in Settings.</value>
+  </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Failed to download the update. Check your internet connection.</value>
   </data>

@@ -201,6 +201,55 @@
                     </StackLayout>
                 </Frame>
 
+                <!-- Позывной пилота для онлайн-таблицы -->
+                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       CornerRadius="14"
+                       HasShadow="False"
+                       Padding="16">
+                    <StackLayout Spacing="10">
+                        <Label Text="{Binding [Settings_CallsignTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Frame Grid.Column="0"
+                                   BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                   CornerRadius="10"
+                                   HasShadow="False"
+                                   Padding="10,2">
+                                <Entry Text="{Binding CallsignInput}"
+                                       Placeholder="{Binding [Settings_CallsignPlaceholder], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       PlaceholderColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                       MaxLength="16"
+                                       FontSize="14"
+                                       ReturnType="Done" />
+                            </Frame>
+
+                            <controls:GlassButton Grid.Column="1"
+                                                  Text="{Binding [Settings_CallsignSave], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                                  Command="{Binding SaveCallsignCommand}"
+                                                  IsEnabled="{Binding CanSaveCallsign}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                                  MinHeight="44"
+                                                  ContentPadding="14,10"
+                                                  FontSize="13" />
+                        </Grid>
+
+                        <Label IsVisible="{Binding HasCallsignStatus}"
+                               Text="{Binding CallsignStatusText}"
+                               TextColor="{Binding CallsignStatusColor}"
+                               FontSize="12"
+                               FontAttributes="Bold"
+                               LineBreakMode="WordWrap" />
+                    </StackLayout>
+                </Frame>
+
             </StackLayout>
         </ScrollView>
 
