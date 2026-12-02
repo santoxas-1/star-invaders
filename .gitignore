@@ -20,3 +20,7 @@ out/
 *.apk.idsig
 _probe/
 *.zip
+
+# Локальные ключи и пароли подписи Android (не коммитить в Git)
+SpaceInvaders.Android/Signing.local.props
+*.keystore
