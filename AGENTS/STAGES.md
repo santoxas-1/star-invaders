@@ -25,8 +25,9 @@
 ## 2. Инфраструктура и релизы
 
 1. Корень Git в `Project\`, `*.apk` и кэши сборки в `.gitignore`.
-2. Подрелизы `0.<chat>0<build>` публикуются через `scripts/publish-release.ps1` (хранятся все основные релизы `v0.1`..`v0.6` и до 5 последних подрелизов).
+2. Подрелизы `0.<chat>0<build>` публикуются через `scripts/publish-release.ps1` (хранятся все основные релизы `v0.1`..`v0.6` и до 5 последних подрелизов); эмулятор `pixel_5_-_api_28` синхронизируется через `scripts/install-emulator.ps1`.
 3. Чистка кэшей — `scripts/clean-build.ps1` и MSBuild-цель `CleanStaleMsym`.
+4. **Автообновление и LootLocker (`v0.608`–`v0.6011`):** встроенный апдейтер из GitHub Releases (`GitHubUpdateService`, `ETag` + 30с кулдаун) и онлайн-таблица `game_highscores` (`LootLockerLeaderboardService`). На этапах `v0.7`–`v1.0` поверх того же подключения можно при желании добавить `Player Storage` (облачный бэкап «Стрижа»), второй лидерборд Экспедиции, `Progressions`, `Triggers` (ежедневный бонус/промокоды) и `Feedback` — см. [`docs/future-design.md`](../docs/future-design.md).
 
 ---
 
@@ -35,3 +36,4 @@
 1. **Звуковая подсистема:** по решению пользователя в `v0.65` отложена до `v0.8` (`IAudioService` + `Assets/Sounds/`).
 2. **Альбомная ориентация:** по решению пользователя не поддерживается; приложение зафиксировано в портретном режиме (`MainActivity.cs`).
 3. **Keystore:** при желании вынести пароль подписи из `SpaceInvaders.Android.csproj` в локальный `Directory.Build.props`.
+4. **Ключ LootLocker:** сейчас подключён `dev_071aa0a4799a4a4ebbf762ab8cbe4099` (общий для телефона и эмулятора); перед финальной публикацией `v1.0` при желании переключить на `prod_...` в `LootLockerLeaderboardService.cs`.
