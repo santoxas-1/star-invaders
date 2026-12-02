@@ -755,6 +755,12 @@
   <data name="Update_PermissionHint" xml:space="preserve">
     <value>Allow app installs from this source in phone settings, then return to the game.</value>
   </data>
+  <data name="Update_PermissionWaiting" xml:space="preserve">
+    <value>Installation is currently disabled in phone settings.</value>
+  </data>
+  <data name="Update_PermissionGranted" xml:space="preserve">
+    <value>Permission granted — you can install now.</value>
+  </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Failed to download the update. Check your internet connection.</value>
   </data>

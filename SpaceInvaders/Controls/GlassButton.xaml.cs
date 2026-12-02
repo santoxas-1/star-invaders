@@ -119,6 +119,25 @@ namespace SpaceInvaders.Controls
         public GlassButton()
         {
             InitializeComponent();
+            UpdateEnabledVisualState();
+        }
+
+        protected override void OnPropertyChanged(string propertyName = null)
+        {
+            base.OnPropertyChanged(propertyName);
+            if (propertyName == IsEnabledProperty.PropertyName)
+            {
+                UpdateEnabledVisualState();
+            }
+        }
+
+        private void UpdateEnabledVisualState()
+        {
+            Opacity = IsEnabled ? 1.0 : 0.42;
+            if (ButtonFrame != null)
+            {
+                ButtonFrame.InputTransparent = !IsEnabled;
+            }
         }
     }
 }

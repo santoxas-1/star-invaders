@@ -481,5 +481,53 @@ namespace SpaceInvaders.Tests
                 if (Directory.Exists(installer.CacheDir)) Directory.Delete(installer.CacheDir, true);
             }
         }
+
+        [TestMethod]
+        public async Task UpdatePromptViewModel_InstallButton_DisabledUntilUnknownSourcesPermissionGranted()
+        {
+            var installer = new FakePackageInstaller { CanInstall = false };
+            byte[] payload = Encoding.UTF8.GetBytes("PK_TEST_APK");
+            var handler = new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(payload)
+            });
+
+            try
+            {
+                var updateService = new GitHubUpdateService(installer, handler, () => UpdateChannel.Developer, () => 0);
+                var updateInfo = new AppUpdateInfo
+                {
+                    TagName = "v0.610",
+                    VersionName = "0.610",
+                    VersionCode = 60010,
+                    AssetFileName = "SpaceInvaders_0.610.apk",
+                    DownloadUrl = "https://example.test/0.610.apk",
+                    ExpectedSizeBytes = payload.Length
+                };
+
+                var vm = new UpdatePromptViewModel(updateInfo, updateService, installer);
+                await vm.StartDownloadAndInstallAsync();
+
+                Assert.IsTrue(vm.IsPermissionNeededState);
+                Assert.IsFalse(vm.CanInstallNow);
+                Assert.IsFalse(vm.InstallNowCommand.CanExecute(null));
+                Assert.IsNull(installer.LastLaunchedApk);
+
+                // Пользователь поставил галочку в настройках телефона и вернулся в игру
+                installer.CanInstall = true;
+                vm.RefreshPermissionState();
+
+                Assert.IsTrue(vm.IsPermissionNeededState);
+                Assert.IsTrue(vm.CanInstallNow);
+                Assert.IsTrue(vm.InstallNowCommand.CanExecute(null));
+
+                await vm.TryLaunchInstallerAsync();
+                Assert.IsFalse(string.IsNullOrEmpty(installer.LastLaunchedApk));
+            }
+            finally
+            {
+                if (Directory.Exists(installer.CacheDir)) Directory.Delete(installer.CacheDir, true);
+            }
+        }
     }
 }

@@ -27,6 +27,11 @@ namespace SpaceInvaders.Views
             _viewModel.HandlePageAppearing();
         }
 
+        public void HandleAppResumed()
+        {
+            _viewModel.RefreshPermissionState();
+        }
+
         protected override void OnDisappearing()
         {
             base.OnDisappearing();

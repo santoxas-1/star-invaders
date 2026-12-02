@@ -104,6 +104,12 @@ namespace SpaceInvaders
 
         protected override void OnResume()
         {
+            var modalStack = Shell.Current?.Navigation?.ModalStack ?? MainPage?.Navigation?.ModalStack;
+            if (modalStack != null && modalStack.Count > 0 &&
+                modalStack[modalStack.Count - 1] is UpdatePromptPage updatePromptPage)
+            {
+                updatePromptPage.HandleAppResumed();
+            }
         }
     }
 }

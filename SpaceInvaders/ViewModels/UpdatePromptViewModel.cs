@@ -32,6 +32,7 @@ namespace SpaceInvaders.ViewModels
         private double _downloadProgress;
         private string _progressText;
         private string _errorMessage;
+        private bool _canInstallNow;
         private bool _isClosing;
 
         public string CurrentVersion => _updateService?.CurrentVersionName ?? GameConfig.AppVersion;
@@ -50,6 +51,23 @@ namespace SpaceInvaders.ViewModels
         public bool IsDownloadingState => _state == UpdateModalState.Downloading;
         public bool IsPermissionNeededState => _state == UpdateModalState.PermissionNeeded;
         public bool IsErrorState => _state == UpdateModalState.Error;
+
+        public bool CanInstallNow
+        {
+            get => _canInstallNow;
+            private set
+            {
+                if (SetProperty(ref _canInstallNow, value))
+                {
+                    (InstallNowCommand as Command)?.ChangeCanExecute();
+                    OnPropertyChanged(nameof(PermissionStatusText));
+                }
+            }
+        }
+
+        public string PermissionStatusText => CanInstallNow
+            ? Loc("Update_PermissionGranted", "Разрешение выдано — можно запускать установку.")
+            : Loc("Update_PermissionWaiting", "Установка пока запрещена в настройках телефона.");
 
         public string HeaderTitle
         {
@@ -110,17 +128,24 @@ namespace SpaceInvaders.ViewModels
             LaterCommand = new Command(async () => await CloseAsync());
             CancelDownloadCommand = new Command(CancelDownload);
             OpenSettingsCommand = new Command(() => _installer?.OpenUnknownSourcesSettings());
-            InstallNowCommand = new Command(async () => await TryLaunchInstallerAsync());
+            InstallNowCommand = new Command(async () => await TryLaunchInstallerAsync(), () => CanInstallNow);
         }
 
-        public async void HandlePageAppearing()
+        public void HandlePageAppearing()
         {
-            if (_state == UpdateModalState.PermissionNeeded &&
-                !string.IsNullOrEmpty(_downloadedApkPath) &&
-                _installer.CanRequestPackageInstalls())
+            RefreshPermissionState();
+        }
+
+        public void RefreshPermissionState()
+        {
+            if (_state != UpdateModalState.PermissionNeeded)
             {
-                await TryLaunchInstallerAsync();
+                return;
             }
+
+            CanInstallNow = !string.IsNullOrEmpty(_downloadedApkPath) &&
+                            _installer != null &&
+                            _installer.CanRequestPackageInstalls();
         }
 
         public void HandlePageDisappearing()
@@ -145,7 +170,7 @@ namespace SpaceInvaders.ViewModels
 
             var progress = new Progress<UpdateDownloadProgress>(p =>
             {
-                Device.BeginInvokeOnMainThread(() =>
+                RunOnUiThread(() =>
                 {
                     if (_state != UpdateModalState.Downloading) return;
                     DownloadProgress = p.Fraction;
@@ -187,6 +212,7 @@ namespace SpaceInvaders.ViewModels
             if (!_installer.CanRequestPackageInstalls())
             {
                 SetState(UpdateModalState.PermissionNeeded);
+                RefreshPermissionState();
                 return;
             }
 
@@ -247,6 +273,10 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(IsDownloadingState));
             OnPropertyChanged(nameof(IsPermissionNeededState));
             OnPropertyChanged(nameof(IsErrorState));
+            if (next == UpdateModalState.PermissionNeeded)
+            {
+                RefreshPermissionState();
+            }
         }
 
         private string FormatProgress(UpdateDownloadProgress p)
@@ -269,6 +299,18 @@ namespace SpaceInvaders.ViewModels
         {
             string value = _localization?.GetString(key);
             return string.IsNullOrEmpty(value) ? fallback : value;
+        }
+
+        private static void RunOnUiThread(Action action)
+        {
+            try
+            {
+                Device.BeginInvokeOnMainThread(action);
+            }
+            catch (InvalidOperationException)
+            {
+                action();
+            }
         }
     }
 }

@@ -755,6 +755,12 @@
   <data name="Update_PermissionHint" xml:space="preserve">
     <value>Разрешите установку приложений из этого источника в настройках телефона и вернитесь в игру.</value>
   </data>
+  <data name="Update_PermissionWaiting" xml:space="preserve">
+    <value>Установка пока запрещена в настройках телефона.</value>
+  </data>
+  <data name="Update_PermissionGranted" xml:space="preserve">
+    <value>Разрешение выдано — можно запускать установку.</value>
+  </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Не удалось загрузить обновление. Проверьте подключение к интернету.</value>
   </data>

@@ -4,7 +4,8 @@
              x:Class="SpaceInvaders.Controls.GlassButton"
              x:Name="Root">
 
-    <Frame CornerRadius="{Binding CornerRadius, Source={x:Reference Root}}"
+    <Frame x:Name="ButtonFrame"
+           CornerRadius="{Binding CornerRadius, Source={x:Reference Root}}"
            Padding="0"
            HasShadow="False"
            BackgroundColor="{Binding FillColor, Source={x:Reference Root}}"
