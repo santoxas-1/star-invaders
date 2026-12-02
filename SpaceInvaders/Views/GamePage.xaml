@@ -19,7 +19,9 @@
 
         <!-- Кнопка-шестерёнка паузы сверху слева (над вертикальной полоской здоровья) -->
         <Frame x:Name="BtnPause"
-               IsVisible="{Binding ShowPauseButton}"
+               IsVisible="{Binding IsPauseButtonVisible}"
+               IsEnabled="{Binding ShowPauseButton}"
+               Opacity="{Binding TopHudOpacity}"
                WidthRequest="38"
                HeightRequest="38"
                CornerRadius="12"
@@ -43,6 +45,45 @@
                                    InputTransparent="True"
                                    HorizontalOptions="FillAndExpand"
                                    VerticalOptions="FillAndExpand" />
+            </Grid>
+        </Frame>
+
+        <!-- Стеклянная плашка счётчика очков сверху справа (видна только вне обучения) -->
+        <Frame x:Name="ScoreBadge"
+               IsVisible="{Binding ShowScoreCounter}"
+               Opacity="{Binding TopHudOpacity}"
+               HeightRequest="38"
+               CornerRadius="12"
+               Padding="12,0"
+               Margin="0,12,10,0"
+               HasShadow="False"
+               BackgroundColor="#247DD3FC"
+               BorderColor="#66BAE6FD"
+               HorizontalOptions="End"
+               VerticalOptions="Start"
+               InputTransparent="True"
+               CascadeInputTransparent="True">
+            <Grid InputTransparent="True">
+                <BoxView HeightRequest="1"
+                         Margin="8,0"
+                         BackgroundColor="#44FFFFFF"
+                         VerticalOptions="Start"
+                         InputTransparent="True" />
+                <BoxView WidthRequest="36"
+                         HeightRequest="0"
+                         Opacity="0"
+                         InputTransparent="True" />
+                <Label x:Name="LblScore"
+                       Text="{Binding ScoreText}"
+                       TextColor="{StaticResource GoldColor}"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       CharacterSpacing="0.8"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       HorizontalTextAlignment="Center"
+                       VerticalTextAlignment="Center"
+                       InputTransparent="True" />
             </Grid>
         </Frame>
 
