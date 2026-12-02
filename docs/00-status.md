@@ -1,8 +1,8 @@
 # Статус проекта
 
-**Дата среза:** 2026-12-01  
-**Текущая версия:** **v0.606** (`version.json`: `chat=6, build=6`)  
-**Текущий этап:** Завершена веха **`v0.65`** и финальная полировка UI (`v0.606`): единые сине-голубые стеклянные кнопки `GlassButton` унифицированного размера (`48 dp`) без зелёных акцентов, обновлённые `SettingsPage`, `AboutPage`, `ScoresPage`, адаптация тем (`Light / Dark / System`) на `DebugMenuPage` и `DebugTutorialPage`, 3-секундный отсчёт при возобновлении из меню, а также плавная автопрокрутка диалогов `IntroPage` без скачков иллюстрации.
+**Дата среза:** 2026-12-02  
+**Текущая версия:** **v0.607** (`version.json`: `chat=6, build=7`)  
+**Текущий этап:** Завершена веха **`v0.65`** и полировка UI (`v0.607`): обновлённый экран `AboutPage` (настоящая иконка приложения, локализуемое название `КОСМИЧЕСКИЕ ЗАХВАТЧИКИ` / `STAR INVADERS`, чистый список авторов и таблица технического стека), единые стеклянные кнопки `GlassButton` (`48 dp`), `SettingsPage`, `ScoresPage`, адаптация тем на `DebugMenuPage` / `DebugTutorialPage`, 3-секундный отсчёт при возобновлении боя и автопрокрутка диалогов `IntroPage`.
 
 ---
 
@@ -15,7 +15,7 @@
 | Рендеринг 60 FPS | ✅ готово | Общий `SpriteCache`, слои `GameRenderer` (`PlayerShipRenderer`, `EnemyRendererRegistry`, `BattleEffectsRenderer`, `GameHudRenderer`), модульные сцены `IntroSceneRenderer` |
 | Управление и черновик `GameDraft` | ✅ готово | Выбор в Настройках «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; автосохранение/восстановление `GameDraft` в `OnDisappearing` и `App.OnSleep()` + кнопка «Начать заново» в паузе |
 | Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (сводка + `Волна N`), `SettingsPage`, `AboutPage`, `DebugMenuPage` + `DebugTutorialPage` (17 чекпоинтов), `AppThemeBinding` + `CultureInfo` |
-| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 24 MSTest-теста (`net8.0`): `BalanceService`, `Player`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `DialogController`, `KeyboardService`, `LocalizationResourceManager`, `GameDraftSerializer`, `OnScreenControlsLayout`, `ScoresViewModel`, `ResultsViewModel`, `SettingsViewModel`, `DebugMenuViewModel`, `DebugTutorialViewModel`, `GameViewModel` |
+| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 25 MSTest-тестов (`net8.0`): `BalanceService`, `Player`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `DialogController`, `KeyboardService`, `LocalizationResourceManager`, `GameDraftSerializer`, `OnScreenControlsLayout`, `ScoresViewModel`, `ResultsViewModel`, `SettingsViewModel`, `AboutViewModel`, `DebugMenuViewModel`, `DebugTutorialViewModel`, `GameViewModel` |
 | Звук | ⬜ перенесено в `v0.8` | По согласованию с пользователем на этапе `v0.65` игра остаётся без звука; озвучка и эмбиент запланированы на `v0.8` |
 
 ---

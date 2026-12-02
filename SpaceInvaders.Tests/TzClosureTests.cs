@@ -231,5 +231,47 @@ namespace SpaceInvaders.Tests
             Assert.IsTrue(restored);
             Assert.IsTrue(resumedVm.IsCountingDown);
         }
+
+        [TestMethod]
+        public void AboutViewModel_UsesLocalizedAppName_Icon_AndTechSpecs()
+        {
+            var rm = new System.Resources.ResourceManager("SpaceInvaders.Resources.Strings.AppResources", typeof(AboutViewModel).Assembly);
+            var ru = new CultureInfo("ru");
+            var en = new CultureInfo("en");
+
+            Assert.AreEqual("КОСМИЧЕСКИЕ ЗАХВАТЧИКИ", rm.GetString("About_AppName", ru));
+            Assert.AreEqual("STAR INVADERS", rm.GetString("About_AppName", en));
+            Assert.IsFalse(rm.GetString("About_Project", ru).Contains("★"));
+            Assert.IsFalse(rm.GetString("About_Project", en).Contains("★"));
+
+            string[] specKeys =
+            {
+                "About_SpecFrameworkLabel", "About_SpecFrameworkValue",
+                "About_SpecCoreLabel", "About_SpecCoreValue",
+                "About_SpecPlatformLabel", "About_SpecPlatformValue",
+                "About_SpecGraphicsLabel", "About_SpecGraphicsValue",
+                "About_SpecArchLabel", "About_SpecArchValue",
+                "About_SpecStorageLabel", "About_SpecStorageValue"
+            };
+            foreach (string key in specKeys)
+            {
+                Assert.IsFalse(string.IsNullOrWhiteSpace(rm.GetString(key, ru)), key);
+                Assert.IsFalse(string.IsNullOrWhiteSpace(rm.GetString(key, en)), key);
+            }
+
+            var loc = new SwitchableLocService();
+            var vm = new AboutViewModel(null, loc);
+
+            Assert.IsNotNull(vm.AppIconSource);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(vm.Version));
+            Assert.AreEqual(6, vm.TechSpecs.Count);
+            Assert.IsTrue(vm.TechSpecs[0].ShowDivider);
+            Assert.IsFalse(vm.TechSpecs[5].ShowDivider);
+            Assert.AreEqual("ru:About_AppName", vm.AppName);
+
+            loc.SetLanguage("en");
+            Assert.AreEqual("en:About_AppName", vm.AppName);
+            Assert.AreEqual("en:About_SpecFrameworkLabel", vm.TechSpecs[0].Label);
+        }
     }
 }
