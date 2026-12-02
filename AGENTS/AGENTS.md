@@ -34,18 +34,19 @@
 | R8 | Не добавлять сторонние спрайты, музыку и шрифты. Вся графика рисуется/генерируется локально. | Курсовая должна быть без чужой интеллектуальной собственности. |
 | R9 | **Git-протокол и непрерывный push.** Работать в ветках `feature/...` (см. `AGENTS/GIT_WORKFLOW.md`), вливание в `master` — только при 0 ошибок сборки. Никогда не пушить в `master` сломанный код. | Проект могут параллельно разрабатывать два человека через ИИ. |
 | R10 | **Обязательная авто-публикация нового APK без раздувания Git.** После **любого** завершённого изменения кода/UI/ресурсов приложения и слияния в `master` агент **обязан самостоятельно** (не дожидаясь отдельной просьбы) поднять версию (`scripts/bump-version.ps1 -Next`), закоммитить/запушить версию, собрать подписанный `Release` APK и опубликовать подрелиз на GitHub Releases через `scripts/publish-release.ps1 -Build` (исключение: правки только в `.md`/тестах/скриптах), а также обновить сборку на запущенном эмуляторе `pixel_5_-_api_28` через `scripts/install-emulator.ps1` (`x86_64`). `*.apk` остаются в `.gitignore`. Хранятся все основные релизы `0.<chat>` и максимум 5 последних подрелизов `0.<chat>0<build>`. | Пользователь всегда сразу проверяет свежую сборку на Huawei Pura 70 из GitHub Releases/`APK/` и на эмуляторе `pixel_5_-_api_28`. |
+| R11 | **Строго стек Xamarin.Forms 5 + сборка через `.sln -restore` + `AndroidLinkMode=None`.** 1) Писать только на API **Xamarin.Forms `5.0.0.2196`** (`Xamarin.Forms`, `Frame`, `BoxView`, `Device.BeginInvokeOnMainThread`, `Device.StartTimer`). Запрещены API `.NET MAUI` (`Microsoft.Maui.*`, `Border`, `StrokeShape`, `Shadow`, `MaximumHeightRequest`, `Element.ParentProperty`, `GraphicsView`, `IDispatcher`). 2) CLI-сборку всегда запускать на решении `SpaceInvaders.sln` с `-restore` (не собирать одиночный `.csproj` без restore). 3) В `Release` оставлять `<AndroidLinkMode>None</AndroidLinkMode>` — не включать `SdkOnly`/`Full`. | Смешение MAUI-API ломает XAML/C#; сборка одного `.csproj` без `-restore` даёт `APT2260`/`CS0012` (`TROUBLESHOOTING.md` G1–G2); линкер `SdkOnly` роняет Release-сборку в рантайме (`TROUBLESHOOTING.md` G5). |
 
 ---
 
-## 3. Текущий статус (срез 2026-12-01)
+## 3. Текущий статус (срез 2026-12-02)
 
 | Пункт | Состояние |
 |-------|-----------|
-| Текущая версия | **v0.6013** (`version.json`: `chat=6, build=13`) |
+| Текущая версия | **v0.6019** (`version.json`: `chat=6, build=19`) |
 | Решение | `SpaceInvaders.sln` (`SpaceInvaders` `netstandard2.0` + `SpaceInvaders.Android` `v13.0` + `SpaceInvaders.Tests` `net8.0`) |
-| Что работает | Меню, 6 интро/эпилог-слайдов, 3-шаговое обучение + босс (3 стадии), бесконечный режим, пауза с отсчётом, меню разработчика (17 чекпоинтов), настройки, рекорды, темы, локализация RU/EN |
-| Следующий этап | **Этап 10 — Закрытие обязательного ТЗ (`v0.65`)** → далее Ангар, Арсенал, Карта секторов и боевые модули (`v0.7–v1.0`, см. `docs/roadmap.md` и `AGENTS/STAGES.md`) |
-| Эмулятор / Устройство | `pixel_5_-_api_28` (1080×2340, API 28); реальный телефон — Huawei Pura 70 (`arm64-v8a`) |
+| Что работает | Веха `v0.65` закрыта (`AppShell` со скрытыми панелями + 7 модальных экранов); меню без блокировки обучением, 6 слайдов с микроанимациями, 3-шаговое обучение + босс (3 стадии), бесконечный режим со счётчиком очков HUD (`ScoreBadge`), раздельные слоты `GameDraft` (`Id=1/2`) с автоочисткой битых схем, пауза с подтверждением рестарта, меню разработчика (17 чекпоинтов), автообновление APK (GitHub Releases), онлайн-лидерборд LootLocker, темы, локализация RU/EN, 58 модульных тестов MSTest |
+| Следующий этап | **Этап 11 — Ангар, экономика и модульный «Стриж» (`v0.7`)** → далее Арсенал/Конструктор врагов/Звук (`v0.8`), Карта секторов (`v0.9`), Нарратив и Кодекс (`v1.0`, см. `docs/roadmap.md` и `AGENTS/STAGES.md`) |
+| Эмулятор / Устройство | `pixel_5_-_api_28` (1080×2340, API 28, `x86_64`); реальный телефон — Huawei Pura 70 (`arm64-v8a`) |
 | Стек | Xamarin.Forms `5.0.0.2196`, SkiaSharp `2.88.8`, Visual Studio 2022 Community `17.14.45` |
 
 Подробный журнал — `AGENTS/STAGES.md`, статус для людей — `docs/00-status.md`.
@@ -59,26 +60,27 @@
 ├── README.md                    вход для человека: описание, запуск, ссылки на релизы
 ├── CHANGELOG.md                 история версий и подрелизов (для человека)
 ├── AGENTS.md                    вход для ИИ
-├── .gitignore                   bin/, obj/, .vs/, out/, *.mSYM/, *.apk
+├── .gitignore                   bin/, obj/, .vs/, out/, *.mSYM/, *.apk, *.keystore, Signing.local.props
 ├── version.json                 источник правды для версии (chat / build)
 ├── SpaceInvaders.sln            решение Visual Studio
 ├── SpaceInvaders\               общий проект netstandard2.0
-│   ├── Controls\                переиспользуемые XAML-контролы (`GlassButton`)
+│   ├── Controls\                переиспользуемые XAML-контролы (`GlassButton`, `BackArrowButton`)
 │   ├── Models\                  игровые модели, конфиг, таблицы БД, Enemies\ (EnemyBase и подклассы)
 │   ├── ViewModels\              MVVM ViewModel-и экранов
 │   ├── Views\                   XAML-страницы
 │   ├── Rendering\               SpriteCache, GameRenderer (слои Game\), IntroSceneRenderer (сцены Intro\), PixelFontRenderer, SpaceBackgroundRenderer
-│   ├── Services\                BalanceService, BattleWorld, TutorialDirector, ArcadeWaveDirector, NavigationService, PlayerFlightController, DialogController, FrameLoop, DatabaseService, ThemeService, Localization, DebugSettings
-│   └── Resources\               Balance\ (*.json конфиги баланса), Images\ (спрайты и слайды), Strings\ (RESX ru/en)
+│   ├── Services\                BalanceService, BattleWorld, TutorialDirector, ArcadeWaveDirector, NavigationService, PlayerFlightController, DialogController, FrameLoop, DatabaseService, ThemeService, Localization, DebugSettings, GitHubUpdateService, LootLockerLeaderboardService
+│   └── Resources\               Balance\ (*.json конфиги баланса), Images\ (хайрез-спрайты NanoBanana и слайды), Strings\ (RESX ru/en)
 ├── SpaceInvaders.Android\       Android-хед v13.0 (API 33)
 │   ├── MainActivity.cs
+│   ├── Signing.local.props.example  шаблон локальных паролей подписи (Signing.local.props в .gitignore)
 │   ├── Properties\              AndroidManifest.xml
 │   └── Resources\               иконки, стили, цвета
 ├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0) ядра, баланса и сервисов
 ├── APK\                         локальный релизный APK (в .gitignore, кроме README.md)
 │   └── README.md                инструкция по установке APK на телефон
 ├── balance\                     таблицы баланса для человека (.md) и Excel (csv/*.csv), синхронизируются с Resources/Balance/*.json
-├── scripts\                     bump-version.ps1, clean-build.ps1, publish-release.ps1, install-emulator.ps1, sync-balance.ps1, generate_assets.py
+├── scripts\                     bump-version.ps1, clean-build.ps1, publish-release.ps1, install-emulator.ps1, sync-balance.ps1, generate_assets.py (legacy 24×24, под расширение в v0.7–v0.8)
 ├── scenario\                    сюжет и реплики обучения (`intro-and-tutorial.md`)
 ├── docs\                        документация для человека
 │   ├── 00-status.md             актуальный срез проекта
@@ -109,21 +111,39 @@
 - **Единая ответственность и полиморфизм:** новые типы врагов наследуются от `EnemyBase` и регистрируются в `EnemyRendererRegistry` (без длинных `switch` по типу).
 - **Общее ядро боя:** `BattleWorld` отвечает за врагов, пули, коллизии, взрывы и очки; режимы (`TutorialDirector`, `ArcadeWaveDirector`, будущая кампания) работают поверх `BattleWorld`.
 - **Производительность 60 FPS:** переиспользовать `SKPaint`, `SKPath`, `SKColorFilter` через палитры и `SpriteCache`, избегать лишних аллокаций на каждый кадр.
-- **DI и навигация:** зависимости регистрируются в `App.xaml.cs`, переходы идут через `INavigationService` поверх `NavigationPage`.
+- **DI и навигация:** зависимости регистрируются в `App.xaml.cs`, переходы идут через `INavigationService` поверх `AppShell` (маршруты `intro`/`game` + модальные вторичные экраны).
 - **Комментарии и читаемость:** короткие осмысленные методы; шапки классов и короткие русские комментарии объясняют *зачем* (без комментариев к очевидным строкам, без `#region` и закомментированного мусора).
 
 ---
 
 ## 6. Как ведётся работа
 
-1. **Перед началом работы:** `git status` и `git pull origin master`.
+1. **Перед стартом:** `git status` и `git pull origin master`. Перед отладкой любой ошибки сборки/эмулятора/рантайма — сначала проверить `AGENTS/TROUBLESHOOTING.md` (A–G).
 2. **Ветка задачи:** для кода создать ветку по префиксу (`feature/...`, `fix/...`, `refactor/...`, `docs/...`, см. `AGENTS/GIT_WORKFLOW.md`). Изолированные правки только документации можно делать сразу в `master`.
-3. Сделать код этапа, не вылезая за рамки задачи.
-4. Проверить тесты (`dotnet test SpaceInvaders.Tests`) и сборку (`MSBuild.exe`, см. `AGENTS/SETUP.md` §7) — 0 ошибок.
-5. Запустить на эмуляторе `pixel_5_-_api_28` и **проверить самому** (скриншот, `uiautomator dump`, тапы, свайпы), если задача затрагивает UI/игровой процесс и проверка уместна.
-6. Обновить `CHANGELOG.md`, `docs/00-status.md` и `AGENTS/STAGES.md`.
-7. **Коммит и push:** писать `<type>(<scope>): <по-русски>` (см. `AGENTS/GIT_WORKFLOW.md`), без `*.apk`, `out/`, `bin/`, `obj/`.
-8. **Слияние и обязательная публикация APK:** влить ветку в `master` (в merge-коммите коротко описать суть на русском) и удалить ветку; для каждого изменения игры/UI/ресурсов поднять версию (`scripts/bump-version.ps1 -Next`), обновить `CHANGELOG.md`, запушить `master`, выложить новый подписанный Release APK (`scripts/publish-release.ps1 -Build`: 1–2 строки в `-Notes` для подрелиза или `-NotesFile` для крупной вехи) и поставить актуальную `x86_64`-сборку на запущенный эмулятор (`scripts/install-emulator.ps1`), указав версию и ссылку на релиз в финальном ответе.
+3. **Реализация:** сделать код этапа в рамках задачи, соблюдая `R1`–`R11` (без MAUI-API и без изменения `AndroidLinkMode`).
+4. **Сборка и тесты (0 ошибок):**
+   - `dotnet test SpaceInvaders.Tests` (при `AccessDenied` на `testhost` в песочнице `workspace-write` — см. `AGENTS/TROUBLESHOOTING.md` G6);
+   - CLI-сборка только через `MSBuild.exe SpaceInvaders.sln -restore -nr:false ...` (см. `AGENTS/SETUP.md` §7, `R11`).
+5. **Проверка на эмуляторе `pixel_5_-_api_28`:** для задач с изменениями UI/игры поставить свежую `x86_64`-сборку (`scripts/install-emulator.ps1`) и проверить вручную (скриншот, `uiautomator dump`, тапы/свайпы).
+6. **Синхронизация 4 проектных документов + `CHANGELOG.md`:** до финального коммита/релиза проверить и обновить (если менялись статус, этап, версия или нашлась новая ошибка):
+   - `AGENTS/AGENTS.md` (§3: текущая версия, что работает, следующий этап);
+   - `AGENTS/STAGES.md` (прогресс этапа, закрытые пункты, техдолг);
+   - `AGENTS/TROUBLESHOOTING.md` (добавить новую запись «Симптом / Причина / Лечение», если в ходе задачи решалась нетиповая ошибка сборки, эмулятора, подписи или рантайма);
+   - `docs/00-status.md` (актуальный срез для человека, включая точное число `[TestMethod]`);
+   - `CHANGELOG.md` (запись о релизе/подрелизе).
+7. **Коммит и push:** формат `<type>(<scope>): <по-русски>` (см. `AGENTS/GIT_WORKFLOW.md`), без `*.apk`, `*.keystore`, `Signing.local.props`, `out/`, `bin/`, `obj/`.
+8. **Слияние и обязательная публикация (R10):** влить ветку в `master` (в merge-коммите кратко описать суть по-русски) и удалить ветку. Для **любого** изменения кода/UI/ресурсов приложения (кроме правок только в `.md`/тестах/скриптах) **обязательно выполнить все 4 действия подряд**:
+   - поднять версию (`scripts/bump-version.ps1 -Next`), обновить `CHANGELOG.md` и 4 документа из п. 6, закоммитить и запушить `master`;
+   - собрать и опубликовать подписанный `Release` APK (`arm64-v8a`) на GitHub Releases через `scripts/publish-release.ps1 -Build` (`-Notes` 1–2 строки для подрелиза или `-NotesFile` для вехи);
+   - обновить `x86_64`-сборку на запущенном эмуляторе `pixel_5_-_api_28` через `scripts/install-emulator.ps1` (если эмулятор не запущен — явно сообщить об этом в ответе, а не пропускать молча);
+   - указать в финальном ответе новую версию, ссылку на релиз и статус обновления эмулятора.
+
+### Definition of Done (контрольный чек-лист перед финальным ответом)
+- [ ] `dotnet test SpaceInvaders.Tests` — все тесты зелёные (или зафиксирован блокер G6).
+- [ ] `MSBuild.exe SpaceInvaders.sln -restore` — 0 ошибок; `AndroidLinkMode=None` не изменён.
+- [ ] Если менялись код/UI/ресурсы: версия поднята, `master` запушен, `publish-release.ps1 -Build` опубликован, `install-emulator.ps1` выполнен на `pixel_5_-_api_28` (R10).
+- [ ] Синхронизированы все 4 документа (`AGENTS/AGENTS.md` §3, `AGENTS/STAGES.md`, `AGENTS/TROUBLESHOOTING.md`, `docs/00-status.md`) + `CHANGELOG.md`.
+- [ ] Все новые ошибки, встреченные в задаче, занесены в `AGENTS/TROUBLESHOOTING.md`.
 
 ---
 

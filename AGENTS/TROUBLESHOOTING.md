@@ -195,7 +195,88 @@ $adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
 **Причина:** в `<manifest ...>` случайно затёрли `xmlns:android="http://schemas.android.com/apk/res/android"` (оставив `xmlns=...`).
 **Лечение:** вернуть точный префикс `xmlns:android="http://schemas.android.com/apk/res/android"`.
 
-### F7. Большой размер APK (~52 МБ) и отладочная подпись на телефоне
+### F7. Большой размер APK (~52 МБ), подпись, разрешения и несовместимость ABI
 
-**Причина:** в `Release` были включены 3 архитектуры (`armeabi-v7a;arm64-v8a;x86_64`) и подпись общим `debug.keystore` (`androiddebugkey`), а в манифесте оставалось неиспользуемое разрешение `ACCESS_NETWORK_STATE`.
-**Лечение:** для Huawei Pura 70 оставлен `arm64-v8a` (~35,5 МБ), создан приватный `starinvaders-release.keystore`, разрешение сети убрано. Системный запрос ПИН-кода при ручной установке вне AppGallery управляется только настройками безопасности HarmonyOS/EMUI или установкой по USB (`adb install -r`).
+**Симптом:** Release APK весит ~52 МБ, телефон ругается на отладочную подпись или отказывает в обновлении поверх предыдущей сборки, а Release APK не ставится на эмулятор.
+**Причина:** изначально в `Release` были включены 3 ABI (`armeabi-v7a;arm64-v8a;x86_64`) и использовался общий `debug.keystore` (`androiddebugkey`).
+**Лечение:**
+- для реального телефона (Huawei Pura 70) в `Release` оставлен только `arm64-v8a` (~35–38 МБ при обязательном `AndroidLinkMode=None` — не включать `SdkOnly`, см. **G5**), подпись идёт приватным `starinvaders-release.keystore` с паролями из локального `SpaceInvaders.Android\Signing.local.props` (шаблон — `Signing.local.props.example`) через `scripts/publish-release.ps1 -Build`;
+- в `v0.1` сеть не использовалась, но начиная с `v0.608`/`v0.6011` в `AndroidManifest.xml` осознанно включены `INTERNET`, `ACCESS_NETWORK_STATE` и `REQUEST_INSTALL_PACKAGES` (GitHub Updater + онлайн-таблица LootLocker);
+- для эмулятора `pixel_5_-_api_28` (`x86_64`) всегда собирать и ставить отдельную сборку через `scripts/install-emulator.ps1` (см. **G3**), при конфликте подписи — см. **G4**.
+
+---
+
+## G. CLI-сборка, Xamarin.Forms 5, ABI/подпись и песочница (срез 2026-12-02)
+
+### G1. `APT2260` / `APT2062` / `CS0012` / `CS0518` при сборке отдельного `.csproj` без `-restore`
+
+**Симптом:**
+```
+error APT2260: resource style/MainTheme.Base ... not found
+error CS0012: The type 'Object' / 'Attribute' is defined in an assembly that is not referenced
+error CS0518: Predefined type 'System.String' is not defined or imported
+```
+или массовые ошибки недостающих сборок/ресурсов при запуске `MSBuild.exe SpaceInvaders.Android\SpaceInvaders.Android.csproj`.
+**Причина:** сборка запущена напрямую по одному `.csproj` без восстановления графа NuGet-пакетов всего решения (`obj\project.assets.json` отсутствует/устарел или залип кэш `obj\Debug\130\lp\`).
+**Лечение:** всегда собирать решение целиком с `-restore` (`AGENTS.md` R11); при залипании AAPT2 сначала прогнать `.\scripts\clean-build.ps1`:
+```powershell
+& "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe" SpaceInvaders.sln -restore -nr:false -p:Configuration=Release -p:JavaSdkDirectory="C:\Program Files (x86)\Android\openjdk\jdk-17.0.14"
+```
+
+### G2. Ошибки XAML/C# из-за использования API `.NET MAUI` в проекте Xamarin.Forms 5
+
+**Симптом:** `XFC0000: Cannot resolve type "Border"`, `XFC0009: No property, BindableProperty, or event found for "MaximumHeightRequest" / "StrokeShape" / "Shadow"`, `CS0117: 'Element' does not contain a definition for 'ParentProperty'`, `CS0246: ... 'Maui' / 'IDispatcher'`.
+**Причина:** в код или XAML попали контролы/пространства имён `.NET MAUI`. Проект работает строго на **Xamarin.Forms `5.0.0.2196`** (`netstandard2.0`, `AGENTS.md` R11).
+**Лечение:** заменить MAUI-конструкции на эквиваленты XF5:
+- `Microsoft.Maui.*` → `Xamarin.Forms`;
+- `Border` / `StrokeShape` → `Frame` (`CornerRadius`, `BorderColor`, `HasShadow="False"`) или `SKCanvasView`;
+- `Dispatcher.Dispatch(...)` → `Device.BeginInvokeOnMainThread(...)`;
+- таймер UI → `Device.StartTimer(...)`.
+
+### G3. `INSTALL_FAILED_NO_MATCHING_ABIS` при установке Release APK на эмулятор
+
+**Симптом:** `adb install` падает с `Failure [INSTALL_FAILED_NO_MATCHING_ABIS: Failed to extract native libraries, res=-113]` (в т.ч. при попытке проверить автообновление из GitHub Releases на эмуляторе).
+**Причина:** релизный APK из `scripts/publish-release.ps1` собран только под `arm64-v8a` (Huawei Pura 70), а эмулятор `pixel_5_-_api_28` имеет архитектуру `x86_64` (в проекте есть нативный `libSkiaSharp.so`).
+**Лечение:** не ставить релизный `arm64-v8a` APK на эмулятор. Для эмулятора всегда использовать `scripts/install-emulator.ps1` (собирает и устанавливает `x86_64`-сборку).
+
+### G4. `INSTALL_FAILED_UPDATE_INCOMPATIBLE` при установке APK поверх существующего
+
+**Симптом:** `adb install -r` завершается с `Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Package com.companyname.spaceinvaders signatures do not match previously installed version; ignoring!]`.
+**Причина:** на устройстве/эмуляторе установлена сборка с другим ключом подписи (`debug.keystore` из VS/Debug vs `starinvaders-release.keystore` из Release).
+**Лечение:**
+1. Проверить правило `AGENTS.md` R6 (не сносить приложение, пока пользователь демонстрирует его).
+2. На тестовом эмуляторе (вне демонстрации) удалить старый пакет и установить заново:
+   ```powershell
+   & "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" uninstall com.companyname.spaceinvaders
+   .\scripts\install-emulator.ps1
+   ```
+3. На телефоне пользователя — переустанавливать только подписанные Release APK из `scripts/publish-release.ps1` (один и тот же `starinvaders-release.keystore`).
+
+### G5. Падение Release APK на старте после включения `AndroidLinkMode=SdkOnly` (или `Full`)
+
+**Симптом:** Release-сборка компилируется, но сразу вылетает на Huawei Pura 70 с `TypeLoadException`, `MissingMethodException`, `XamlParseException` или сбоем инициализации `SkiaSharp` / `Xamarin.Forms`.
+**Причина:** Android-линкер (`SdkOnly`/`Full`) вырезает типы и конструкторы, вызываемые через рефлексию XAML, DI или биндинги `SkiaSharp`.
+**Лечение:** в `SpaceInvaders.Android\SpaceInvaders.Android.csproj` в конфигурации `Release` должно оставаться `<AndroidLinkMode>None</AndroidLinkMode>` (`AGENTS.md` R11). Не пытаться уменьшать APK включением линкера.
+
+### G6. `testhost` падает с `AccessDenied` при `dotnet test` в песочнице `workspace-write`
+
+**Симптом:** запуск `dotnet test SpaceInvaders.Tests` в ограниченной песочнице (`workspace-write` / Low Integrity) обрывается с `System.ComponentModel.Win32Exception (5): Access is denied` / `SetParentProcessExitCallback` при старте `testhost.exe`.
+**Причина:** Windows Low Integrity-токен песочницы `workspace-write` блокирует доступ `testhost.exe` к родительскому процессу и IPC-каналам VSTest.
+**Лечение:** не тратить циклы на переписывание тестов или `.csproj`. Запускать `dotnet test SpaceInvaders.Tests` вне Low Integrity-песочницы (в сессии с `danger-full-access` или из обычного терминала пользователя); если полный доступ недоступен — зафиксировать ограничение в отчёте и проверить компиляцию через `dotnet build SpaceInvaders.Tests --no-restore`.
+
+### G7. `MSB3061` / `MSB3021` — файл в `bin\` или `obj\` занят другим процессом
+
+**Симптом:**
+```
+error MSB3061: Unable to delete file "...\bin\Release\..." Access to the path is denied.
+error MSB3021: Unable to copy file "..." to "...". The process cannot access the file because it is being used by another process.
+```
+**Причина:** файл удерживается фоновым узлом `MSBuild.exe` (node reuse), `VBCSCompiler.exe`, открытой Visual Studio или прошлым незавершённым процессом сборки.
+**Лечение:**
+1. Передавать `-nr:false` (отключает залипание узлов MSBuild) в CLI-сборке.
+2. Если файл уже заблокирован — завершить зависшие фоновые компиляторы (не трогая VS, если в ней открыта работа пользователя) и повторить сборку:
+   ```powershell
+   dotnet build-server shutdown
+   Get-Process MSBuild, VBCSCompiler -ErrorAction SilentlyContinue | Stop-Process -Force
+   ```
+   При повторении на открытой VS — попросить пользователя остановить отладку (Shift+F5) или перезапустить сборку из VS.
