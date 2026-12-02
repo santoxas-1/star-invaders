@@ -52,7 +52,7 @@ namespace SpaceInvaders.Tests
                 director.World.RestoreScore(score);
             }
 
-            var payload = director.ExportDraftPayload(player, (int)Difficulty.Normal);
+            var payload = director.ExportDraftPayload(player);
             return GameDraftSerializer.Serialize(payload);
         }
 
@@ -263,6 +263,66 @@ namespace SpaceInvaders.Tests
             {
                 Assert.IsFalse(string.IsNullOrWhiteSpace(rm.GetString(key, ru)), $"Missing RU key: {key}");
                 Assert.IsFalse(string.IsNullOrWhiteSpace(rm.GetString(key, en)), $"Missing EN key: {key}");
+            }
+        }
+
+        [TestMethod]
+        public async Task IncompatibleSchemaVersionDraft_IsAutoDeleted_OnMenuCheckAndGameRestore()
+        {
+            string dbPath = Path.Combine(Path.GetTempPath(), $"si_incompat_{Guid.NewGuid():N}.db3");
+            try
+            {
+                var loc = new TestLocService();
+                LocalizationResourceManager.Instance.Initialize(loc);
+                var db = new DatabaseService(dbPath);
+                await db.InitAsync();
+
+                // 1. Несовместимый черновик бесконечного режима удаляется при проверке меню, не затрагивая валидный черновик обучения
+                var badEndless = new GameDraft
+                {
+                    Id = GameDraft.EndlessDraftId,
+                    SchemaVersion = GameDraft.CurrentSchemaVersion + 10,
+                    IsTutorial = false,
+                    Score = 999,
+                    Wave = 3,
+                    PayloadJson = "{\"SchemaVersion\":999}"
+                };
+                await db.SaveDraftAsync(badEndless);
+                await db.SaveDraftAsync(CreateDraft(isTutorial: true));
+
+                var menuVm = new MenuViewModel(db, loc);
+                await menuVm.RefreshDraftStateAsync();
+
+                Assert.IsFalse(menuVm.CanContinue);
+                Assert.IsTrue(menuVm.HasTutorialDraft);
+                Assert.IsNull(await db.GetDraftAsync(isTutorial: false));
+                Assert.IsNotNull(await db.GetDraftAsync(isTutorial: true));
+
+                // 2. Несовместимый черновик обучения также удаляется при проверке меню
+                var badTutorial = new GameDraft
+                {
+                    Id = GameDraft.TutorialDraftId,
+                    SchemaVersion = 0,
+                    IsTutorial = true,
+                    PayloadJson = "{broken"
+                };
+                await db.SaveDraftAsync(badTutorial);
+                await menuVm.RefreshDraftStateAsync();
+
+                Assert.IsFalse(menuVm.HasTutorialDraft);
+                Assert.IsNull(await db.GetDraftAsync(isTutorial: true));
+
+                // 3. Несовместимый черновик удаляется при попытке восстановления в GameViewModel
+                await db.SaveDraftAsync(badEndless);
+                var gameVm = new GameViewModel(isTutorial: false, showCompletionModal: false, null, null, db);
+                bool restored = await gameVm.TryRestoreDraftAsync();
+
+                Assert.IsFalse(restored);
+                Assert.IsNull(await db.GetDraftAsync(isTutorial: false));
+            }
+            finally
+            {
+                try { if (File.Exists(dbPath)) File.Delete(dbPath); } catch { }
             }
         }
     }

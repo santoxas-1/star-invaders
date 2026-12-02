@@ -268,6 +268,10 @@ namespace SpaceInvaders.ViewModels
                 }
                 else
                 {
+                    if (endlessDraft != null)
+                    {
+                        await TryDeleteDraftSafeAsync(isTutorial: false);
+                    }
                     _savedEndlessWave = 1;
                     _savedEndlessScore = 0;
                     CanContinue = false;
@@ -283,7 +287,18 @@ namespace SpaceInvaders.ViewModels
             try
             {
                 var tutorialDraft = await _database.GetDraftAsync(isTutorial: true);
-                HasTutorialDraft = GameDraftSerializer.TryDeserialize(tutorialDraft, out var tutPayload) && tutPayload.IsTutorial;
+                if (GameDraftSerializer.TryDeserialize(tutorialDraft, out var tutPayload) && tutPayload.IsTutorial)
+                {
+                    HasTutorialDraft = true;
+                }
+                else
+                {
+                    if (tutorialDraft != null)
+                    {
+                        await TryDeleteDraftSafeAsync(isTutorial: true);
+                    }
+                    HasTutorialDraft = false;
+                }
             }
             catch
             {
@@ -291,6 +306,18 @@ namespace SpaceInvaders.ViewModels
             }
 
             OnPropertyChanged(nameof(ConfirmNewGameBody));
+        }
+
+        private async Task TryDeleteDraftSafeAsync(bool isTutorial)
+        {
+            if (_database == null) return;
+            try
+            {
+                await _database.DeleteDraftAsync(isTutorial);
+            }
+            catch
+            {
+            }
         }
 
         // Подтверждённое удаление старого черновика бесконечного режима перед стартом новой игры
@@ -406,23 +433,27 @@ namespace SpaceInvaders.ViewModels
         private static void RemoveBannerStars(SKBitmap bmp)
         {
             if (bmp == null) return;
-            int w = bmp.Width;
-            int h = bmp.Height;
+            SKColor[] pixels = bmp.Pixels;
+            if (pixels == null || pixels.Length == 0) return;
 
-            for (int y = 0; y < h; y++)
+            bool modified = false;
+            for (int i = 0; i < pixels.Length; i++)
             {
-                for (int x = 0; x < w; x++)
-                {
-                    var c = bmp.GetPixel(x, y);
-                    if (c.Alpha == 0) continue;
+                var c = pixels[i];
+                if (c.Alpha == 0) continue;
 
-                    bool isStarCenter = c.Red == 255 && c.Green == 255 && c.Blue == 255;
-                    bool isStarArm = c.Alpha < 190 && c.Blue == 255 && c.Green >= 200;
-                    if (isStarCenter || isStarArm)
-                    {
-                        bmp.SetPixel(x, y, SKColors.Transparent);
-                    }
+                bool isStarCenter = c.Red == 255 && c.Green == 255 && c.Blue == 255;
+                bool isStarArm = c.Alpha < 190 && c.Blue == 255 && c.Green >= 200;
+                if (isStarCenter || isStarArm)
+                {
+                    pixels[i] = SKColors.Transparent;
+                    modified = true;
                 }
+            }
+
+            if (modified)
+            {
+                bmp.Pixels = pixels;
             }
         }
 

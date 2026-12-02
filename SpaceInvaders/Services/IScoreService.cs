@@ -14,7 +14,7 @@ namespace SpaceInvaders.Services
         void UpdateSessionScore(int score);
 
         // Сохранение итогового результата игры в SQLite
-        Task<ScoreRecord> SaveGameScoreAsync(int score, int wave, Difficulty difficulty);
+        Task<ScoreRecord> SaveGameScoreAsync(int score, int wave);
 
         // Загрузка таблицы рекордов
         Task<List<ScoreRecord>> GetTopScoresAsync(int limit = 10);

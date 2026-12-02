@@ -55,9 +55,6 @@
   <data name="Menu_About" xml:space="preserve">
     <value>О ПРОГРАММЕ</value>
   </data>
-  <data name="Menu_Difficulty" xml:space="preserve">
-    <value>Сложность:</value>
-  </data>
 
   <data name="Game_Score" xml:space="preserve">
     <value>ОЧКИ</value>
@@ -115,9 +112,6 @@
   <data name="Scores_Points" xml:space="preserve">
     <value>ОЧКИ</value>
   </data>
-  <data name="Scores_Difficulty" xml:space="preserve">
-    <value>СЛОЖНОСТЬ</value>
-  </data>
   <data name="Scores_Date" xml:space="preserve">
     <value>ДАТА</value>
   </data>
@@ -168,9 +162,6 @@
   <data name="Settings_Language" xml:space="preserve">
     <value>Язык интерфейса</value>
   </data>
-  <data name="Settings_DefaultDifficulty" xml:space="preserve">
-    <value>Сложность по умолчанию</value>
-  </data>
   <data name="Settings_ThemeDark" xml:space="preserve">
     <value>Тёмная</value>
   </data>
@@ -182,16 +173,6 @@
   </data>
   <data name="Settings_Close" xml:space="preserve">
     <value>ЗАКРЫТЬ</value>
-  </data>
-
-  <data name="Diff_Easy" xml:space="preserve">
-    <value>Легко</value>
-  </data>
-  <data name="Diff_Normal" xml:space="preserve">
-    <value>Нормально</value>
-  </data>
-  <data name="Diff_Hard" xml:space="preserve">
-    <value>Сложно</value>
   </data>
 
   <data name="Menu_Continue" xml:space="preserve">
