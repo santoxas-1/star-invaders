@@ -761,6 +761,51 @@
   <data name="Update_PermissionGranted" xml:space="preserve">
     <value>Разрешение выдано — можно запускать установку.</value>
   </data>
+  <data name="Settings_CallsignTitle" xml:space="preserve">
+    <value>Позывной пилота</value>
+  </data>
+  <data name="Settings_CallsignPlaceholder" xml:space="preserve">
+    <value>Например: Пилот-А1</value>
+  </data>
+  <data name="Settings_CallsignSave" xml:space="preserve">
+    <value>СОХРАНИТЬ</value>
+  </data>
+  <data name="Settings_CallsignTooShort" xml:space="preserve">
+    <value>Минимум 2 символа</value>
+  </data>
+  <data name="Settings_CallsignSavedOnline" xml:space="preserve">
+    <value>Позывной сохранён и обновлён в сети</value>
+  </data>
+  <data name="Settings_CallsignSavedLocal" xml:space="preserve">
+    <value>Позывной сохранён</value>
+  </data>
+  <data name="Scores_MyRank" xml:space="preserve">
+    <value>МОЁ МЕСТО</value>
+  </data>
+  <data name="Scores_CallsignBtn" xml:space="preserve">
+    <value>ПОЗЫВНОЙ</value>
+  </data>
+  <data name="Scores_OfflineStatus" xml:space="preserve">
+    <value>Нет сети — показаны локальные рекорды</value>
+  </data>
+  <data name="Scores_OnlineStatusFormat" xml:space="preserve">
+    <value>Мировой топ • Позывной: {0}</value>
+  </data>
+  <data name="Scores_CallsignNotSet" xml:space="preserve">
+    <value>не задан</value>
+  </data>
+  <data name="Scores_YouBadge" xml:space="preserve">
+    <value>Вы</value>
+  </data>
+  <data name="Scores_DefaultPilot" xml:space="preserve">
+    <value>Пилот</value>
+  </data>
+  <data name="Scores_CallsignPromptTitle" xml:space="preserve">
+    <value>ПОЗЫВНОЙ ДЛЯ РЕЙТИНГА</value>
+  </data>
+  <data name="Scores_CallsignPromptHint" xml:space="preserve">
+    <value>Введите имя, под которым ваш лучший результат увидят другие игроки. Поменять его можно в настройках.</value>
+  </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Не удалось загрузить обновление. Проверьте подключение к интернету.</value>
   </data>
