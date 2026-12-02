@@ -4,6 +4,8 @@ using Android.Content.PM;
 using Android.Runtime;
 using Android.OS;
 using Android.Views;
+using Microsoft.Extensions.DependencyInjection;
+using SpaceInvaders.Droid.Services;
 using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Droid
@@ -30,8 +32,11 @@ namespace SpaceInvaders.Droid
                 Window.SetNavigationBarColor(spaceColor);
             }
 
-            // Загрузка общего приложения
-            LoadApplication(new App());
+            // Загрузка общего приложения с регистрацией Android-установщика обновлений
+            LoadApplication(new App(services =>
+            {
+                services.AddSingleton<IAppPackageInstaller, AndroidAppPackageInstaller>();
+            }));
         }
 
         // Проброс нажатий аппаратной/внешней клавиатуры в общий IKeyboardService

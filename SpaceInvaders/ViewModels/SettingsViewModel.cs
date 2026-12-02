@@ -29,6 +29,38 @@ namespace SpaceInvaders.ViewModels
                 Border = border;
                 Text = text;
             }
+
+            public static PillVisual Build(bool isSelected, IThemeService themeService)
+            {
+                if (isSelected)
+                {
+                    return new PillVisual(
+                        Color.FromHex("#1F6FEB"),
+                        Color.FromHex("#58A6FF"),
+                        Color.White);
+                }
+
+                if (IsDarkEffectiveTheme(themeService))
+                {
+                    return new PillVisual(
+                        GetThemeColor("DarkPillFill", "#1A2230"),
+                        GetThemeColor("DarkBorderColor", "#2A3447"),
+                        GetThemeColor("DarkSecondaryTextColor", "#9CA3AF"));
+                }
+
+                return new PillVisual(
+                    GetThemeColor("LightPillFill", "#EEF3F8"),
+                    GetThemeColor("LightBorderColor", "#D0D7DE"),
+                    GetThemeColor("LightSecondaryTextColor", "#57606A"));
+            }
+
+            private static bool IsDarkEffectiveTheme(IThemeService themeService)
+            {
+                string theme = themeService?.CurrentTheme ?? "dark";
+                if (theme == "light") return false;
+                if (theme == "dark") return true;
+                return Application.Current == null || Application.Current.RequestedTheme != OSAppTheme.Light;
+            }
         }
 
         public bool IsDarkTheme => _currentTheme == "dark";
@@ -163,36 +195,8 @@ namespace SpaceInvaders.ViewModels
             NotifyControlFlags();
         }
 
-        private bool IsDarkEffectiveTheme()
-        {
-            if (_currentTheme == "light") return false;
-            if (_currentTheme == "dark") return true;
-            return Application.Current == null || Application.Current.RequestedTheme != OSAppTheme.Light;
-        }
-
-        private PillVisual BuildPillVisual(bool isSelected)
-        {
-            if (isSelected)
-            {
-                return new PillVisual(
-                    Color.FromHex("#1F6FEB"),
-                    Color.FromHex("#58A6FF"),
-                    Color.White);
-            }
-
-            if (IsDarkEffectiveTheme())
-            {
-                return new PillVisual(
-                    GetThemeColor("DarkPillFill", "#1A2230"),
-                    GetThemeColor("DarkBorderColor", "#2A3447"),
-                    GetThemeColor("DarkSecondaryTextColor", "#9CA3AF"));
-            }
-
-            return new PillVisual(
-                GetThemeColor("LightPillFill", "#EEF3F8"),
-                GetThemeColor("LightBorderColor", "#D0D7DE"),
-                GetThemeColor("LightSecondaryTextColor", "#57606A"));
-        }
+        private PillVisual BuildPillVisual(bool isSelected) =>
+            PillVisual.Build(isSelected, _themeService);
 
         private static Color GetThemeColor(string resourceKey, string fallbackHex)
         {

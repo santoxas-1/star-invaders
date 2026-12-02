@@ -63,6 +63,14 @@ namespace SpaceInvaders.Services
             await nav.PushModalAsync(new SettingsPage(), true);
         }
 
+        public async Task PushUpdateModalAsync(AppUpdateInfo updateInfo)
+        {
+            if (updateInfo == null) return;
+            var nav = Shell.Current?.Navigation ?? Application.Current?.MainPage?.Navigation;
+            if (nav == null) return;
+            await nav.PushModalAsync(new UpdatePromptPage(updateInfo), false);
+        }
+
         public async Task PushDebugMenuAsync(GameViewModel activeGame = null)
         {
             _pendingDebugGame = activeGame;

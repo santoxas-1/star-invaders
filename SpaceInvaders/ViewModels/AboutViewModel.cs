@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
@@ -15,13 +16,18 @@ namespace SpaceInvaders.ViewModels
         public bool ShowDivider { get; set; }
     }
 
-    // Модель представления экрана «О программе»
+    // Модель представления экрана «О программе» с проверкой обновлений
     public class AboutViewModel : BaseViewModel
     {
         private const string AppIconResource = "SpaceInvaders.Resources.Images.app_icon.png";
 
         private readonly INavigationService _navigation;
         private readonly ILocalizationService _localization;
+        private readonly IUpdateService _updateService;
+
+        private bool _isCheckingUpdates;
+        private string _updateStatusText;
+        private Color _updateStatusColor = Color.FromHex("#8B9BB0");
 
         public ImageSource AppIconSource { get; }
 
@@ -49,20 +55,65 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
+        public bool IsCheckingUpdates
+        {
+            get => _isCheckingUpdates;
+            private set
+            {
+                if (SetProperty(ref _isCheckingUpdates, value))
+                {
+                    OnPropertyChanged(nameof(CanCheckUpdates));
+                    OnPropertyChanged(nameof(CheckUpdatesButtonText));
+                }
+            }
+        }
+
+        public bool CanCheckUpdates => !IsCheckingUpdates;
+
+        public string CheckUpdatesButtonText => IsCheckingUpdates
+            ? Loc("About_UpdateChecking", "ПРОВЕРКА...")
+            : Loc("About_CheckUpdates", "ПРОВЕРИТЬ ОБНОВЛЕНИЯ");
+
+        public string UpdateStatusText
+        {
+            get => _updateStatusText;
+            private set
+            {
+                if (SetProperty(ref _updateStatusText, value))
+                {
+                    OnPropertyChanged(nameof(HasUpdateStatus));
+                }
+            }
+        }
+
+        public bool HasUpdateStatus => !string.IsNullOrWhiteSpace(UpdateStatusText);
+
+        public Color UpdateStatusColor
+        {
+            get => _updateStatusColor;
+            private set => SetProperty(ref _updateStatusColor, value);
+        }
+
         public ObservableCollection<TechSpecItem> TechSpecs { get; } = new ObservableCollection<TechSpecItem>();
 
         public ICommand BackToMenuCommand { get; }
+        public ICommand CheckUpdatesCommand { get; }
 
         public AboutViewModel() : this(
             App.GetService<INavigationService>(),
-            App.GetService<ILocalizationService>())
+            App.GetService<ILocalizationService>(),
+            App.GetService<IUpdateService>())
         {
         }
 
-        public AboutViewModel(INavigationService navigation, ILocalizationService localization = null)
+        public AboutViewModel(
+            INavigationService navigation,
+            ILocalizationService localization = null,
+            IUpdateService updateService = null)
         {
             _navigation = navigation;
             _localization = localization;
+            _updateService = updateService;
             AppIconSource = ImageSource.FromResource(AppIconResource, typeof(AboutViewModel).Assembly);
 
             if (_localization != null)
@@ -79,6 +130,57 @@ namespace SpaceInvaders.ViewModels
                     await _navigation.PopToRootAsync(false);
                 }
             });
+
+            CheckUpdatesCommand = new Command(async () => await CheckUpdatesAsync());
+        }
+
+        public async Task CheckUpdatesAsync()
+        {
+            if (IsCheckingUpdates || _updateService == null)
+            {
+                return;
+            }
+
+            IsCheckingUpdates = true;
+            UpdateStatusText = string.Empty;
+
+            try
+            {
+                var result = await _updateService.CheckForUpdatesAsync();
+                if (result.Status == UpdateCheckStatus.UpdateAvailable && result.UpdateInfo != null)
+                {
+                    UpdateStatusColor = Color.FromHex("#238636");
+                    UpdateStatusText = string.Format(
+                        Loc("About_UpdateFoundFormat", "Доступна версия v{0}"),
+                        result.UpdateInfo.VersionName);
+
+                    if (_navigation != null)
+                    {
+                        await _navigation.PushUpdateModalAsync(result.UpdateInfo);
+                    }
+                    return;
+                }
+
+                if (result.Status == UpdateCheckStatus.Error)
+                {
+                    UpdateStatusColor = Color.FromHex("#DA3633");
+                    UpdateStatusText = Loc("About_UpdateError", "Не удалось проверить обновления. Проверьте интернет.");
+                    return;
+                }
+
+                UpdateStatusColor = Color.FromHex("#238636");
+                string channelKey = DebugSettings.EffectiveUpdateChannel == UpdateChannel.Developer
+                    ? "About_UpdateUpToDateDev"
+                    : "About_UpdateUpToDate";
+                string fallback = DebugSettings.EffectiveUpdateChannel == UpdateChannel.Developer
+                    ? "У вас актуальная сборка разработчика (v{0})"
+                    : "У вас актуальная версия (v{0})";
+                UpdateStatusText = string.Format(Loc(channelKey, fallback), _updateService.CurrentVersionName);
+            }
+            finally
+            {
+                IsCheckingUpdates = false;
+            }
         }
 
         private void RefreshLocalizedContent()
@@ -86,6 +188,7 @@ namespace SpaceInvaders.ViewModels
             Title = _localization?.GetString("About_PageTitle") ?? "О программе";
             OnPropertyChanged(nameof(AppName));
             OnPropertyChanged(nameof(Version));
+            OnPropertyChanged(nameof(CheckUpdatesButtonText));
 
             var specs = new[]
             {
@@ -108,6 +211,12 @@ namespace SpaceInvaders.ViewModels
                     ShowDivider = i < specs.Length - 1
                 });
             }
+        }
+
+        private string Loc(string key, string fallback)
+        {
+            string value = _localization?.GetString(key);
+            return string.IsNullOrEmpty(value) ? fallback : value;
         }
     }
 }

@@ -697,4 +697,107 @@
   <data name="Debug_Moment_Completed_Note" xml:space="preserve">
     <value>Запись флага и окно завершения</value>
   </data>
+
+  <data name="Update_HeaderAvailable" xml:space="preserve">
+    <value>ДОСТУПНО ОБНОВЛЕНИЕ</value>
+  </data>
+  <data name="Update_HeaderDownloading" xml:space="preserve">
+    <value>ЗАГРУЗКА ОБНОВЛЕНИЯ</value>
+  </data>
+  <data name="Update_HeaderPermission" xml:space="preserve">
+    <value>НУЖНО РАЗРЕШЕНИЕ</value>
+  </data>
+  <data name="Update_HeaderError" xml:space="preserve">
+    <value>ОШИБКА ОБНОВЛЕНИЯ</value>
+  </data>
+  <data name="Update_ChannelStableBadge" xml:space="preserve">
+    <value>Стабильная версия</value>
+  </data>
+  <data name="Update_ChannelDevBadge" xml:space="preserve">
+    <value>Сборка разработчика</value>
+  </data>
+  <data name="Update_DefaultNotes" xml:space="preserve">
+    <value>Исправления и улучшения новой версии игры.</value>
+  </data>
+  <data name="Update_WhatsNew" xml:space="preserve">
+    <value>ЧТО ИЗМЕНИЛОСЬ</value>
+  </data>
+  <data name="Update_SaveSafeNote" xml:space="preserve">
+    <value>Рекорды, обучение и настройки сохранятся при установке.</value>
+  </data>
+  <data name="Update_BtnUpdate" xml:space="preserve">
+    <value>ОБНОВИТЬ</value>
+  </data>
+  <data name="Update_BtnLater" xml:space="preserve">
+    <value>ПОЗЖЕ</value>
+  </data>
+  <data name="Update_BtnCancel" xml:space="preserve">
+    <value>ОТМЕНА</value>
+  </data>
+  <data name="Update_BtnOpenSettings" xml:space="preserve">
+    <value>ОТКРЫТЬ НАСТРОЙКИ</value>
+  </data>
+  <data name="Update_BtnInstallNow" xml:space="preserve">
+    <value>УСТАНОВИТЬ</value>
+  </data>
+  <data name="Update_BtnRetry" xml:space="preserve">
+    <value>ПОВТОРИТЬ</value>
+  </data>
+  <data name="Update_BtnClose" xml:space="preserve">
+    <value>ЗАКРЫТЬ</value>
+  </data>
+  <data name="Update_PreparingDownload" xml:space="preserve">
+    <value>Подготовка загрузки...</value>
+  </data>
+  <data name="Update_DownloadingHint" xml:space="preserve">
+    <value>Загружаем установочный файл с GitHub...</value>
+  </data>
+  <data name="Update_PermissionHint" xml:space="preserve">
+    <value>Разрешите установку приложений из этого источника в настройках телефона и вернитесь в игру.</value>
+  </data>
+  <data name="Update_DownloadFailed" xml:space="preserve">
+    <value>Не удалось загрузить обновление. Проверьте подключение к интернету.</value>
+  </data>
+  <data name="Update_InstallFailed" xml:space="preserve">
+    <value>Не удалось запустить установщик Android. Попробуйте ещё раз.</value>
+  </data>
+  <data name="Update_Megabytes" xml:space="preserve">
+    <value>МБ</value>
+  </data>
+  <data name="About_CheckUpdates" xml:space="preserve">
+    <value>ПРОВЕРИТЬ ОБНОВЛЕНИЯ</value>
+  </data>
+  <data name="About_UpdateChecking" xml:space="preserve">
+    <value>ПРОВЕРКА...</value>
+  </data>
+  <data name="About_UpdateFoundFormat" xml:space="preserve">
+    <value>Найдена новая версия v{0}</value>
+  </data>
+  <data name="About_UpdateUpToDate" xml:space="preserve">
+    <value>У вас актуальная версия (v{0})</value>
+  </data>
+  <data name="About_UpdateUpToDateDev" xml:space="preserve">
+    <value>У вас актуальная сборка разработчика (v{0})</value>
+  </data>
+  <data name="About_UpdateError" xml:space="preserve">
+    <value>Не удалось проверить обновления. Проверьте интернет.</value>
+  </data>
+  <data name="Debug_SectionUpdates" xml:space="preserve">
+    <value>ОБНОВЛЕНИЯ</value>
+  </data>
+  <data name="Debug_UpdateChannelTitle" xml:space="preserve">
+    <value>Канал обновлений</value>
+  </data>
+  <data name="Debug_UpdateChannelStable" xml:space="preserve">
+    <value>Стабильные</value>
+  </data>
+  <data name="Debug_UpdateChannelDev" xml:space="preserve">
+    <value>Сборки (0.60x)</value>
+  </data>
+  <data name="Debug_UpdateChannelStableNote" xml:space="preserve">
+    <value>Только крупные стабильные вехи (v0.7, v0.8, v0.9, v1.0)</value>
+  </data>
+  <data name="Debug_UpdateChannelDevNote" xml:space="preserve">
+    <value>Все релизы с GitHub, включая рабочие подрелизы 0.60x и 0.70x</value>
+  </data>
 </root>
