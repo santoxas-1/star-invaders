@@ -21,6 +21,7 @@ namespace SpaceInvaders.Services
         Task PushDebugTutorialAsync(GameViewModel activeGame = null);
         Task ReturnFromDebugToActiveGameAsync();
         Task ReplaceDebugWithGameAsync(DebugMoment moment);
+        Task ReplaceDebugWithEndlessAsync();
         Task CloseModalToRootAsync(bool animated = true);
         Task PopAsync(bool animated = false);
         Task PopModalAsync(bool animated = true);

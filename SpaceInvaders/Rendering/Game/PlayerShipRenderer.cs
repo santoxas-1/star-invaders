@@ -164,8 +164,9 @@ namespace SpaceInvaders.Rendering.Game
 
         private void DrawShip(SKCanvas canvas, Player player, TutorialDirector director, RenderPalette palette, float animTime)
         {
+            float recoilY = director != null ? director.World.Feel.PlayerRecoilY : 0f;
             float px = (float)player.X;
-            float py = (float)player.Y + GetIdleHoverY(animTime);
+            float py = (float)player.Y + GetIdleHoverY(animTime) + recoilY;
             float pw = (float)player.Width;
             float ph = (float)player.Height;
             float cx = px + pw * 0.5f;

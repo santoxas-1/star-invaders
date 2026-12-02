@@ -24,3 +24,6 @@ _probe/
 # Локальные ключи и пароли подписи Android (не коммитить в Git)
 SpaceInvaders.Android/Signing.local.props
 *.keystore
+
+# Служебная локальная память ИИ-агента
+.mnemon/

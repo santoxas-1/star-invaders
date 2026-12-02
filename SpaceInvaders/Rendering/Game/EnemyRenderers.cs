@@ -5,6 +5,37 @@ using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Rendering.Game
 {
+    internal static class EnemyKickTransform
+    {
+        private const float MaxKickSeconds = 0.11f;
+
+        public static void ApplyMatrix(SKCanvas canvas, EnemyBase enemy, float cx, float cy)
+        {
+            if (enemy == null || enemy.HitKickTimer <= 0)
+            {
+                return;
+            }
+
+            float k = Math.Min(1f, (float)enemy.HitKickTimer / MaxKickSeconds);
+            canvas.Translate(0f, -3f * k);
+            canvas.Translate(cx, cy);
+            canvas.Scale(1f + 0.08f * k, 1f - 0.08f * k);
+            canvas.Translate(-cx, -cy);
+        }
+
+        public static bool ApplyIfActive(SKCanvas canvas, EnemyBase enemy, float cx, float cy)
+        {
+            if (enemy == null || enemy.HitKickTimer <= 0)
+            {
+                return false;
+            }
+
+            canvas.Save();
+            ApplyMatrix(canvas, enemy, cx, cy);
+            return true;
+        }
+    }
+
     // Отрисовщик дрона-разведчика
     public class ScoutRenderer : IEnemyRenderer
     {
@@ -17,12 +48,16 @@ namespace SpaceInvaders.Rendering.Game
             float w = (float)enemy.Width;
             float h = (float)enemy.Height;
             float cx = x + w * 0.5f;
+            float cy = y + h * 0.5f;
+
+            bool kicked = EnemyKickTransform.ApplyIfActive(canvas, enemy, cx, cy);
 
             if (_bitmap != null)
             {
                 palette.ShipPaint.ColorFilter = enemy.HitFlashTimer > 0 ? palette.HitFlashFilter : null;
                 canvas.DrawBitmap(_bitmap, new SKRect(x, y, x + w, y + h), palette.ShipPaint);
                 palette.ShipPaint.ColorFilter = null;
+                if (kicked) canvas.Restore();
                 return;
             }
 
@@ -44,6 +79,8 @@ namespace SpaceInvaders.Rendering.Game
 
             palette.FxPaint.Color = new SKColor(255, 120, 60);
             canvas.DrawOval(cx, y + h * 0.45f, w * 0.14f, h * 0.16f, palette.FxPaint);
+
+            if (kicked) canvas.Restore();
         }
     }
 
@@ -69,6 +106,7 @@ namespace SpaceInvaders.Rendering.Game
             float cy = y + h * 0.5f;
 
             canvas.Save();
+            EnemyKickTransform.ApplyMatrix(canvas, diver, cx, cy);
             canvas.Translate(cx, cy);
             canvas.RotateDegrees((float)diver.RotationAngle);
             canvas.Translate(-cx, -cy);
@@ -114,13 +152,9 @@ namespace SpaceInvaders.Rendering.Game
 
             palette.StrokePaint.Color = new SKColor(248, 81, 73, (byte)(170 * blink));
             palette.StrokePaint.StrokeWidth = 1.6f;
-
-            using (var dash = SKPathEffect.CreateDash(new[] { 6f, 5f }, -animTime * 40f))
-            {
-                palette.StrokePaint.PathEffect = dash;
-                canvas.DrawLine(cx, cy, tx, ty, palette.StrokePaint);
-                palette.StrokePaint.PathEffect = null;
-            }
+            palette.StrokePaint.PathEffect = palette.GetDiverTelegraphDash(animTime);
+            canvas.DrawLine(cx, cy, tx, ty, palette.StrokePaint);
+            palette.StrokePaint.PathEffect = null;
 
             palette.StrokePaint.Color = new SKColor(255, 110, 90, (byte)(210 * blink));
             canvas.DrawCircle(tx, ty, 10f, palette.StrokePaint);
@@ -141,6 +175,9 @@ namespace SpaceInvaders.Rendering.Game
             float w = (float)boss.Width;
             float h = (float)boss.Height;
             float cx = x + w * 0.5f;
+            float cy = y + h * 0.5f;
+
+            bool kicked = EnemyKickTransform.ApplyIfActive(canvas, boss, cx, cy);
 
             if (_bitmap != null)
             {
@@ -179,6 +216,8 @@ namespace SpaceInvaders.Rendering.Game
                 palette.FxPaint.Color = new SKColor(255, 235, 255, 240);
                 canvas.DrawCircle(cx, coreY, 5f + 9f * p, palette.FxPaint);
             }
+
+            if (kicked) canvas.Restore();
         }
 
         private static void DrawFallback(SKCanvas canvas, TutorialBossEnemy boss, float x, float y, float w, float h, float cx, RenderPalette palette)

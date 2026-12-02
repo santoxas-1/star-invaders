@@ -862,4 +862,55 @@
   <data name="Debug_UpdateChannelDevNote" xml:space="preserve">
     <value>All GitHub releases including sub-builds 0.60x and 0.70x</value>
   </data>
+  <data name="Game_WaveBannerFormat" xml:space="preserve">
+    <value>WAVE {0}</value>
+  </data>
+  <data name="Formation_Line" xml:space="preserve">
+    <value>Line</value>
+  </data>
+  <data name="Formation_VeeWedge" xml:space="preserve">
+    <value>V-Wedge</value>
+  </data>
+  <data name="Formation_FlankPincer" xml:space="preserve">
+    <value>Flank Pincer</value>
+  </data>
+  <data name="Formation_EscortDiamond" xml:space="preserve">
+    <value>Escort</value>
+  </data>
+  <data name="Formation_StaggeredEchelon" xml:space="preserve">
+    <value>Echelon</value>
+  </data>
+  <data name="Debug_SectionEndless" xml:space="preserve">
+    <value>ENDLESS MODE (WAVES &amp; AI)</value>
+  </data>
+  <data name="Debug_EndlessTitle" xml:space="preserve">
+    <value>Wave, formation &amp; seed tester</value>
+  </data>
+  <data name="Debug_EndlessWaveLabel" xml:space="preserve">
+    <value>Wave number:</value>
+  </data>
+  <data name="Debug_EndlessAiTierFormat" xml:space="preserve">
+    <value>Wave {0} • AI Tier: {1}</value>
+  </data>
+  <data name="Debug_EndlessFormationLabel" xml:space="preserve">
+    <value>Formation:</value>
+  </data>
+  <data name="Debug_EndlessFormationAuto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="Debug_EndlessSeedLabel" xml:space="preserve">
+    <value>RNG seed:</value>
+  </data>
+  <data name="Debug_EndlessSeedPlaceholder" xml:space="preserve">
+    <value>Number, e.g. 42</value>
+  </data>
+  <data name="Debug_EndlessRandomSeed" xml:space="preserve">
+    <value>RANDOM SEED</value>
+  </data>
+  <data name="Debug_EndlessLaunch" xml:space="preserve">
+    <value>LAUNCH WAVE</value>
+  </data>
+  <data name="Debug_EndlessInvalidSeed" xml:space="preserve">
+    <value>Enter a non-negative integer seed</value>
+  </data>
 </root>

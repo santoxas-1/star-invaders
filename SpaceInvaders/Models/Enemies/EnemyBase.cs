@@ -27,6 +27,7 @@ namespace SpaceInvaders.Models.Enemies
         public double Hp { get; set; }
         public double MaxHp { get; }
         public double HitFlashTimer { get; set; }
+        public double HitKickTimer { get; set; }
 
         public EnemyBehaviorState BehaviorState { get; set; }
         public double TargetX { get; set; }
@@ -64,6 +65,7 @@ namespace SpaceInvaders.Models.Enemies
 
             Hp -= amount;
             HitFlashTimer = 0.08;
+            HitKickTimer = 0.11;
             if (Hp <= 0)
             {
                 Hp = 0;

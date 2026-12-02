@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
@@ -30,6 +31,7 @@ namespace SpaceInvaders.Views
             _viewModel = App.GetService<DebugMenuViewModel>() ?? new DebugMenuViewModel();
             _viewModel.RequestBack += OnRequestBack;
             _viewModel.RequestOpenTutorial += OnRequestOpenTutorial;
+            _viewModel.RequestLaunchEndlessWave += OnRequestLaunchEndlessWave;
             BindingContext = _viewModel;
         }
 
@@ -69,6 +71,23 @@ namespace SpaceInvaders.Views
         {
             if (_isClosing) return;
             await _navigation.PushDebugTutorialAsync(_game);
+        }
+
+        private async void OnRequestLaunchEndlessWave(int waveNumber, ulong seed, WaveFormationType? forcedFormation)
+        {
+            if (_isClosing) return;
+            _isClosing = true;
+
+            _viewModel.Unsubscribe();
+            if (_game != null && !_game.IsTutorial)
+            {
+                _game.StartDebugEndlessWave(waveNumber, seed, forcedFormation);
+                await _navigation.ReturnFromDebugToActiveGameAsync();
+                return;
+            }
+
+            DebugSettings.SetPendingEndlessLaunch(waveNumber, seed, forcedFormation);
+            await _navigation.ReplaceDebugWithEndlessAsync();
         }
     }
 }

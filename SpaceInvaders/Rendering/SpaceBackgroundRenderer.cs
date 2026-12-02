@@ -4,7 +4,7 @@ using SkiaSharp;
 namespace SpaceInvaders.Rendering
 {
     // Общий фоновый отрисовщик: глубокий космос #050811, бесшовная туманность и 3 слоя звёзд
-    public class SpaceBackgroundRenderer
+    public class SpaceBackgroundRenderer : IDisposable
     {
         private struct Star
         {
@@ -47,6 +47,7 @@ namespace SpaceInvaders.Rendering
 
         private float _nebulaOffsetY = 0f;
         private const float NebulaScrollSpeed = 14f;
+        private bool _disposed;
 
         public float AnimTime { get; private set; }
         public float SpeedMultiplier { get; set; } = 1f;
@@ -56,6 +57,16 @@ namespace SpaceInvaders.Rendering
         {
             _stars = CreateStarfield();
             _nebulaBitmap = GetOrCreateNebulaBitmap();
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+
+            _starPaint.Dispose();
+            _crossStarPaint.Dispose();
+            _nebulaPaint.Dispose();
         }
 
         private static SKBitmap GetOrCreateNebulaBitmap()
@@ -99,6 +110,7 @@ namespace SpaceInvaders.Rendering
         // Отрисовка космоса, туманности и звёзд в виртуальных координатах
         public void Draw(SKCanvas canvas, float vw, float vh)
         {
+            if (_disposed || canvas == null) return;
             canvas.Clear(SpaceBgColor);
 
             if (_nebulaBitmap != null)

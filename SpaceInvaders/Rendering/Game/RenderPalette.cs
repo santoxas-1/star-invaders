@@ -1,21 +1,23 @@
+using System;
 using SkiaSharp;
 
 namespace SpaceInvaders.Rendering.Game
 {
     // Общий набор переиспользуемых кистей, путей и фильтров для 60 FPS без лишних аллокаций
-    public class RenderPalette
+    public class RenderPalette : IDisposable
     {
+        private const float DiverDashPeriod = 11f;
+        private readonly SKMaskFilter _glowBlurFilter;
+        private readonly SKPathEffect[] _diverDashEffects;
+        private bool _disposed;
+
         public SKPaint ShipPaint { get; } = new SKPaint
         {
             IsAntialias = true,
             FilterQuality = SKFilterQuality.Medium
         };
 
-        public SKPaint GlowPaint { get; } = new SKPaint
-        {
-            IsAntialias = true,
-            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3.0f)
-        };
+        public SKPaint GlowPaint { get; }
 
         public SKPaint FlameOuterPaint { get; } = new SKPaint { IsAntialias = true };
         public SKPaint FlameCorePaint { get; } = new SKPaint { IsAntialias = true };
@@ -49,5 +51,74 @@ namespace SpaceInvaders.Rendering.Game
 
         public SKPath FlamePath { get; } = new SKPath();
         public SKPath ShapePath { get; } = new SKPath();
+
+        public RenderPalette()
+        {
+            _glowBlurFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3.0f);
+            GlowPaint = new SKPaint
+            {
+                IsAntialias = true,
+                MaskFilter = _glowBlurFilter
+            };
+
+            float[] intervals = { 6f, 5f };
+            _diverDashEffects = new SKPathEffect[8];
+            for (int i = 0; i < _diverDashEffects.Length; i++)
+            {
+                float phase = i * (DiverDashPeriod / _diverDashEffects.Length);
+                _diverDashEffects[i] = SKPathEffect.CreateDash(intervals, phase);
+            }
+        }
+
+        // Возвращает заранее кэшированный эффект пунктира телеграфа пикировщика (0 аллокаций в кадре)
+        public SKPathEffect GetDiverTelegraphDash(float animTime)
+        {
+            if (_disposed || _diverDashEffects == null || _diverDashEffects.Length == 0)
+            {
+                return null;
+            }
+
+            float offset = (animTime * 40f) % DiverDashPeriod;
+            if (offset < 0f) offset += DiverDashPeriod;
+
+            int idx = (int)(offset / DiverDashPeriod * _diverDashEffects.Length);
+            if (idx < 0) idx = 0;
+            else if (idx >= _diverDashEffects.Length) idx = _diverDashEffects.Length - 1;
+
+            // Обратный ход по фазе даёт движение штрихов от пикировщика к точке удара
+            return _diverDashEffects[_diverDashEffects.Length - 1 - idx];
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+            _disposed = true;
+
+            ShipPaint.Dispose();
+            GlowPaint.Dispose();
+            _glowBlurFilter?.Dispose();
+            FlameOuterPaint.Dispose();
+            FlameCorePaint.Dispose();
+            SparkPaint.Dispose();
+            FxPaint.Dispose();
+            StrokePaint.Dispose();
+            TextPaint.Dispose();
+            HitFlashFilter?.Dispose();
+            FlamePath.Dispose();
+            ShapePath.Dispose();
+
+            for (int i = 0; i < AsteroidTintFilters.Length; i++)
+            {
+                AsteroidTintFilters[i]?.Dispose();
+            }
+
+            for (int i = 0; i < _diverDashEffects.Length; i++)
+            {
+                _diverDashEffects[i]?.Dispose();
+            }
+        }
     }
 }

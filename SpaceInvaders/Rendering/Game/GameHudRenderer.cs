@@ -17,6 +17,12 @@ namespace SpaceInvaders.Rendering.Game
         private static readonly SKPaint AvatarFillPaint = new SKPaint { IsAntialias = true };
         private static readonly SKPaint AvatarLinePaint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke };
 
+        private int _cachedBannerWave = -1;
+        private WaveFormationType _cachedBannerFormation;
+        private string _cachedBannerCulture;
+        private string _cachedBannerTitle = string.Empty;
+        private string _cachedBannerSubtitle = string.Empty;
+
         public void DrawSideVitalBars(SKCanvas canvas, Player player, TutorialDirector director, RenderPalette palette, float animTime)
         {
             if (player == null) return;
@@ -86,6 +92,116 @@ namespace SpaceInvaders.Rendering.Game
             palette.StrokePaint.Color = new SKColor(255, 160, 145, 180);
             palette.StrokePaint.StrokeWidth = 1.1f;
             canvas.DrawRoundRect(x, y, barW, barH, 5f, 5f, palette.StrokePaint);
+        }
+
+        // Короткий стеклянный баннер номера волны и формации при старте волны бесконечного режима
+        public void DrawWaveBanner(SKCanvas canvas, TutorialDirector director, RenderPalette palette)
+        {
+            if (director == null || director.IsTutorial) return;
+
+            var arcade = director.ArcadeDirector;
+            if (arcade.WaveNumber <= 0 || arcade.WaveBannerTimer <= 0) return;
+
+            double duration = ArcadeWaveDirector.WaveBannerDurationSeconds;
+            float elapsed = (float)Math.Max(0, duration - arcade.WaveBannerTimer);
+            float remaining = (float)arcade.WaveBannerTimer;
+
+            float alphaFactor = 1f;
+            if (elapsed < 0.22f)
+            {
+                alphaFactor = elapsed / 0.22f;
+            }
+            else if (remaining < 0.40f)
+            {
+                alphaFactor = Math.Max(0f, remaining / 0.40f);
+            }
+            if (alphaFactor <= 0.01f) return;
+
+            UpdateWaveBannerCache(arcade.WaveNumber, arcade.LastFormation);
+
+            float slideY = elapsed < 0.22f ? -6f * (1f - alphaFactor) : 0f;
+            const float boxW = 168f;
+            const float boxH = 34f;
+            float x = ((float)GameConfig.VirtualWidth - boxW) * 0.5f;
+            float y = 66f + slideY;
+            float cx = x + boxW * 0.5f;
+
+            palette.GlowPaint.Color = new SKColor(56, 189, 248, (byte)(55 * alphaFactor));
+            canvas.DrawRoundRect(x - 1f, y - 1f, boxW + 2f, boxH + 2f, 11f, 11f, palette.GlowPaint);
+
+            palette.FxPaint.Color = new SKColor(14, 22, 38, (byte)(205 * alphaFactor));
+            canvas.DrawRoundRect(x, y, boxW, boxH, 10f, 10f, palette.FxPaint);
+
+            palette.FxPaint.Color = new SKColor(255, 255, 255, (byte)(64 * alphaFactor));
+            canvas.DrawRect(x + 12f, y + 1f, boxW - 24f, 1f, palette.FxPaint);
+
+            palette.StrokePaint.Color = new SKColor(125, 211, 252, (byte)(165 * alphaFactor));
+            palette.StrokePaint.StrokeWidth = 1.1f;
+            canvas.DrawRoundRect(x, y, boxW, boxH, 10f, 10f, palette.StrokePaint);
+
+            palette.TextPaint.TextSize = 12.5f;
+            palette.TextPaint.Color = new SKColor(186, 230, 253, (byte)(245 * alphaFactor));
+            canvas.DrawText(_cachedBannerTitle, cx, y + 15.5f, palette.TextPaint);
+
+            palette.TextPaint.TextSize = 9.2f;
+            palette.TextPaint.Color = new SKColor(148, 163, 184, (byte)(225 * alphaFactor));
+            canvas.DrawText(_cachedBannerSubtitle, cx, y + 27.5f, palette.TextPaint);
+        }
+
+        private void UpdateWaveBannerCache(int waveNumber, WaveFormationType formation)
+        {
+            var loc = LocalizationResourceManager.Instance;
+            string cultureKey = loc.Service?.CurrentCulture?.Name ?? string.Empty;
+            if (_cachedBannerWave == waveNumber &&
+                _cachedBannerFormation == formation &&
+                string.Equals(_cachedBannerCulture, cultureKey, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _cachedBannerWave = waveNumber;
+            _cachedBannerFormation = formation;
+            _cachedBannerCulture = cultureKey;
+
+            string fmt = loc["Game_WaveBannerFormat"];
+            if (string.IsNullOrEmpty(fmt) || fmt == "Game_WaveBannerFormat")
+            {
+                fmt = "ВОЛНА {0}";
+            }
+            _cachedBannerTitle = string.Format(fmt, waveNumber);
+            _cachedBannerSubtitle = GetFormationTitle(formation, loc);
+        }
+
+        private static string GetFormationTitle(WaveFormationType formation, LocalizationResourceManager loc)
+        {
+            string key;
+            string fallback;
+            switch (formation)
+            {
+                case WaveFormationType.VeeWedge:
+                    key = "Formation_VeeWedge";
+                    fallback = "Клин «V»";
+                    break;
+                case WaveFormationType.FlankPincer:
+                    key = "Formation_FlankPincer";
+                    fallback = "Фланги";
+                    break;
+                case WaveFormationType.EscortDiamond:
+                    key = "Formation_EscortDiamond";
+                    fallback = "Эскорт";
+                    break;
+                case WaveFormationType.StaggeredEchelon:
+                    key = "Formation_StaggeredEchelon";
+                    fallback = "Эшелон";
+                    break;
+                default:
+                    key = "Formation_Line";
+                    fallback = "Шеренга";
+                    break;
+            }
+
+            string localized = loc[key];
+            return string.IsNullOrEmpty(localized) || localized == key ? fallback : localized;
         }
 
         public void DrawDamageAndHyperjumpFlash(SKCanvas canvas, Player player, TutorialDirector director, float vh, RenderPalette palette)

@@ -29,6 +29,11 @@ namespace SpaceInvaders.Services
     // Сценарий обучения и переключение режимов (Обучение / Бесконечные волны) поверх общего BattleWorld
     public class TutorialDirector
     {
+        private readonly TutorialWaveSpawner _waveSpawner = new TutorialWaveSpawner();
+        private readonly TutorialBossCoordinator _bossCoordinator = new TutorialBossCoordinator();
+        private readonly TutorialCheckpointSeeder _checkpointSeeder = new TutorialCheckpointSeeder();
+        private readonly TutorialDraftMapper _draftMapper = new TutorialDraftMapper();
+
         public BattleWorld World { get; } = new BattleWorld();
         public ArcadeWaveDirector ArcadeDirector { get; } = new ArcadeWaveDirector();
 
@@ -92,20 +97,7 @@ namespace SpaceInvaders.Services
             World.OnDiverTelegraphing += HandleDiverTelegraphing;
         }
 
-        public TutorialBossEnemy ActiveBoss
-        {
-            get
-            {
-                for (int i = 0; i < World.Enemies.Count; i++)
-                {
-                    if (World.Enemies[i].IsAlive && World.Enemies[i] is TutorialBossEnemy boss)
-                    {
-                        return boss;
-                    }
-                }
-                return null;
-            }
-        }
+        public TutorialBossEnemy ActiveBoss => _bossCoordinator.GetActiveBoss(World);
 
         private bool IsDialogAndGapFinished(double? gapSeconds = null) =>
             !_isDialogTyping && DialogVisibleTimer <= 0 && _quietAfterDialogTimer >= (gapSeconds ?? QuietGapSeconds);
@@ -114,6 +106,8 @@ namespace SpaceInvaders.Services
         {
             IsTutorial = isTutorial;
             World.Clear();
+            World.IsEndlessAiEnabled = !isTutorial;
+            World.CurrentWaveNumber = 0;
             ArcadeDirector.Reset();
 
             CurrentDialogKey = string.Empty;
@@ -165,142 +159,40 @@ namespace SpaceInvaders.Services
             }
         }
 
-        // Переключает сценарий на выбранный чекпоинт обучения из меню разработчика
-        public void DebugJumpTo(DebugMoment moment, Player player)
+        // Запуск заданной волны бесконечного режима с выбранным seed и формацией (DEV-режим)
+        public void StartEndlessWaveForDebug(Player player, int waveNumber, ulong seed, WaveFormationType? forcedFormation = null)
         {
-            if (player == null) return;
+            Reset(player, isTutorial: false, deferArcadeStart: true);
+            World.SetSeed(seed);
+            ArcadeDirector.SetWaveNumber(Math.Max(0, waveNumber - 1));
+            ArcadeDirector.ForcedFormation = forcedFormation;
+            ArcadeDirector.SpawnNextWave(World);
+            ArcadeDirector.ForcedFormation = null;
+            World.IsEndlessAiEnabled = true;
+            World.CurrentWaveNumber = ArcadeDirector.WaveNumber;
+            _stageTimer = 0;
+        }
 
-            Reset(player, true);
+        // Переключает сценарий на выбранный чекпоинт обучения из меню разработчика
+        public void DebugJumpTo(DebugMoment moment, Player player) =>
+            _checkpointSeeder.Apply(this, moment, player, _waveSpawner, _bossCoordinator, Timings, EnemiesCfg);
 
-            switch (moment)
-            {
-                case DebugMoment.TutorialFlightStart:
-                    Stage = TutorialStage.FlightCheck;
-                    break;
+        internal void SetStage(TutorialStage stage) => Stage = stage;
 
-                case DebugMoment.TutorialFlightMoved:
-                    Stage = TutorialStage.AsteroidWarningPause;
-                    SetDialog("Tut_Step1_Moved", SlideMood.Launch, DialogHoldSeconds);
-                    break;
+        internal void TriggerDialog(string key, SlideMood mood, double duration) => SetDialog(key, mood, duration);
 
-                case DebugMoment.TutorialHudHealth:
-                    Stage = TutorialStage.HudExplainHealth;
-                    HighlightHealthBar = true;
-                    SetDialog("Tut_Step1_ExplainHealth", SlideMood.Prototype, 2.5);
-                    break;
+        internal void SetHudHighlights(bool health, bool shield, bool pause)
+        {
+            HighlightHealthBar = health;
+            HighlightShieldBar = shield;
+            HighlightPauseButton = pause;
+        }
 
-                case DebugMoment.TutorialHudShield:
-                    Stage = TutorialStage.HudExplainShield;
-                    HighlightShieldBar = true;
-                    SetDialog("Tut_Step1_ExplainShield", SlideMood.Prototype, 2.5);
-                    break;
-
-                case DebugMoment.TutorialHudSettings:
-                    Stage = TutorialStage.HudExplainSettings;
-                    HighlightPauseButton = true;
-                    SetDialog("Tut_Step1_ExplainSettings", SlideMood.Prototype, 2.5);
-                    break;
-
-                case DebugMoment.TutorialAsteroids:
-                    Stage = TutorialStage.AsteroidTest;
-                    player.WeaponsEnabled = true;
-                    SpawnInitialAsteroids();
-                    break;
-
-                case DebugMoment.TutorialRockBroken:
-                    Stage = TutorialStage.RockBrokenPause;
-                    player.WeaponsEnabled = true;
-                    SetDialog("Tut_Step1_RockBroken", SlideMood.Prototype, 3.5);
-                    break;
-
-                case DebugMoment.TutorialWave1:
-                    Stage = TutorialStage.Wave1Scouts;
-                    player.WeaponsEnabled = true;
-                    SpawnWave1Scouts();
-                    SetDialog("Tut_Step2_Spawn", SlideMood.Alert, DialogHoldSeconds);
-                    break;
-
-                case DebugMoment.TutorialWave1Cleared:
-                    Stage = TutorialStage.Wave1ClearedPause;
-                    player.WeaponsEnabled = true;
-                    break;
-
-                case DebugMoment.TutorialWave2:
-                    Stage = TutorialStage.Wave2Divers;
-                    player.WeaponsEnabled = true;
-                    SpawnWave2Divers();
-                    SetDialog("Tut_Step2_Wave2", SlideMood.Irritated, DialogHoldSeconds);
-                    break;
-
-                case DebugMoment.TutorialWave2Cleared:
-                    Stage = TutorialStage.Wave2ClearedPause;
-                    player.WeaponsEnabled = true;
-                    SetDialog("Tut_Step2_Cleared", SlideMood.Launch, 4.5);
-                    break;
-
-                case DebugMoment.TutorialBoss:
-                    Stage = TutorialStage.BossFight;
-                    player.WeaponsEnabled = true;
-                    SpawnTutorialBoss();
-                    PlaceBossAtTarget(EnemyBehaviorState.Patrol);
-                    SetDialog("Tut_Step3_BossSpawn", SlideMood.Alert, DialogHoldSeconds);
-                    break;
-
-                case DebugMoment.TutorialBossPhase2:
-                    Stage = TutorialStage.BossFight;
-                    player.WeaponsEnabled = true;
-                    SpawnTutorialBoss();
-                    PlaceBossAtTarget(EnemyBehaviorState.Patrol);
-                    var boss2 = ActiveBoss;
-                    if (boss2 != null)
-                    {
-                        var bossCfg = EnemiesCfg.TutorialBoss;
-                        boss2.Hp = Math.Round(bossCfg.Hp * bossCfg.Phase2HpRatio);
-                        boss2.Phase = 2;
-                        boss2.ShootTimer = bossCfg.Phase2ShootCooldown;
-                    }
-                    SetDialog("Tut_Step3_BossPhase2", SlideMood.Alert, DialogHoldSeconds);
-                    break;
-
-                case DebugMoment.TutorialBossCore:
-                    Stage = TutorialStage.BossOvercharge;
-                    player.WeaponsEnabled = true;
-                    SpawnTutorialBoss();
-                    PlaceBossAtTarget(EnemyBehaviorState.Overcharging);
-                    PrepareBossPhase3(ActiveBoss);
-                    _empHitApplied = false;
-                    World.ClearEnemyBullets();
-                    SetDialog("Tut_Step3_BossCoreCharge", SlideMood.Alert, 4.0);
-                    break;
-
-                case DebugMoment.TutorialEmpHit:
-                    Stage = TutorialStage.BossOvercharge;
-                    SpawnTutorialBoss();
-                    PlaceBossAtTarget(EnemyBehaviorState.Overcharging);
-                    var bossEmp = ActiveBoss;
-                    PrepareBossPhase3(bossEmp);
-                    _empHitApplied = true;
-                    World.ClearEnemyBullets();
-                    ApplyEmpState(player, bossEmp, true);
-                    SetDialog("Tut_Step3_BossEmpHit", SlideMood.Alert, 2.0);
-                    break;
-
-                case DebugMoment.TutorialHyperjump:
-                    Stage = TutorialStage.Hyperjump;
-                    SpawnTutorialBoss();
-                    PlaceBossAtTarget(EnemyBehaviorState.Overcharging);
-                    var bossHyper = ActiveBoss;
-                    PrepareBossPhase3(bossHyper);
-                    _empHitApplied = true;
-                    HyperjumpProgress = 0;
-                    ApplyEmpState(player, bossHyper, false);
-                    SetDialog("Tut_Step3_Hyperjump", SlideMood.Alert, 3.0);
-                    break;
-
-                case DebugMoment.TutorialCompleted:
-                    Stage = TutorialStage.Completed;
-                    break;
-            }
+        internal void SetBossSequenceProgress(bool empHitApplied, double overchargeProgress, double hyperjumpProgress)
+        {
+            _empHitApplied = empHitApplied;
+            BossOverchargeProgress = overchargeProgress;
+            HyperjumpProgress = hyperjumpProgress;
         }
 
         public void NotifyTouchInput()
@@ -315,7 +207,12 @@ namespace SpaceInvaders.Services
         {
             if (player == null) return;
 
-            World.StepTimers(dt);
+            double simDt = World.StepRealTime(dt);
+            World.StepTimers(simDt);
+            if (!IsTutorial)
+            {
+                ArcadeDirector.StepBanner(dt);
+            }
 
             _isDialogTyping = isDialogTyping;
             bool keepDialogAlive = isDialogTyping || (IsTutorial && Stage == TutorialStage.FlightCheck && !_hasTouchedInFlightCheck);
@@ -334,12 +231,12 @@ namespace SpaceInvaders.Services
 
             if (!isArriving)
             {
-                player.UpdateVitals(dt);
-                World.UpdatePlayerShooting(dt, player, isTouching, IsTutorial);
+                player.UpdateVitals(simDt);
+                World.UpdatePlayerShooting(simDt, player, isTouching, IsTutorial);
             }
 
-            UpdateStageFlow(dt, player, isArriving);
-            World.UpdateCombat(dt, player);
+            UpdateStageFlow(simDt, player, isArriving);
+            World.UpdateCombat(simDt, player);
         }
 
         private void HandleDiverTelegraphing()
@@ -360,43 +257,6 @@ namespace SpaceInvaders.Services
             OnDialogChanged?.Invoke(key, mood);
         }
 
-        private void PlaceBossAtTarget(EnemyBehaviorState state)
-        {
-            var boss = ActiveBoss;
-            if (boss == null) return;
-
-            boss.X = (GameConfig.VirtualWidth - boss.Width) * 0.5;
-            boss.Y = boss.TargetY;
-            boss.BehaviorState = state;
-        }
-
-        private void PrepareBossPhase3(TutorialBossEnemy boss)
-        {
-            if (boss == null) return;
-
-            boss.Hp = 900.0;
-            boss.Phase = 3;
-            boss.IsInvulnerable = true;
-            boss.ChargeProgress = 0;
-            BossOverchargeProgress = 0;
-        }
-
-        private void ApplyEmpState(Player player, TutorialBossEnemy boss, bool withBeam)
-        {
-            player.Shield = 0;
-            player.ShieldsFried = true;
-            player.WeaponsFried = true;
-            player.WeaponsEnabled = false;
-            player.Hp = Math.Min(player.Hp, EnemiesCfg.TutorialBoss.EmpRemainHpCap);
-
-            if (withBeam && boss != null)
-            {
-                World.TriggerEmpBeam(boss.X + boss.Width * 0.5, boss.Y + boss.Height * 0.85, Timings.BossEmpBeamSeconds);
-                World.TriggerShake(Timings.BossEmpScreenShakeSeconds);
-                player.HullHitTimer = Timings.BossEmpBeamSeconds;
-            }
-        }
-
         private void UpdateStageFlow(double dt, Player player, bool isArriving)
         {
             if (isArriving || !player.IsAlive)
@@ -415,9 +275,7 @@ namespace SpaceInvaders.Services
                 case TutorialStage.HudExplainHealth:
                     if (IsDialogAndGapFinished())
                     {
-                        HighlightHealthBar = false;
-                        HighlightShieldBar = true;
-                        HighlightPauseButton = false;
+                        SetHudHighlights(false, true, false);
                         Stage = TutorialStage.HudExplainShield;
                         _stageTimer = 0;
                         SetDialog("Tut_Step1_ExplainShield", SlideMood.Prototype, Timings.HudExplainHoldSeconds);
@@ -427,9 +285,7 @@ namespace SpaceInvaders.Services
                 case TutorialStage.HudExplainShield:
                     if (IsDialogAndGapFinished())
                     {
-                        HighlightHealthBar = false;
-                        HighlightShieldBar = false;
-                        HighlightPauseButton = true;
+                        SetHudHighlights(false, false, true);
                         Stage = TutorialStage.HudExplainSettings;
                         _stageTimer = 0;
                         SetDialog("Tut_Step1_ExplainSettings", SlideMood.Prototype, Timings.HudExplainHoldSeconds);
@@ -439,9 +295,7 @@ namespace SpaceInvaders.Services
                 case TutorialStage.HudExplainSettings:
                     if (IsDialogAndGapFinished())
                     {
-                        HighlightHealthBar = false;
-                        HighlightShieldBar = false;
-                        HighlightPauseButton = false;
+                        SetHudHighlights(false, false, false);
                         Stage = TutorialStage.AsteroidWarningPause;
                         _stageTimer = 0;
                         SetDialog("Tut_Step1_Moved", SlideMood.Launch, DialogHoldSeconds);
@@ -454,7 +308,7 @@ namespace SpaceInvaders.Services
                         Stage = TutorialStage.AsteroidTest;
                         _stageTimer = 0;
                         player.WeaponsEnabled = true;
-                        SpawnInitialAsteroids();
+                        _waveSpawner.SpawnInitialAsteroids(World, EnemiesCfg);
                     }
                     break;
 
@@ -472,16 +326,16 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.Wave1Scouts;
                         _stageTimer = 0;
-                        SpawnWave1Scouts();
+                        _waveSpawner.SpawnWave1Scouts(World, EnemiesCfg);
                         SetDialog("Tut_Step2_Spawn", SlideMood.Alert, DialogHoldSeconds);
                     }
                     break;
 
                 case TutorialStage.Wave1Scouts:
-                    if (!_wave1Reinforced && IsInitialGroupCleared(Wave1InitialCount))
+                    if (!_wave1Reinforced && _waveSpawner.IsInitialGroupCleared(World, Wave1InitialCount, ReinforcementKilledRatio))
                     {
                         _wave1Reinforced = true;
-                        SpawnWave1Reinforcement();
+                        _waveSpawner.SpawnWave1Reinforcement(World, EnemiesCfg);
                     }
                     if (!World.HasAliveEnemies())
                     {
@@ -495,16 +349,16 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.Wave2Divers;
                         _stageTimer = 0;
-                        SpawnWave2Divers();
+                        _waveSpawner.SpawnWave2Divers(World, EnemiesCfg);
                         SetDialog("Tut_Step2_Wave2", SlideMood.Irritated, DialogHoldSeconds);
                     }
                     break;
 
                 case TutorialStage.Wave2Divers:
-                    if (!_wave2Reinforced && IsInitialGroupCleared(Wave2InitialCount))
+                    if (!_wave2Reinforced && _waveSpawner.IsInitialGroupCleared(World, Wave2InitialCount, ReinforcementKilledRatio))
                     {
                         _wave2Reinforced = true;
-                        SpawnWave2Reinforcement();
+                        _waveSpawner.SpawnWave2Reinforcement(World, EnemiesCfg);
                     }
                     if (!World.HasAliveEnemies())
                     {
@@ -519,13 +373,24 @@ namespace SpaceInvaders.Services
                     {
                         Stage = TutorialStage.BossFight;
                         _stageTimer = 0;
-                        SpawnTutorialBoss();
+                        _waveSpawner.SpawnTutorialBoss(World, EnemiesCfg);
                         SetDialog("Tut_Step3_BossSpawn", SlideMood.Alert, DialogHoldSeconds);
                     }
                     break;
 
                 case TutorialStage.BossFight:
-                    UpdateBossFightStage();
+                    if (_bossCoordinator.CheckBossStageTransition(
+                            World,
+                            EnemiesCfg,
+                            () => SetDialog("Tut_Step3_BossPhase2", SlideMood.Alert, DialogHoldSeconds),
+                            out bool enteredPhase3) && enteredPhase3)
+                    {
+                        BossOverchargeProgress = 0;
+                        _empHitApplied = false;
+                        Stage = TutorialStage.BossOvercharge;
+                        _stageTimer = 0;
+                        SetDialog("Tut_Step3_BossCoreCharge", SlideMood.Alert, Timings.BossCoreChargeSeconds);
+                    }
                     break;
 
                 case TutorialStage.BossOvercharge:
@@ -592,46 +457,8 @@ namespace SpaceInvaders.Services
                 Stage = TutorialStage.HudExplainHealth;
                 _stageTimer = 0;
                 player.WeaponsEnabled = false;
-                HighlightHealthBar = true;
-                HighlightShieldBar = false;
-                HighlightPauseButton = false;
+                SetHudHighlights(true, false, false);
                 SetDialog("Tut_Step1_ExplainHealth", SlideMood.Prototype, Timings.HudExplainHoldSeconds);
-            }
-        }
-
-        private void UpdateBossFightStage()
-        {
-            var boss = ActiveBoss;
-            if (boss == null) return;
-
-            var bossCfg = EnemiesCfg.TutorialBoss;
-            double hpRatio = boss.Hp / boss.MaxHp;
-
-            if (boss.Phase == 1 && hpRatio <= bossCfg.Phase2HpRatio)
-            {
-                boss.Phase = 2;
-                boss.HitFlashTimer = 0.25;
-                boss.ShootTimer = bossCfg.Phase2ShootCooldown;
-                boss.AttackPatternIndex = 0;
-                World.TriggerShake(0.20);
-                World.AddExplosion(new Explosion(boss.X, boss.Y, boss.Width, boss.Height, 0.35));
-                SetDialog("Tut_Step3_BossPhase2", SlideMood.Alert, DialogHoldSeconds);
-            }
-
-            if (boss.Hp <= bossCfg.Phase3HpThreshold)
-            {
-                boss.Hp = bossCfg.Phase3HpThreshold;
-                boss.Phase = 3;
-                boss.IsInvulnerable = true;
-                boss.BehaviorState = EnemyBehaviorState.Overcharging;
-                boss.ChargeProgress = 0;
-                BossOverchargeProgress = 0;
-                _empHitApplied = false;
-
-                World.ClearEnemyBullets();
-                Stage = TutorialStage.BossOvercharge;
-                _stageTimer = 0;
-                SetDialog("Tut_Step3_BossCoreCharge", SlideMood.Alert, Timings.BossCoreChargeSeconds);
             }
         }
 
@@ -648,7 +475,7 @@ namespace SpaceInvaders.Services
                 {
                     _empHitApplied = true;
                     BossOverchargeProgress = 0;
-                    ApplyEmpState(player, boss, true);
+                    _bossCoordinator.ApplyEmpState(World, player, boss, true, Timings, EnemiesCfg);
                     World.AddExplosion(new Explosion(player.X - 6, player.Y - 6, player.Width + 12, player.Height + 12, 0.5));
                     SetDialog("Tut_Step3_BossEmpHit", SlideMood.Alert, Timings.BossEmpPostHitHoldSeconds);
                 }
@@ -662,183 +489,11 @@ namespace SpaceInvaders.Services
             }
         }
 
-        private void SpawnInitialAsteroids()
-        {
-            var rng = World.Rng;
-            var bigCfg = EnemiesCfg.AsteroidLarge;
-            var smallCfg = EnemiesCfg.AsteroidSmall;
-            double[] bigXs = { 56, 178, 298 };
-            double[] bigStartYs = { -38, -112, -176 };
-            double[] bigTargetYs = { 126, 178, 146 };
-
-            for (int i = 0; i < bigXs.Length; i++)
-            {
-                double scale = 47 + rng.NextDouble() * 9;
-                double w = scale * (0.93 + rng.NextDouble() * 0.14);
-                double h = scale * (0.93 + rng.NextDouble() * 0.14);
-                double spawnX = BattleWorld.ClampX(bigXs[i] + (rng.NextDouble() - 0.5) * 20 - w * 0.5, w, 18);
-
-                World.AddEnemy(new AsteroidEnemy(AsteroidKind.Large, i, spawnX, bigStartYs[i], w, h, bigCfg.Points, bigCfg.Hp)
-                {
-                    BehaviorState = EnemyBehaviorState.Entering,
-                    TargetY = bigTargetYs[i] + (rng.NextDouble() - 0.5) * 14,
-                    EnterSpeed = 105 + i * 14,
-                    CruiseVy = 21 + (i % 3) * 3.5,
-                    RotationAngle = rng.Next(0, 360),
-                    RotationSpeed = (rng.NextDouble() < 0.5 ? -1 : 1) * (28 + rng.NextDouble() * 24),
-                    FlipX = rng.Next(2) == 0,
-                    FlipY = rng.Next(2) == 0,
-                    VisualTintIndex = rng.Next(0, 5)
-                });
-            }
-
-            double[] smallXs = { 38, 108, 180, 252, 320 };
-            double[] smallStartYs = { -52, -92, -134, -178, -214 };
-            double[] smallCruiseVys = { 32, 40, 29, 43, 35 };
-            int variantOffset = rng.Next(0, 7);
-
-            for (int i = 0; i < smallXs.Length; i++)
-            {
-                double baseSize = 24 + rng.NextDouble() * 7;
-                double w = baseSize * (0.88 + rng.NextDouble() * 0.24);
-                double h = baseSize * (0.88 + rng.NextDouble() * 0.24);
-                double spawnX = BattleWorld.ClampX(smallXs[i] + (rng.NextDouble() - 0.5) * 18 - w * 0.5, w, 18);
-
-                World.AddEnemy(new AsteroidEnemy(AsteroidKind.InitialSmall, (variantOffset + i) % 7, spawnX, smallStartYs[i], w, h, smallCfg.Points, smallCfg.Hp)
-                {
-                    BehaviorState = EnemyBehaviorState.Patrol,
-                    CruiseVy = smallCruiseVys[i],
-                    Vy = smallCruiseVys[i],
-                    RotationAngle = rng.Next(0, 360),
-                    RotationSpeed = (rng.NextDouble() < 0.5 ? -1 : 1) * (48 + rng.NextDouble() * 52),
-                    FlipX = rng.Next(2) == 0,
-                    FlipY = rng.Next(2) == 0,
-                    VisualTintIndex = rng.Next(0, 5)
-                });
-            }
-        }
-
-        private void AddScout(int row, int col, double centerX, double targetY, double startY, double shootTimer, double moveDir)
-        {
-            var scoutCfg = EnemiesCfg.Scout;
-            double w = scoutCfg.Width;
-            double h = scoutCfg.Height;
-            World.AddEnemy(new ScoutEnemy(row, col, centerX - w * 0.5, startY, w, h, scoutCfg.Points, scoutCfg.Hp)
-            {
-                BehaviorState = EnemyBehaviorState.Entering,
-                TargetX = centerX - w * 0.5,
-                TargetY = targetY,
-                ShootTimer = shootTimer,
-                MoveDir = moveDir
-            });
-        }
-
-        private void AddDiver(int col, double centerX, double targetY, double startY, double stateTimer)
-        {
-            var diverCfg = EnemiesCfg.Diver;
-            double w = diverCfg.Width;
-            double h = diverCfg.Height;
-            World.AddEnemy(new DiverEnemy(col, centerX - w * 0.5, startY, w, h, diverCfg.Points, diverCfg.Hp)
-            {
-                BehaviorState = EnemyBehaviorState.Entering,
-                TargetX = centerX - w * 0.5,
-                TargetY = targetY,
-                StateTimer = stateTimer
-            });
-        }
-
-        private void SpawnWave1Scouts()
-        {
-            double[] xs = { 56, 138, 222, 304 };
-            double[] ys = { 148, 192, 166, 208 };
-            for (int i = 0; i < xs.Length; i++)
-            {
-                AddScout(i % 3, i, xs[i], ys[i], -36 - i * 24, 1.15 + i * 0.5, i % 2 == 0 ? 1 : -1);
-            }
-        }
-
-        private void SpawnWave1Reinforcement()
-        {
-            double[] scoutXs = { 92, 180, 268 };
-            double[] scoutYs = { 136, 180, 218 };
-            for (int i = 0; i < scoutXs.Length; i++)
-            {
-                AddScout((i + 1) % 3, i + 4, scoutXs[i], scoutYs[i], -46 - i * 28, 1.4 + i * 0.45, i % 2 == 0 ? -1 : 1);
-            }
-
-            double[] diverXs = { 54, 306 };
-            double[] diverYs = { 198, 234 };
-            for (int i = 0; i < diverXs.Length; i++)
-            {
-                AddDiver(i, diverXs[i], diverYs[i], -78 - i * 32, 2.5 + i * 1.8);
-            }
-        }
-
-        private void SpawnWave2Divers()
-        {
-            double[] scoutXs = { 104, 256 };
-            double[] scoutYs = { 154, 186 };
-            for (int i = 0; i < scoutXs.Length; i++)
-            {
-                AddScout(i, i, scoutXs[i], scoutYs[i], -40 - i * 22, 1.25 + i * 0.7, i == 0 ? 1 : -1);
-            }
-
-            double[] diverXs = { 64, 296 };
-            double[] diverYs = { 212, 240 };
-            for (int i = 0; i < diverXs.Length; i++)
-            {
-                AddDiver(i, diverXs[i], diverYs[i], -68 - i * 28, 2.8 + i * 1.9);
-            }
-        }
-
-        private void SpawnWave2Reinforcement()
-        {
-            double[] scoutXs = { 62, 180, 298 };
-            double[] scoutYs = { 140, 174, 216 };
-            for (int i = 0; i < scoutXs.Length; i++)
-            {
-                AddScout((i + 1) % 3, i + 2, scoutXs[i], scoutYs[i], -48 - i * 30, 1.15 + i * 0.55, i % 2 == 0 ? -1 : 1);
-            }
-
-            double[] diverXs = { 122, 238 };
-            double[] diverYs = { 198, 248 };
-            for (int i = 0; i < diverXs.Length; i++)
-            {
-                AddDiver(i + 2, diverXs[i], diverYs[i], -84 - i * 34, 2.2 + i * 1.85);
-            }
-        }
-
-        private void SpawnTutorialBoss()
-        {
-            var bossCfg = EnemiesCfg.TutorialBoss;
-            double w = bossCfg.Width;
-            double h = bossCfg.Height;
-            World.AddEnemy(new TutorialBossEnemy((GameConfig.VirtualWidth - w) * 0.5, -120, w, h, bossCfg.Points, bossCfg.Hp)
-            {
-                BehaviorState = EnemyBehaviorState.Entering,
-                TargetX = (GameConfig.VirtualWidth - w) * 0.5,
-                TargetY = bossCfg.TargetY,
-                ShootTimer = bossCfg.Phase1ShootCooldown,
-                MoveDir = 1,
-                Phase = 1
-            });
-        }
-
-        private bool IsInitialGroupCleared(int initialCount) =>
-            (initialCount - World.CountAliveEnemies()) >= initialCount * ReinforcementKilledRatio;
-
         // Экспорт полного состояния боя для автосохранения черновика GameDraft
         public GameDraftPayload ExportDraftPayload(Player player)
         {
-            if (player == null) return null;
-
-            var payload = new GameDraftPayload
+            var state = new TutorialDraftState
             {
-                SchemaVersion = GameDraft.CurrentSchemaVersion,
-                IsTutorial = IsTutorial,
-                TutorialStage = (int)Stage,
-                ArcadeWaveNumber = ArcadeDirector.WaveNumber,
-                Score = World.Score,
                 StageTimer = _stageTimer,
                 QuietAfterDialogTimer = _quietAfterDialogTimer,
                 FlightDistance = _flightDistance,
@@ -847,58 +502,9 @@ namespace SpaceInvaders.Services
                 SaidDiverWarning = _saidDiverWarning,
                 Wave1Reinforced = _wave1Reinforced,
                 Wave2Reinforced = _wave2Reinforced,
-                EmpHitApplied = _empHitApplied,
-                BossOverchargeProgress = BossOverchargeProgress,
-                HyperjumpProgress = HyperjumpProgress,
-                CurrentDialogKey = CurrentDialogKey,
-                CurrentDialogMood = (int)CurrentDialogMood,
-                DialogVisibleTimer = DialogVisibleTimer,
-                HighlightHealthBar = HighlightHealthBar,
-                HighlightShieldBar = HighlightShieldBar,
-                HighlightPauseButton = HighlightPauseButton,
-                Player = new PlayerDraftDto
-                {
-                    X = player.X,
-                    Y = player.Y,
-                    Hp = player.Hp,
-                    MaxHp = player.MaxHp,
-                    Shield = player.Shield,
-                    MaxShield = player.MaxShield,
-                    TimeSinceLastHit = player.TimeSinceLastHit,
-                    WeaponsEnabled = player.WeaponsEnabled,
-                    WeaponsFried = player.WeaponsFried,
-                    ShieldsFried = player.ShieldsFried
-                }
+                EmpHitApplied = _empHitApplied
             };
-
-            for (int i = 0; i < World.Enemies.Count; i++)
-            {
-                var dto = GameDraftSerializer.ToDto(World.Enemies[i]);
-                if (dto != null)
-                {
-                    payload.Enemies.Add(dto);
-                }
-            }
-
-            for (int i = 0; i < World.Bullets.Count; i++)
-            {
-                var b = World.Bullets[i];
-                if (!b.IsActive) continue;
-                payload.Bullets.Add(new BulletDraftDto
-                {
-                    X = b.X,
-                    Y = b.Y,
-                    Width = b.Width,
-                    Height = b.Height,
-                    VelocityX = b.VelocityX,
-                    VelocityY = b.VelocityY,
-                    Damage = b.Damage,
-                    Kind = (int)b.Kind,
-                    IsFromPlayer = b.IsFromPlayer
-                });
-            }
-
-            return payload;
+            return _draftMapper.Export(this, player, state);
         }
 
         // Восстановление состояния боя из сохранённого черновика GameDraft
@@ -907,20 +513,18 @@ namespace SpaceInvaders.Services
             if (payload == null || payload.Player == null || player == null) return;
 
             IsTutorial = payload.IsTutorial;
-            World.Clear();
-            World.RestoreScore(payload.Score);
-            ArcadeDirector.SetWaveNumber(payload.ArcadeWaveNumber);
-
             Stage = (TutorialStage)payload.TutorialStage;
-            _stageTimer = payload.StageTimer;
-            _quietAfterDialogTimer = payload.QuietAfterDialogTimer;
-            _flightDistance = payload.FlightDistance;
-            _hasTouchedInFlightCheck = payload.HasTouchedInFlightCheck;
-            _flightPromptShown = payload.FlightPromptShown;
-            _saidDiverWarning = payload.SaidDiverWarning;
-            _wave1Reinforced = payload.Wave1Reinforced;
-            _wave2Reinforced = payload.Wave2Reinforced;
-            _empHitApplied = payload.EmpHitApplied;
+            var state = _draftMapper.Restore(this, payload, player);
+
+            _stageTimer = state.StageTimer;
+            _quietAfterDialogTimer = state.QuietAfterDialogTimer;
+            _flightDistance = state.FlightDistance;
+            _hasTouchedInFlightCheck = state.HasTouchedInFlightCheck;
+            _flightPromptShown = state.FlightPromptShown;
+            _saidDiverWarning = state.SaidDiverWarning;
+            _wave1Reinforced = state.Wave1Reinforced;
+            _wave2Reinforced = state.Wave2Reinforced;
+            _empHitApplied = state.EmpHitApplied;
             BossOverchargeProgress = payload.BossOverchargeProgress;
             HyperjumpProgress = payload.HyperjumpProgress;
             _hasLastPos = false;
@@ -932,42 +536,6 @@ namespace SpaceInvaders.Services
             HighlightHealthBar = payload.HighlightHealthBar;
             HighlightShieldBar = payload.HighlightShieldBar;
             HighlightPauseButton = payload.HighlightPauseButton;
-
-            var p = payload.Player;
-            player.MaxHp = p.MaxHp > 0 ? p.MaxHp : player.MaxHp;
-            player.Hp = Math.Max(1, Math.Min(player.MaxHp, p.Hp));
-            player.MaxShield = p.MaxShield >= 0 ? p.MaxShield : player.MaxShield;
-            player.Shield = Math.Max(0, Math.Min(player.MaxShield, p.Shield));
-            player.IsAlive = true;
-            player.TimeSinceLastHit = p.TimeSinceLastHit;
-            player.InvulnTimer = 0;
-            player.ShieldHitTimer = 0;
-            player.HullHitTimer = 0;
-            player.WeaponsEnabled = p.WeaponsEnabled;
-            player.WeaponsFried = p.WeaponsFried;
-            player.ShieldsFried = p.ShieldsFried;
-            player.SetPosition(p.X, p.Y, 0, GameConfig.VirtualWidth, GameConfig.PlayerMinY, GameConfig.VirtualHeight > 0 ? GameConfig.VirtualHeight : 640);
-
-            if (payload.Enemies != null)
-            {
-                for (int i = 0; i < payload.Enemies.Count; i++)
-                {
-                    var enemy = GameDraftSerializer.FromDto(payload.Enemies[i]);
-                    if (enemy != null)
-                    {
-                        World.AddEnemy(enemy);
-                    }
-                }
-            }
-
-            if (payload.Bullets != null)
-            {
-                for (int i = 0; i < payload.Bullets.Count; i++)
-                {
-                    var b = payload.Bullets[i];
-                    World.AddBullet(new Bullet(b.X, b.Y, b.Width, b.Height, b.VelocityY, b.IsFromPlayer, b.VelocityX, b.Damage, (BulletKind)b.Kind));
-                }
-            }
 
             if (!string.IsNullOrEmpty(CurrentDialogKey) && DialogVisibleTimer > 0)
             {

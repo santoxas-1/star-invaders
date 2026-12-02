@@ -45,9 +45,9 @@ namespace SpaceInvaders.Tests
             world.AddBullet(new Bullet(115, 110, 4, 14, -400, isFromPlayer: true, velocityX: 0, damage: 15, kind: BulletKind.PlayerLaser));
             world.UpdateCombat(0.016, player);
 
-            Assert.IsFalse(scout.IsAlive);
+            Assert.IsFalse(scout.IsAlive, "Scout should be defeated when bullet damage exceeds HP.");
             Assert.AreEqual(25, world.Score);
-            Assert.IsTrue(world.Explosions.Count >= 1);
+            Assert.IsTrue(world.Explosions.Count >= 1, $"Expected at least 1 explosion, got {world.Explosions.Count}.");
         }
 
         [TestMethod]
@@ -77,8 +77,8 @@ namespace SpaceInvaders.Tests
             world.AddBullet(new Bullet(120, 415, 5, 10, 100, isFromPlayer: false, velocityX: 0, damage: 25, kind: BulletKind.EnemyPlasma));
             world.UpdateCombat(0.016, player);
 
-            Assert.IsFalse(player.IsAlive);
-            Assert.IsTrue(destroyedRaised);
+            Assert.IsFalse(player.IsAlive, "Player should die when HP drops to zero.");
+            Assert.IsTrue(destroyedRaised, "OnPlayerDestroyed must be raised when player dies.");
         }
     }
 }
