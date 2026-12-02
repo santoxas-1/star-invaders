@@ -70,6 +70,7 @@ namespace SpaceInvaders.Views
 
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.RequestInvalidateSurface += OnRequestInvalidateSurface;
+            _viewModel.RequestScorePulse += OnRequestScorePulse;
             _viewModel.RequestOpenEpilogue += OnRequestOpenEpilogue;
             _viewModel.RequestRestartTutorialFromIntro += OnRequestRestartTutorialFromIntro;
             _viewModel.RequestGoToMainMenu += OnRequestGoToMainMenu;
@@ -150,6 +151,11 @@ namespace SpaceInvaders.Views
         {
             if (_viewModel == null) return;
 
+            if (ScoreBadge != null)
+            {
+                ViewExtensions.CancelAnimations(ScoreBadge);
+                ScoreBadge.Scale = 1.0;
+            }
             SyncSingleOverlay(PauseOverlay, PauseContentPanel, _viewModel.IsPaused);
             SyncSingleOverlay(RestartConfirmOverlay, RestartConfirmCard, _viewModel.IsRestartConfirmVisible);
             SyncSingleOverlay(GameOverOverlay, GameOverContentPanel, _viewModel.IsGameOver);
@@ -203,6 +209,11 @@ namespace SpaceInvaders.Views
         {
             base.OnDisappearing();
             _activeTouches.Clear();
+            if (ScoreBadge != null)
+            {
+                ViewExtensions.CancelAnimations(ScoreBadge);
+                ScoreBadge.Scale = 1.0;
+            }
             _viewModel?.ResetMoveTarget();
             _viewModel?.ResetOnScreenControls();
             _viewModel?.StopGameLoop();
@@ -257,6 +268,21 @@ namespace SpaceInvaders.Views
             _viewModel?.ResetOnScreenControls();
             _viewModel?.TriggerAutoPause();
             _ = _viewModel?.SaveDraftAsync();
+        }
+
+        private void OnRequestScorePulse()
+        {
+            Device.BeginInvokeOnMainThread(async () =>
+            {
+                if (ScoreBadge == null || !ScoreBadge.IsVisible || _viewModel == null || _viewModel.IsPaused || _viewModel.IsGameOver)
+                {
+                    return;
+                }
+
+                ViewExtensions.CancelAnimations(ScoreBadge);
+                await ScoreBadge.ScaleTo(1.09, 75, Easing.CubicOut);
+                await ScoreBadge.ScaleTo(1.0, 110, Easing.CubicIn);
+            });
         }
 
         private void OnRequestInvalidateSurface()
