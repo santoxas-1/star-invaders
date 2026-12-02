@@ -168,6 +168,71 @@
                                LineBreakMode="WordWrap" />
                     </StackLayout>
                 </Frame>
+
+                <!-- Секция смены позывного и сброса лимита для тестирования -->
+                <Label Text="{Binding [Debug_SectionProfile], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       TextColor="{AppThemeBinding Light={StaticResource BlueColor}, Dark=#7DD3FC}"
+                       FontSize="12"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.2"
+                       Margin="4,10,0,8" />
+
+                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       CornerRadius="14"
+                       HasShadow="False"
+                       Padding="16,14">
+                    <StackLayout Spacing="10">
+                        <Label Text="{Binding [Debug_CallsignTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15.5"
+                               FontAttributes="Bold" />
+
+                        <Label Text="{Binding CallsignLimitInfo}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="12" />
+
+                        <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                               BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                               CornerRadius="10"
+                               HasShadow="False"
+                               Padding="12,4">
+                            <Entry Text="{Binding CallsignDraft}"
+                                   Placeholder="{Binding [Settings_CallsignPlaceholder], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   PlaceholderColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   MaxLength="16"
+                                   FontSize="15"
+                                   ReturnType="Done" />
+                        </Frame>
+
+                        <Label IsVisible="{Binding HasCallsignStatus}"
+                               Text="{Binding CallsignStatus}"
+                               TextColor="{StaticResource SkyColor}"
+                               FontSize="12"
+                               FontAttributes="Bold" />
+
+                        <controls:GlassButton Text="{Binding [Debug_CallsignApply], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding ApplyCallsignCommand}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                              MinimumHeightRequest="46"
+                                              MinHeight="46"
+                                              FontSize="14"
+                                              CharacterSpacing="1.0" />
+
+                        <controls:GlassButton Text="{Binding [Debug_CallsignResetLimit], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding ResetCallsignLimitCommand}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                              MinimumHeightRequest="44"
+                                              MinHeight="44"
+                                              FontSize="13.5"
+                                              CharacterSpacing="0.8" />
+                    </StackLayout>
+                </Frame>
             </StackLayout>
         </ScrollView>
 
