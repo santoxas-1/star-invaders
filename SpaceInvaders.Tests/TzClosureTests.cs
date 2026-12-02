@@ -203,14 +203,29 @@ namespace SpaceInvaders.Tests
         }
         private sealed class FakeDatabaseService : IDatabaseService
         {
-            private GameDraft _draft;
+            private GameDraft _endlessDraft;
+            private GameDraft _tutorialDraft;
             public Task InitAsync() => Task.CompletedTask;
             public Task<int> AddScoreAsync(ScoreRecord record) => Task.FromResult(1);
             public Task<List<ScoreRecord>> GetTopScoresAsync(int limit = 10) => Task.FromResult(new List<ScoreRecord>());
             public Task<List<ScoreRecord>> GetAllScoresAsync() => Task.FromResult(new List<ScoreRecord>());
-            public Task SaveDraftAsync(GameDraft draft) { _draft = draft; return Task.CompletedTask; }
-            public Task<GameDraft> GetDraftAsync() => Task.FromResult(_draft);
-            public Task DeleteDraftAsync() { _draft = null; return Task.CompletedTask; }
+            public Task SaveDraftAsync(GameDraft draft)
+            {
+                if (draft != null)
+                {
+                    if (draft.IsTutorial) _tutorialDraft = draft;
+                    else _endlessDraft = draft;
+                }
+                return Task.CompletedTask;
+            }
+            public Task<GameDraft> GetDraftAsync(bool isTutorial = false) =>
+                Task.FromResult(isTutorial ? _tutorialDraft : _endlessDraft);
+            public Task DeleteDraftAsync(bool isTutorial = false)
+            {
+                if (isTutorial) _tutorialDraft = null;
+                else _endlessDraft = null;
+                return Task.CompletedTask;
+            }
             public Task SetSettingAsync(string key, string value) => Task.CompletedTask;
             public Task<string> GetSettingAsync(string key, string defaultValue = null) => Task.FromResult(defaultValue);
         }

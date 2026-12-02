@@ -7,7 +7,7 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Модель представления экрана результатов игры
+    // Модель представления модального экрана результатов игры
     public class ResultsViewModel : BaseViewModel, IQueryAttributable
     {
         private readonly IScoreService _scoreService;
@@ -15,6 +15,8 @@ namespace SpaceInvaders.ViewModels
         private readonly ILocalizationService _localization;
 
         private static int _sessionBestScore;
+        private Action _onPlayAgain;
+        private bool _isClosing;
 
         private int _score;
         public int Score
@@ -79,6 +81,19 @@ namespace SpaceInvaders.ViewModels
 
             PlayAgainCommand = new Command(async () =>
             {
+                if (_isClosing) return;
+                _isClosing = true;
+
+                if (_onPlayAgain != null)
+                {
+                    _onPlayAgain.Invoke();
+                    if (_navigation != null)
+                    {
+                        await _navigation.PopModalAsync(true);
+                    }
+                    return;
+                }
+
                 if (_navigation != null)
                 {
                     await _navigation.ReplaceTopWithGameAsync(false);
@@ -87,11 +102,29 @@ namespace SpaceInvaders.ViewModels
 
             BackToMenuCommand = new Command(async () =>
             {
+                if (_isClosing) return;
+                _isClosing = true;
+
                 if (_navigation != null)
                 {
-                    await _navigation.PopToRootAsync(false);
+                    await _navigation.CloseModalToRootAsync(true);
                 }
             });
+        }
+
+        public void ResetCloseGuard()
+        {
+            _isClosing = false;
+        }
+
+        public void ConfigureRun(int score, int wave, bool isNewRecord, Action onPlayAgain = null)
+        {
+            _onPlayAgain = onPlayAgain;
+            SetResult(score, wave);
+            if (isNewRecord)
+            {
+                IsNewRecord = true;
+            }
         }
 
         public void ApplyQueryAttributes(IDictionary<string, string> query)

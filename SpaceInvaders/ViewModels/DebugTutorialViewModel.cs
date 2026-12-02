@@ -23,7 +23,7 @@ namespace SpaceInvaders.ViewModels
         public ICommand Command { get; set; }
     }
 
-    // Модель представления подраздела «Обучение» в меню разработчика
+    // Модель представления подраздела «Обучение» в меню разработчика (без устаревшего сброса обучения)
     public class DebugTutorialViewModel : BaseViewModel
     {
         private readonly ILocalizationService _localization;
@@ -38,12 +38,10 @@ namespace SpaceInvaders.ViewModels
         public List<DebugMomentItem> Final { get; private set; } = new List<DebugMomentItem>();
 
         public ICommand BackCommand { get; }
-        public ICommand ResetTutorialCommand { get; }
 
         public event Action RequestBack;
         public event Action<DebugMoment> RequestJump;
         public event Action<bool, int> RequestPreviewSlide;
-        public event Action RequestResetTutorial;
 
         public DebugTutorialViewModel() : this(App.GetService<ILocalizationService>())
         {
@@ -58,7 +56,6 @@ namespace SpaceInvaders.ViewModels
             }
 
             BackCommand = new Command(() => RequestBack?.Invoke());
-            ResetTutorialCommand = new Command(() => RequestResetTutorial?.Invoke());
 
             RebuildItems();
         }

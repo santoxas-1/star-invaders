@@ -1,5 +1,6 @@
 using System;
 using SkiaSharp.Views.Forms;
+using SpaceInvaders.Controls;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
@@ -8,7 +9,7 @@ using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Полноэкранное главное меню с живым космосом и колонкой стеклянных кнопок
+    // Полноэкранное главное меню с живым космосом, 7 кнопками и встроенными стеклянными диалогами
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class MenuPage : ContentPage
     {
@@ -16,12 +17,16 @@ namespace SpaceInvaders.Views
 
         private readonly MenuViewModel _viewModel;
         private readonly INavigationService _navigation;
-        private readonly IDatabaseService _database;
         private readonly IUpdateService _updateService;
         private bool _isNavigating;
         private bool _isCheckingUpdates;
         private int _versionTapCount;
         private DateTime _lastVersionTap;
+
+        private bool HasActiveOverlay =>
+            NewGameConfirmOverlay.IsVisible ||
+            TutorialPromptOverlay.IsVisible ||
+            DebugAlertOverlay.IsVisible;
 
         public MenuPage()
         {
@@ -30,34 +35,61 @@ namespace SpaceInvaders.Views
             Shell.SetNavBarIsVisible(this, false);
 
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
-            _database = App.GetService<IDatabaseService>();
             _updateService = App.GetService<IUpdateService>();
             _viewModel = App.GetService<MenuViewModel>() ?? new MenuViewModel();
             BindingContext = _viewModel;
 
             _viewModel.RequestInvalidateBackground += OnRequestInvalidateBackground;
-            _viewModel.RequestStartNewGame += OnRequestStartNewGame;
-            _viewModel.RequestStartEndlessMode += OnRequestStartEndlessMode;
+            _viewModel.RequestContinueEndless += OnRequestContinueEndless;
+            _viewModel.RequestStartFreshEndless += OnRequestStartFreshEndless;
+            _viewModel.RequestShowNewGameConfirm += OnRequestShowNewGameConfirm;
+            _viewModel.RequestStartTutorialIntro += OnRequestStartTutorialIntro;
+            _viewModel.RequestContinueTutorial += OnRequestContinueTutorial;
+            _viewModel.RequestShowTutorialPrompt += OnRequestShowTutorialPrompt;
             _viewModel.RequestOpenScores += OnRequestOpenScores;
             _viewModel.RequestOpenSettings += OnRequestOpenSettings;
             _viewModel.RequestOpenAbout += OnRequestOpenAbout;
             _viewModel.RequestOpenDebugMenu += OnRequestOpenDebugMenu;
         }
 
-        protected override void OnAppearing()
+        protected override async void OnAppearing()
         {
             base.OnAppearing();
             _isNavigating = false;
             RootGrid.Opacity = 1;
-            BtnNewGame.Scale = 1;
-            BtnEndlessMode.Scale = 1;
-            BtnScores.Scale = 1;
-            BtnSettings.Scale = 1;
-            BtnAbout.Scale = 1;
-            BtnDebugMenu.Scale = 1;
-            _viewModel.RefreshUnlockState();
             _viewModel.StartBackgroundLoop();
+            await _viewModel.RefreshStateAsync();
             CheckUpdatesInBackgroundAsync();
+        }
+
+        protected override void OnDisappearing()
+        {
+            base.OnDisappearing();
+            _viewModel.StopBackgroundLoop();
+        }
+
+        // Аппаратная кнопка «Назад» плавно закрывает активное встроенное стеклянное окно
+        protected override bool OnBackButtonPressed()
+        {
+            if (DebugAlertOverlay.IsVisible)
+            {
+                _ = OverlayAnimator.HideAsync(DebugAlertOverlay, DebugAlertCard);
+                return true;
+            }
+
+            if (NewGameConfirmOverlay.IsVisible)
+            {
+                _ = OverlayAnimator.HideAsync(NewGameConfirmOverlay, NewGameConfirmCard);
+                return true;
+            }
+
+            if (TutorialPromptOverlay.IsVisible)
+            {
+                _ = OverlayAnimator.HideAsync(TutorialPromptOverlay, TutorialPromptCard);
+                return true;
+            }
+
+            return base.OnBackButtonPressed();
         }
 
         private async void CheckUpdatesInBackgroundAsync()
@@ -78,8 +110,7 @@ namespace SpaceInvaders.Views
                     return;
                 }
 
-                // Не прерываем игрока, если он уже ушёл с главного экрана или открыл другое окно
-                if (_isNavigating || (Shell.Current != null && Shell.Current.CurrentPage != this))
+                if (_isNavigating || HasActiveOverlay || (Shell.Current != null && Shell.Current.CurrentPage != this))
                 {
                     return;
                 }
@@ -102,12 +133,6 @@ namespace SpaceInvaders.Views
             }
         }
 
-        protected override void OnDisappearing()
-        {
-            base.OnDisappearing();
-            _viewModel.StopBackgroundLoop();
-        }
-
         private void OnRequestInvalidateBackground()
         {
             Device.BeginInvokeOnMainThread(() =>
@@ -121,92 +146,146 @@ namespace SpaceInvaders.Views
             _viewModel.DrawBackground(e.Surface.Canvas, e.Info.Width, e.Info.Height);
         }
 
-        private async void OnRequestStartNewGame()
+        private async void OnRequestContinueEndless()
+        {
+            if (_isNavigating || HasActiveOverlay) return;
+            _isNavigating = true;
+
+            await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+            await _navigation.PushGameAsync(isTutorial: false, showCompletionModal: false);
+        }
+
+        private async void OnRequestStartFreshEndless()
         {
             if (_isNavigating) return;
             _isNavigating = true;
 
-            await BtnNewGame.ScaleTo(0.95, 70, Easing.CubicOut);
+            NewGameConfirmOverlay.IsVisible = false;
             await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+            await _navigation.PushGameAsync(isTutorial: false, showCompletionModal: false);
+        }
 
-            // Если обучение уже сохранено в черновике — сразу возвращаем игрока в бой без повторного интро
-            bool hasTutorialDraft = false;
-            if (_database != null)
-            {
-                try
-                {
-                    var draft = await _database.GetDraftAsync();
-                    hasTutorialDraft = draft != null &&
-                                       draft.SchemaVersion == GameDraft.CurrentSchemaVersion &&
-                                       draft.IsTutorial &&
-                                       !string.IsNullOrWhiteSpace(draft.PayloadJson);
-                }
-                catch
-                {
-                    hasTutorialDraft = false;
-                }
-            }
+        private async void OnRequestShowNewGameConfirm()
+        {
+            if (_isNavigating || HasActiveOverlay) return;
+            await OverlayAnimator.ShowAsync(NewGameConfirmOverlay, NewGameConfirmCard);
+        }
 
-            if (hasTutorialDraft)
-            {
-                await _navigation.PushGameAsync(true, false);
-                return;
-            }
+        private async void OnConfirmNewGameClicked(object sender, EventArgs e)
+        {
+            if (_isNavigating) return;
+            await _viewModel.ConfirmStartFreshEndlessAsync();
+        }
 
+        private async void OnCancelNewGameClicked(object sender, EventArgs e)
+        {
+            await OverlayAnimator.HideAsync(NewGameConfirmOverlay, NewGameConfirmCard);
+        }
+
+        private async void OnRequestStartTutorialIntro()
+        {
+            if (_isNavigating) return;
+            _isNavigating = true;
+
+            TutorialPromptOverlay.IsVisible = false;
+            await RootGrid.FadeTo(0, 170, Easing.CubicOut);
             await _navigation.PushIntroAsync();
         }
 
-        private async void OnRequestStartEndlessMode()
+        private async void OnRequestContinueTutorial()
         {
             if (_isNavigating) return;
             _isNavigating = true;
 
-            await BtnEndlessMode.ScaleTo(0.95, 70, Easing.CubicOut);
+            TutorialPromptOverlay.IsVisible = false;
             await RootGrid.FadeTo(0, 170, Easing.CubicOut);
-            await _navigation.PushGameAsync(false, false);
+            await _navigation.PushGameAsync(isTutorial: true, showCompletionModal: false);
+        }
+
+        private async void OnRequestShowTutorialPrompt()
+        {
+            if (_isNavigating || HasActiveOverlay) return;
+            await OverlayAnimator.ShowAsync(TutorialPromptOverlay, TutorialPromptCard);
+        }
+
+        private void OnTutorialContinueClicked(object sender, EventArgs e)
+        {
+            if (_isNavigating) return;
+            _viewModel.ConfirmContinueTutorial();
+        }
+
+        private async void OnTutorialRestartClicked(object sender, EventArgs e)
+        {
+            if (_isNavigating) return;
+            await _viewModel.ConfirmRestartTutorialFromPrologueAsync();
+        }
+
+        private async void OnTutorialCancelClicked(object sender, EventArgs e)
+        {
+            await OverlayAnimator.HideAsync(TutorialPromptOverlay, TutorialPromptCard);
         }
 
         private async void OnRequestOpenScores()
         {
-            if (_isNavigating) return;
+            if (_isNavigating || HasActiveOverlay) return;
             _isNavigating = true;
-
-            await BtnScores.ScaleTo(0.95, 70, Easing.CubicOut);
-            await _navigation.PushScoresAsync();
+            try
+            {
+                await _navigation.PushScoresAsync();
+            }
+            finally
+            {
+                _isNavigating = false;
+            }
         }
 
         private async void OnRequestOpenSettings()
         {
-            if (_isNavigating) return;
+            if (_isNavigating || HasActiveOverlay) return;
             _isNavigating = true;
-
-            await BtnSettings.ScaleTo(0.95, 70, Easing.CubicOut);
-            BtnSettings.Scale = 1;
-            _isNavigating = false;
-            await _navigation.PushSettingsAsync();
+            try
+            {
+                await _navigation.PushSettingsAsync();
+            }
+            finally
+            {
+                _isNavigating = false;
+            }
         }
 
         private async void OnRequestOpenAbout()
         {
-            if (_isNavigating) return;
+            if (_isNavigating || HasActiveOverlay) return;
             _isNavigating = true;
-
-            await BtnAbout.ScaleTo(0.95, 70, Easing.CubicOut);
-            await _navigation.PushAboutAsync();
+            try
+            {
+                await _navigation.PushAboutAsync();
+            }
+            finally
+            {
+                _isNavigating = false;
+            }
         }
 
         private async void OnRequestOpenDebugMenu()
         {
-            if (_isNavigating) return;
+            if (_isNavigating || HasActiveOverlay) return;
             _isNavigating = true;
-
-            await BtnDebugMenu.ScaleTo(0.95, 70, Easing.CubicOut);
-            await _navigation.PushDebugMenuAsync();
+            try
+            {
+                await _navigation.PushDebugMenuAsync();
+            }
+            finally
+            {
+                _isNavigating = false;
+            }
         }
 
-        // 7 быстрых тапов по версии переключают скрытый режим разработчика
+        // 7 быстрых тапов по версии переключают скрытый режим разработчика со стеклянным уведомлением
         private async void OnVersionTapped(object sender, EventArgs e)
         {
+            if (_isNavigating || HasActiveOverlay) return;
+
             var now = DateTime.UtcNow;
             if (_versionTapCount == 0 || (now - _lastVersionTap).TotalSeconds > VersionTapWindowSeconds)
             {
@@ -227,10 +306,14 @@ namespace SpaceInvaders.Views
             bool enabled = !DebugSettings.Enabled;
             DebugSettings.Enabled = enabled;
             _viewModel.NotifyDebugChanged();
+            _viewModel.PrepareDebugToggleMessage(enabled);
 
-            var loc = LocalizationResourceManager.Instance;
-            string msg = loc[enabled ? "Debug_AlertEnabled" : "Debug_AlertDisabled"];
-            await DisplayAlert(loc["Debug_AlertTitle"], msg, loc["Common_Ok"]);
+            await OverlayAnimator.ShowAsync(DebugAlertOverlay, DebugAlertCard);
+        }
+
+        private async void OnDebugAlertOkClicked(object sender, EventArgs e)
+        {
+            await OverlayAnimator.HideAsync(DebugAlertOverlay, DebugAlertCard);
         }
     }
 }

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using SkiaSharp;
 using SkiaSharp.Views.Forms;
+using SpaceInvaders.Controls;
 using SpaceInvaders.Models;
 using SpaceInvaders.Rendering;
 using SpaceInvaders.Services;
@@ -66,8 +68,10 @@ namespace SpaceInvaders.Views
             _viewModel = new GameViewModel(isTutorial, showCompletionModal);
             BindingContext = _viewModel;
 
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.RequestInvalidateSurface += OnRequestInvalidateSurface;
             _viewModel.RequestOpenEpilogue += OnRequestOpenEpilogue;
+            _viewModel.RequestRestartTutorialFromIntro += OnRequestRestartTutorialFromIntro;
             _viewModel.RequestGoToMainMenu += OnRequestGoToMainMenu;
             _viewModel.RequestOpenSettings += OnRequestOpenSettings;
             _viewModel.RequestOpenDebugMenu += OnRequestOpenDebugMenu;
@@ -78,6 +82,73 @@ namespace SpaceInvaders.Views
                 _sessionStarted = true;
                 _viewModel.JumpToMoment(initialMoment.Value);
             }
+        }
+
+        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (_viewModel == null) return;
+
+            if (e.PropertyName == nameof(GameViewModel.IsPaused))
+            {
+                Device.BeginInvokeOnMainThread(async () =>
+                {
+                    if (_viewModel.IsPaused)
+                    {
+                        await OverlayAnimator.ShowAsync(PauseOverlay, PauseContentPanel);
+                    }
+                    else
+                    {
+                        await OverlayAnimator.HideAsync(PauseOverlay, PauseContentPanel);
+                    }
+                });
+            }
+            else if (e.PropertyName == nameof(GameViewModel.IsGameOver))
+            {
+                Device.BeginInvokeOnMainThread(async () =>
+                {
+                    if (_viewModel.IsGameOver)
+                    {
+                        await OverlayAnimator.ShowAsync(GameOverOverlay, GameOverContentPanel);
+                    }
+                    else
+                    {
+                        await OverlayAnimator.HideAsync(GameOverOverlay, GameOverContentPanel);
+                    }
+                });
+            }
+            else if (e.PropertyName == nameof(GameViewModel.IsTutorialCompletedModal))
+            {
+                Device.BeginInvokeOnMainThread(async () =>
+                {
+                    if (_viewModel.IsTutorialCompletedModal)
+                    {
+                        await OverlayAnimator.ShowAsync(TutorialCompletedOverlay, TutorialCompletedCard);
+                    }
+                    else
+                    {
+                        await OverlayAnimator.HideAsync(TutorialCompletedOverlay, TutorialCompletedCard);
+                    }
+                });
+            }
+        }
+
+        private void SyncOverlayStatesImmediate()
+        {
+            if (_viewModel == null) return;
+
+            SyncSingleOverlay(PauseOverlay, PauseContentPanel, _viewModel.IsPaused);
+            SyncSingleOverlay(GameOverOverlay, GameOverContentPanel, _viewModel.IsGameOver);
+            SyncSingleOverlay(TutorialCompletedOverlay, TutorialCompletedCard, _viewModel.IsTutorialCompletedModal);
+        }
+
+        private static void SyncSingleOverlay(VisualElement backdrop, VisualElement content, bool visible)
+        {
+            ViewExtensions.CancelAnimations(backdrop);
+            ViewExtensions.CancelAnimations(content);
+            backdrop.IsVisible = visible;
+            backdrop.Opacity = 1.0;
+            content.Opacity = 1.0;
+            content.Scale = 1.0;
         }
 
         // Автовосстановление черновика или запуск прилёта при первом появлении и возобновление цикла
@@ -92,6 +163,7 @@ namespace SpaceInvaders.Views
             _isTransitioning = false;
             RootGrid.Opacity = 1;
             _viewModel.RefreshDebugState();
+            SyncOverlayStatesImmediate();
 
             if (!_sessionStarted)
             {
@@ -122,14 +194,38 @@ namespace SpaceInvaders.Views
             _ = _viewModel?.SaveDraftAsync();
         }
 
-        // Кнопка «Назад» на телефоне ставит бой на паузу вместо мгновенного выхода
+        // Кнопка «Назад» на телефоне: ставит на паузу, снимает с паузы или закрывает окно завершения
         protected override bool OnBackButtonPressed()
         {
-            if (_viewModel != null && _viewModel.ShowPauseButton)
+            if (_viewModel == null)
+            {
+                return base.OnBackButtonPressed();
+            }
+
+            if (_viewModel.IsTutorialCompletedModal)
+            {
+                _viewModel.MainMenuCommand?.Execute(null);
+                return true;
+            }
+
+            if (_viewModel.IsPaused)
+            {
+                _viewModel.ResumeCommand?.Execute(null);
+                return true;
+            }
+
+            if (_viewModel.ShowPauseButton)
             {
                 _viewModel.TriggerAutoPause();
                 return true;
             }
+
+            if (_viewModel.IsGameOver)
+            {
+                _viewModel.MainMenuCommand?.Execute(null);
+                return true;
+            }
+
             return base.OnBackButtonPressed();
         }
 
@@ -211,6 +307,16 @@ namespace SpaceInvaders.Views
             await _navigation.ReplaceTopWithIntroAsync(true);
         }
 
+        // Перезапуск обучения из меню паузы с возвратом к 1-му слайду пролога
+        private async void OnRequestRestartTutorialFromIntro()
+        {
+            if (_isTransitioning) return;
+            _isTransitioning = true;
+
+            await RootGrid.FadeTo(0, 150, Easing.CubicOut);
+            await _navigation.ReplaceTopWithIntroAsync(false);
+        }
+
         // Выход на главный экран из меню паузы или поражения
         private async void OnRequestGoToMainMenu()
         {
@@ -226,15 +332,19 @@ namespace SpaceInvaders.Views
             await _navigation.PopToRootAsync(false);
         }
 
-        // Переход на экран результатов с заменой GamePage в стеке
+        // Модальное открытие экрана результатов с анимацией (как в SettingsPage)
         private async void OnRequestOpenResults(int score, int wave, bool isNewRecord)
         {
             if (_isTransitioning) return;
             _isTransitioning = true;
-
-            _viewModel?.StopGameLoop();
-            await RootGrid.FadeTo(0, 150, Easing.CubicOut);
-            await _navigation.PushResultsAsync(score, wave, isNewRecord, replaceCurrent: true);
+            try
+            {
+                await _navigation.PushResultsAsync(score, wave, isNewRecord, () => _viewModel?.RetryFromResults());
+            }
+            finally
+            {
+                _isTransitioning = false;
+            }
         }
 
         // Открытие экрана настроек модально поверх текущей игры на паузе
@@ -244,7 +354,7 @@ namespace SpaceInvaders.Views
             await _navigation.PushSettingsAsync();
         }
 
-        // Открытие меню разработчика поверх текущей игры на паузе
+        // Открытие меню разработчика модально поверх текущей игры на паузе
         private async void OnRequestOpenDebugMenu()
         {
             if (_isTransitioning) return;

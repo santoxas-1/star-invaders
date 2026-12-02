@@ -194,11 +194,38 @@
     <value>Сложно</value>
   </data>
 
+  <data name="Menu_Continue" xml:space="preserve">
+    <value>ПРОДОЛЖИТЬ</value>
+  </data>
   <data name="Menu_NewGame" xml:space="preserve">
+    <value>НОВАЯ ИГРА</value>
+  </data>
+  <data name="Menu_Tutorial" xml:space="preserve">
     <value>ОБУЧЕНИЕ</value>
   </data>
-  <data name="Menu_EndlessMode" xml:space="preserve">
-    <value>БЕСКОНЕЧНЫЙ РЕЖИМ</value>
+  <data name="Menu_ConfirmNewGameTitle" xml:space="preserve">
+    <value>НОВАЯ ИГРА</value>
+  </data>
+  <data name="Menu_ConfirmNewGameBodyFormat" xml:space="preserve">
+    <value>У вас есть незавершённый вылет (волна {0}, счёт: {1}). Начать новую игру с 1-й волны? Текущий прогресс вылета будет потерян.</value>
+  </data>
+  <data name="Menu_ConfirmNewGameStart" xml:space="preserve">
+    <value>НАЧАТЬ ЗАНОВО</value>
+  </data>
+  <data name="Menu_ConfirmCancel" xml:space="preserve">
+    <value>ОТМЕНА</value>
+  </data>
+  <data name="Menu_TutorialPromptTitle" xml:space="preserve">
+    <value>ОБУЧЕНИЕ</value>
+  </data>
+  <data name="Menu_TutorialPromptBody" xml:space="preserve">
+    <value>У вас есть незавершённое обучение. Продолжить с сохранённого момента или начать сначала с пролога?</value>
+  </data>
+  <data name="Menu_TutorialContinue" xml:space="preserve">
+    <value>ПРОДОЛЖИТЬ</value>
+  </data>
+  <data name="Menu_TutorialRestart" xml:space="preserve">
+    <value>С НАЧАЛА</value>
   </data>
   <data name="Story_Speaker_Ares" xml:space="preserve">
     <value>АРЕС-2</value>
@@ -329,13 +356,10 @@
     <value>ВЫ ПРОШЛИ ОБУЧЕНИЕ</value>
   </data>
   <data name="Tutorial_Done_Subtitle" xml:space="preserve">
-    <value>Дальше — бесконечный режим</value>
-  </data>
-  <data name="Tutorial_Done_Continue" xml:space="preserve">
-    <value>ПРОДОЛЖИТЬ</value>
+    <value>Курс подготовки завершён. «Стриж-1» готов к боевым вылетам!</value>
   </data>
   <data name="Tutorial_Done_MainMenu" xml:space="preserve">
-    <value>ГЛАВНОЕ МЕНЮ</value>
+    <value>В ГЛАВНОЕ МЕНЮ</value>
   </data>
 
   <data name="Story_Epilogue_Tag_1" xml:space="preserve">
@@ -350,8 +374,8 @@
   <data name="Story_Epilogue_2" xml:space="preserve">
     <value>Плохие новости: на станции нет ни запчастей, ни ресурсов для «Авангарда» — его законсервировали до лучших времён. Нас с тобой пересадили на старый добрый «Стриж-1» с базовым бластером. Не кривись, зато летает! А на пушки покруче заработаешь в бою сам.</value>
   </data>
-  <data name="Story_Btn_ToBattle" xml:space="preserve">
-    <value>В БОЙ!</value>
+  <data name="Story_Btn_Finish" xml:space="preserve">
+    <value>ЗАВЕРШИТЬ</value>
   </data>
 
   <data name="Game_Pause_Restart" xml:space="preserve">
@@ -509,13 +533,13 @@
     <value>Обучение</value>
   </data>
   <data name="Debug_CatTutorialNote" xml:space="preserve">
-    <value>Слайды сюжета, шаги 1–3, босс, финал и сброс</value>
+    <value>Слайды сюжета, шаги 1–3, босс и финал</value>
   </data>
   <data name="Debug_TutTitle" xml:space="preserve">
     <value>ОБУЧЕНИЕ</value>
   </data>
   <data name="Debug_TutSubtitle" xml:space="preserve">
-    <value>Слайды, чекпоинты и сброс</value>
+    <value>Слайды и чекпоинты</value>
   </data>
   <data name="Debug_GroupSlides" xml:space="preserve">
     <value>СЛАЙДЫ</value>
@@ -531,33 +555,6 @@
   </data>
   <data name="Debug_GroupFinal" xml:space="preserve">
     <value>ФИНАЛ</value>
-  </data>
-  <data name="Debug_GroupData" xml:space="preserve">
-    <value>ДАННЫЕ</value>
-  </data>
-  <data name="Debug_ResetTitle" xml:space="preserve">
-    <value>Сбросить обучение</value>
-  </data>
-  <data name="Debug_ResetNote" xml:space="preserve">
-    <value>Удалить флаг прохождения и снова скрыть бесконечный режим</value>
-  </data>
-  <data name="Debug_ResetDialogTitle" xml:space="preserve">
-    <value>Сброс обучения</value>
-  </data>
-  <data name="Debug_ResetDialogBody" xml:space="preserve">
-    <value>Удалить флаг пройденного обучения? Бесконечный режим снова скроется в главном меню.</value>
-  </data>
-  <data name="Debug_ResetConfirm" xml:space="preserve">
-    <value>Сбросить</value>
-  </data>
-  <data name="Debug_ResetCancel" xml:space="preserve">
-    <value>Отмена</value>
-  </data>
-  <data name="Debug_ResetDoneTitle" xml:space="preserve">
-    <value>Обучение сброшено</value>
-  </data>
-  <data name="Debug_ResetDoneBody" xml:space="preserve">
-    <value>Флаг обучения удалён и применится при выходе в главное меню.</value>
   </data>
   <data name="Debug_Slide_Intro1_Title" xml:space="preserve">
     <value>Вступление 1</value>
@@ -695,7 +692,7 @@
     <value>Обучение пройдено</value>
   </data>
   <data name="Debug_Moment_Completed_Note" xml:space="preserve">
-    <value>Запись флага и окно завершения</value>
+    <value>Окно завершения обучения</value>
   </data>
 
   <data name="Update_HeaderAvailable" xml:space="preserve">

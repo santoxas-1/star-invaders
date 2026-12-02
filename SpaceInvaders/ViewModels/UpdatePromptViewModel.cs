@@ -244,7 +244,7 @@ namespace SpaceInvaders.ViewModels
 
             if (_navigation != null)
             {
-                await _navigation.PopModalAsync(false);
+                await _navigation.PopModalAsync(true);
             }
         }
 

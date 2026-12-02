@@ -46,7 +46,8 @@ namespace SpaceInvaders.Views
                 return true;
             }
 
-            return base.OnBackButtonPressed();
+            _viewModel.LaterCommand?.Execute(null);
+            return true;
         }
     }
 }

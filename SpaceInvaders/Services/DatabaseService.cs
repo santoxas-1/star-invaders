@@ -42,6 +42,19 @@ namespace SpaceInvaders.Services
             await _connection.CreateTableAsync<GameDraft>();
             await _connection.CreateTableAsync<GameSetting>();
 
+            // Мягкая миграция старого слота Id=1, если в прошлой версии там лежал черновик обучения
+            var legacySlot = await _connection.FindAsync<GameDraft>(GameDraft.EndlessDraftId);
+            if (legacySlot != null && legacySlot.IsTutorial)
+            {
+                var tutorialSlot = await _connection.FindAsync<GameDraft>(GameDraft.TutorialDraftId);
+                if (tutorialSlot == null)
+                {
+                    legacySlot.Id = GameDraft.TutorialDraftId;
+                    await _connection.InsertOrReplaceAsync(legacySlot);
+                }
+                await _connection.DeleteAsync<GameDraft>(GameDraft.EndlessDraftId);
+            }
+
             _isInitialized = true;
         }
 
@@ -75,7 +88,7 @@ namespace SpaceInvaders.Services
                                     .ToListAsync();
         }
 
-        // Сохранение черновика партии (всегда Id = 1)
+        // Сохранение черновика партии в слот соответствующего режима (1 — бесконечный, 2 — обучение)
         public async Task SaveDraftAsync(GameDraft draft)
         {
             await InitAsync();
@@ -83,22 +96,23 @@ namespace SpaceInvaders.Services
             {
                 return;
             }
-            draft.Id = 1;
+            draft.Id = GameDraft.GetSlotId(draft.IsTutorial);
             await _connection.InsertOrReplaceAsync(draft);
         }
 
-        // Чтение сохранённого черновика партии
-        public async Task<GameDraft> GetDraftAsync()
+        // Чтение сохранённого черновика выбранного режима
+        public async Task<GameDraft> GetDraftAsync(bool isTutorial = false)
         {
             await InitAsync();
-            return await _connection.Table<GameDraft>().FirstOrDefaultAsync();
+            var draft = await _connection.FindAsync<GameDraft>(GameDraft.GetSlotId(isTutorial));
+            return draft != null && draft.IsTutorial == isTutorial ? draft : null;
         }
 
-        // Очистка черновика при завершении партии
-        public async Task DeleteDraftAsync()
+        // Очистка черновика выбранного режима без затрагивания второго слота
+        public async Task DeleteDraftAsync(bool isTutorial = false)
         {
             await InitAsync();
-            await _connection.DeleteAllAsync<GameDraft>();
+            await _connection.DeleteAsync<GameDraft>(GameDraft.GetSlotId(isTutorial));
         }
 
         // Запись настройки игры

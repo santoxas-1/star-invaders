@@ -15,10 +15,10 @@ namespace SpaceInvaders.Services
         Task<List<ScoreRecord>> GetTopScoresAsync(int limit = 10);
         Task<List<ScoreRecord>> GetAllScoresAsync();
 
-        // Работа с черновиком партии (автосохранение)
+        // Работа с черновиками партий (отдельные слоты для бесконечного режима и обучения)
         Task SaveDraftAsync(GameDraft draft);
-        Task<GameDraft> GetDraftAsync();
-        Task DeleteDraftAsync();
+        Task<GameDraft> GetDraftAsync(bool isTutorial = false);
+        Task DeleteDraftAsync(bool isTutorial = false);
 
         // Работа с настройками
         Task SetSettingAsync(string key, string value);

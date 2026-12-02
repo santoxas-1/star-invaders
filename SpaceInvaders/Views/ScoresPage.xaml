@@ -9,18 +9,18 @@
              Shell.NavBarIsVisible="False"
              BackgroundColor="{AppThemeBinding Light={StaticResource LightBackgroundColor}, Dark={StaticResource DarkBackgroundColor}}">
 
-    <!-- Единая таблица рекордов: онлайн-рейтинг с местом игрока и автоматическим переходом на локальный SQLite офлайн -->
-    <Grid Padding="18,16">
+    <!-- Единая таблица рекордов с полноэкранным оверлеем позывного и геометрией по эталону SettingsPage -->
+    <Grid Padding="0">
 
-        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" Padding="20,16">
 
             <!-- Заголовок страницы -->
-            <StackLayout Grid.Row="0" Margin="0,8,0,12" HorizontalOptions="Center" Spacing="4">
+            <StackLayout Grid.Row="0" Margin="0,4,0,12" HorizontalOptions="Center" Spacing="4">
                 <Label Text="{Binding [Scores_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                        TextColor="{StaticResource GoldColor}"
-                       FontSize="23"
+                       FontSize="22"
                        FontAttributes="Bold"
-                       CharacterSpacing="1.0"
+                       CharacterSpacing="1.1"
                        HorizontalTextAlignment="Center" />
                 <Label Text="{Binding [Scores_Subtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                        TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
@@ -71,7 +71,7 @@
                 </Grid>
             </Frame>
 
-            <!-- Статус сети / позывной + быстрые кнопки -->
+            <!-- Статус сети / позывной + быстрые кнопки с упругой анимацией нажатия -->
             <Grid Grid.Row="2"
                   IsVisible="{Binding ShowOnlineToolbar}"
                   ColumnDefinitions="*,Auto,Auto"
@@ -89,14 +89,13 @@
                        BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
                        CornerRadius="8"
                        Padding="10,6"
-                       HasShadow="False">
-                    <Frame.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding OpenCallsignPromptCommand}" />
-                    </Frame.GestureRecognizers>
+                       HasShadow="False"
+                       controls:TapAnimation.Command="{Binding OpenCallsignPromptCommand}">
                     <Label Text="{Binding [Scores_CallsignBtn], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                            TextColor="{StaticResource BlueColor}"
                            FontSize="11.5"
-                           FontAttributes="Bold" />
+                           FontAttributes="Bold"
+                           InputTransparent="True" />
                 </Frame>
 
                 <Frame Grid.Column="2"
@@ -104,14 +103,13 @@
                        BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
                        CornerRadius="8"
                        Padding="10,6"
-                       HasShadow="False">
-                    <Frame.GestureRecognizers>
-                        <TapGestureRecognizer Command="{Binding RefreshCommand}" />
-                    </Frame.GestureRecognizers>
+                       HasShadow="False"
+                       controls:TapAnimation.Command="{Binding RefreshCommand}">
                     <Label Text="↻"
                            TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
                            FontSize="13"
-                           FontAttributes="Bold" />
+                           FontAttributes="Bold"
+                           InputTransparent="True" />
                 </Frame>
             </Grid>
 
@@ -252,9 +250,10 @@
                 </Grid>
             </Frame>
 
-            <!-- Кнопка возврата в меню -->
+            <!-- Кнопка возврата в меню по эталону SettingsPage -->
             <controls:GlassButton Grid.Row="5"
                                   MinimumHeightRequest="48"
+                                  MinHeight="48"
                                   Margin="0,12,0,6"
                                   Text="{Binding [Results_BackToMenu], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                   Command="{Binding BackToMenuCommand}"
@@ -272,16 +271,19 @@
                            HorizontalOptions="Center"
                            VerticalOptions="Center" />
 
-        <!-- Встроенное окно ввода позывного при первом выходе в онлайн-таблицу -->
-        <Grid IsVisible="{Binding IsCallsignPromptVisible}"
-              BackgroundColor="#B8050811"
-              Padding="8">
-            <Frame VerticalOptions="Center"
+        <!-- Встроенное стеклянное окно ввода позывного (на всю площадь экрана) -->
+        <Grid x:Name="CallsignOverlay"
+              IsVisible="False"
+              BackgroundColor="#CC050811"
+              Padding="24"
+              InputTransparent="False">
+            <Frame x:Name="CallsignCard"
+                   VerticalOptions="Center"
                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
                    BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                   CornerRadius="16"
+                   CornerRadius="18"
                    HasShadow="False"
-                   Padding="18">
+                   Padding="20">
                 <StackLayout Spacing="12">
                     <Label Text="{Binding [Scores_CallsignPromptTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                            TextColor="{StaticResource GoldColor}"
@@ -321,16 +323,20 @@
                                           FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
                                           BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
                                           TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
-                                          MinimumHeightRequest="46"
-                                          FontSize="14.5" />
+                                          MinimumHeightRequest="48"
+                                          MinHeight="48"
+                                          FontSize="15"
+                                          CharacterSpacing="1.0" />
 
                     <controls:GlassButton Text="{Binding [Update_BtnLater], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                           Command="{Binding SkipCallsignCommand}"
                                           FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
                                           BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
                                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
-                                          MinimumHeightRequest="44"
-                                          FontSize="14" />
+                                          MinimumHeightRequest="48"
+                                          MinHeight="48"
+                                          FontSize="15"
+                                          CharacterSpacing="1.0" />
                 </StackLayout>
             </Frame>
         </Grid>
