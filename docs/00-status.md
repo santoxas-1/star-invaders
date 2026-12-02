@@ -1,7 +1,7 @@
 # Статус проекта
 
 **Дата среза:** 2026-12-02  
-**Текущая версия:** **v0.6013** (`version.json`: `chat=6, build=13`)  
+**Текущая версия:** **v0.6014** (`version.json`: `chat=6, build=14`)  
 **Текущий этап:** Завершена веха **`v0.65`**, сетевые функции и комплексная доработка UX/навигации (`v0.608`–`v0.6013`): новое главное меню из 7 кнопок без блокировки основным обучением, раздельные слоты `GameDraft` для бесконечного режима и обучения, стеклянные диалоги вместо `DisplayAlert`, единые модальные переходы и отступы по эталону `SettingsPage`, упругая анимация нажатий (`GlassButton` + `TapAnimation`), векторные стрелки `BackArrowButton`, онлайн-таблица рекордов LootLocker и автообновление APK из GitHub Releases.
 
 ---
@@ -15,7 +15,7 @@
 | Рендеринг 60 FPS | ✅ готово | Общий `SpriteCache`, слои `GameRenderer` (`PlayerShipRenderer`, `EnemyRendererRegistry`, `BattleEffectsRenderer`, `GameHudRenderer`), модульные сцены `IntroSceneRenderer` |
 | Управление и черновик `GameDraft` | ✅ готово | Выбор в Настройках «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; автосохранение/восстановление `GameDraft` в `OnDisappearing` и `App.OnSleep()` + кнопка «Начать заново» в паузе |
 | Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (сводка + `Волна N`), `SettingsPage`, `AboutPage`, `DebugMenuPage` + `DebugTutorialPage` (17 чекпоинтов), `AppThemeBinding` + `CultureInfo` |
-| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 49 MSTest-тестов (`net8.0`): `BalanceService`, `Player`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `DialogController`, `KeyboardService`, `LocalizationResourceManager`, `GameDraftSerializer`, `OnScreenControlsLayout`, `ScoresViewModel`, `ResultsViewModel`, `SettingsViewModel`, `AboutViewModel`, `DebugMenuViewModel`, `DebugTutorialViewModel`, `GameViewModel`, `MenuViewModel`, `DatabaseService`, `UpdateServiceTests`, `OnlineLeaderboardTests` |
+| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 51 MSTest-тест (`net8.0`): `BalanceService`, `Player`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `DialogController`, `KeyboardService`, `LocalizationResourceManager`, `GameDraftSerializer`, `OnScreenControlsLayout`, `ScoresViewModel`, `ResultsViewModel`, `SettingsViewModel`, `AboutViewModel`, `DebugMenuViewModel`, `DebugTutorialViewModel`, `GameViewModel`, `MenuViewModel`, `DatabaseService`, `UpdateServiceTests`, `OnlineLeaderboardTests` |
 | Звук | ⬜ перенесено в `v0.8` | По согласованию с пользователем на этапе `v0.65` игра остаётся без звука; озвучка и эмбиент запланированы на `v0.8` |
 
 ---
