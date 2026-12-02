@@ -215,6 +215,15 @@
   <data name="Menu_ConfirmCancel" xml:space="preserve">
     <value>CANCEL</value>
   </data>
+  <data name="Game_ConfirmRestartTitle" xml:space="preserve">
+    <value>RESTART</value>
+  </data>
+  <data name="Game_ConfirmRestartEndlessBodyFormat" xml:space="preserve">
+    <value>Current flight (Wave {0}, Score: {1}) will be reset, and the game will start from Wave 1.</value>
+  </data>
+  <data name="Game_ConfirmRestartTutorialBody" xml:space="preserve">
+    <value>Current tutorial progress will be reset, and the tutorial will restart from the intro slides.</value>
+  </data>
   <data name="Menu_TutorialPromptTitle" xml:space="preserve">
     <value>TUTORIAL</value>
   </data>

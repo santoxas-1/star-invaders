@@ -201,9 +201,15 @@ namespace SpaceInvaders.Tests
 
                 bool restartToIntroFired = false;
                 tutVm.RequestRestartTutorialFromIntro += () => restartToIntroFired = true;
+                tutVm.PauseCommand.Execute(null);
                 tutVm.RestartFromPauseCommand.Execute(null);
+                Assert.IsTrue(tutVm.IsRestartConfirmVisible);
+                Assert.IsFalse(restartToIntroFired);
+
+                tutVm.ConfirmRestartCommand.Execute(null);
                 await Task.Delay(50);
 
+                Assert.IsFalse(tutVm.IsRestartConfirmVisible);
                 Assert.IsTrue(restartToIntroFired);
                 Assert.IsNull(await db.GetDraftAsync(isTutorial: true));
 

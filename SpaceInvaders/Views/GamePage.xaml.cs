@@ -102,6 +102,20 @@ namespace SpaceInvaders.Views
                     }
                 });
             }
+            else if (e.PropertyName == nameof(GameViewModel.IsRestartConfirmVisible))
+            {
+                Device.BeginInvokeOnMainThread(async () =>
+                {
+                    if (_viewModel.IsRestartConfirmVisible)
+                    {
+                        await OverlayAnimator.ShowAsync(RestartConfirmOverlay, RestartConfirmCard);
+                    }
+                    else
+                    {
+                        await OverlayAnimator.HideAsync(RestartConfirmOverlay, RestartConfirmCard);
+                    }
+                });
+            }
             else if (e.PropertyName == nameof(GameViewModel.IsGameOver))
             {
                 Device.BeginInvokeOnMainThread(async () =>
@@ -137,6 +151,7 @@ namespace SpaceInvaders.Views
             if (_viewModel == null) return;
 
             SyncSingleOverlay(PauseOverlay, PauseContentPanel, _viewModel.IsPaused);
+            SyncSingleOverlay(RestartConfirmOverlay, RestartConfirmCard, _viewModel.IsRestartConfirmVisible);
             SyncSingleOverlay(GameOverOverlay, GameOverContentPanel, _viewModel.IsGameOver);
             SyncSingleOverlay(TutorialCompletedOverlay, TutorialCompletedCard, _viewModel.IsTutorialCompletedModal);
         }
@@ -205,6 +220,12 @@ namespace SpaceInvaders.Views
             if (_viewModel.IsTutorialCompletedModal)
             {
                 _viewModel.MainMenuCommand?.Execute(null);
+                return true;
+            }
+
+            if (_viewModel.IsRestartConfirmVisible)
+            {
+                _viewModel.CancelRestartCommand?.Execute(null);
                 return true;
             }
 

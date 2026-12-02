@@ -215,6 +215,15 @@
   <data name="Menu_ConfirmCancel" xml:space="preserve">
     <value>ОТМЕНА</value>
   </data>
+  <data name="Game_ConfirmRestartTitle" xml:space="preserve">
+    <value>НАЧАТЬ ЗАНОВО</value>
+  </data>
+  <data name="Game_ConfirmRestartEndlessBodyFormat" xml:space="preserve">
+    <value>Текущий вылет (волна {0}, счёт: {1}) будет сброшен, и игра начнётся с 1-й волны.</value>
+  </data>
+  <data name="Game_ConfirmRestartTutorialBody" xml:space="preserve">
+    <value>Текущий прогресс обучения будет сброшен, и обучение начнётся сначала со вступительных слайдов.</value>
+  </data>
   <data name="Menu_TutorialPromptTitle" xml:space="preserve">
     <value>ОБУЧЕНИЕ</value>
   </data>

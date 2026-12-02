@@ -39,6 +39,7 @@ namespace SpaceInvaders.ViewModels
         public event Action<int, int, bool> RequestOpenResults;
 
         private bool _isPaused;
+        private bool _isRestartConfirmVisible;
         private bool _isCountingDown;
         private bool _isGameOver;
         private bool _isTutorialCompletedModal;
@@ -79,11 +80,21 @@ namespace SpaceInvaders.ViewModels
             {
                 if (SetProperty(ref _isPaused, value))
                 {
+                    if (!value && _isRestartConfirmVisible)
+                    {
+                        IsRestartConfirmVisible = false;
+                    }
                     OnPropertyChanged(nameof(ShowPauseButton));
                     OnPropertyChanged(nameof(ShowDialogBar));
                     OnPropertyChanged(nameof(ShowOnScreenButtons));
                 }
             }
+        }
+
+        public bool IsRestartConfirmVisible
+        {
+            get => _isRestartConfirmVisible;
+            private set => SetProperty(ref _isRestartConfirmVisible, value);
         }
 
         public bool IsCountingDown
@@ -159,10 +170,18 @@ namespace SpaceInvaders.ViewModels
         public string TutorialDoneTitle => _loc["Tutorial_Done_Title"];
         public string TutorialDoneSubtitle => _loc["Tutorial_Done_Subtitle"];
         public string TutorialDoneMainMenu => _loc["Tutorial_Done_MainMenu"];
+        public string ConfirmRestartTitle => _loc["Game_ConfirmRestartTitle"];
+        public string ConfirmRestartBody => IsTutorial
+            ? _loc["Game_ConfirmRestartTutorialBody"]
+            : string.Format(_loc["Game_ConfirmRestartEndlessBodyFormat"], Math.Max(1, Director.ArcadeWaveNumber), Director.Score);
+        public string ConfirmRestartStartText => _loc["Menu_ConfirmNewGameStart"];
+        public string ConfirmRestartCancelText => _loc["Menu_ConfirmCancel"];
 
         public ICommand PauseCommand { get; }
         public ICommand ResumeCommand { get; }
         public ICommand RestartFromPauseCommand { get; }
+        public ICommand ConfirmRestartCommand { get; }
+        public ICommand CancelRestartCommand { get; }
         public ICommand OpenSettingsCommand { get; }
         public ICommand OpenDebugMenuCommand { get; }
         public ICommand MainMenuCommand { get; }
@@ -221,6 +240,8 @@ namespace SpaceInvaders.ViewModels
             PauseCommand = new Command(OnPausePressed);
             ResumeCommand = new Command(OnResumePressed);
             RestartFromPauseCommand = new Command(OnRestartFromPausePressed);
+            ConfirmRestartCommand = new Command(async () => await ConfirmRestartFromPauseAsync());
+            CancelRestartCommand = new Command(() => IsRestartConfirmVisible = false);
             OpenSettingsCommand = new Command(() => RequestOpenSettings?.Invoke());
             OpenDebugMenuCommand = new Command(() => RequestOpenDebugMenu?.Invoke());
             MainMenuCommand = new Command(() =>
@@ -391,6 +412,10 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(ResultsText));
             OnPropertyChanged(nameof(TutorialDoneTitle));
             OnPropertyChanged(nameof(TutorialDoneSubtitle));
+            OnPropertyChanged(nameof(ConfirmRestartTitle));
+            OnPropertyChanged(nameof(ConfirmRestartBody));
+            OnPropertyChanged(nameof(ConfirmRestartStartText));
+            OnPropertyChanged(nameof(ConfirmRestartCancelText));
             OnPropertyChanged(nameof(TutorialDoneMainMenu));
         }
 
@@ -483,8 +508,16 @@ namespace SpaceInvaders.ViewModels
             IsCountingDown = true;
         }
 
-        private async void OnRestartFromPausePressed()
+        private void OnRestartFromPausePressed()
         {
+            if (!IsPaused) return;
+            OnPropertyChanged(nameof(ConfirmRestartBody));
+            IsRestartConfirmVisible = true;
+        }
+
+        private async Task ConfirmRestartFromPauseAsync()
+        {
+            IsRestartConfirmVisible = false;
             _startedFromDebug = false;
             await DeleteDraftAsync();
             if (IsTutorial)
@@ -509,6 +542,7 @@ namespace SpaceInvaders.ViewModels
             await DeleteDraftAsync();
 
             IsGameOver = false;
+            IsRestartConfirmVisible = false;
             IsPaused = false;
             IsCountingDown = false;
             ResetKeyboardInput();
@@ -532,6 +566,7 @@ namespace SpaceInvaders.ViewModels
         public void JumpToMoment(DebugMoment moment)
         {
             _startedFromDebug = true;
+            IsRestartConfirmVisible = false;
             IsPaused = false;
             IsCountingDown = false;
             IsGameOver = false;
