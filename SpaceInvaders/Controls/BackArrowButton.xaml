@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:skia="clr-namespace:SkiaSharp.Views.Forms;assembly=SkiaSharp.Views.Forms"
+             x:Class="SpaceInvaders.Controls.BackArrowButton"
+             x:Name="Root"
+             WidthRequest="40"
+             HeightRequest="40">
+
+    <Frame WidthRequest="40"
+           HeightRequest="40"
+           CornerRadius="12"
+           Padding="0"
+           HasShadow="False"
+           BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+           BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}">
+        <Frame.GestureRecognizers>
+            <TapGestureRecognizer Tapped="OnTapped" />
+        </Frame.GestureRecognizers>
+
+        <skia:SKCanvasView x:Name="ArrowCanvas"
+                           PaintSurface="OnPaintSurface"
+                           InputTransparent="True"
+                           HorizontalOptions="FillAndExpand"
+                           VerticalOptions="FillAndExpand" />
+    </Frame>
+
+</ContentView>

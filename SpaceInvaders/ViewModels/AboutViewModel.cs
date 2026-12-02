@@ -26,6 +26,7 @@ namespace SpaceInvaders.ViewModels
         private readonly IUpdateService _updateService;
 
         private bool _isCheckingUpdates;
+        private bool _isClosing;
         private string _updateStatusText;
         private Color _updateStatusColor = Color.FromHex("#8B9BB0");
 
@@ -125,13 +126,20 @@ namespace SpaceInvaders.ViewModels
 
             BackToMenuCommand = new Command(async () =>
             {
+                if (_isClosing) return;
+                _isClosing = true;
                 if (_navigation != null)
                 {
-                    await _navigation.PopToRootAsync(false);
+                    await _navigation.PopModalAsync(true);
                 }
             });
 
             CheckUpdatesCommand = new Command(async () => await CheckUpdatesAsync());
+        }
+
+        public void ResetCloseGuard()
+        {
+            _isClosing = false;
         }
 
         public async Task CheckUpdatesAsync()

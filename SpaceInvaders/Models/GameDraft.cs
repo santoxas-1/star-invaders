@@ -2,14 +2,18 @@ using SQLite;
 
 namespace SpaceInvaders.Models
 {
-    // Черновик текущей партии для автосохранения и восстановления при возврате в приложение
+    // Черновик текущей партии для раздельного автосохранения бесконечного режима и обучения
     public class GameDraft
     {
         public const int CurrentSchemaVersion = 1;
+        public const int EndlessDraftId = 1;
+        public const int TutorialDraftId = 2;
 
-        // Идентификатор всегда 1, так как хранится только одна незаконченная партия
+        public static int GetSlotId(bool isTutorial) => isTutorial ? TutorialDraftId : EndlessDraftId;
+
+        // Идентификатор слота: 1 — бесконечный режим, 2 — обучение
         [PrimaryKey]
-        public int Id { get; set; } = 1;
+        public int Id { get; set; } = EndlessDraftId;
 
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
         public bool IsTutorial { get; set; }

@@ -9,7 +9,7 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Модель представления 4 слайдов вступления с печатью текста, защитой от случайного тапа и стеклянными кнопками
+    // Модель представления 4 слайдов вступления и 2 слайдов эпилога с печатью текста и стеклянными кнопками
     public class IntroViewModel : BaseViewModel
     {
         private readonly List<IntroSlide> _slides;
@@ -22,7 +22,6 @@ namespace SpaceInvaders.ViewModels
         public bool IsPreview { get; }
         public event Action RequestInvalidateCanvases;
         public event Action RequestFinishStory;
-        public event Action RequestNextTapFeedback;
 
         private int _currentIndex;
         private double _slideButtonTimer;
@@ -37,8 +36,12 @@ namespace SpaceInvaders.ViewModels
         public string SkipText => _loc["Story_Btn_Skip"];
 
         public string NextButtonText => _currentIndex >= _slides.Count - 1
-            ? _loc[IsEpilogue ? "Story_Btn_ToBattle" : "Story_Btn_Launch"]
+            ? _loc[IsEpilogue ? "Story_Btn_Finish" : "Story_Btn_Launch"]
             : _loc["Story_Btn_Next"];
+
+        public string TutorialDoneTitle => _loc["Tutorial_Done_Title"];
+        public string TutorialDoneSubtitle => _loc["Tutorial_Done_Subtitle"];
+        public string TutorialDoneMainMenu => _loc["Tutorial_Done_MainMenu"];
 
         public bool ShowExtraSegments => !IsEpilogue;
 
@@ -154,7 +157,7 @@ namespace SpaceInvaders.ViewModels
             _loop = new FrameLoop(StepFrame);
             _loc.PropertyChanged += OnLocalizationChanged;
 
-            NextCommand = new Command(OnNextPressed);
+            NextCommand = new Command(OnNextPressed, () => IsNextEnabled);
             SkipCommand = new Command(OnSkipPressed);
             FinishTypingCommand = new Command(CompleteTyping);
 
@@ -190,6 +193,9 @@ namespace SpaceInvaders.ViewModels
                 OnPropertyChanged(nameof(SpeakerName));
                 OnPropertyChanged(nameof(SkipText));
                 OnPropertyChanged(nameof(NextButtonText));
+                OnPropertyChanged(nameof(TutorialDoneTitle));
+                OnPropertyChanged(nameof(TutorialDoneSubtitle));
+                OnPropertyChanged(nameof(TutorialDoneMainMenu));
             }
         }
 
@@ -205,6 +211,7 @@ namespace SpaceInvaders.ViewModels
                 _wasNextEnabled = true;
                 OnPropertyChanged(nameof(IsNextEnabled));
                 OnPropertyChanged(nameof(NextButtonOpacity));
+                (NextCommand as Command)?.ChangeCanExecute();
             }
         }
 
@@ -214,8 +221,6 @@ namespace SpaceInvaders.ViewModels
             {
                 return;
             }
-
-            RequestNextTapFeedback?.Invoke();
 
             if (_currentIndex < _slides.Count - 1)
             {
@@ -243,6 +248,7 @@ namespace SpaceInvaders.ViewModels
             // Сброс 0.6 сек задержки кнопки на каждом новом слайде
             _slideButtonTimer = 0;
             _wasNextEnabled = false;
+            (NextCommand as Command)?.ChangeCanExecute();
 
             OnPropertyChanged(nameof(NextButtonText));
             OnPropertyChanged(nameof(GlassBackgroundColor));

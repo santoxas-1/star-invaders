@@ -1,18 +1,24 @@
+using System;
 using System.Windows.Input;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Controls
 {
-    // Переиспользуемая полупрозрачная «стеклянная» кнопка с верхним бликом
+    // Переиспользуемая полупрозрачная «стеклянная» кнопка с верхним бликом, левой иконкой и упругим нажатием
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class GlassButton : ContentView
     {
+        private bool _isAnimatingTap;
+
         public static readonly BindableProperty TextProperty = BindableProperty.Create(
             nameof(Text), typeof(string), typeof(GlassButton), string.Empty);
 
         public static readonly BindableProperty CommandProperty = BindableProperty.Create(
             nameof(Command), typeof(ICommand), typeof(GlassButton));
+
+        public static readonly BindableProperty CommandParameterProperty = BindableProperty.Create(
+            nameof(CommandParameter), typeof(object), typeof(GlassButton));
 
         public static readonly BindableProperty FillColorProperty = BindableProperty.Create(
             nameof(FillColor), typeof(Color), typeof(GlassButton), Color.FromHex("#207DD3FC"));
@@ -44,6 +50,16 @@ namespace SpaceInvaders.Controls
         public static readonly BindableProperty MinHeightProperty = BindableProperty.Create(
             nameof(MinHeight), typeof(double), typeof(GlassButton), 48d);
 
+        public static readonly BindableProperty LeadingContentProperty = BindableProperty.Create(
+            nameof(LeadingContent), typeof(View), typeof(GlassButton), null,
+            propertyChanged: OnLeadingContentChanged);
+
+        public static readonly BindableProperty LeadingSpacingProperty = BindableProperty.Create(
+            nameof(LeadingSpacing), typeof(double), typeof(GlassButton), 8d,
+            propertyChanged: OnLeadingContentChanged);
+
+        public event EventHandler Clicked;
+
         public string Text
         {
             get => (string)GetValue(TextProperty);
@@ -54,6 +70,12 @@ namespace SpaceInvaders.Controls
         {
             get => (ICommand)GetValue(CommandProperty);
             set => SetValue(CommandProperty, value);
+        }
+
+        public object CommandParameter
+        {
+            get => GetValue(CommandParameterProperty);
+            set => SetValue(CommandParameterProperty, value);
         }
 
         public Color FillColor
@@ -116,10 +138,29 @@ namespace SpaceInvaders.Controls
             set => SetValue(MinHeightProperty, value);
         }
 
+        public View LeadingContent
+        {
+            get => (View)GetValue(LeadingContentProperty);
+            set => SetValue(LeadingContentProperty, value);
+        }
+
+        public double LeadingSpacing
+        {
+            get => (double)GetValue(LeadingSpacingProperty);
+            set => SetValue(LeadingSpacingProperty, value);
+        }
+
         public GlassButton()
         {
             InitializeComponent();
             UpdateEnabledVisualState();
+            UpdateLeadingHost();
+        }
+
+        protected override void OnParentSet()
+        {
+            base.OnParentSet();
+            ResetScaleState();
         }
 
         protected override void OnPropertyChanged(string propertyName = null)
@@ -128,7 +169,34 @@ namespace SpaceInvaders.Controls
             if (propertyName == IsEnabledProperty.PropertyName)
             {
                 UpdateEnabledVisualState();
+                if (!IsEnabled)
+                {
+                    ResetScaleState();
+                }
             }
+            else if (propertyName == IsVisibleProperty.PropertyName && !IsVisible)
+            {
+                ResetScaleState();
+            }
+        }
+
+        private static void OnLeadingContentChanged(BindableObject bindable, object oldValue, object newValue)
+        {
+            if (bindable is GlassButton button)
+            {
+                button.UpdateLeadingHost();
+            }
+        }
+
+        private void UpdateLeadingHost()
+        {
+            if (LeadingHost == null) return;
+
+            LeadingHost.Content = LeadingContent;
+            LeadingHost.IsVisible = LeadingContent != null;
+            LeadingHost.Margin = LeadingContent != null
+                ? new Thickness(0, 0, LeadingSpacing, 0)
+                : new Thickness(0);
         }
 
         private void UpdateEnabledVisualState()
@@ -137,6 +205,54 @@ namespace SpaceInvaders.Controls
             if (ButtonFrame != null)
             {
                 ButtonFrame.InputTransparent = !IsEnabled;
+            }
+        }
+
+        private void ResetScaleState()
+        {
+            ViewExtensions.CancelAnimations(this);
+            Scale = 1.0;
+            _isAnimatingTap = false;
+        }
+
+        private async void OnButtonTapped(object sender, EventArgs e)
+        {
+            if (!IsEnabled || _isAnimatingTap)
+            {
+                return;
+            }
+
+            var command = Command;
+            var parameter = CommandParameter;
+            if (command != null && !command.CanExecute(parameter))
+            {
+                return;
+            }
+
+            _isAnimatingTap = true;
+            try
+            {
+                await this.ScaleTo(0.95, 65, Easing.CubicOut);
+                await this.ScaleTo(1.0, 65, Easing.CubicOut);
+            }
+            catch
+            {
+            }
+            finally
+            {
+                Scale = 1.0;
+                _isAnimatingTap = false;
+            }
+
+            if (!IsEnabled)
+            {
+                return;
+            }
+
+            Clicked?.Invoke(this, EventArgs.Empty);
+            if (command != null && command.CanExecute(parameter))
+            {
+                command.Execute(parameter);
             }
         }
     }

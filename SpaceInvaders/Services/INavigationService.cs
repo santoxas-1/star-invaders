@@ -1,3 +1,4 @@
+using System;
 using System.Threading.Tasks;
 using SpaceInvaders.Models;
 using SpaceInvaders.ViewModels;
@@ -11,7 +12,7 @@ namespace SpaceInvaders.Services
         Task PushGameAsync(bool isTutorial, bool showCompletionModal = false, DebugMoment? initialMoment = null);
         Task ReplaceTopWithIntroAsync(bool isEpilogue = false);
         Task ReplaceTopWithGameAsync(bool isTutorial, bool showCompletionModal = false, DebugMoment? initialMoment = null);
-        Task PushResultsAsync(int score, int wave, bool isNewRecord, bool replaceCurrent = true);
+        Task PushResultsAsync(int score, int wave, bool isNewRecord, Action onPlayAgain = null);
         Task PushScoresAsync();
         Task PushAboutAsync();
         Task PushSettingsAsync();
@@ -20,6 +21,7 @@ namespace SpaceInvaders.Services
         Task PushDebugTutorialAsync(GameViewModel activeGame = null);
         Task ReturnFromDebugToActiveGameAsync();
         Task ReplaceDebugWithGameAsync(DebugMoment moment);
+        Task CloseModalToRootAsync(bool animated = true);
         Task PopAsync(bool animated = false);
         Task PopModalAsync(bool animated = true);
         Task PopToRootAsync(bool animated = false);

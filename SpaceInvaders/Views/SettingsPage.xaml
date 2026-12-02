@@ -21,49 +21,27 @@
             <Setter Property="HorizontalTextAlignment" Value="Center" />
             <Setter Property="VerticalTextAlignment" Value="Center" />
             <Setter Property="LineBreakMode" Value="WordWrap" />
+            <Setter Property="InputTransparent" Value="True" />
         </Style>
     </ContentPage.Resources>
 
-    <!-- Разметка модального экрана настроек с 1-тапными переключателями -->
+    <!-- Разметка модального экрана настроек с отцентрированным заголовком и упругими переключателями -->
     <Grid RowDefinitions="Auto,*,Auto" Padding="20,16">
 
-        <!-- Шапка настроек -->
-        <Grid Grid.Row="0" ColumnDefinitions="42,*,42" Margin="0,4,0,16">
-            <Frame Grid.Column="0"
-                   WidthRequest="40"
-                   HeightRequest="40"
-                   CornerRadius="12"
-                   Padding="0"
-                   HasShadow="False"
-                   BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
-                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                   HorizontalOptions="Start"
-                   VerticalOptions="Center">
-                <Frame.GestureRecognizers>
-                    <TapGestureRecognizer Command="{Binding CloseCommand}" />
-                </Frame.GestureRecognizers>
-                <Label Text="←"
-                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
-                       FontSize="20"
-                       FontAttributes="Bold"
-                       HorizontalTextAlignment="Center"
-                       VerticalTextAlignment="Center" />
-            </Frame>
-
-            <StackLayout Grid.Column="1" Spacing="2" HorizontalOptions="Center" VerticalOptions="Center">
-                <Label Text="{Binding [Settings_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                       TextColor="{StaticResource GoldColor}"
-                       FontSize="22"
-                       FontAttributes="Bold"
-                       CharacterSpacing="1.1"
-                       HorizontalTextAlignment="Center" />
-                <Label Text="{Binding [Settings_SubtitleClean], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
-                       FontSize="12.5"
-                       LineBreakMode="WordWrap"
-                       HorizontalTextAlignment="Center" />
-            </StackLayout>
-        </Grid>
+        <!-- Шапка настроек строго по центру (без верхней левой стрелки) -->
+        <StackLayout Grid.Row="0" Spacing="2" Margin="0,4,0,16" HorizontalOptions="Center" VerticalOptions="Center">
+            <Label Text="{Binding [Settings_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                   TextColor="{StaticResource GoldColor}"
+                   FontSize="22"
+                   FontAttributes="Bold"
+                   CharacterSpacing="1.1"
+                   HorizontalTextAlignment="Center" />
+            <Label Text="{Binding [Settings_SubtitleClean], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                   FontSize="12.5"
+                   LineBreakMode="WordWrap"
+                   HorizontalTextAlignment="Center" />
+        </StackLayout>
 
         <!-- Карточки параметров -->
         <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Never">
@@ -85,10 +63,9 @@
                             <Frame Grid.Column="0"
                                    Style="{StaticResource PillFrameStyle}"
                                    BackgroundColor="{Binding DarkThemePill.Background}"
-                                   BorderColor="{Binding DarkThemePill.Border}">
-                                <Frame.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding SelectThemeCommand}" CommandParameter="dark" />
-                                </Frame.GestureRecognizers>
+                                   BorderColor="{Binding DarkThemePill.Border}"
+                                   controls:TapAnimation.Command="{Binding SelectThemeCommand}"
+                                   controls:TapAnimation.CommandParameter="dark">
                                 <Label Text="{Binding [Settings_ThemeDark], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                        Style="{StaticResource PillLabelStyle}"
                                        TextColor="{Binding DarkThemePill.Text}" />
@@ -97,10 +74,9 @@
                             <Frame Grid.Column="1"
                                    Style="{StaticResource PillFrameStyle}"
                                    BackgroundColor="{Binding LightThemePill.Background}"
-                                   BorderColor="{Binding LightThemePill.Border}">
-                                <Frame.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding SelectThemeCommand}" CommandParameter="light" />
-                                </Frame.GestureRecognizers>
+                                   BorderColor="{Binding LightThemePill.Border}"
+                                   controls:TapAnimation.Command="{Binding SelectThemeCommand}"
+                                   controls:TapAnimation.CommandParameter="light">
                                 <Label Text="{Binding [Settings_ThemeLight], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                        Style="{StaticResource PillLabelStyle}"
                                        TextColor="{Binding LightThemePill.Text}" />
@@ -109,10 +85,9 @@
                             <Frame Grid.Column="2"
                                    Style="{StaticResource PillFrameStyle}"
                                    BackgroundColor="{Binding SystemThemePill.Background}"
-                                   BorderColor="{Binding SystemThemePill.Border}">
-                                <Frame.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding SelectThemeCommand}" CommandParameter="system" />
-                                </Frame.GestureRecognizers>
+                                   BorderColor="{Binding SystemThemePill.Border}"
+                                   controls:TapAnimation.Command="{Binding SelectThemeCommand}"
+                                   controls:TapAnimation.CommandParameter="system">
                                 <Label Text="{Binding [Settings_ThemeAuto], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                        Style="{StaticResource PillLabelStyle}"
                                        TextColor="{Binding SystemThemePill.Text}" />
@@ -137,10 +112,9 @@
                             <Frame Grid.Column="0"
                                    Style="{StaticResource PillFrameStyle}"
                                    BackgroundColor="{Binding RussianPill.Background}"
-                                   BorderColor="{Binding RussianPill.Border}">
-                                <Frame.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding SelectLanguageCommand}" CommandParameter="ru" />
-                                </Frame.GestureRecognizers>
+                                   BorderColor="{Binding RussianPill.Border}"
+                                   controls:TapAnimation.Command="{Binding SelectLanguageCommand}"
+                                   controls:TapAnimation.CommandParameter="ru">
                                 <Label Text="Русский"
                                        Style="{StaticResource PillLabelStyle}"
                                        TextColor="{Binding RussianPill.Text}" />
@@ -149,10 +123,9 @@
                             <Frame Grid.Column="1"
                                    Style="{StaticResource PillFrameStyle}"
                                    BackgroundColor="{Binding EnglishPill.Background}"
-                                   BorderColor="{Binding EnglishPill.Border}">
-                                <Frame.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding SelectLanguageCommand}" CommandParameter="en" />
-                                </Frame.GestureRecognizers>
+                                   BorderColor="{Binding EnglishPill.Border}"
+                                   controls:TapAnimation.Command="{Binding SelectLanguageCommand}"
+                                   controls:TapAnimation.CommandParameter="en">
                                 <Label Text="English"
                                        Style="{StaticResource PillLabelStyle}"
                                        TextColor="{Binding EnglishPill.Text}" />
@@ -177,10 +150,9 @@
                             <Frame Grid.Column="0"
                                    Style="{StaticResource PillFrameStyle}"
                                    BackgroundColor="{Binding TouchControlPill.Background}"
-                                   BorderColor="{Binding TouchControlPill.Border}">
-                                <Frame.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding SelectControlSchemeCommand}" CommandParameter="touch" />
-                                </Frame.GestureRecognizers>
+                                   BorderColor="{Binding TouchControlPill.Border}"
+                                   controls:TapAnimation.Command="{Binding SelectControlSchemeCommand}"
+                                   controls:TapAnimation.CommandParameter="touch">
                                 <Label Text="{Binding [Settings_ControlTouch], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                        Style="{StaticResource PillLabelStyle}"
                                        TextColor="{Binding TouchControlPill.Text}" />
@@ -189,10 +161,9 @@
                             <Frame Grid.Column="1"
                                    Style="{StaticResource PillFrameStyle}"
                                    BackgroundColor="{Binding ButtonsControlPill.Background}"
-                                   BorderColor="{Binding ButtonsControlPill.Border}">
-                                <Frame.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding SelectControlSchemeCommand}" CommandParameter="buttons" />
-                                </Frame.GestureRecognizers>
+                                   BorderColor="{Binding ButtonsControlPill.Border}"
+                                   controls:TapAnimation.Command="{Binding SelectControlSchemeCommand}"
+                                   controls:TapAnimation.CommandParameter="buttons">
                                 <Label Text="{Binding [Settings_ControlButtons], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                        Style="{StaticResource PillLabelStyle}"
                                        TextColor="{Binding ButtonsControlPill.Text}" />
@@ -204,9 +175,10 @@
             </StackLayout>
         </ScrollView>
 
-        <!-- Кнопка закрытия модального окна в едином стеклянном стиле -->
+        <!-- Кнопка закрытия модального окна в едином стеклянном стиле (эталон геометрии) -->
         <controls:GlassButton Grid.Row="2"
                               MinimumHeightRequest="48"
+                              MinHeight="48"
                               Margin="0,12,0,6"
                               Text="{Binding [Settings_Close], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                               Command="{Binding CloseCommand}"

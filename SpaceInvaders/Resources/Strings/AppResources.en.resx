@@ -194,11 +194,38 @@
     <value>Hard</value>
   </data>
 
+  <data name="Menu_Continue" xml:space="preserve">
+    <value>CONTINUE</value>
+  </data>
   <data name="Menu_NewGame" xml:space="preserve">
+    <value>NEW GAME</value>
+  </data>
+  <data name="Menu_Tutorial" xml:space="preserve">
     <value>TUTORIAL</value>
   </data>
-  <data name="Menu_EndlessMode" xml:space="preserve">
-    <value>ENDLESS MODE</value>
+  <data name="Menu_ConfirmNewGameTitle" xml:space="preserve">
+    <value>NEW GAME</value>
+  </data>
+  <data name="Menu_ConfirmNewGameBodyFormat" xml:space="preserve">
+    <value>You have an unfinished flight (Wave {0}, Score: {1}). Start a new game from Wave 1? Current flight progress will be lost.</value>
+  </data>
+  <data name="Menu_ConfirmNewGameStart" xml:space="preserve">
+    <value>START OVER</value>
+  </data>
+  <data name="Menu_ConfirmCancel" xml:space="preserve">
+    <value>CANCEL</value>
+  </data>
+  <data name="Menu_TutorialPromptTitle" xml:space="preserve">
+    <value>TUTORIAL</value>
+  </data>
+  <data name="Menu_TutorialPromptBody" xml:space="preserve">
+    <value>You have an unfinished training session. Continue where you left off or start over from the prologue?</value>
+  </data>
+  <data name="Menu_TutorialContinue" xml:space="preserve">
+    <value>CONTINUE</value>
+  </data>
+  <data name="Menu_TutorialRestart" xml:space="preserve">
+    <value>FROM PROLOGUE</value>
   </data>
   <data name="Story_Speaker_Ares" xml:space="preserve">
     <value>ARES-2</value>
@@ -329,10 +356,7 @@
     <value>TRAINING COMPLETE</value>
   </data>
   <data name="Tutorial_Done_Subtitle" xml:space="preserve">
-    <value>Next up: Endless Mode</value>
-  </data>
-  <data name="Tutorial_Done_Continue" xml:space="preserve">
-    <value>CONTINUE</value>
+    <value>Combat training complete. Swift-1 is ready for flight!</value>
   </data>
   <data name="Tutorial_Done_MainMenu" xml:space="preserve">
     <value>MAIN MENU</value>
@@ -350,8 +374,8 @@
   <data name="Story_Epilogue_2" xml:space="preserve">
     <value>Bad news: the station has zero parts or resources to rebuild the 'Vanguard'—it's mothballed for now. They moved us into a beat-up 'Swift-1' with a basic blaster. Don't grimace—at least it flies! Want better guns? Earn them out there.</value>
   </data>
-  <data name="Story_Btn_ToBattle" xml:space="preserve">
-    <value>TO BATTLE!</value>
+  <data name="Story_Btn_Finish" xml:space="preserve">
+    <value>FINISH</value>
   </data>
 
   <data name="Game_Pause_Restart" xml:space="preserve">
@@ -509,13 +533,13 @@
     <value>Tutorial</value>
   </data>
   <data name="Debug_CatTutorialNote" xml:space="preserve">
-    <value>Story slides, steps 1–3, boss, finale &amp; reset</value>
+    <value>Story slides, steps 1–3, boss &amp; finale</value>
   </data>
   <data name="Debug_TutTitle" xml:space="preserve">
     <value>TUTORIAL</value>
   </data>
   <data name="Debug_TutSubtitle" xml:space="preserve">
-    <value>Slides, checkpoints &amp; reset</value>
+    <value>Slides &amp; checkpoints</value>
   </data>
   <data name="Debug_GroupSlides" xml:space="preserve">
     <value>SLIDES</value>
@@ -531,33 +555,6 @@
   </data>
   <data name="Debug_GroupFinal" xml:space="preserve">
     <value>FINAL</value>
-  </data>
-  <data name="Debug_GroupData" xml:space="preserve">
-    <value>DATA</value>
-  </data>
-  <data name="Debug_ResetTitle" xml:space="preserve">
-    <value>Reset tutorial</value>
-  </data>
-  <data name="Debug_ResetNote" xml:space="preserve">
-    <value>Clear completion flag and hide Endless Mode again</value>
-  </data>
-  <data name="Debug_ResetDialogTitle" xml:space="preserve">
-    <value>Reset tutorial</value>
-  </data>
-  <data name="Debug_ResetDialogBody" xml:space="preserve">
-    <value>Remove the tutorial completion flag? Endless Mode will be hidden in the main menu again.</value>
-  </data>
-  <data name="Debug_ResetConfirm" xml:space="preserve">
-    <value>Reset</value>
-  </data>
-  <data name="Debug_ResetCancel" xml:space="preserve">
-    <value>Cancel</value>
-  </data>
-  <data name="Debug_ResetDoneTitle" xml:space="preserve">
-    <value>Tutorial reset</value>
-  </data>
-  <data name="Debug_ResetDoneBody" xml:space="preserve">
-    <value>Tutorial flag removed and will apply when returning to the main menu.</value>
   </data>
   <data name="Debug_Slide_Intro1_Title" xml:space="preserve">
     <value>Intro 1</value>
@@ -695,7 +692,7 @@
     <value>Tutorial complete</value>
   </data>
   <data name="Debug_Moment_Completed_Note" xml:space="preserve">
-    <value>Saves flag and completion modal</value>
+    <value>Training completion modal</value>
   </data>
 
   <data name="Update_HeaderAvailable" xml:space="preserve">

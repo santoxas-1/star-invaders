@@ -9,15 +9,16 @@
              Shell.NavBarIsVisible="False"
              BackgroundColor="{AppThemeBinding Light={StaticResource LightBackgroundColor}, Dark={StaticResource DarkBackgroundColor}}">
 
-    <!-- Разметка экрана результатов (уровень 3) -->
-    <Grid RowDefinitions="Auto,*,Auto" Padding="24,18">
+    <!-- Модальный экран результатов игры по эталону SettingsPage -->
+    <Grid RowDefinitions="Auto,*,Auto" Padding="20,16">
 
         <!-- Заголовок окончания игры -->
-        <StackLayout Grid.Row="0" Margin="0,16,0,16" HorizontalOptions="Center" Spacing="6">
+        <StackLayout Grid.Row="0" Margin="0,12,0,16" HorizontalOptions="Center" Spacing="6">
             <Label Text="{Binding [Results_GameOver], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                    TextColor="{StaticResource RedColor}"
-                   FontSize="26"
+                   FontSize="25"
                    FontAttributes="Bold"
+                   CharacterSpacing="1.0"
                    HorizontalTextAlignment="Center" />
             <Label Text="{Binding [Results_NewRecord], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                    TextColor="{StaticResource GoldColor}"
@@ -80,22 +81,26 @@
             </Frame>
         </ScrollView>
 
-        <!-- Кнопки действий в едином стеклянном стиле -->
-        <StackLayout Grid.Row="2" Spacing="12" Margin="0,16,0,6">
-            <controls:GlassButton Text="{Binding [Results_PlayAgain], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+        <!-- Кнопки действий по эталону SettingsPage -->
+        <StackLayout Grid.Row="2" Spacing="10" Margin="0,12,0,6">
+            <controls:GlassButton MinimumHeightRequest="48"
+                                  MinHeight="48"
+                                  Text="{Binding [Results_PlayAgain], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                   Command="{Binding PlayAgainCommand}"
                                   FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
                                   BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
                                   TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
-                                  FontSize="14.5"
+                                  FontSize="15"
                                   CharacterSpacing="1.0" />
 
-            <controls:GlassButton Text="{Binding [Results_BackToMenu], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+            <controls:GlassButton MinimumHeightRequest="48"
+                                  MinHeight="48"
+                                  Text="{Binding [Results_BackToMenu], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                   Command="{Binding BackToMenuCommand}"
                                   FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
                                   BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
-                              TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
-                                  FontSize="14.5"
+                                  TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                  FontSize="15"
                                   CharacterSpacing="1.0" />
         </StackLayout>
 

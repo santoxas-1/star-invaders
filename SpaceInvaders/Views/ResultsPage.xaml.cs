@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
@@ -5,7 +6,7 @@ using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Экран результатов игры (уровень 3)
+    // Модальный экран результатов вылета
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class ResultsPage : ContentPage, IQueryAttributable
     {
@@ -19,6 +20,23 @@ namespace SpaceInvaders.Views
 
             _viewModel = App.GetService<ResultsViewModel>() ?? new ResultsViewModel();
             BindingContext = _viewModel;
+        }
+
+        public ResultsPage(int score, int wave, bool isNewRecord, Action onPlayAgain = null) : this()
+        {
+            _viewModel?.ConfigureRun(score, wave, isNewRecord, onPlayAgain);
+        }
+
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
+            _viewModel?.ResetCloseGuard();
+        }
+
+        protected override bool OnBackButtonPressed()
+        {
+            _viewModel?.BackToMenuCommand?.Execute(null);
+            return true;
         }
 
         public void ApplyQueryAttributes(IDictionary<string, string> query)

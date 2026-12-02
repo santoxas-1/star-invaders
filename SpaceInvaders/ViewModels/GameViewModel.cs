@@ -32,6 +32,7 @@ namespace SpaceInvaders.ViewModels
 
         public event Action RequestInvalidateSurface;
         public event Action RequestOpenEpilogue;
+        public event Action RequestRestartTutorialFromIntro;
         public event Action RequestGoToMainMenu;
         public event Action RequestOpenSettings;
         public event Action RequestOpenDebugMenu;
@@ -157,7 +158,6 @@ namespace SpaceInvaders.ViewModels
         public string ResultsText => _loc["Game_Over_Results"];
         public string TutorialDoneTitle => _loc["Tutorial_Done_Title"];
         public string TutorialDoneSubtitle => _loc["Tutorial_Done_Subtitle"];
-        public string TutorialDoneContinue => _loc["Tutorial_Done_Continue"];
         public string TutorialDoneMainMenu => _loc["Tutorial_Done_MainMenu"];
 
         public ICommand PauseCommand { get; }
@@ -168,7 +168,6 @@ namespace SpaceInvaders.ViewModels
         public ICommand MainMenuCommand { get; }
         public ICommand RetryCommand { get; }
         public ICommand OpenResultsCommand { get; }
-        public ICommand ContinueCommand { get; }
 
         public GameViewModel() : this(true, false)
         {
@@ -233,11 +232,9 @@ namespace SpaceInvaders.ViewModels
             RetryCommand = new Command(OnRetryPressed);
             OpenResultsCommand = new Command(() =>
             {
-                _loc.PropertyChanged -= OnLocalizationChanged;
                 StopGameLoop();
                 RequestOpenResults?.Invoke(Director.Score, Math.Max(1, Director.ArcadeWaveNumber), _lastRunIsNewRecord);
             });
-            ContinueCommand = new Command(OnContinuePressed);
 
             _pendingTutorialCompletedModal = !isTutorial && showCompletionModal;
             Director.Reset(Player, isTutorial, deferArcadeStart: _pendingTutorialCompletedModal);
@@ -283,7 +280,7 @@ namespace SpaceInvaders.ViewModels
 
             try
             {
-                var draft = await _database.GetDraftAsync();
+                var draft = await _database.GetDraftAsync(IsTutorial);
                 if (!GameDraftSerializer.TryDeserialize(draft, out var payload))
                 {
                     return false;
@@ -353,7 +350,7 @@ namespace SpaceInvaders.ViewModels
             if (_database == null) return;
             try
             {
-                await _database.DeleteDraftAsync();
+                await _database.DeleteDraftAsync(IsTutorial);
             }
             catch
             {
@@ -394,7 +391,6 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(ResultsText));
             OnPropertyChanged(nameof(TutorialDoneTitle));
             OnPropertyChanged(nameof(TutorialDoneSubtitle));
-            OnPropertyChanged(nameof(TutorialDoneContinue));
             OnPropertyChanged(nameof(TutorialDoneMainMenu));
         }
 
@@ -415,7 +411,6 @@ namespace SpaceInvaders.ViewModels
 
         private async void HandleTutorialCompleted()
         {
-            Preferences.Set(GameConfig.TutorialCompletedKey, true);
             await DeleteDraftAsync();
             _loc.PropertyChanged -= OnLocalizationChanged;
             StopGameLoop();
@@ -492,6 +487,18 @@ namespace SpaceInvaders.ViewModels
         {
             _startedFromDebug = false;
             await DeleteDraftAsync();
+            if (IsTutorial)
+            {
+                _loc.PropertyChanged -= OnLocalizationChanged;
+                StopGameLoop();
+                RequestRestartTutorialFromIntro?.Invoke();
+                return;
+            }
+            OnRetryPressed();
+        }
+
+        public void RetryFromResults()
+        {
             OnRetryPressed();
         }
 
@@ -513,17 +520,6 @@ namespace SpaceInvaders.ViewModels
             Director.Reset(Player, IsTutorial);
             StartArrivalAnimation();
             StartGameLoop();
-        }
-
-        private void OnContinuePressed()
-        {
-            if (!IsTutorialCompletedModal) return;
-            _flight.ReleaseTouch();
-            ResetKeyboardInput();
-            ResetOnScreenControls();
-            IsTutorialCompletedModal = false;
-            Director.Reset(Player, false, deferArcadeStart: false);
-            OnPropertyChanged(nameof(ShowOnScreenButtons));
         }
 
         public void RefreshDebugState()
@@ -554,7 +550,6 @@ namespace SpaceInvaders.ViewModels
 
             if (moment == DebugMoment.TutorialCompleted)
             {
-                Preferences.Set(GameConfig.TutorialCompletedKey, true);
                 IsTutorialCompletedModal = true;
             }
 

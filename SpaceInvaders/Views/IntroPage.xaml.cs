@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using SkiaSharp.Views.Forms;
+using SpaceInvaders.Controls;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
@@ -50,7 +51,6 @@ namespace SpaceInvaders.Views
 
             _viewModel.RequestInvalidateCanvases += OnRequestInvalidateCanvases;
             _viewModel.RequestFinishStory += OnRequestFinishStory;
-            _viewModel.RequestNextTapFeedback += OnRequestNextTapFeedback;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             DialogTextLabel.SizeChanged += OnDialogTextSizeChanged;
         }
@@ -85,12 +85,6 @@ namespace SpaceInvaders.Views
             });
         }
 
-        private async void OnRequestNextTapFeedback()
-        {
-            await BtnNextGlass.ScaleTo(0.96, 60, Easing.CubicOut);
-            await BtnNextGlass.ScaleTo(1.0, 90, Easing.CubicIn);
-        }
-
         protected override async void OnAppearing()
         {
             base.OnAppearing();
@@ -100,6 +94,13 @@ namespace SpaceInvaders.Views
             }
 
             _isTransitioning = false;
+            if (_viewModel.IsPreview)
+            {
+                RootGrid.Opacity = 1;
+                _viewModel.StartLoop();
+                return;
+            }
+
             RootGrid.Opacity = 0;
             _viewModel.StartLoop();
             await RootGrid.FadeTo(1, 200, Easing.CubicIn);
@@ -113,11 +114,18 @@ namespace SpaceInvaders.Views
 
         protected override bool OnBackButtonPressed()
         {
+            if (EpilogueCompletedOverlay.IsVisible)
+            {
+                OnCompletedReturnToMenuClicked(this, EventArgs.Empty);
+                return true;
+            }
+
             if (_viewModel != null && _viewModel.IsPreview)
             {
                 OnRequestFinishStory();
                 return true;
             }
+
             return base.OnBackButtonPressed();
         }
 
@@ -146,30 +154,52 @@ namespace SpaceInvaders.Views
                 _viewModel.IsTyping);
         }
 
-        // Плавный переход в бесконечный полёт или возврат назад при предпросмотре
+        // Переход в бой обучения после пролога, карточка завершения после эпилога или закрытие предпросмотра
         private async void OnRequestFinishStory()
         {
             if (_isTransitioning || _viewModel == null) return;
+
+            if (_viewModel.IsPreview)
+            {
+                _isTransitioning = true;
+                CleanupViewModel();
+                await _navigation.PopModalAsync(true);
+                return;
+            }
+
+            if (_viewModel.IsEpilogue)
+            {
+                if (EpilogueCompletedOverlay.IsVisible) return;
+                _viewModel.StopLoop();
+                await OverlayAnimator.ShowAsync(EpilogueCompletedOverlay, EpilogueCompletedCard);
+                return;
+            }
+
+            _isTransitioning = true;
+            await RootGrid.FadeTo(0, 140, Easing.CubicOut);
+            CleanupViewModel();
+            await _navigation.ReplaceTopWithGameAsync(isTutorial: true, showCompletionModal: false);
+        }
+
+        private async void OnCompletedReturnToMenuClicked(object sender, EventArgs e)
+        {
+            if (_isTransitioning) return;
             _isTransitioning = true;
 
-            await RootGrid.FadeTo(0, 140, Easing.CubicOut);
-            bool isEpilogue = _viewModel.IsEpilogue;
-            bool isPreview = _viewModel.IsPreview;
+            await RootGrid.FadeTo(0, 150, Easing.CubicOut);
+            CleanupViewModel();
+            await _navigation.PopToRootAsync(false);
+        }
+
+        private void CleanupViewModel()
+        {
+            if (_viewModel == null) return;
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
             if (DialogTextLabel != null)
             {
                 DialogTextLabel.SizeChanged -= OnDialogTextSizeChanged;
             }
             _viewModel.DisposeResources();
-
-            if (isPreview)
-            {
-                await _navigation.PopAsync(false);
-                return;
-            }
-
-            // После вступления запускаем обучение на «Авангарде»; после эпилога — бесконечный режим с окном завершения
-            await _navigation.ReplaceTopWithGameAsync(!isEpilogue, showCompletionModal: isEpilogue);
         }
     }
 }

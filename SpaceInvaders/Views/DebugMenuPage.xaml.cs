@@ -6,7 +6,7 @@ using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Верхнеуровневый экран меню разработчика с выбором разделов отладки
+    // Модальный верхнеуровневый экран меню разработчика с выбором разделов отладки
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class DebugMenuPage : ContentPage, IQueryAttributable
     {
@@ -50,13 +50,19 @@ namespace SpaceInvaders.Views
             _viewModel.RefreshDebugState();
         }
 
+        protected override bool OnBackButtonPressed()
+        {
+            OnRequestBack();
+            return true;
+        }
+
         private async void OnRequestBack()
         {
             if (_isClosing) return;
             _isClosing = true;
 
             _viewModel.Unsubscribe();
-            await _navigation.PopAsync(false);
+            await _navigation.PopModalAsync(true);
         }
 
         private async void OnRequestOpenTutorial()

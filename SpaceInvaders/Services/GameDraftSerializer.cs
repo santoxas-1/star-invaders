@@ -129,7 +129,7 @@ namespace SpaceInvaders.Services
 
             return new GameDraft
             {
-                Id = 1,
+                Id = GameDraft.GetSlotId(payload.IsTutorial),
                 SchemaVersion = GameDraft.CurrentSchemaVersion,
                 IsTutorial = payload.IsTutorial,
                 Difficulty = payload.Difficulty,

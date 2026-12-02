@@ -38,6 +38,7 @@ namespace SpaceInvaders.ViewModels
         private readonly IPlayerProfileService _profile;
 
         private bool _callsignPromptSkipped;
+        private bool _isClosing;
         private bool _isLoading;
         private bool _isOnlineMode;
         private bool _hasScores;
@@ -181,9 +182,11 @@ namespace SpaceInvaders.ViewModels
 
             BackToMenuCommand = new Command(async () =>
             {
+                if (_isClosing) return;
+                _isClosing = true;
                 if (_navigation != null)
                 {
-                    await _navigation.PopToRootAsync(false);
+                    await _navigation.PopModalAsync(true);
                 }
             });
 
@@ -214,6 +217,11 @@ namespace SpaceInvaders.ViewModels
                 _callsignPromptSkipped = true;
                 IsCallsignPromptVisible = false;
             });
+        }
+
+        public void ResetCloseGuard()
+        {
+            _isClosing = false;
         }
 
         // Загружает онлайн-таблицу (если подключена и есть сеть) либо локальные рекорды SQLite

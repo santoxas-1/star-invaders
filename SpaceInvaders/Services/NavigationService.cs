@@ -7,7 +7,7 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.Services
 {
-    // Реализация навигации приложения поверх AppShell (маршруты Shell + модальные окна)
+    // Реализация навигации приложения поверх AppShell (игровые маршруты Shell + единые анимированные модальные окна)
     public class NavigationService : INavigationService
     {
         private GameViewModel _pendingDebugGame;
@@ -21,7 +21,13 @@ namespace SpaceInvaders.Services
 
         public async Task PushIntroAsync(bool isEpilogue = false, int startSlide = 0, bool isPreview = false)
         {
-            await GoToAsync(BuildIntroUri("intro", isEpilogue, startSlide, isPreview), false);
+            if (isPreview)
+            {
+                await PushModalPageAsync(new IntroPage(isEpilogue, startSlide, true));
+                return;
+            }
+
+            await GoToAsync(BuildIntroUri("intro", isEpilogue, startSlide, false), false);
         }
 
         public async Task PushGameAsync(bool isTutorial, bool showCompletionModal = false, DebugMoment? initialMoment = null)
@@ -39,77 +45,59 @@ namespace SpaceInvaders.Services
             await GoToAsync(BuildGameUri("../game", isTutorial, showCompletionModal, initialMoment), false);
         }
 
-        public async Task PushResultsAsync(int score, int wave, bool isNewRecord, bool replaceCurrent = true)
+        public async Task PushResultsAsync(int score, int wave, bool isNewRecord, Action onPlayAgain = null)
         {
-            string prefix = replaceCurrent ? "../results" : "results";
-            string uri = $"{prefix}?score={score}&wave={wave}&isNewRecord={isNewRecord}";
-            await GoToAsync(uri, false);
+            await PushModalPageAsync(new ResultsPage(score, wave, isNewRecord, onPlayAgain));
         }
 
         public async Task PushScoresAsync()
         {
-            await GoToAsync("scores", false);
+            await PushModalPageAsync(new ScoresPage());
         }
 
         public async Task PushAboutAsync()
         {
-            await GoToAsync("about", false);
+            await PushModalPageAsync(new AboutPage());
         }
 
         public async Task PushSettingsAsync()
         {
-            var nav = Shell.Current?.Navigation ?? Application.Current?.MainPage?.Navigation;
-            if (nav == null) return;
-            await nav.PushModalAsync(new SettingsPage(), true);
+            await PushModalPageAsync(new SettingsPage());
         }
 
         public async Task PushUpdateModalAsync(AppUpdateInfo updateInfo)
         {
             if (updateInfo == null) return;
-            var nav = Shell.Current?.Navigation ?? Application.Current?.MainPage?.Navigation;
-            if (nav == null) return;
-            await nav.PushModalAsync(new UpdatePromptPage(updateInfo), false);
+            await PushModalPageAsync(new UpdatePromptPage(updateInfo));
         }
 
         public async Task PushDebugMenuAsync(GameViewModel activeGame = null)
         {
             _pendingDebugGame = activeGame;
-            string hasGame = activeGame != null ? "true" : "false";
-            await GoToAsync($"debug?hasGame={hasGame}", false);
+            await PushModalPageAsync(new DebugMenuPage(activeGame));
         }
 
         public async Task PushDebugTutorialAsync(GameViewModel activeGame = null)
         {
             _pendingDebugGame = activeGame;
-            string hasGame = activeGame != null ? "true" : "false";
-            await GoToAsync($"debugTutorial?hasGame={hasGame}", false);
+            await PushModalPageAsync(new DebugTutorialPage(activeGame));
         }
 
         public async Task ReturnFromDebugToActiveGameAsync()
         {
-            RemoveIntermediateDebugHub();
-            await PopAsync(false);
+            await DismissAllModalsAsync(true);
         }
 
         public async Task ReplaceDebugWithGameAsync(DebugMoment moment)
         {
-            RemoveIntermediateDebugHub();
-            await ReplaceTopWithGameAsync(true, false, moment);
+            await GoToAsync(BuildGameUri("//menu/game", true, false, moment), false);
+            await DismissAllModalsAsync(true);
         }
 
-        private static void RemoveIntermediateDebugHub()
+        public async Task CloseModalToRootAsync(bool animated = true)
         {
-            var nav = Shell.Current?.Navigation ?? Application.Current?.MainPage?.Navigation;
-            if (nav?.NavigationStack == null || nav.NavigationStack.Count < 2) return;
-
-            for (int i = nav.NavigationStack.Count - 2; i >= 0; i--)
-            {
-                if (nav.NavigationStack[i] is DebugMenuPage page)
-                {
-                    nav.RemovePage(page);
-                    break;
-                }
-            }
+            await PopToRootAsync(false);
+            await DismissAllModalsAsync(animated);
         }
 
         public async Task PopAsync(bool animated = false)
@@ -129,8 +117,8 @@ namespace SpaceInvaders.Services
 
         public async Task PopModalAsync(bool animated = true)
         {
-            var nav = Shell.Current?.Navigation ?? Application.Current?.MainPage?.Navigation;
-            if (nav != null && nav.ModalStack.Count > 0)
+            var nav = GetNavigation();
+            if (nav != null && nav.ModalStack != null && nav.ModalStack.Count > 0)
             {
                 await nav.PopModalAsync(animated);
                 return;
@@ -151,6 +139,42 @@ namespace SpaceInvaders.Services
             if (nav != null && nav.NavigationStack.Count > 1)
             {
                 await nav.PopToRootAsync(animated);
+            }
+        }
+
+        private static INavigation GetNavigation() =>
+            Shell.Current?.Navigation ?? Application.Current?.MainPage?.Navigation;
+
+        private static async Task PushModalPageAsync(Page page)
+        {
+            var nav = GetNavigation();
+            if (nav == null || page == null) return;
+            await nav.PushModalAsync(page, true);
+        }
+
+        private static async Task DismissAllModalsAsync(bool animateFinal)
+        {
+            var nav = GetNavigation();
+            if (nav?.ModalStack == null || nav.ModalStack.Count == 0) return;
+
+            while (nav.ModalStack.Count > 1)
+            {
+                int underIdx = nav.ModalStack.Count - 2;
+                if (underIdx >= 0 && nav.ModalStack[underIdx] != null)
+                {
+                    nav.ModalStack[underIdx].Opacity = 0;
+                }
+                await nav.PopModalAsync(false);
+            }
+
+            if (nav.ModalStack.Count > 0)
+            {
+                var remaining = nav.ModalStack[0];
+                if (remaining != null)
+                {
+                    remaining.Opacity = 1;
+                }
+                await nav.PopModalAsync(animateFinal);
             }
         }
 

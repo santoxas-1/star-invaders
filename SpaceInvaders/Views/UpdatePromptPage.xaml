@@ -8,8 +8,8 @@
              Shell.NavBarIsVisible="False"
              BackgroundColor="{AppThemeBinding Light={StaticResource LightBackgroundColor}, Dark={StaticResource DarkBackgroundColor}}">
 
-    <!-- Модальный экран обновления приложения (описание релиза, загрузка, разрешение на установку) -->
-    <Grid Padding="20,24">
+    <!-- Модальный экран обновления приложения (центрированная карточка с отступами и кнопками по эталону SettingsPage) -->
+    <Grid Padding="20,16">
         <Frame VerticalOptions="Center"
                HorizontalOptions="FillAndExpand"
                BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
@@ -49,7 +49,7 @@
                 </StackLayout>
 
                 <!-- Состояние 1: Описание изменений и кнопки Обновить / Позже -->
-                <StackLayout IsVisible="{Binding IsReadyState}" Spacing="12">
+                <StackLayout IsVisible="{Binding IsReadyState}" Spacing="10">
                     <Label Text="{Binding [Update_WhatsNew], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                            TextColor="{StaticResource BlueColor}"
                            FontSize="12"
@@ -76,23 +76,27 @@
                            LineBreakMode="WordWrap"
                            HorizontalTextAlignment="Center" />
 
-                    <controls:GlassButton Text="{Binding [Update_BtnUpdate], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                          Command="{Binding UpdateCommand}"
-                                          FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
-                                          BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
-                                          TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
-                                          MinimumHeightRequest="48"
-                                          FontSize="15"
-                                          CharacterSpacing="0.9" />
+                    <StackLayout Spacing="10" Margin="0,12,0,6">
+                        <controls:GlassButton Text="{Binding [Update_BtnUpdate], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding UpdateCommand}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                              MinimumHeightRequest="48"
+                                              MinHeight="48"
+                                              FontSize="15"
+                                              CharacterSpacing="1.0" />
 
-                    <controls:GlassButton Text="{Binding [Update_BtnLater], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                          Command="{Binding LaterCommand}"
-                                          FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
-                                          BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
-                                          TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
-                                          MinimumHeightRequest="46"
-                                          FontSize="14"
-                                          CharacterSpacing="0.9" />
+                        <controls:GlassButton Text="{Binding [Update_BtnLater], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding LaterCommand}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                              MinimumHeightRequest="48"
+                                              MinHeight="48"
+                                              FontSize="15"
+                                              CharacterSpacing="1.0" />
+                    </StackLayout>
                 </StackLayout>
 
                 <!-- Состояние 2: Скачивание APK с прогресс-баром -->
@@ -117,13 +121,15 @@
                                           FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
                                           BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
                                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
-                                          MinimumHeightRequest="46"
-                                          FontSize="14"
-                                          CharacterSpacing="0.9" />
+                                          MinimumHeightRequest="48"
+                                          MinHeight="48"
+                                          Margin="0,12,0,6"
+                                          FontSize="15"
+                                          CharacterSpacing="1.0" />
                 </StackLayout>
 
                 <!-- Состояние 3: Требуется разрешение на установку из неизвестных источников -->
-                <StackLayout IsVisible="{Binding IsPermissionNeededState}" Spacing="12" Padding="0,4,0,0">
+                <StackLayout IsVisible="{Binding IsPermissionNeededState}" Spacing="10" Padding="0,4,0,0">
                     <Label Text="{Binding [Update_PermissionHint], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                            TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
                            FontSize="13.5"
@@ -144,75 +150,85 @@
                         </Label.Triggers>
                     </Label>
 
-                    <controls:GlassButton Text="{Binding [Update_BtnOpenSettings], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                          Command="{Binding OpenSettingsCommand}"
-                                          FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
-                                          BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
-                                          TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
-                                          MinimumHeightRequest="48"
-                                          FontSize="14"
-                                          CharacterSpacing="0.8">
-                        <controls:GlassButton.Triggers>
-                            <DataTrigger TargetType="controls:GlassButton" Binding="{Binding CanInstallNow}" Value="True">
-                                <Setter Property="FillColor" Value="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}" />
-                                <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}" />
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}" />
-                            </DataTrigger>
-                        </controls:GlassButton.Triggers>
-                    </controls:GlassButton>
+                    <StackLayout Spacing="10" Margin="0,12,0,6">
+                        <controls:GlassButton Text="{Binding [Update_BtnOpenSettings], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding OpenSettingsCommand}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                              MinimumHeightRequest="48"
+                                              MinHeight="48"
+                                              FontSize="15"
+                                              CharacterSpacing="1.0">
+                            <controls:GlassButton.Triggers>
+                                <DataTrigger TargetType="controls:GlassButton" Binding="{Binding CanInstallNow}" Value="True">
+                                    <Setter Property="FillColor" Value="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}" />
+                                    <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}" />
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}" />
+                                </DataTrigger>
+                            </controls:GlassButton.Triggers>
+                        </controls:GlassButton>
 
-                    <controls:GlassButton Text="{Binding [Update_BtnInstallNow], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                          Command="{Binding InstallNowCommand}"
-                                          IsEnabled="{Binding CanInstallNow}"
-                                          FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
-                                          BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
-                                          TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
-                                          MinimumHeightRequest="46"
-                                          FontSize="14"
-                                          CharacterSpacing="0.8">
-                        <controls:GlassButton.Triggers>
-                            <DataTrigger TargetType="controls:GlassButton" Binding="{Binding CanInstallNow}" Value="True">
-                                <Setter Property="FillColor" Value="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}" />
-                                <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}" />
-                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}" />
-                            </DataTrigger>
-                        </controls:GlassButton.Triggers>
-                    </controls:GlassButton>
+                        <controls:GlassButton Text="{Binding [Update_BtnInstallNow], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding InstallNowCommand}"
+                                              IsEnabled="{Binding CanInstallNow}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                              MinimumHeightRequest="48"
+                                              MinHeight="48"
+                                              FontSize="15"
+                                              CharacterSpacing="1.0">
+                            <controls:GlassButton.Triggers>
+                                <DataTrigger TargetType="controls:GlassButton" Binding="{Binding CanInstallNow}" Value="True">
+                                    <Setter Property="FillColor" Value="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}" />
+                                    <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}" />
+                                    <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}" />
+                                </DataTrigger>
+                            </controls:GlassButton.Triggers>
+                        </controls:GlassButton>
 
-                    <controls:GlassButton Text="{Binding [Update_BtnLater], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                          Command="{Binding LaterCommand}"
-                                          FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
-                                          BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
-                                          TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
-                                          MinimumHeightRequest="44"
-                                          FontSize="13.5" />
+                        <controls:GlassButton Text="{Binding [Update_BtnLater], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding LaterCommand}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                              MinimumHeightRequest="48"
+                                              MinHeight="48"
+                                              FontSize="15"
+                                              CharacterSpacing="1.0" />
+                    </StackLayout>
                 </StackLayout>
 
                 <!-- Состояние 4: Ошибка загрузки или запуска установки -->
-                <StackLayout IsVisible="{Binding IsErrorState}" Spacing="12" Padding="0,4,0,0">
+                <StackLayout IsVisible="{Binding IsErrorState}" Spacing="10" Padding="0,4,0,0">
                     <Label Text="{Binding ErrorMessage}"
                            TextColor="{StaticResource RedColor}"
                            FontSize="13.5"
                            LineBreakMode="WordWrap"
                            HorizontalTextAlignment="Center" />
 
-                    <controls:GlassButton Text="{Binding [Update_BtnRetry], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                          Command="{Binding UpdateCommand}"
-                                          FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
-                                          BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
-                                          TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
-                                          MinimumHeightRequest="48"
-                                          FontSize="14.5"
-                                          CharacterSpacing="0.9" />
+                    <StackLayout Spacing="10" Margin="0,12,0,6">
+                        <controls:GlassButton Text="{Binding [Update_BtnRetry], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding UpdateCommand}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                              MinimumHeightRequest="48"
+                                              MinHeight="48"
+                                              FontSize="15"
+                                              CharacterSpacing="1.0" />
 
-                    <controls:GlassButton Text="{Binding [Update_BtnClose], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                          Command="{Binding LaterCommand}"
-                                          FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
-                                          BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
-                                          TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
-                                          MinimumHeightRequest="46"
-                                          FontSize="14"
-                                          CharacterSpacing="0.9" />
+                        <controls:GlassButton Text="{Binding [Update_BtnClose], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding LaterCommand}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                              MinimumHeightRequest="48"
+                                              MinHeight="48"
+                                              FontSize="15"
+                                              CharacterSpacing="1.0" />
+                    </StackLayout>
                 </StackLayout>
 
             </StackLayout>
