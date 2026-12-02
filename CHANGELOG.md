@@ -6,6 +6,15 @@
 
 ## Текущий цикл (`v0.6x`)
 
+### `v0.6019` — 2026-12-02
+- **Чистка техдолга по итогам аудита всех 34 чатов:**
+  - **Автоочистка несовместимых `GameDraft`:** при провале `GameDraftSerializer.TryDeserialize` (смена `SchemaVersion` или битый JSON) в `GameViewModel` и `MenuViewModel` запись автоматически удаляется из SQLite без затрагивания второго слота; добавлен юнит-тест (`SpaceInvaders.Tests` расширен до 58 тестов).
+  - **Оптимизация рендеринга 60 FPS и старта меню:** в `GameHudRenderer` (`DrawGearIcon`, `DrawAiAvatar`) убраны per-frame аллокации `SKPaint`/`SKPath` (общий статический кэш с `lock`); в `MenuViewModel.RemoveBannerStars` вложенные `GetPixel`/`SetPixel` заменены на один проход по массиву `bmp.Pixels`.
+  - **Баланс и чистка кода:** хардкод-константы босса в `TutorialDirector` переведены на `BalanceService`; полностью удалён мёртвый `Difficulty` (`Difficulty.cs`, поля моделей/сериализатора, лишние параметры сервисов и 6 неиспользуемых ключей RESX, обратно совместимо с SQLite и JSON).
+- **Безопасность сборки и документация:**
+  - Пароли подписи Release APK вынесены из `SpaceInvaders.Android.csproj` в локальный gitignored `SpaceInvaders.Android/Signing.local.props` (добавлены шаблон `Signing.local.props.example`, `*.keystore` в `.gitignore` и MSBuild-цель `ValidateReleaseSigning`).
+  - Полностью синхронизированы `AGENTS/` (`AGENTS.md`, `TROUBLESHOOTING.md` с разделом `G1–G7`, `STAGES.md`, спеки `v0.65`–`v0.8` включая виброотклик в `v0.8`) и `docs/` (`00-status.md`, `assignment-checklist.md`, `roadmap.md`, `decisions.md`, `architecture.md`, `future-design.md`).
+
 ### `v0.6018` — 2026-12-02
 - **Счётчик очков в боевом HUD (`GamePage`):**
   - В правом верхнем углу экрана (зеркально кнопке паузы `BtnPause`) добавлена стеклянная плашка счётчика очков `ScoreBadge` с золотым числом (`N0`-форматирование под текущую локаль, автоширина от `60 dp`, `InputTransparent="True"`).
