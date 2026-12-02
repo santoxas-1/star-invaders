@@ -803,6 +803,12 @@
   <data name="Scores_CallsignPromptHint" xml:space="preserve">
     <value>Enter the name shown next to your best score on other devices. You can change it later with the Callsign button.</value>
   </data>
+  <data name="Scores_CallsignLimitWarning" xml:space="preserve">
+    <value>You can only change your callsign once.</value>
+  </data>
+  <data name="Scores_CallsignLimitReached" xml:space="preserve">
+    <value>Callsign change limit reached</value>
+  </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Failed to download the update. Check your internet connection.</value>
   </data>

@@ -91,6 +91,11 @@
                        Padding="10,6"
                        HasShadow="False"
                        controls:TapAnimation.Command="{Binding OpenCallsignPromptCommand}">
+                    <Frame.Triggers>
+                        <DataTrigger TargetType="Frame" Binding="{Binding CanChangeCallsign}" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </DataTrigger>
+                    </Frame.Triggers>
                     <Label Text="{Binding [Scores_CallsignBtn], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                            TextColor="{StaticResource BlueColor}"
                            FontSize="11.5"
@@ -310,6 +315,13 @@
                                FontSize="15"
                                ReturnType="Done" />
                     </Frame>
+
+                    <Label IsVisible="{Binding ShowCallsignLimitWarning}"
+                           Text="{Binding [Scores_CallsignLimitWarning], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           TextColor="{StaticResource GoldColor}"
+                           FontSize="12"
+                           LineBreakMode="WordWrap"
+                           HorizontalTextAlignment="Center" />
 
                     <Label IsVisible="{Binding HasCallsignError}"
                            Text="{Binding CallsignError}"

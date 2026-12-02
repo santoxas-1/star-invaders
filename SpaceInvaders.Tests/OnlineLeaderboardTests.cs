@@ -39,13 +39,24 @@ namespace SpaceInvaders.Tests
             public string PlayerIdentifier { get; set; } = "device-uuid-123";
             public string PlayerCallsign { get; private set; } = string.Empty;
             public bool HasCallsign => !string.IsNullOrWhiteSpace(PlayerCallsign);
+            public int CallsignChangesCount { get; private set; }
+            public bool CanChangeCallsign => !HasCallsign || CallsignChangesCount < PlayerProfileService.MaxCallsignChanges;
             public int LastSyncedBestScore { get; private set; }
             public int PendingSyncScore { get; private set; }
             public int PendingSyncWave { get; private set; } = 1;
 
             public void SetCallsign(string callsign)
             {
-                PlayerCallsign = PlayerProfileService.NormalizeCallsign(callsign);
+                string normalized = PlayerProfileService.NormalizeCallsign(callsign);
+                if (string.IsNullOrEmpty(normalized)) return;
+
+                if (HasCallsign && !string.Equals(PlayerCallsign, normalized, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!CanChangeCallsign) return;
+                    CallsignChangesCount++;
+                }
+
+                PlayerCallsign = normalized;
             }
 
             public void QueueScoreForSync(int score, int wave)
@@ -330,6 +341,76 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(PlayerProfileService.MaxCallsignLength, profile.PlayerCallsign.Length);
             Assert.AreEqual(profile.PlayerCallsign, online.LastUpdatedName);
             Assert.IsFalse(vm.HasCallsignError);
+        }
+
+        [TestMethod]
+        public void PlayerProfileService_AllowsOnlyOneCallsignRename_CaseInsensitive()
+        {
+            var profile = new PlayerProfileService();
+
+            // Первая установка не тратит попытку смены
+            profile.SetCallsign("Pilot");
+            Assert.AreEqual("Pilot", profile.PlayerCallsign);
+            Assert.AreEqual(0, profile.CallsignChangesCount);
+            Assert.IsTrue(profile.CanChangeCallsign);
+
+            // Изменение только регистра не тратит попытку смены
+            profile.SetCallsign("pilot");
+            Assert.AreEqual("pilot", profile.PlayerCallsign);
+            Assert.AreEqual(0, profile.CallsignChangesCount);
+            Assert.IsTrue(profile.CanChangeCallsign);
+
+            // Единственная смена на другой позывной
+            profile.SetCallsign("Ace");
+            Assert.AreEqual("Ace", profile.PlayerCallsign);
+            Assert.AreEqual(1, profile.CallsignChangesCount);
+            Assert.IsFalse(profile.CanChangeCallsign);
+
+            // Повторная смена блокируется
+            profile.SetCallsign("Nova");
+            Assert.AreEqual("Ace", profile.PlayerCallsign);
+            Assert.AreEqual(1, profile.CallsignChangesCount);
+            Assert.IsFalse(profile.CanChangeCallsign);
+        }
+
+        [TestMethod]
+        public async Task ScoresViewModel_CallsignLimit_BlocksSecondRenameAndShowsStatus()
+        {
+            var profile = new FakePlayerProfile();
+            var online = new FakeOnlineService
+            {
+                NextSnapshot = new OnlineLeaderboardSnapshot { IsOnline = true }
+            };
+            var vm = new ScoresViewModel(new FakeScoreService(), null, new FakeLoc(), online, profile);
+
+            // 1. Первая установка
+            vm.CallsignDraft = "Pilot";
+            await vm.SaveCallsignAndReloadAsync();
+            Assert.IsTrue(vm.CanChangeCallsign);
+            Assert.IsTrue(vm.ShowCallsignLimitWarning);
+
+            // 2. Открытие окна для смены показывает предупреждение
+            vm.OpenCallsignPromptCommand.Execute(null);
+            Assert.IsTrue(vm.IsCallsignPromptVisible);
+            Assert.IsTrue(vm.ShowCallsignLimitWarning);
+
+            // 3. Смена только регистра не тратит попытку
+            vm.CallsignDraft = "pilot";
+            await vm.SaveCallsignAndReloadAsync();
+            Assert.AreEqual("pilot", profile.PlayerCallsign);
+            Assert.IsTrue(vm.CanChangeCallsign);
+
+            // 4. Единственная смена на другой позывной
+            vm.CallsignDraft = "Ace";
+            await vm.SaveCallsignAndReloadAsync();
+            Assert.AreEqual("Ace", profile.PlayerCallsign);
+            Assert.IsFalse(vm.CanChangeCallsign);
+            Assert.IsFalse(vm.ShowCallsignLimitWarning);
+
+            // 5. Повторное нажатие кнопки не открывает окно и выставляет StatusText
+            vm.OpenCallsignPromptCommand.Execute(null);
+            Assert.IsFalse(vm.IsCallsignPromptVisible);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(vm.StatusText));
         }
     }
 }

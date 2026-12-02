@@ -150,6 +150,10 @@ namespace SpaceInvaders.ViewModels
 
         public bool HasCallsignError => !string.IsNullOrWhiteSpace(CallsignError);
 
+        public bool CanChangeCallsign => _profile?.CanChangeCallsign ?? true;
+
+        public bool ShowCallsignLimitWarning => (_profile?.HasCallsign ?? false) && CanChangeCallsign;
+
         public ICommand BackToMenuCommand { get; }
         public ICommand ClearScoresCommand { get; }
         public ICommand RefreshCommand { get; }
@@ -205,8 +209,15 @@ namespace SpaceInvaders.ViewModels
 
             OpenCallsignPromptCommand = new Command(() =>
             {
+                if (!CanChangeCallsign)
+                {
+                    StatusText = Loc("Scores_CallsignLimitReached", "Лимит смены позывного исчерпан");
+                    return;
+                }
+
                 CallsignDraft = _profile?.PlayerCallsign ?? string.Empty;
                 CallsignError = string.Empty;
+                OnPropertyChanged(nameof(ShowCallsignLimitWarning));
                 IsCallsignPromptVisible = true;
             });
 
@@ -278,7 +289,25 @@ namespace SpaceInvaders.ViewModels
                 return;
             }
 
+            string current = _profile?.PlayerCallsign ?? string.Empty;
+            if (string.Equals(current, normalized, StringComparison.Ordinal))
+            {
+                IsCallsignPromptVisible = false;
+                return;
+            }
+
+            if (_profile != null &&
+                _profile.HasCallsign &&
+                !string.Equals(current, normalized, StringComparison.OrdinalIgnoreCase) &&
+                !_profile.CanChangeCallsign)
+            {
+                CallsignError = Loc("Scores_CallsignLimitReached", "Лимит смены позывного исчерпан");
+                return;
+            }
+
             _profile?.SetCallsign(normalized);
+            OnPropertyChanged(nameof(CanChangeCallsign));
+            OnPropertyChanged(nameof(ShowCallsignLimitWarning));
             IsCallsignPromptVisible = false;
 
             if (_onlineService != null)
