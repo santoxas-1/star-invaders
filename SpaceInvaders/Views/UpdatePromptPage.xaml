@@ -131,6 +131,19 @@
                            LineBreakMode="WordWrap"
                            HorizontalTextAlignment="Center" />
 
+                    <Label Text="{Binding PermissionStatusText}"
+                           FontSize="12.5"
+                           FontAttributes="Bold"
+                           LineBreakMode="WordWrap"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{StaticResource GoldColor}">
+                        <Label.Triggers>
+                            <DataTrigger TargetType="Label" Binding="{Binding CanInstallNow}" Value="True">
+                                <Setter Property="TextColor" Value="{StaticResource GreenColor}" />
+                            </DataTrigger>
+                        </Label.Triggers>
+                    </Label>
+
                     <controls:GlassButton Text="{Binding [Update_BtnOpenSettings], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                           Command="{Binding OpenSettingsCommand}"
                                           FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
@@ -138,16 +151,33 @@
                                           TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
                                           MinimumHeightRequest="48"
                                           FontSize="14"
-                                          CharacterSpacing="0.8" />
+                                          CharacterSpacing="0.8">
+                        <controls:GlassButton.Triggers>
+                            <DataTrigger TargetType="controls:GlassButton" Binding="{Binding CanInstallNow}" Value="True">
+                                <Setter Property="FillColor" Value="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}" />
+                                <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}" />
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}" />
+                            </DataTrigger>
+                        </controls:GlassButton.Triggers>
+                    </controls:GlassButton>
 
                     <controls:GlassButton Text="{Binding [Update_BtnInstallNow], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                           Command="{Binding InstallNowCommand}"
+                                          IsEnabled="{Binding CanInstallNow}"
                                           FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
                                           BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
                                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
                                           MinimumHeightRequest="46"
                                           FontSize="14"
-                                          CharacterSpacing="0.8" />
+                                          CharacterSpacing="0.8">
+                        <controls:GlassButton.Triggers>
+                            <DataTrigger TargetType="controls:GlassButton" Binding="{Binding CanInstallNow}" Value="True">
+                                <Setter Property="FillColor" Value="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}" />
+                                <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}" />
+                                <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}" />
+                            </DataTrigger>
+                        </controls:GlassButton.Triggers>
+                    </controls:GlassButton>
 
                     <controls:GlassButton Text="{Binding [Update_BtnLater], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                           Command="{Binding LaterCommand}"
