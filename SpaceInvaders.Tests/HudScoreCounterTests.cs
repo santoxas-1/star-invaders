@@ -110,6 +110,9 @@ namespace SpaceInvaders.Tests
             // Game Over: шестерёнка и счётчик остаются видимыми, затемнёнными и неактивными
             endlessVm.Director.World.RestoreScore(420);
             await endlessVm.SaveDraftAsync();
+            // Первый удар по полному щиту гасится щитом, поэтому для добивания корпуса сбрасываем щит
+            endlessVm.Player.Shield = 0;
+            endlessVm.Player.InvulnTimer = 0;
             endlessVm.Director.World.DamagePlayer(endlessVm.Player, 9999);
             await Task.Delay(30);
 
