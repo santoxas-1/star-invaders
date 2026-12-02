@@ -804,7 +804,7 @@
     <value>CALLSIGN FOR LEADERBOARD</value>
   </data>
   <data name="Scores_CallsignPromptHint" xml:space="preserve">
-    <value>Enter the name shown next to your best score on other devices. You can change it later in Settings.</value>
+    <value>Enter the name shown next to your best score on other devices. You can change it later with the Callsign button.</value>
   </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Failed to download the update. Check your internet connection.</value>

@@ -149,41 +149,38 @@
                     </StackLayout>
                 </Frame>
 
-                <!-- Проверка обновлений игры -->
-                <StackLayout Spacing="6" Padding="0,2,0,0">
-                    <controls:GlassButton MinimumHeightRequest="46"
-                                          Text="{Binding CheckUpdatesButtonText}"
-                                          Command="{Binding CheckUpdatesCommand}"
-                                          IsEnabled="{Binding CanCheckUpdates}"
-                                          FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
-                                          BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
-                                          TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
-                                          FontSize="14"
-                                          CharacterSpacing="0.9" />
-
-                    <Label IsVisible="{Binding HasUpdateStatus}"
-                           Text="{Binding UpdateStatusText}"
-                           TextColor="{Binding UpdateStatusColor}"
-                           FontSize="12.5"
-                           FontAttributes="Bold"
-                           LineBreakMode="WordWrap"
-                           HorizontalTextAlignment="Center" />
-                </StackLayout>
-
             </StackLayout>
         </ScrollView>
 
-        <!-- Кнопка возврата в меню -->
-        <controls:GlassButton Grid.Row="1"
-                              MinimumHeightRequest="48"
-                              Margin="0,8,0,4"
-                              Text="{Binding [Results_BackToMenu], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                              Command="{Binding BackToMenuCommand}"
-                              FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
-                              BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
-                              TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
-                              FontSize="15"
-                              CharacterSpacing="1.0" />
+        <!-- Нижний блок: статус проверки, кнопка проверки обновлений и возврат в меню -->
+        <StackLayout Grid.Row="1" Spacing="8" Margin="0,8,0,4">
+            <Label IsVisible="{Binding HasUpdateStatus}"
+                   Text="{Binding UpdateStatusText}"
+                   TextColor="{Binding UpdateStatusColor}"
+                   FontSize="12.5"
+                   FontAttributes="Bold"
+                   LineBreakMode="WordWrap"
+                   HorizontalTextAlignment="Center" />
+
+            <controls:GlassButton MinimumHeightRequest="46"
+                                  Text="{Binding CheckUpdatesButtonText}"
+                                  Command="{Binding CheckUpdatesCommand}"
+                                  IsEnabled="{Binding CanCheckUpdates}"
+                                  FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                  BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                  TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                  FontSize="14"
+                                  CharacterSpacing="0.9" />
+
+            <controls:GlassButton MinimumHeightRequest="48"
+                                  Text="{Binding [Results_BackToMenu], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                  Command="{Binding BackToMenuCommand}"
+                                  FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                  BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                  TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                  FontSize="15"
+                                  CharacterSpacing="1.0" />
+        </StackLayout>
 
     </Grid>
 

@@ -804,7 +804,7 @@
     <value>ПОЗЫВНОЙ ДЛЯ РЕЙТИНГА</value>
   </data>
   <data name="Scores_CallsignPromptHint" xml:space="preserve">
-    <value>Введите имя, под которым ваш лучший результат увидят другие игроки. Поменять его можно в настройках.</value>
+    <value>Введите имя, под которым ваш лучший результат увидят другие игроки. Поменять его можно кнопкой «Позывной».</value>
   </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Не удалось загрузить обновление. Проверьте подключение к интернету.</value>
