@@ -5,7 +5,7 @@ using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Rendering.Game
 {
-    // Отрисовщик снарядов, взрывов и ЭМИ-луча босса
+    // Отрисовщик снарядов, взрывов, ЭМИ-луча босса, искр попадания и всплывающих очков
     public class BattleEffectsRenderer
     {
         public void DrawBullets(SKCanvas canvas, TutorialDirector director, RenderPalette palette)
@@ -87,6 +87,64 @@ namespace SpaceInvaders.Rendering.Game
 
                 palette.FxPaint.Color = new SKColor(255, 225, 130, alpha);
                 canvas.DrawCircle(cx, cy, maxR * 0.55f * (1f - t * 0.6f), palette.FxPaint);
+            }
+        }
+
+        public void DrawHitSparks(SKCanvas canvas, TutorialDirector director, RenderPalette palette)
+        {
+            var sparks = director.World.Feel.HitSparks;
+            for (int i = 0; i < sparks.Length; i++)
+            {
+                var spark = sparks[i];
+                if (spark.Life <= 0f || spark.MaxLife <= 0f) continue;
+
+                float ratio = spark.Life / spark.MaxLife;
+                byte alpha = (byte)(235 * ratio);
+
+                palette.GlowPaint.Color = new SKColor(spark.R, spark.G, spark.B, (byte)(145 * ratio));
+                canvas.DrawCircle(spark.X, spark.Y, spark.Size * (1.2f + 0.4f * ratio), palette.GlowPaint);
+
+                palette.SparkPaint.Color = new SKColor(spark.R, spark.G, spark.B, alpha);
+                canvas.DrawCircle(spark.X, spark.Y, spark.Size * ratio, palette.SparkPaint);
+            }
+        }
+
+        public void DrawScorePopups(SKCanvas canvas, TutorialDirector director, RenderPalette palette)
+        {
+            var popups = director.World.Feel.ScorePopups;
+            for (int i = 0; i < popups.Length; i++)
+            {
+                var popup = popups[i];
+                if (popup.Life <= 0f || popup.MaxLife <= 0f || popup.Points <= 0) continue;
+
+                float progress = 1f - popup.Life / popup.MaxLife;
+                float alphaFactor = progress > 0.65f ? Math.Max(0f, 1f - (progress - 0.65f) / 0.35f) : 1f;
+                byte alpha = (byte)(245 * alphaFactor);
+                float popScale = progress < 0.18f ? (1.28f - 0.28f * (progress / 0.18f)) : 1.0f;
+
+                palette.TextPaint.TextSize = 11.5f * popScale;
+                palette.TextPaint.Color = new SKColor(8, 14, 26, (byte)(alpha * 0.72f));
+                string label = FormatPoints(popup.Points);
+                canvas.DrawText(label, popup.X + 0.8f, popup.Y + 0.8f, palette.TextPaint);
+
+                palette.TextPaint.Color = popup.Points >= 40
+                    ? new SKColor(255, 224, 115, alpha)
+                    : new SKColor(186, 230, 253, alpha);
+                canvas.DrawText(label, popup.X, popup.Y, palette.TextPaint);
+            }
+        }
+
+        private static string FormatPoints(int points)
+        {
+            switch (points)
+            {
+                case 20: return "+20";
+                case 25: return "+25";
+                case 35: return "+35";
+                case 40: return "+40";
+                case 50: return "+50";
+                case 500: return "+500";
+                default: return "+" + points;
             }
         }
     }

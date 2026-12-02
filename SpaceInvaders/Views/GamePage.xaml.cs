@@ -189,15 +189,23 @@ namespace SpaceInvaders.Views
             if (!_sessionStarted)
             {
                 _sessionStarted = true;
-                bool restored = false;
-                if (!_initialMoment.HasValue && !_showCompletionModal)
+                var pendingDebugEndless = !_viewModel.IsTutorial ? DebugSettings.ConsumePendingEndlessLaunch() : null;
+                if (pendingDebugEndless != null)
                 {
-                    restored = await _viewModel.TryRestoreDraftAsync();
+                    _viewModel.StartDebugEndlessWave(pendingDebugEndless.WaveNumber, pendingDebugEndless.Seed, pendingDebugEndless.ForcedFormation);
                 }
-
-                if (!restored)
+                else
                 {
-                    _viewModel.StartArrivalAnimation();
+                    bool restored = false;
+                    if (!_initialMoment.HasValue && !_showCompletionModal)
+                    {
+                        restored = await _viewModel.TryRestoreDraftAsync();
+                    }
+
+                    if (!restored)
+                    {
+                        _viewModel.StartArrivalAnimation();
+                    }
                 }
             }
 
@@ -352,6 +360,7 @@ namespace SpaceInvaders.Views
 
             await RootGrid.FadeTo(0, 180, Easing.CubicOut);
             await _navigation.ReplaceTopWithIntroAsync(true);
+            _viewModel?.Dispose();
         }
 
         // Перезапуск обучения из меню паузы с возвратом к 1-му слайду пролога
@@ -362,6 +371,7 @@ namespace SpaceInvaders.Views
 
             await RootGrid.FadeTo(0, 150, Easing.CubicOut);
             await _navigation.ReplaceTopWithIntroAsync(false);
+            _viewModel?.Dispose();
         }
 
         // Выход на главный экран из меню паузы или поражения
@@ -377,6 +387,7 @@ namespace SpaceInvaders.Views
             }
             await RootGrid.FadeTo(0, 150, Easing.CubicOut);
             await _navigation.PopToRootAsync(false);
+            _viewModel?.Dispose();
         }
 
         // Модальное открытие экрана результатов с анимацией (как в SettingsPage)

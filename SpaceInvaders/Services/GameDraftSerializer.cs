@@ -4,6 +4,7 @@ using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
 using System.Text;
+using System.Threading;
 using SpaceInvaders.Models;
 using SpaceInvaders.Models.Enemies;
 
@@ -36,6 +37,13 @@ namespace SpaceInvaders.Services
         [DataMember] public bool HighlightHealthBar { get; set; }
         [DataMember] public bool HighlightShieldBar { get; set; }
         [DataMember] public bool HighlightPauseButton { get; set; }
+
+        // Поля схемы v2: воспроизводимый RNG, последняя формация и таймер баннера волны
+        [DataMember] public ulong RngSeed { get; set; }
+        [DataMember] public ulong RngState { get; set; }
+        [DataMember] public bool HasRngState { get; set; }
+        [DataMember] public int LastFormation { get; set; }
+        [DataMember] public double WaveBannerTimer { get; set; }
 
         [DataMember] public PlayerDraftDto Player { get; set; }
         [DataMember] public List<EnemyDraftDto> Enemies { get; set; } = new List<EnemyDraftDto>();
@@ -84,6 +92,14 @@ namespace SpaceInvaders.Services
         [DataMember] public double Vy { get; set; }
         [DataMember] public double RotationAngle { get; set; }
 
+        // Поля ИИ схемы v2
+        [DataMember] public int AiTier { get; set; }
+        [DataMember] public double DodgeOffsetX { get; set; }
+        [DataMember] public double DodgeCooldown { get; set; }
+        [DataMember] public double DodgeTimer { get; set; }
+        [DataMember] public double DodgeDir { get; set; }
+        [DataMember] public bool LeadLocked { get; set; }
+
         // Поля астероида
         [DataMember] public int AsteroidKind { get; set; }
         [DataMember] public int VariantIndex { get; set; }
@@ -116,14 +132,20 @@ namespace SpaceInvaders.Services
         [DataMember] public bool IsFromPlayer { get; set; }
     }
 
-    // Версионированный сериализатор черновика боя GameDraft (SchemaVersion + PayloadJson)
+    // Версионированный сериализатор черновика боя GameDraft с мягкой миграцией схем v1 -> v2
     public static class GameDraftSerializer
     {
+        private static readonly ThreadLocal<DataContractJsonSerializer> PayloadSerializer =
+            new ThreadLocal<DataContractJsonSerializer>(() => new DataContractJsonSerializer(typeof(GameDraftPayload)));
+
         public static GameDraft Serialize(GameDraftPayload payload)
         {
             if (payload == null) return null;
 
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
+            if (payload.Enemies == null) payload.Enemies = new List<EnemyDraftDto>();
+            if (payload.Bullets == null) payload.Bullets = new List<BulletDraftDto>();
+
             string json = SerializeJson(payload);
 
             return new GameDraft
@@ -144,7 +166,8 @@ namespace SpaceInvaders.Services
         {
             payload = null;
             if (draft == null ||
-                draft.SchemaVersion != GameDraft.CurrentSchemaVersion ||
+                draft.SchemaVersion < GameDraft.MinSupportedSchemaVersion ||
+                draft.SchemaVersion > GameDraft.CurrentSchemaVersion ||
                 string.IsNullOrWhiteSpace(draft.PayloadJson))
             {
                 return false;
@@ -152,14 +175,31 @@ namespace SpaceInvaders.Services
 
             try
             {
-                var serializer = new DataContractJsonSerializer(typeof(GameDraftPayload));
                 byte[] bytes = Encoding.UTF8.GetBytes(draft.PayloadJson);
                 using (var ms = new MemoryStream(bytes))
                 {
-                    payload = serializer.ReadObject(ms) as GameDraftPayload;
+                    payload = PayloadSerializer.Value.ReadObject(ms) as GameDraftPayload;
                 }
 
-                if (payload == null || payload.SchemaVersion != GameDraft.CurrentSchemaVersion || payload.Player == null)
+                if (payload == null ||
+                    payload.Player == null ||
+                    payload.SchemaVersion < GameDraft.MinSupportedSchemaVersion ||
+                    payload.SchemaVersion > GameDraft.CurrentSchemaVersion ||
+                    payload.SchemaVersion != draft.SchemaVersion)
+                {
+                    payload = null;
+                    return false;
+                }
+
+                if (payload.Enemies == null) payload.Enemies = new List<EnemyDraftDto>();
+                if (payload.Bullets == null) payload.Bullets = new List<BulletDraftDto>();
+
+                if (payload.SchemaVersion == 1)
+                {
+                    MigrateV1ToV2(payload);
+                }
+
+                if (!ValidatePayload(payload))
                 {
                     payload = null;
                     return false;
@@ -173,6 +213,40 @@ namespace SpaceInvaders.Services
                 return false;
             }
         }
+
+        private static void MigrateV1ToV2(GameDraftPayload payload)
+        {
+            unchecked
+            {
+                ulong seed = (ulong)(payload.Score * 1315423911L)
+                    ^ ((ulong)payload.ArcadeWaveNumber * 2654435761UL)
+                    ^ (ulong)Math.Round(payload.Player.X * 100.0)
+                    ^ 0x9E3779B97F4A7C15UL;
+                payload.RngSeed = seed;
+                payload.RngState = seed;
+            }
+
+            payload.HasRngState = true;
+            payload.LastFormation = 0;
+            payload.WaveBannerTimer = 0;
+            payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
+        }
+
+        private static bool ValidatePayload(GameDraftPayload payload)
+        {
+            if (payload == null || payload.Player == null) return false;
+            if (payload.Score < 0 || payload.ArcadeWaveNumber < 0) return false;
+
+            var p = payload.Player;
+            if (!IsFinite(p.X) || !IsFinite(p.Y) || !IsFinite(p.Hp) || !IsFinite(p.MaxHp) || !IsFinite(p.Shield) || !IsFinite(p.MaxShield))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        private static bool IsFinite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
         public static EnemyDraftDto ToDto(EnemyBase enemy)
         {
@@ -202,6 +276,11 @@ namespace SpaceInvaders.Services
                     dto.MoveDir = scout.MoveDir;
                     dto.SwayTimer = scout.SwayTimer;
                     dto.ShootTimer = scout.ShootTimer;
+                    dto.AiTier = scout.AiTier;
+                    dto.DodgeOffsetX = scout.DodgeOffsetX;
+                    dto.DodgeCooldown = scout.DodgeCooldown;
+                    dto.DodgeTimer = scout.DodgeTimer;
+                    dto.DodgeDir = scout.DodgeDir;
                     break;
 
                 case DiverEnemy diver:
@@ -210,6 +289,8 @@ namespace SpaceInvaders.Services
                     dto.Vx = diver.Vx;
                     dto.Vy = diver.Vy;
                     dto.RotationAngle = diver.RotationAngle;
+                    dto.AiTier = diver.AiTier;
+                    dto.LeadLocked = diver.LeadLocked;
                     break;
 
                 case AsteroidEnemy asteroid:
@@ -252,7 +333,12 @@ namespace SpaceInvaders.Services
                     {
                         MoveDir = dto.MoveDir,
                         SwayTimer = dto.SwayTimer,
-                        ShootTimer = dto.ShootTimer
+                        ShootTimer = dto.ShootTimer,
+                        AiTier = dto.AiTier,
+                        DodgeOffsetX = dto.DodgeOffsetX,
+                        DodgeCooldown = dto.DodgeCooldown,
+                        DodgeTimer = dto.DodgeTimer,
+                        DodgeDir = dto.DodgeDir
                     };
                     break;
 
@@ -262,7 +348,9 @@ namespace SpaceInvaders.Services
                         StateTimer = dto.StateTimer,
                         Vx = dto.Vx,
                         Vy = dto.Vy,
-                        RotationAngle = dto.RotationAngle
+                        RotationAngle = dto.RotationAngle,
+                        AiTier = dto.AiTier,
+                        LeadLocked = dto.LeadLocked
                     };
                     break;
 
@@ -308,10 +396,9 @@ namespace SpaceInvaders.Services
 
         private static string SerializeJson(GameDraftPayload payload)
         {
-            var serializer = new DataContractJsonSerializer(typeof(GameDraftPayload));
             using (var ms = new MemoryStream())
             {
-                serializer.WriteObject(ms, payload);
+                PayloadSerializer.Value.WriteObject(ms, payload);
                 return Encoding.UTF8.GetString(ms.ToArray());
             }
         }

@@ -27,6 +27,10 @@ namespace SpaceInvaders.ViewModels
         private string _callsignDraft = string.Empty;
         private string _callsignStatus = string.Empty;
         private bool _isCallsignBusy;
+        private int _endlessWaveNumber = 1;
+        private string _endlessSeedInput = "42";
+        private string _endlessStatus = string.Empty;
+        private WaveFormationType? _selectedFormation;
 
         public bool IsDebugEnabled => DebugSettings.Enabled;
         public bool IsDebugDisabled => !DebugSettings.Enabled;
@@ -75,6 +79,67 @@ namespace SpaceInvaders.ViewModels
             _profile?.CallsignChangesCount ?? 0,
             PlayerProfileService.MaxCallsignChanges);
 
+        public int EndlessWaveNumber
+        {
+            get => _endlessWaveNumber;
+            private set
+            {
+                if (SetProperty(ref _endlessWaveNumber, value))
+                {
+                    OnPropertyChanged(nameof(EndlessAiTierInfo));
+                }
+            }
+        }
+
+        public string EndlessAiTierInfo => string.Format(
+            Loc("Debug_EndlessAiTierFormat", "Волна {0} • Уровень ИИ: {1}"),
+            EndlessWaveNumber,
+            EnemyAiCoordinator.GetAiTier(EndlessWaveNumber));
+
+        public string EndlessSeedInput
+        {
+            get => _endlessSeedInput;
+            set
+            {
+                if (SetProperty(ref _endlessSeedInput, value))
+                {
+                    EndlessStatus = string.Empty;
+                }
+            }
+        }
+
+        public string EndlessStatus
+        {
+            get => _endlessStatus;
+            private set
+            {
+                if (SetProperty(ref _endlessStatus, value))
+                {
+                    OnPropertyChanged(nameof(HasEndlessStatus));
+                }
+            }
+        }
+
+        public bool HasEndlessStatus => !string.IsNullOrWhiteSpace(EndlessStatus);
+
+        public SettingsViewModel.PillVisual AutoFormationPill =>
+            SettingsViewModel.PillVisual.Build(!_selectedFormation.HasValue, _themeService);
+
+        public SettingsViewModel.PillVisual LineFormationPill =>
+            SettingsViewModel.PillVisual.Build(_selectedFormation == WaveFormationType.Line, _themeService);
+
+        public SettingsViewModel.PillVisual VeeWedgeFormationPill =>
+            SettingsViewModel.PillVisual.Build(_selectedFormation == WaveFormationType.VeeWedge, _themeService);
+
+        public SettingsViewModel.PillVisual FlankPincerFormationPill =>
+            SettingsViewModel.PillVisual.Build(_selectedFormation == WaveFormationType.FlankPincer, _themeService);
+
+        public SettingsViewModel.PillVisual EscortDiamondFormationPill =>
+            SettingsViewModel.PillVisual.Build(_selectedFormation == WaveFormationType.EscortDiamond, _themeService);
+
+        public SettingsViewModel.PillVisual StaggeredEchelonFormationPill =>
+            SettingsViewModel.PillVisual.Build(_selectedFormation == WaveFormationType.StaggeredEchelon, _themeService);
+
         public List<DebugCategoryItem> Categories { get; private set; } = new List<DebugCategoryItem>();
 
         public ICommand BackCommand { get; }
@@ -82,9 +147,15 @@ namespace SpaceInvaders.ViewModels
         public ICommand SelectUpdateChannelCommand { get; }
         public ICommand ApplyCallsignCommand { get; }
         public ICommand ResetCallsignLimitCommand { get; }
+        public ICommand StepEndlessWaveCommand { get; }
+        public ICommand SetEndlessWavePresetCommand { get; }
+        public ICommand SelectFormationCommand { get; }
+        public ICommand RandomSeedCommand { get; }
+        public ICommand LaunchEndlessWaveCommand { get; }
 
         public event Action RequestBack;
         public event Action RequestOpenTutorial;
+        public event Action<int, ulong, WaveFormationType?> RequestLaunchEndlessWave;
 
         public DebugMenuViewModel() : this(
             App.GetService<ILocalizationService>(),
@@ -118,6 +189,11 @@ namespace SpaceInvaders.ViewModels
             SelectUpdateChannelCommand = new Command<string>(SelectUpdateChannel);
             ApplyCallsignCommand = new Command(async () => await ApplyCallsignAsync());
             ResetCallsignLimitCommand = new Command(ResetCallsignLimit);
+            StepEndlessWaveCommand = new Command<string>(StepEndlessWave);
+            SetEndlessWavePresetCommand = new Command<string>(SetEndlessWavePreset);
+            SelectFormationCommand = new Command<string>(SelectFormation);
+            RandomSeedCommand = new Command(GenerateRandomSeed);
+            LaunchEndlessWaveCommand = new Command(LaunchEndlessWave);
 
             _callsignDraft = _profile?.PlayerCallsign ?? string.Empty;
             RebuildCategories();
@@ -200,12 +276,87 @@ namespace SpaceInvaders.ViewModels
             RebuildCategories();
             NotifyChannelChanged();
             OnPropertyChanged(nameof(CallsignLimitInfo));
+            OnPropertyChanged(nameof(EndlessAiTierInfo));
         }
 
         private void OnThemeChanged(string _)
         {
             OnPropertyChanged(nameof(StableChannelPill));
             OnPropertyChanged(nameof(DeveloperChannelPill));
+            NotifyFormationChanged();
+        }
+
+        private void StepEndlessWave(string deltaText)
+        {
+            if (!int.TryParse(deltaText, out int delta)) return;
+            EndlessWaveNumber = Math.Max(1, Math.Min(99, EndlessWaveNumber + delta));
+        }
+
+        private void SetEndlessWavePreset(string waveText)
+        {
+            if (!int.TryParse(waveText, out int wave)) return;
+            EndlessWaveNumber = Math.Max(1, Math.Min(99, wave));
+        }
+
+        private void SelectFormation(string key)
+        {
+            switch (key)
+            {
+                case "line":
+                    _selectedFormation = WaveFormationType.Line;
+                    break;
+                case "vee":
+                    _selectedFormation = WaveFormationType.VeeWedge;
+                    break;
+                case "flank":
+                    _selectedFormation = WaveFormationType.FlankPincer;
+                    break;
+                case "escort":
+                    _selectedFormation = WaveFormationType.EscortDiamond;
+                    break;
+                case "echelon":
+                    _selectedFormation = WaveFormationType.StaggeredEchelon;
+                    break;
+                default:
+                    _selectedFormation = null;
+                    break;
+            }
+
+            NotifyFormationChanged();
+        }
+
+        private void GenerateRandomSeed()
+        {
+            EndlessSeedInput = DeterministicRng.CreateDefaultSeed().ToString();
+        }
+
+        public void LaunchEndlessWave()
+        {
+            string trimmed = (EndlessSeedInput ?? string.Empty).Trim();
+            ulong seed;
+            if (string.IsNullOrEmpty(trimmed))
+            {
+                seed = DeterministicRng.CreateDefaultSeed();
+                EndlessSeedInput = seed.ToString();
+            }
+            else if (!ulong.TryParse(trimmed, out seed))
+            {
+                EndlessStatus = Loc("Debug_EndlessInvalidSeed", "Введите целое неотрицательное число для seed");
+                return;
+            }
+
+            EndlessStatus = string.Empty;
+            RequestLaunchEndlessWave?.Invoke(EndlessWaveNumber, seed, _selectedFormation);
+        }
+
+        private void NotifyFormationChanged()
+        {
+            OnPropertyChanged(nameof(AutoFormationPill));
+            OnPropertyChanged(nameof(LineFormationPill));
+            OnPropertyChanged(nameof(VeeWedgeFormationPill));
+            OnPropertyChanged(nameof(FlankPincerFormationPill));
+            OnPropertyChanged(nameof(EscortDiamondFormationPill));
+            OnPropertyChanged(nameof(StaggeredEchelonFormationPill));
         }
 
         private void NotifyChannelChanged()

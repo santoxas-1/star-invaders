@@ -94,6 +94,16 @@ namespace SpaceInvaders.Services
             await DismissAllModalsAsync(true);
         }
 
+        public async Task ReplaceDebugWithEndlessAsync()
+        {
+            if (Shell.Current != null && Shell.Current.Navigation?.NavigationStack?.Count > 1)
+            {
+                await GoToAsync("//menu", false);
+            }
+            await GoToAsync(BuildGameUri("//menu/game", false, false, null), false);
+            await DismissAllModalsAsync(true);
+        }
+
         public async Task CloseModalToRootAsync(bool animated = true)
         {
             await PopToRootAsync(false);

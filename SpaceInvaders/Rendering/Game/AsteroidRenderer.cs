@@ -42,7 +42,17 @@ namespace SpaceInvaders.Rendering.Game
             bool isSmall = rock.IsSmall;
 
             canvas.Save();
+            if (rock.HitKickTimer > 0)
+            {
+                float k = Math.Min(1f, (float)rock.HitKickTimer / 0.11f);
+                canvas.Translate(0f, -2.5f * k);
+            }
             canvas.Translate(cx, cy);
+            if (rock.HitKickTimer > 0)
+            {
+                float k = Math.Min(1f, (float)rock.HitKickTimer / 0.11f);
+                canvas.Scale(1f + 0.06f * k, 1f - 0.06f * k);
+            }
             canvas.RotateDegrees((float)rock.RotationAngle);
             if (rock.FlipX || rock.FlipY)
             {

@@ -7,7 +7,7 @@ using SpaceInvaders.Services;
 namespace SpaceInvaders.Rendering
 {
     // Координатор отрисовки боевого кадра поверх специализированных рендереров слоёв
-    public class GameRenderer
+    public class GameRenderer : IDisposable
     {
         private readonly SpaceBackgroundRenderer _background = new SpaceBackgroundRenderer();
         private readonly RenderPalette _palette = new RenderPalette();
@@ -17,6 +17,7 @@ namespace SpaceInvaders.Rendering
         private readonly GameHudRenderer _hudRenderer = new GameHudRenderer();
 
         private float _animTime;
+        private bool _disposed;
 
         public float AnimTime => _animTime;
 
@@ -44,6 +45,8 @@ namespace SpaceInvaders.Rendering
 
         public void Update(double dt, Player player)
         {
+            if (_disposed) return;
+
             float fdt = (float)dt;
             _animTime += fdt;
 
@@ -68,7 +71,7 @@ namespace SpaceInvaders.Rendering
             bool showOnScreenControls = false,
             OnScreenControlState onScreenControls = default)
         {
-            if (canvas == null || width <= 0 || height <= 0) return;
+            if (_disposed || canvas == null || width <= 0 || height <= 0) return;
 
             float scale = (float)width / (float)GameConfig.VirtualWidth;
             float virtualHeight = (float)height / scale;
@@ -77,12 +80,14 @@ namespace SpaceInvaders.Rendering
             canvas.Save();
             canvas.Scale(scale, scale);
 
-            if (director != null && director.ScreenShakeTimer > 0)
+            if (director != null)
             {
-                float shakeAmp = (float)(director.ScreenShakeTimer * 8.5);
-                float sx = (float)(Math.Sin(_animTime * 95f) * shakeAmp);
-                float sy = (float)(Math.Cos(_animTime * 110f) * shakeAmp * 0.7f);
-                canvas.Translate(sx, sy);
+                float sx = director.World.Feel.ShakeOffsetX;
+                float sy = director.World.Feel.ShakeOffsetY;
+                if (sx != 0f || sy != 0f)
+                {
+                    canvas.Translate(sx, sy);
+                }
             }
 
             _background.Draw(canvas, (float)GameConfig.VirtualWidth, virtualHeight);
@@ -94,6 +99,8 @@ namespace SpaceInvaders.Rendering
                 _enemyRegistry.DrawAll(canvas, director, _palette, _animTime);
                 _effectsRenderer.DrawEmpBeam(canvas, director, virtualHeight, _palette);
                 _effectsRenderer.DrawExplosions(canvas, director, _palette);
+                _effectsRenderer.DrawHitSparks(canvas, director, _palette);
+                _effectsRenderer.DrawScorePopups(canvas, director, _palette);
             }
 
             _playerRenderer.DrawShipAndHint(canvas, player, director, _palette, _animTime, countdownDigit, isPausedDimmed);
@@ -107,12 +114,25 @@ namespace SpaceInvaders.Rendering
             if (director != null)
             {
                 _hudRenderer.DrawBossHpBar(canvas, director, _palette);
+                if (!isPausedDimmed && countdownDigit <= 0)
+                {
+                    _hudRenderer.DrawWaveBanner(canvas, director, _palette);
+                }
                 _hudRenderer.DrawDamageAndHyperjumpFlash(canvas, player, director, virtualHeight, _palette);
             }
 
             _hudRenderer.DrawPauseOverlayAndCountdown(canvas, virtualHeight, countdownDigit, countdownProgress, isPausedDimmed, _palette);
 
             canvas.Restore();
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+
+            _palette.Dispose();
+            _background.Dispose();
         }
 
         public static void DrawGearIcon(SKCanvas canvas, int width, int height, bool isHighlighted = false, float animTime = 0f) =>

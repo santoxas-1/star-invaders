@@ -6,28 +6,48 @@ using SpaceInvaders.Models.Enemies;
 namespace SpaceInvaders.Services
 {
     // Общее боевое ядро для обучения, бесконечного режима и будущей кампании:
-    // враги, пули, AABB-коллизии, взрывы, очки и эффекты урона/ЭМИ
+    // враги, пули, AABB-коллизии, взрывы, очки, тактический ИИ и game-feel
     public class BattleWorld
     {
-        public Random Rng { get; } = new Random();
+        public DeterministicRng Rng { get; } = new DeterministicRng(DeterministicRng.CreateDefaultSeed());
+        public GameFeelController Feel { get; } = new GameFeelController();
+        public EnemyAiCoordinator EnemyAi { get; } = new EnemyAiCoordinator();
 
         public List<EnemyBase> Enemies { get; } = new List<EnemyBase>();
         public List<Bullet> Bullets { get; } = new List<Bullet>();
         public List<Explosion> Explosions { get; } = new List<Explosion>();
 
         public int Score { get; private set; }
+        public bool IsEndlessAiEnabled { get; set; }
+        public int CurrentWaveNumber { get; set; }
+        public double PlayerVx { get; private set; }
+        public double PlayerVy { get; private set; }
 
         public void RestoreScore(int score)
         {
             Score = score > 0 ? score : 0;
         }
+
+        public void SetSeed(ulong seed)
+        {
+            Rng.Reset(seed);
+        }
+
+        public void RestoreRngState(ulong seed, ulong state)
+        {
+            Rng.RestoreState(seed, state);
+        }
+
         public double MuzzleFlashTimer { get; private set; }
-        public double ScreenShakeTimer { get; private set; }
+        public double ScreenShakeTimer => Feel.Trauma / GameFeelController.TraumaDecayPerSecond;
         public double EmpBeamTimer { get; private set; }
         public double EmpBeamX { get; private set; }
         public double EmpBeamTopY { get; private set; }
 
         private double _playerFireTimer;
+        private double _prevPlayerX;
+        private double _prevPlayerY;
+        private bool _hasPrevPlayerPos;
 
         public event Action OnPlayerDestroyed;
         public event Action OnDiverTelegraphing;
@@ -37,11 +57,17 @@ namespace SpaceInvaders.Services
             Enemies.Clear();
             Bullets.Clear();
             Explosions.Clear();
+            Feel.Reset();
+            EnemyAi.Reset();
             Score = 0;
             MuzzleFlashTimer = 0;
-            ScreenShakeTimer = 0;
             EmpBeamTimer = 0;
             _playerFireTimer = 0;
+            _prevPlayerX = 0;
+            _prevPlayerY = 0;
+            _hasPrevPlayerPos = false;
+            PlayerVx = 0;
+            PlayerVy = 0;
         }
 
         public void AddEnemy(EnemyBase enemy)
@@ -70,9 +96,9 @@ namespace SpaceInvaders.Services
 
         public void TriggerShake(double duration)
         {
-            if (duration > ScreenShakeTimer)
+            if (duration > 0)
             {
-                ScreenShakeTimer = duration;
+                Feel.AddTrauma(Math.Min(0.85, duration * GameFeelController.TraumaDecayPerSecond));
             }
         }
 
@@ -99,10 +125,14 @@ namespace SpaceInvaders.Services
             OnDiverTelegraphing?.Invoke();
         }
 
+        public double StepRealTime(double realDt)
+        {
+            return Feel.StepRealTime(realDt);
+        }
+
         public void StepTimers(double dt)
         {
             if (MuzzleFlashTimer > 0) MuzzleFlashTimer = Math.Max(0, MuzzleFlashTimer - dt);
-            if (ScreenShakeTimer > 0) ScreenShakeTimer = Math.Max(0, ScreenShakeTimer - dt);
             if (EmpBeamTimer > 0) EmpBeamTimer = Math.Max(0, EmpBeamTimer - dt);
         }
 
@@ -145,13 +175,59 @@ namespace SpaceInvaders.Services
             }
 
             MuzzleFlashTimer = 0.05;
+            Feel.OnPlayerFire();
         }
 
         public void UpdateCombat(double dt, Player player)
         {
+            TrackPlayerVelocity(player, dt);
+            EnemyAi.Step(dt);
             UpdateEnemies(dt, player);
             UpdateBullets(dt, player);
             UpdateExplosions(dt);
+        }
+
+        private void TrackPlayerVelocity(Player player, double dt)
+        {
+            if (player == null || dt <= 0.0001)
+            {
+                return;
+            }
+
+            if (!_hasPrevPlayerPos)
+            {
+                _prevPlayerX = player.X;
+                _prevPlayerY = player.Y;
+                _hasPrevPlayerPos = true;
+                PlayerVx = 0;
+                PlayerVy = 0;
+                return;
+            }
+
+            double dx = player.X - _prevPlayerX;
+            double dy = player.Y - _prevPlayerY;
+            _prevPlayerX = player.X;
+            _prevPlayerY = player.Y;
+
+            if (Math.Abs(dx) > 120.0 || Math.Abs(dy) > 120.0)
+            {
+                PlayerVx = 0;
+                PlayerVy = 0;
+                return;
+            }
+
+            double rawVx = ClampVelocity(dx / dt, 360.0);
+            double rawVy = ClampVelocity(dy / dt, 360.0);
+            double blend = Math.Min(1.0, dt * 12.0);
+            PlayerVx += (rawVx - PlayerVx) * blend;
+            PlayerVy += (rawVy - PlayerVy) * blend;
+        }
+
+        private static double ClampVelocity(double v, double maxAbs)
+        {
+            if (v > maxAbs) return maxAbs;
+            if (v < -maxAbs) return -maxAbs;
+            return v;
         }
 
         private void UpdateEnemies(double dt, Player player)
@@ -167,6 +243,11 @@ namespace SpaceInvaders.Services
                 if (enemy.HitFlashTimer > 0)
                 {
                     enemy.HitFlashTimer = Math.Max(0, enemy.HitFlashTimer - dt);
+                }
+
+                if (enemy.HitKickTimer > 0)
+                {
+                    enemy.HitKickTimer = Math.Max(0, enemy.HitKickTimer - dt);
                 }
 
                 enemy.Update(this, player, dt);
@@ -203,6 +284,8 @@ namespace SpaceInvaders.Services
 
                         if (bullet.Intersects(enemy.X, enemy.Y, enemy.Width, enemy.Height))
                         {
+                            double hitX = bullet.X + bullet.Width * 0.5;
+                            double hitY = bullet.Y;
                             bullet.IsActive = false;
                             bool killed = enemy.ApplyDamage(bullet.Damage);
 
@@ -213,6 +296,11 @@ namespace SpaceInvaders.Services
                                 Score += enemy.Points;
                                 Explosions.Add(new Explosion(enemy.X - 6, enemy.Y - 6, enemy.Width + 12, enemy.Height + 12, 0.36));
                                 enemy.OnKilled(this);
+                                Feel.OnEnemyKilled(enemy, Rng);
+                            }
+                            else
+                            {
+                                Feel.OnEnemyHit(hitX, hitY, Rng);
                             }
                             break;
                         }
@@ -232,12 +320,15 @@ namespace SpaceInvaders.Services
 
         public void DamagePlayer(Player player, double damage)
         {
+            bool hadShield = player != null && !player.ShieldsFried && player.Shield > 0;
             if (player != null && player.TakeDamage(damage))
             {
-                TriggerShake(0.22);
+                bool shieldBroken = hadShield && player.Shield <= 0;
+                Feel.OnPlayerDamaged(shieldBroken);
                 if (!player.IsAlive)
                 {
                     Explosions.Add(new Explosion(player.X - 10, player.Y - 10, player.Width + 20, player.Height + 20, 0.55));
+                    Feel.AddTrauma(0.35);
                     OnPlayerDestroyed?.Invoke();
                 }
             }

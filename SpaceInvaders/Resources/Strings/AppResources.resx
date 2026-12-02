@@ -862,4 +862,55 @@
   <data name="Debug_UpdateChannelDevNote" xml:space="preserve">
     <value>Все релизы с GitHub, включая рабочие подрелизы 0.60x и 0.70x</value>
   </data>
+  <data name="Game_WaveBannerFormat" xml:space="preserve">
+    <value>ВОЛНА {0}</value>
+  </data>
+  <data name="Formation_Line" xml:space="preserve">
+    <value>Шеренга</value>
+  </data>
+  <data name="Formation_VeeWedge" xml:space="preserve">
+    <value>Клин «V»</value>
+  </data>
+  <data name="Formation_FlankPincer" xml:space="preserve">
+    <value>Фланги</value>
+  </data>
+  <data name="Formation_EscortDiamond" xml:space="preserve">
+    <value>Эскорт</value>
+  </data>
+  <data name="Formation_StaggeredEchelon" xml:space="preserve">
+    <value>Эшелон</value>
+  </data>
+  <data name="Debug_SectionEndless" xml:space="preserve">
+    <value>БЕСКОНЕЧНЫЙ РЕЖИМ (ВОЛНЫ И ИИ)</value>
+  </data>
+  <data name="Debug_EndlessTitle" xml:space="preserve">
+    <value>Тест волн, формаций и seed</value>
+  </data>
+  <data name="Debug_EndlessWaveLabel" xml:space="preserve">
+    <value>Номер волны:</value>
+  </data>
+  <data name="Debug_EndlessAiTierFormat" xml:space="preserve">
+    <value>Волна {0} • Уровень ИИ: {1}</value>
+  </data>
+  <data name="Debug_EndlessFormationLabel" xml:space="preserve">
+    <value>Формация:</value>
+  </data>
+  <data name="Debug_EndlessFormationAuto" xml:space="preserve">
+    <value>Авто</value>
+  </data>
+  <data name="Debug_EndlessSeedLabel" xml:space="preserve">
+    <value>Seed генератора:</value>
+  </data>
+  <data name="Debug_EndlessSeedPlaceholder" xml:space="preserve">
+    <value>Число, например 42</value>
+  </data>
+  <data name="Debug_EndlessRandomSeed" xml:space="preserve">
+    <value>СЛУЧАЙНЫЙ SEED</value>
+  </data>
+  <data name="Debug_EndlessLaunch" xml:space="preserve">
+    <value>ЗАПУСТИТЬ ВОЛНУ</value>
+  </data>
+  <data name="Debug_EndlessInvalidSeed" xml:space="preserve">
+    <value>Введите целое неотрицательное число для seed</value>
+  </data>
 </root>
