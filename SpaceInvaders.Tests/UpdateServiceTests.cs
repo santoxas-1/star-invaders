@@ -47,7 +47,11 @@ namespace SpaceInvaders.Tests
             {
                 CleanupCalls++;
                 if (!Directory.Exists(CacheDir)) return;
-                foreach (string f in Directory.GetFiles(CacheDir, "*"))
+                foreach (string f in Directory.GetFiles(CacheDir, "*.apk"))
+                {
+                    File.Delete(f);
+                }
+                foreach (string f in Directory.GetFiles(CacheDir, "*.part"))
                 {
                     File.Delete(f);
                 }
@@ -280,6 +284,202 @@ namespace SpaceInvaders.Tests
             bool ok = GameDraftSerializer.TryDeserialize(legacyDraft, out var payload);
             Assert.IsFalse(ok);
             Assert.IsNull(payload);
+        }
+
+        [TestMethod]
+        public async Task CheckForUpdates_Cooldown_SkipsHttpWithin30sAndResetsOnChannelChange()
+        {
+            var installer = new FakePackageInstaller { VersionName = "0.607", VersionCode = 60007 };
+            int httpCalls = 0;
+            var channel = UpdateChannel.Developer;
+            int revision = 1;
+            DateTime now = new DateTime(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
+
+            var handler = new FakeHttpMessageHandler(_ =>
+            {
+                httpCalls++;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(SampleReleasesJson, Encoding.UTF8, "application/json")
+                };
+            });
+
+            try
+            {
+                var service = new GitHubUpdateService(
+                    installer,
+                    handler,
+                    () => channel,
+                    () => revision,
+                    GitHubUpdateService.DefaultReleasesEndpoint,
+                    () => now,
+                    TimeSpan.FromSeconds(30));
+
+                var first = await service.CheckForUpdatesAsync();
+                Assert.AreEqual(UpdateCheckStatus.UpdateAvailable, first.Status);
+                Assert.AreEqual(1, httpCalls);
+
+                // Через 10 секунд повторный клик берёт результат из кэша без HTTP-запроса
+                now = now.AddSeconds(10);
+                var second = await service.CheckForUpdatesAsync();
+                Assert.AreEqual(UpdateCheckStatus.UpdateAvailable, second.Status);
+                Assert.AreEqual("0.6012", second.UpdateInfo.VersionName);
+                Assert.AreEqual(1, httpCalls);
+
+                // Смена канала сразу сбрасывает кулдаун
+                channel = UpdateChannel.Stable;
+                revision = 2;
+                var third = await service.CheckForUpdatesAsync();
+                Assert.AreEqual(UpdateCheckStatus.UpToDate, third.Status);
+                Assert.AreEqual(2, httpCalls);
+
+                // После истечения 30 секунд выполняется новый запрос
+                now = now.AddSeconds(31);
+                var fourth = await service.CheckForUpdatesAsync();
+                Assert.AreEqual(UpdateCheckStatus.UpToDate, fourth.Status);
+                Assert.AreEqual(3, httpCalls);
+            }
+            finally
+            {
+                if (Directory.Exists(installer.CacheDir)) Directory.Delete(installer.CacheDir, true);
+            }
+        }
+
+        [TestMethod]
+        public async Task CheckForUpdates_Error_IsNotCachedByCooldown()
+        {
+            var installer = new FakePackageInstaller();
+            int httpCalls = 0;
+            DateTime now = new DateTime(2026, 12, 2, 10, 0, 0, DateTimeKind.Utc);
+
+            var handler = new FakeHttpMessageHandler(_ =>
+            {
+                httpCalls++;
+                if (httpCalls == 1)
+                {
+                    return new HttpResponseMessage(HttpStatusCode.Forbidden);
+                }
+
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(SampleReleasesJson, Encoding.UTF8, "application/json")
+                };
+            });
+
+            try
+            {
+                var service = new GitHubUpdateService(
+                    installer,
+                    handler,
+                    () => UpdateChannel.Developer,
+                    () => 0,
+                    GitHubUpdateService.DefaultReleasesEndpoint,
+                    () => now,
+                    TimeSpan.FromSeconds(30));
+
+                var err = await service.CheckForUpdatesAsync();
+                Assert.AreEqual(UpdateCheckStatus.Error, err.Status);
+                Assert.AreEqual(1, httpCalls);
+
+                // Повтор сразу же (через 1 секунду) после ошибки должен идти в сеть, а не в кэш
+                now = now.AddSeconds(1);
+                var ok = await service.CheckForUpdatesAsync();
+                Assert.AreEqual(UpdateCheckStatus.UpdateAvailable, ok.Status);
+                Assert.AreEqual(2, httpCalls);
+            }
+            finally
+            {
+                if (Directory.Exists(installer.CacheDir)) Directory.Delete(installer.CacheDir, true);
+            }
+        }
+
+        [TestMethod]
+        public async Task CheckForUpdates_ETag304_PersistsAcrossRestartsAndPreservedOnApkCleanup()
+        {
+            var installer = new FakePackageInstaller { VersionName = "0.607", VersionCode = 60007 };
+            string seenIfNoneMatch = null;
+            int callIndex = 0;
+
+            var handler = new FakeHttpMessageHandler(req =>
+            {
+                callIndex++;
+                if (req.Headers.TryGetValues("If-None-Match", out var vals))
+                {
+                    seenIfNoneMatch = string.Join(",", vals);
+                }
+
+                if (callIndex == 1)
+                {
+                    var resp = new HttpResponseMessage(HttpStatusCode.OK)
+                    {
+                        Content = new StringContent(SampleReleasesJson, Encoding.UTF8, "application/json")
+                    };
+                    resp.Headers.TryAddWithoutValidation("ETag", "W/\"etag-v06012\"");
+                    return resp;
+                }
+
+                return new HttpResponseMessage(HttpStatusCode.NotModified);
+            });
+
+            try
+            {
+                // Первый запуск игры: получаем 200 OK и сохраняем ETag на диск
+                var firstSession = new GitHubUpdateService(installer, handler, () => UpdateChannel.Developer, () => 0);
+                var firstResult = await firstSession.CheckForUpdatesAsync();
+                Assert.AreEqual(UpdateCheckStatus.UpdateAvailable, firstResult.Status);
+                Assert.IsNull(seenIfNoneMatch);
+
+                // Очистка старых APK при старте не должна удалять кэш ETag
+                Directory.CreateDirectory(installer.CacheDir);
+                File.WriteAllText(Path.Combine(installer.CacheDir, "old.apk"), "apk");
+                firstSession.CleanupOldDownloads();
+                Assert.IsFalse(File.Exists(Path.Combine(installer.CacheDir, "old.apk")));
+
+                // Новый экземпляр (имитация перезапуска игры): отправляет If-None-Match и получает 304
+                var restartedSession = new GitHubUpdateService(installer, handler, () => UpdateChannel.Developer, () => 0);
+                var secondResult = await restartedSession.CheckForUpdatesAsync();
+                Assert.AreEqual("W/\"etag-v06012\"", seenIfNoneMatch);
+                Assert.AreEqual(UpdateCheckStatus.UpdateAvailable, secondResult.Status);
+                Assert.AreEqual("0.6012", secondResult.UpdateInfo.VersionName);
+            }
+            finally
+            {
+                if (Directory.Exists(installer.CacheDir)) Directory.Delete(installer.CacheDir, true);
+            }
+        }
+
+        [TestMethod]
+        public async Task CheckForUpdates_CorruptedDiskCache_IgnoresCacheAndFetchesFresh()
+        {
+            var installer = new FakePackageInstaller { VersionName = "0.607", VersionCode = 60007 };
+            Directory.CreateDirectory(installer.CacheDir);
+            File.WriteAllText(Path.Combine(installer.CacheDir, "releases_cache.json"), "{broken-json");
+
+            string seenIfNoneMatch = null;
+            var handler = new FakeHttpMessageHandler(req =>
+            {
+                if (req.Headers.TryGetValues("If-None-Match", out var vals))
+                {
+                    seenIfNoneMatch = string.Join(",", vals);
+                }
+
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(SampleReleasesJson, Encoding.UTF8, "application/json")
+                };
+            });
+
+            try
+            {
+                var service = new GitHubUpdateService(installer, handler, () => UpdateChannel.Developer, () => 0);
+                var result = await service.CheckForUpdatesAsync();
+                Assert.IsNull(seenIfNoneMatch);
+                Assert.AreEqual(UpdateCheckStatus.UpdateAvailable, result.Status);
+            }
+            finally
+            {
+                if (Directory.Exists(installer.CacheDir)) Directory.Delete(installer.CacheDir, true);
+            }
         }
     }
 }

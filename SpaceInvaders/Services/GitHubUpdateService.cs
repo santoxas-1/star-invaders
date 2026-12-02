@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
@@ -19,8 +20,10 @@ namespace SpaceInvaders.Services
         public const string DefaultReleasesEndpoint =
             "https://api.github.com/repos/santoxas-1/star-invaders/releases?per_page=30";
 
+        private const string ReleasesCacheFileName = "releases_cache.json";
         private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(5);
         private static readonly TimeSpan DownloadTimeout = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan DefaultCooldown = TimeSpan.FromSeconds(30);
         private static readonly Regex MarkdownHeadingRegex = new Regex(@"^\s{0,3}#{1,6}\s*", RegexOptions.Multiline | RegexOptions.Compiled);
         private static readonly Regex MarkdownBoldRegex = new Regex(@"\*\*(.*?)\*\*|`(.*?)`", RegexOptions.Compiled);
 
@@ -28,10 +31,15 @@ namespace SpaceInvaders.Services
         private readonly HttpClient _httpClient;
         private readonly Func<UpdateChannel> _channelProvider;
         private readonly Func<int> _revisionProvider;
+        private readonly Func<DateTime> _utcNowProvider;
+        private readonly TimeSpan _cooldown;
         private readonly string _releasesEndpoint;
 
         private bool _autoCheckDoneInSession;
         private int _lastCheckedRevision = -1;
+        private DateTime _lastSuccessUtc = DateTime.MinValue;
+        private int _lastSuccessRevision = -1;
+        private List<GitHubReleaseDto> _lastSuccessReleases;
 
         public string CurrentVersionName => _installer.GetCurrentVersionName();
         public int CurrentVersionCode => _installer.GetCurrentVersionCode();
@@ -46,7 +54,9 @@ namespace SpaceInvaders.Services
             HttpMessageHandler messageHandler,
             Func<UpdateChannel> channelProvider = null,
             Func<int> revisionProvider = null,
-            string releasesEndpoint = DefaultReleasesEndpoint)
+            string releasesEndpoint = DefaultReleasesEndpoint,
+            Func<DateTime> utcNowProvider = null,
+            TimeSpan? cooldown = null)
         {
             _installer = installer ?? new DefaultAppPackageInstaller();
             _httpClient = messageHandler != null ? new HttpClient(messageHandler) : new HttpClient();
@@ -62,6 +72,8 @@ namespace SpaceInvaders.Services
 
             _channelProvider = channelProvider ?? (() => DebugSettings.EffectiveUpdateChannel);
             _revisionProvider = revisionProvider ?? (() => DebugSettings.ChannelRevision);
+            _utcNowProvider = utcNowProvider ?? (() => DateTime.UtcNow);
+            _cooldown = cooldown ?? DefaultCooldown;
             _releasesEndpoint = string.IsNullOrWhiteSpace(releasesEndpoint)
                 ? DefaultReleasesEndpoint
                 : releasesEndpoint;
@@ -86,14 +98,41 @@ namespace SpaceInvaders.Services
 
         public async Task<UpdateCheckResult> CheckForUpdatesAsync(CancellationToken ct = default)
         {
+            int revision = _revisionProvider();
+            DateTime now = _utcNowProvider();
+
+            if (_lastSuccessReleases != null &&
+                _lastSuccessRevision == revision &&
+                _cooldown > TimeSpan.Zero &&
+                (now - _lastSuccessUtc) < _cooldown)
+            {
+                return BuildCheckResult(_lastSuccessReleases);
+            }
+
             try
             {
+                List<GitHubReleaseDto> cachedReleases = null;
+                string cachedETag = null;
+                TryLoadValidCache(out cachedETag, out cachedReleases);
+
                 using (var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                using (var request = new HttpRequestMessage(HttpMethod.Get, _releasesEndpoint))
                 {
                     timeoutCts.CancelAfter(CheckTimeout);
 
-                    using (var response = await _httpClient.GetAsync(_releasesEndpoint, timeoutCts.Token).ConfigureAwait(false))
+                    if (!string.IsNullOrWhiteSpace(cachedETag) && cachedReleases != null)
                     {
+                        request.Headers.TryAddWithoutValidation("If-None-Match", cachedETag);
+                    }
+
+                    using (var response = await _httpClient.SendAsync(request, timeoutCts.Token).ConfigureAwait(false))
+                    {
+                        if (response.StatusCode == HttpStatusCode.NotModified && cachedReleases != null)
+                        {
+                            RecordSuccess(cachedReleases, revision);
+                            return BuildCheckResult(cachedReleases);
+                        }
+
                         if (!response.IsSuccessStatusCode)
                         {
                             return UpdateCheckResult.Error($"HTTP {(int)response.StatusCode}");
@@ -101,12 +140,14 @@ namespace SpaceInvaders.Services
 
                         string json = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
                         var releases = ParseReleasesJson(json);
-                        var channel = _channelProvider();
-                        var best = SelectBestRelease(releases, CurrentVersionCode, channel);
+                        string etag = ExtractETag(response);
+                        if (!string.IsNullOrWhiteSpace(etag))
+                        {
+                            TrySaveDiskCache(etag, json);
+                        }
 
-                        return best != null
-                            ? UpdateCheckResult.Available(best)
-                            : UpdateCheckResult.UpToDate();
+                        RecordSuccess(releases, revision);
+                        return BuildCheckResult(releases);
                     }
                 }
             }
@@ -118,6 +159,93 @@ namespace SpaceInvaders.Services
             {
                 return UpdateCheckResult.Error(ex.Message);
             }
+        }
+
+        private void RecordSuccess(List<GitHubReleaseDto> releases, int revision)
+        {
+            _lastSuccessReleases = releases;
+            _lastSuccessRevision = revision;
+            _lastSuccessUtc = _utcNowProvider();
+        }
+
+        private UpdateCheckResult BuildCheckResult(IReadOnlyList<GitHubReleaseDto> releases)
+        {
+            var best = SelectBestRelease(releases, CurrentVersionCode, _channelProvider());
+            return best != null
+                ? UpdateCheckResult.Available(best)
+                : UpdateCheckResult.UpToDate();
+        }
+
+        private string GetCacheFilePath() =>
+            Path.Combine(_installer.GetUpdateCacheDirectory(), ReleasesCacheFileName);
+
+        private void TryLoadValidCache(out string etag, out List<GitHubReleaseDto> releases)
+        {
+            etag = null;
+            releases = null;
+
+            try
+            {
+                string path = GetCacheFilePath();
+                if (!File.Exists(path)) return;
+
+                var serializer = new DataContractJsonSerializer(typeof(ReleasesCacheEntry));
+                using (var stream = File.OpenRead(path))
+                {
+                    if (!(serializer.ReadObject(stream) is ReleasesCacheEntry entry)) return;
+                    if (string.IsNullOrWhiteSpace(entry.ETag) || string.IsNullOrWhiteSpace(entry.ReleasesJson)) return;
+
+                    var parsed = ParseReleasesJson(entry.ReleasesJson);
+                    etag = entry.ETag;
+                    releases = parsed;
+                }
+            }
+            catch
+            {
+                etag = null;
+                releases = null;
+            }
+        }
+
+        private void TrySaveDiskCache(string etag, string releasesJson)
+        {
+            try
+            {
+                string dir = _installer.GetUpdateCacheDirectory();
+                Directory.CreateDirectory(dir);
+                string path = GetCacheFilePath();
+                var entry = new ReleasesCacheEntry
+                {
+                    ETag = etag,
+                    ReleasesJson = releasesJson
+                };
+
+                var serializer = new DataContractJsonSerializer(typeof(ReleasesCacheEntry));
+                using (var stream = new MemoryStream())
+                {
+                    serializer.WriteObject(stream, entry);
+                    File.WriteAllBytes(path, stream.ToArray());
+                }
+            }
+            catch
+            {
+                // Ошибка записи кэша не должна мешать проверке обновлений
+            }
+        }
+
+        private static string ExtractETag(HttpResponseMessage response)
+        {
+            if (response.Headers.ETag != null)
+            {
+                return response.Headers.ETag.ToString();
+            }
+
+            if (response.Headers.TryGetValues("ETag", out var values))
+            {
+                return values.FirstOrDefault();
+            }
+
+            return null;
         }
 
         public async Task<string> DownloadUpdateAsync(
@@ -365,6 +493,16 @@ namespace SpaceInvaders.Services
 
             [DataMember(Name = "size")]
             public long Size { get; set; }
+        }
+
+        [DataContract]
+        private sealed class ReleasesCacheEntry
+        {
+            [DataMember(Name = "etag")]
+            public string ETag { get; set; }
+
+            [DataMember(Name = "json")]
+            public string ReleasesJson { get; set; }
         }
     }
 }
