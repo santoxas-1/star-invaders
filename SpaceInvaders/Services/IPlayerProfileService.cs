@@ -16,6 +16,8 @@ namespace SpaceInvaders.Services
         int PendingSyncWave { get; }
 
         void SetCallsign(string callsign);
+        void ForceSetCallsign(string callsign);
+        void ResetCallsignChanges();
         void QueueScoreForSync(int score, int wave);
         void MarkScoreSynced(int score);
     }
@@ -96,6 +98,26 @@ namespace SpaceInvaders.Services
 
             _fallbackCallsign = normalized;
             SafeSetString(CallsignKey, normalized);
+        }
+
+        // Принудительная смена позывного из меню разработчика (без учёта лимита)
+        public void ForceSetCallsign(string callsign)
+        {
+            string normalized = NormalizeCallsign(callsign);
+            if (string.IsNullOrEmpty(normalized))
+            {
+                return;
+            }
+
+            _fallbackCallsign = normalized;
+            SafeSetString(CallsignKey, normalized);
+        }
+
+        // Сброс счётчика смен позывного для отладки
+        public void ResetCallsignChanges()
+        {
+            _fallbackCallsignChanges = 0;
+            SafeSetInt(CallsignChangesKey, 0);
         }
 
         public void QueueScoreForSync(int score, int wave)

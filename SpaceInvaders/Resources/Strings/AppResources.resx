@@ -809,6 +809,24 @@
   <data name="Scores_CallsignLimitReached" xml:space="preserve">
     <value>Лимит смены позывного исчерпан</value>
   </data>
+  <data name="Debug_SectionProfile" xml:space="preserve">
+    <value>ПРОФИЛЬ И РЕКОРДЫ</value>
+  </data>
+  <data name="Debug_CallsignTitle" xml:space="preserve">
+    <value>Позывной пилота (DEV)</value>
+  </data>
+  <data name="Debug_CallsignApply" xml:space="preserve">
+    <value>СМЕНИТЬ ПОЗЫВНОЙ</value>
+  </data>
+  <data name="Debug_CallsignResetLimit" xml:space="preserve">
+    <value>СБРОСИТЬ ЛИМИТ СМЕНЫ</value>
+  </data>
+  <data name="Debug_CallsignLimitReset" xml:space="preserve">
+    <value>Лимит смены позывного сброшен</value>
+  </data>
+  <data name="Debug_CallsignChangesFormat" xml:space="preserve">
+    <value>Смен позывного использовано: {0} / {1}</value>
+  </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Не удалось загрузить обновление. Проверьте подключение к интернету.</value>
   </data>

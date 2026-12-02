@@ -59,6 +59,17 @@ namespace SpaceInvaders.Tests
                 PlayerCallsign = normalized;
             }
 
+            public void ForceSetCallsign(string callsign)
+            {
+                string normalized = PlayerProfileService.NormalizeCallsign(callsign);
+                if (!string.IsNullOrEmpty(normalized)) PlayerCallsign = normalized;
+            }
+
+            public void ResetCallsignChanges()
+            {
+                CallsignChangesCount = 0;
+            }
+
             public void QueueScoreForSync(int score, int wave)
             {
                 if (score > LastSyncedBestScore && score >= PendingSyncScore)
@@ -411,6 +422,30 @@ namespace SpaceInvaders.Tests
             vm.OpenCallsignPromptCommand.Execute(null);
             Assert.IsFalse(vm.IsCallsignPromptVisible);
             Assert.IsFalse(string.IsNullOrWhiteSpace(vm.StatusText));
+        }
+
+        [TestMethod]
+        public async Task DebugMenuViewModel_CanForceChangeCallsignAndResetLimit()
+        {
+            var profile = new FakePlayerProfile();
+            profile.SetCallsign("Pilot");
+            profile.SetCallsign("Ace");
+            Assert.IsFalse(profile.CanChangeCallsign);
+
+            var online = new FakeOnlineService();
+            var vm = new DebugMenuViewModel(new FakeLoc(), null, profile, online);
+
+            vm.CallsignDraft = "  DevTester  ";
+            await vm.ApplyCallsignAsync();
+
+            Assert.AreEqual("DevTester", profile.PlayerCallsign);
+            Assert.AreEqual("DevTester", online.LastUpdatedName);
+            Assert.IsTrue(vm.HasCallsignStatus);
+            Assert.IsFalse(profile.CanChangeCallsign);
+
+            vm.ResetCallsignLimit();
+            Assert.IsTrue(profile.CanChangeCallsign);
+            Assert.AreEqual(0, profile.CallsignChangesCount);
         }
     }
 }

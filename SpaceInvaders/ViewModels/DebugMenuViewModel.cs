@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
@@ -20,6 +21,12 @@ namespace SpaceInvaders.ViewModels
     {
         private readonly ILocalizationService _localization;
         private readonly IThemeService _themeService;
+        private readonly IPlayerProfileService _profile;
+        private readonly IOnlineLeaderboardService _onlineService;
+
+        private string _callsignDraft = string.Empty;
+        private string _callsignStatus = string.Empty;
+        private bool _isCallsignBusy;
 
         public bool IsDebugEnabled => DebugSettings.Enabled;
         public bool IsDebugDisabled => !DebugSettings.Enabled;
@@ -37,25 +44,66 @@ namespace SpaceInvaders.ViewModels
             ? Loc("Debug_UpdateChannelDevNote", "Получать все сборки из GitHub Releases, включая подрелизы 0.60x и 0.70x")
             : Loc("Debug_UpdateChannelStableNote", "Получать только крупные стабильные вехи (v0.7, v0.8, v0.9, v1.0)");
 
+        public string CallsignDraft
+        {
+            get => _callsignDraft;
+            set
+            {
+                if (SetProperty(ref _callsignDraft, value))
+                {
+                    CallsignStatus = string.Empty;
+                }
+            }
+        }
+
+        public string CallsignStatus
+        {
+            get => _callsignStatus;
+            private set
+            {
+                if (SetProperty(ref _callsignStatus, value))
+                {
+                    OnPropertyChanged(nameof(HasCallsignStatus));
+                }
+            }
+        }
+
+        public bool HasCallsignStatus => !string.IsNullOrWhiteSpace(CallsignStatus);
+
+        public string CallsignLimitInfo => string.Format(
+            Loc("Debug_CallsignChangesFormat", "Смен позывного использовано: {0} / {1}"),
+            _profile?.CallsignChangesCount ?? 0,
+            PlayerProfileService.MaxCallsignChanges);
+
         public List<DebugCategoryItem> Categories { get; private set; } = new List<DebugCategoryItem>();
 
         public ICommand BackCommand { get; }
         public ICommand OpenTutorialCommand { get; }
         public ICommand SelectUpdateChannelCommand { get; }
+        public ICommand ApplyCallsignCommand { get; }
+        public ICommand ResetCallsignLimitCommand { get; }
 
         public event Action RequestBack;
         public event Action RequestOpenTutorial;
 
         public DebugMenuViewModel() : this(
             App.GetService<ILocalizationService>(),
-            App.GetService<IThemeService>())
+            App.GetService<IThemeService>(),
+            App.GetService<IPlayerProfileService>(),
+            App.GetService<IOnlineLeaderboardService>())
         {
         }
 
-        public DebugMenuViewModel(ILocalizationService localization, IThemeService themeService = null)
+        public DebugMenuViewModel(
+            ILocalizationService localization,
+            IThemeService themeService = null,
+            IPlayerProfileService profile = null,
+            IOnlineLeaderboardService onlineService = null)
         {
             _localization = localization;
             _themeService = themeService;
+            _profile = profile;
+            _onlineService = onlineService;
             if (_localization != null)
             {
                 _localization.LanguageChanged += OnLanguageChanged;
@@ -68,7 +116,10 @@ namespace SpaceInvaders.ViewModels
             BackCommand = new Command(() => RequestBack?.Invoke());
             OpenTutorialCommand = new Command(() => RequestOpenTutorial?.Invoke());
             SelectUpdateChannelCommand = new Command<string>(SelectUpdateChannel);
+            ApplyCallsignCommand = new Command(async () => await ApplyCallsignAsync());
+            ResetCallsignLimitCommand = new Command(ResetCallsignLimit);
 
+            _callsignDraft = _profile?.PlayerCallsign ?? string.Empty;
             RebuildCategories();
         }
 
@@ -88,9 +139,50 @@ namespace SpaceInvaders.ViewModels
         public void RefreshDebugState()
         {
             RebuildCategories();
+            _callsignDraft = _profile?.PlayerCallsign ?? string.Empty;
+            OnPropertyChanged(nameof(CallsignDraft));
+            OnPropertyChanged(nameof(CallsignLimitInfo));
             OnPropertyChanged(nameof(IsDebugEnabled));
             OnPropertyChanged(nameof(IsDebugDisabled));
             NotifyChannelChanged();
+        }
+
+        // Принудительно меняет позывной в режиме разработчика (в обход лимита) и синхронизирует с сетью
+        public async Task ApplyCallsignAsync()
+        {
+            if (_isCallsignBusy) return;
+
+            string normalized = PlayerProfileService.NormalizeCallsign(CallsignDraft);
+            if (normalized.Length < 2)
+            {
+                CallsignStatus = Loc("Settings_CallsignTooShort", "Минимум 2 символа");
+                return;
+            }
+
+            _isCallsignBusy = true;
+            try
+            {
+                _profile?.ForceSetCallsign(normalized);
+                _callsignDraft = normalized;
+                OnPropertyChanged(nameof(CallsignDraft));
+                OnPropertyChanged(nameof(CallsignLimitInfo));
+
+                bool synced = _onlineService != null && await _onlineService.UpdatePlayerNameAsync(normalized);
+                CallsignStatus = synced
+                    ? Loc("Settings_CallsignSavedOnline", "Позывной сохранён и обновлён в сети")
+                    : Loc("Settings_CallsignSavedLocal", "Позывной сохранён");
+            }
+            finally
+            {
+                _isCallsignBusy = false;
+            }
+        }
+
+        public void ResetCallsignLimit()
+        {
+            _profile?.ResetCallsignChanges();
+            OnPropertyChanged(nameof(CallsignLimitInfo));
+            CallsignStatus = Loc("Debug_CallsignLimitReset", "Лимит смены позывного сброшен");
         }
 
         private void SelectUpdateChannel(string channelKey)
@@ -107,6 +199,7 @@ namespace SpaceInvaders.ViewModels
         {
             RebuildCategories();
             NotifyChannelChanged();
+            OnPropertyChanged(nameof(CallsignLimitInfo));
         }
 
         private void OnThemeChanged(string _)

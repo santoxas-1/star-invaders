@@ -809,6 +809,24 @@
   <data name="Scores_CallsignLimitReached" xml:space="preserve">
     <value>Callsign change limit reached</value>
   </data>
+  <data name="Debug_SectionProfile" xml:space="preserve">
+    <value>PROFILE &amp; LEADERBOARD</value>
+  </data>
+  <data name="Debug_CallsignTitle" xml:space="preserve">
+    <value>Pilot Callsign (DEV)</value>
+  </data>
+  <data name="Debug_CallsignApply" xml:space="preserve">
+    <value>CHANGE CALLSIGN</value>
+  </data>
+  <data name="Debug_CallsignResetLimit" xml:space="preserve">
+    <value>RESET RENAME LIMIT</value>
+  </data>
+  <data name="Debug_CallsignLimitReset" xml:space="preserve">
+    <value>Callsign rename limit reset</value>
+  </data>
+  <data name="Debug_CallsignChangesFormat" xml:space="preserve">
+    <value>Callsign renames used: {0} / {1}</value>
+  </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Failed to download the update. Check your internet connection.</value>
   </data>
