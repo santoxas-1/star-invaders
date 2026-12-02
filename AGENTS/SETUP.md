@@ -141,7 +141,11 @@ powershell -ExecutionPolicy Bypass -File "$root\scripts\clean-build.ps1"
 powershell -ExecutionPolicy Bypass -File "$root\scripts\bump-version.ps1" -Next
 git add -A; git commit -m "chore(release): выпуск сборки 0.<chat>0<build>"; git push origin master
 powershell -ExecutionPolicy Bypass -File "$root\scripts\publish-release.ps1" -Build -Notes "Краткое описание сборки по-русски"
+# синхронизировать последнюю версию на эмулятор pixel_5_-_api_28 (x86_64):
+powershell -ExecutionPolicy Bypass -File "$root\scripts\install-emulator.ps1"
 ```
+
+> **Почему для эмулятора нужен отдельный скрипт:** релизный APK в GitHub Releases собирается под `arm64-v8a` (телефоны вроде Huawei Pura 70), а эмулятор `pixel_5_-_api_28` работает на `x86_64`. Скрипт `install-emulator.ps1` собирает подписанный `x86_64` APK в `bin\EmulatorRelease\` (не затирая `arm64-v8a` в `APK/`) и обновляет установленную версию через `adb install -r`.
 
 Проверить, какой JDK реально подхватился:
 

@@ -129,11 +129,12 @@ git push -u origin feature/<имя-ветки>
    git push origin master
    ```
 
-6. **Обязательно собрать и опубликовать APK (для всех правок приложения):**
+6. **Обязательно собрать и опубликовать APK (для всех правок приложения) и обновить эмулятор:**
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\publish-release.ps1 -Build
+   powershell -ExecutionPolicy Bypass -File scripts\install-emulator.ps1
    ```
-   Скрипт собирает подписанный `Release` APK (`arm64-v8a`), сохраняет копию в `APK/SpaceInvaders_<версия>.apk`, публикует релиз `v<версия>` в GitHub Releases и автоматически удаляет старые подрелизы сверх 5 последних.
+   Первый скрипт собирает подписанный `Release` APK (`arm64-v8a`), сохраняет копию в `APK/SpaceInvaders_<версия>.apk`, публикует релиз `v<версия>` в GitHub Releases и автоматически удаляет старые подрелизы сверх 5 последних. Второй скрипт при запущенном `pixel_5_-_api_28` ставит актуальную подписанную `x86_64`-сборку на эмулятор (`adb install -r`), чтобы версия на эмуляторе не отставала от релиза.
 
 7. **(Опционально) Удалить завершённую ветку фичи:**
    ```powershell
