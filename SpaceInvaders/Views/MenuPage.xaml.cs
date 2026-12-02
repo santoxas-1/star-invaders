@@ -17,7 +17,9 @@ namespace SpaceInvaders.Views
         private readonly MenuViewModel _viewModel;
         private readonly INavigationService _navigation;
         private readonly IDatabaseService _database;
+        private readonly IUpdateService _updateService;
         private bool _isNavigating;
+        private bool _isCheckingUpdates;
         private int _versionTapCount;
         private DateTime _lastVersionTap;
 
@@ -29,6 +31,7 @@ namespace SpaceInvaders.Views
 
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
             _database = App.GetService<IDatabaseService>();
+            _updateService = App.GetService<IUpdateService>();
             _viewModel = App.GetService<MenuViewModel>() ?? new MenuViewModel();
             BindingContext = _viewModel;
 
@@ -54,6 +57,49 @@ namespace SpaceInvaders.Views
             BtnDebugMenu.Scale = 1;
             _viewModel.RefreshUnlockState();
             _viewModel.StartBackgroundLoop();
+            CheckUpdatesInBackgroundAsync();
+        }
+
+        private async void CheckUpdatesInBackgroundAsync()
+        {
+            if (_updateService == null || _isCheckingUpdates || !_updateService.ShouldAutoCheckOnMenuAppear())
+            {
+                return;
+            }
+
+            _isCheckingUpdates = true;
+            try
+            {
+                var result = await _updateService.CheckForUpdatesAsync();
+                _updateService.MarkAutoCheckAttempted();
+
+                if (result.Status != UpdateCheckStatus.UpdateAvailable || result.UpdateInfo == null)
+                {
+                    return;
+                }
+
+                // Не прерываем игрока, если он уже ушёл с главного экрана или открыл другое окно
+                if (_isNavigating || (Shell.Current != null && Shell.Current.CurrentPage != this))
+                {
+                    return;
+                }
+
+                var nav = Shell.Current?.Navigation ?? Navigation;
+                if (nav?.ModalStack != null && nav.ModalStack.Count > 0)
+                {
+                    return;
+                }
+
+                await _navigation.PushUpdateModalAsync(result.UpdateInfo);
+            }
+            catch
+            {
+                // Тихо игнорируем фоновые сетевые ошибки, чтобы не мешать офлайн-игре
+            }
+            finally
+            {
+                _isCheckingUpdates = false;
+            }
         }
 
         protected override void OnDisappearing()

@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using SpaceInvaders.Views;
@@ -17,11 +18,15 @@ namespace SpaceInvaders
 
         public static T GetService<T>() where T : class => Services?.GetService(typeof(T)) as T;
 
-        public App()
+        public App() : this(null)
+        {
+        }
+
+        public App(Action<IServiceCollection> configurePlatform)
         {
             InitializeComponent();
 
-            Services = BuildServiceProvider();
+            Services = BuildServiceProvider(configurePlatform);
 
             // Инициализируем базовые сервисы темы и локализации при старте
             GetService<IThemeService>();
@@ -31,9 +36,11 @@ namespace SpaceInvaders
             MainPage = new AppShell();
         }
 
-        private static IServiceProvider BuildServiceProvider()
+        private static IServiceProvider BuildServiceProvider(Action<IServiceCollection> configurePlatform)
         {
             var services = new ServiceCollection();
+
+            configurePlatform?.Invoke(services);
 
             services.AddSingleton<IBalanceService>(BalanceService.Current);
             services.AddSingleton<IDatabaseService, DatabaseService>();
@@ -42,6 +49,8 @@ namespace SpaceInvaders
             services.AddSingleton<ILocalizationService, LocalizationService>();
             services.AddSingleton<IKeyboardService, KeyboardService>();
             services.AddSingleton<INavigationService, NavigationService>();
+            services.TryAddSingleton<IAppPackageInstaller, DefaultAppPackageInstaller>();
+            services.AddSingleton<IUpdateService, GitHubUpdateService>();
 
             services.AddTransient<MenuViewModel>();
             services.AddTransient<SettingsViewModel>();
@@ -56,6 +65,15 @@ namespace SpaceInvaders
 
         protected override async void OnStart()
         {
+            try
+            {
+                GetService<IUpdateService>()?.CleanupOldDownloads();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Ошибка очистки кэша обновлений: {ex}");
+            }
+
             try
             {
                 var db = GetService<IDatabaseService>();

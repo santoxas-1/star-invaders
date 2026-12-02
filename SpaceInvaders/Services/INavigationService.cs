@@ -15,6 +15,7 @@ namespace SpaceInvaders.Services
         Task PushScoresAsync();
         Task PushAboutAsync();
         Task PushSettingsAsync();
+        Task PushUpdateModalAsync(AppUpdateInfo updateInfo);
         Task PushDebugMenuAsync(GameViewModel activeGame = null);
         Task PushDebugTutorialAsync(GameViewModel activeGame = null);
         Task ReturnFromDebugToActiveGameAsync();

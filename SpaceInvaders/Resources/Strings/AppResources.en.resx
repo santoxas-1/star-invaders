@@ -697,4 +697,107 @@
   <data name="Debug_Moment_Completed_Note" xml:space="preserve">
     <value>Saves flag and completion modal</value>
   </data>
+
+  <data name="Update_HeaderAvailable" xml:space="preserve">
+    <value>UPDATE AVAILABLE</value>
+  </data>
+  <data name="Update_HeaderDownloading" xml:space="preserve">
+    <value>DOWNLOADING UPDATE</value>
+  </data>
+  <data name="Update_HeaderPermission" xml:space="preserve">
+    <value>PERMISSION REQUIRED</value>
+  </data>
+  <data name="Update_HeaderError" xml:space="preserve">
+    <value>UPDATE ERROR</value>
+  </data>
+  <data name="Update_ChannelStableBadge" xml:space="preserve">
+    <value>Stable release</value>
+  </data>
+  <data name="Update_ChannelDevBadge" xml:space="preserve">
+    <value>Developer build</value>
+  </data>
+  <data name="Update_DefaultNotes" xml:space="preserve">
+    <value>Fixes and improvements in the new game version.</value>
+  </data>
+  <data name="Update_WhatsNew" xml:space="preserve">
+    <value>WHAT'S NEW</value>
+  </data>
+  <data name="Update_SaveSafeNote" xml:space="preserve">
+    <value>Your scores, tutorial progress and settings will stay intact.</value>
+  </data>
+  <data name="Update_BtnUpdate" xml:space="preserve">
+    <value>UPDATE</value>
+  </data>
+  <data name="Update_BtnLater" xml:space="preserve">
+    <value>LATER</value>
+  </data>
+  <data name="Update_BtnCancel" xml:space="preserve">
+    <value>CANCEL</value>
+  </data>
+  <data name="Update_BtnOpenSettings" xml:space="preserve">
+    <value>OPEN SETTINGS</value>
+  </data>
+  <data name="Update_BtnInstallNow" xml:space="preserve">
+    <value>INSTALL</value>
+  </data>
+  <data name="Update_BtnRetry" xml:space="preserve">
+    <value>RETRY</value>
+  </data>
+  <data name="Update_BtnClose" xml:space="preserve">
+    <value>CLOSE</value>
+  </data>
+  <data name="Update_PreparingDownload" xml:space="preserve">
+    <value>Preparing download...</value>
+  </data>
+  <data name="Update_DownloadingHint" xml:space="preserve">
+    <value>Downloading installer from GitHub...</value>
+  </data>
+  <data name="Update_PermissionHint" xml:space="preserve">
+    <value>Allow app installs from this source in phone settings, then return to the game.</value>
+  </data>
+  <data name="Update_DownloadFailed" xml:space="preserve">
+    <value>Failed to download the update. Check your internet connection.</value>
+  </data>
+  <data name="Update_InstallFailed" xml:space="preserve">
+    <value>Failed to open Android installer. Please try again.</value>
+  </data>
+  <data name="Update_Megabytes" xml:space="preserve">
+    <value>MB</value>
+  </data>
+  <data name="About_CheckUpdates" xml:space="preserve">
+    <value>CHECK FOR UPDATES</value>
+  </data>
+  <data name="About_UpdateChecking" xml:space="preserve">
+    <value>CHECKING...</value>
+  </data>
+  <data name="About_UpdateFoundFormat" xml:space="preserve">
+    <value>New version v{0} available</value>
+  </data>
+  <data name="About_UpdateUpToDate" xml:space="preserve">
+    <value>You're on the latest version (v{0})</value>
+  </data>
+  <data name="About_UpdateUpToDateDev" xml:space="preserve">
+    <value>You're on the latest developer build (v{0})</value>
+  </data>
+  <data name="About_UpdateError" xml:space="preserve">
+    <value>Could not check for updates. Check your connection.</value>
+  </data>
+  <data name="Debug_SectionUpdates" xml:space="preserve">
+    <value>UPDATES</value>
+  </data>
+  <data name="Debug_UpdateChannelTitle" xml:space="preserve">
+    <value>Update channel</value>
+  </data>
+  <data name="Debug_UpdateChannelStable" xml:space="preserve">
+    <value>Stable</value>
+  </data>
+  <data name="Debug_UpdateChannelDev" xml:space="preserve">
+    <value>Builds (0.60x)</value>
+  </data>
+  <data name="Debug_UpdateChannelStableNote" xml:space="preserve">
+    <value>Major stable milestones only (v0.7, v0.8, v0.9, v1.0)</value>
+  </data>
+  <data name="Debug_UpdateChannelDevNote" xml:space="preserve">
+    <value>All GitHub releases including sub-builds 0.60x and 0.70x</value>
+  </data>
 </root>

@@ -116,6 +116,70 @@
                 <StackLayout BindableLayout.ItemsSource="{Binding Categories}"
                              BindableLayout.ItemTemplate="{StaticResource DebugCategoryTemplate}"
                              Spacing="0" />
+
+                <!-- Секция выбора канала обновлений игры -->
+                <Label Text="{Binding [Debug_SectionUpdates], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       TextColor="{AppThemeBinding Light={StaticResource BlueColor}, Dark=#7DD3FC}"
+                       FontSize="12"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.2"
+                       Margin="4,10,0,8" />
+
+                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       CornerRadius="14"
+                       HasShadow="False"
+                       Padding="16,14">
+                    <StackLayout Spacing="10">
+                        <Label Text="{Binding [Debug_UpdateChannelTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15.5"
+                               FontAttributes="Bold" />
+
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Frame Grid.Column="0"
+                                   CornerRadius="10"
+                                   Padding="8,10"
+                                   HasShadow="False"
+                                   BackgroundColor="{Binding StableChannelPill.Background}"
+                                   BorderColor="{Binding StableChannelPill.Border}">
+                                <Frame.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectUpdateChannelCommand}" CommandParameter="stable" />
+                                </Frame.GestureRecognizers>
+                                <Label Text="{Binding [Debug_UpdateChannelStable], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="12.5"
+                                       FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center"
+                                       VerticalTextAlignment="Center"
+                                       LineBreakMode="WordWrap"
+                                       TextColor="{Binding StableChannelPill.Text}" />
+                            </Frame>
+
+                            <Frame Grid.Column="1"
+                                   CornerRadius="10"
+                                   Padding="8,10"
+                                   HasShadow="False"
+                                   BackgroundColor="{Binding DeveloperChannelPill.Background}"
+                                   BorderColor="{Binding DeveloperChannelPill.Border}">
+                                <Frame.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SelectUpdateChannelCommand}" CommandParameter="dev" />
+                                </Frame.GestureRecognizers>
+                                <Label Text="{Binding [Debug_UpdateChannelDev], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="12.5"
+                                       FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center"
+                                       VerticalTextAlignment="Center"
+                                       LineBreakMode="WordWrap"
+                                       TextColor="{Binding DeveloperChannelPill.Text}" />
+                            </Frame>
+                        </Grid>
+
+                        <Label Text="{Binding UpdateChannelNote}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="12"
+                               LineBreakMode="WordWrap" />
+                    </StackLayout>
+                </Frame>
             </StackLayout>
         </ScrollView>
 

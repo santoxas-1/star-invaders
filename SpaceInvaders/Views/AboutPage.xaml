@@ -149,6 +149,27 @@
                     </StackLayout>
                 </Frame>
 
+                <!-- Проверка обновлений игры -->
+                <StackLayout Spacing="6" Padding="0,2,0,0">
+                    <controls:GlassButton MinimumHeightRequest="46"
+                                          Text="{Binding CheckUpdatesButtonText}"
+                                          Command="{Binding CheckUpdatesCommand}"
+                                          IsEnabled="{Binding CanCheckUpdates}"
+                                          FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                          BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                          TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                          FontSize="14"
+                                          CharacterSpacing="0.9" />
+
+                    <Label IsVisible="{Binding HasUpdateStatus}"
+                           Text="{Binding UpdateStatusText}"
+                           TextColor="{Binding UpdateStatusColor}"
+                           FontSize="12.5"
+                           FontAttributes="Bold"
+                           LineBreakMode="WordWrap"
+                           HorizontalTextAlignment="Center" />
+                </StackLayout>
+
             </StackLayout>
         </ScrollView>
 
