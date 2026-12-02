@@ -55,9 +55,6 @@
   <data name="Menu_About" xml:space="preserve">
     <value>ABOUT</value>
   </data>
-  <data name="Menu_Difficulty" xml:space="preserve">
-    <value>Difficulty:</value>
-  </data>
 
   <data name="Game_Score" xml:space="preserve">
     <value>SCORE</value>
@@ -115,9 +112,6 @@
   <data name="Scores_Points" xml:space="preserve">
     <value>SCORE</value>
   </data>
-  <data name="Scores_Difficulty" xml:space="preserve">
-    <value>DIFFICULTY</value>
-  </data>
   <data name="Scores_Date" xml:space="preserve">
     <value>DATE</value>
   </data>
@@ -168,9 +162,6 @@
   <data name="Settings_Language" xml:space="preserve">
     <value>Language</value>
   </data>
-  <data name="Settings_DefaultDifficulty" xml:space="preserve">
-    <value>Default Difficulty</value>
-  </data>
   <data name="Settings_ThemeDark" xml:space="preserve">
     <value>Dark</value>
   </data>
@@ -182,16 +173,6 @@
   </data>
   <data name="Settings_Close" xml:space="preserve">
     <value>CLOSE</value>
-  </data>
-
-  <data name="Diff_Easy" xml:space="preserve">
-    <value>Easy</value>
-  </data>
-  <data name="Diff_Normal" xml:space="preserve">
-    <value>Normal</value>
-  </data>
-  <data name="Diff_Hard" xml:space="preserve">
-    <value>Hard</value>
   </data>
 
   <data name="Menu_Continue" xml:space="preserve">

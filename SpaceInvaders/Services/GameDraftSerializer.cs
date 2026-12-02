@@ -17,7 +17,6 @@ namespace SpaceInvaders.Services
         [DataMember] public int TutorialStage { get; set; }
         [DataMember] public int ArcadeWaveNumber { get; set; }
         [DataMember] public int Score { get; set; }
-        [DataMember] public int Difficulty { get; set; }
 
         [DataMember] public double StageTimer { get; set; }
         [DataMember] public double QuietAfterDialogTimer { get; set; }
@@ -132,7 +131,6 @@ namespace SpaceInvaders.Services
                 Id = GameDraft.GetSlotId(payload.IsTutorial),
                 SchemaVersion = GameDraft.CurrentSchemaVersion,
                 IsTutorial = payload.IsTutorial,
-                Difficulty = payload.Difficulty,
                 Score = payload.Score,
                 Lives = payload.Player != null ? (int)Math.Ceiling(payload.Player.Hp) : 0,
                 Wave = payload.IsTutorial ? payload.TutorialStage : Math.Max(1, payload.ArcadeWaveNumber),

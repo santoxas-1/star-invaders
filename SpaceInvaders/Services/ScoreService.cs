@@ -27,7 +27,7 @@ namespace SpaceInvaders.Services
         }
 
         // Сохранение рекорда в базу данных SQLite
-        public async Task<ScoreRecord> SaveGameScoreAsync(int score, int wave, Difficulty difficulty)
+        public async Task<ScoreRecord> SaveGameScoreAsync(int score, int wave)
         {
             UpdateSessionScore(score);
 
@@ -35,7 +35,6 @@ namespace SpaceInvaders.Services
             {
                 Score = score,
                 Wave = wave,
-                Difficulty = (int)difficulty,
                 DateUtc = DateTime.UtcNow.ToString("o")
             };
 

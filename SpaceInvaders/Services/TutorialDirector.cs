@@ -254,9 +254,10 @@ namespace SpaceInvaders.Services
                     var boss2 = ActiveBoss;
                     if (boss2 != null)
                     {
-                        boss2.Hp = 2000;
+                        var bossCfg = EnemiesCfg.TutorialBoss;
+                        boss2.Hp = Math.Round(bossCfg.Hp * bossCfg.Phase2HpRatio);
                         boss2.Phase = 2;
-                        boss2.ShootTimer = 1.05;
+                        boss2.ShootTimer = bossCfg.Phase2ShootCooldown;
                     }
                     SetDialog("Tut_Step3_BossPhase2", SlideMood.Alert, DialogHoldSeconds);
                     break;
@@ -610,7 +611,7 @@ namespace SpaceInvaders.Services
             {
                 boss.Phase = 2;
                 boss.HitFlashTimer = 0.25;
-                boss.ShootTimer = 1.05;
+                boss.ShootTimer = bossCfg.Phase2ShootCooldown;
                 boss.AttackPatternIndex = 0;
                 World.TriggerShake(0.20);
                 World.AddExplosion(new Explosion(boss.X, boss.Y, boss.Width, boss.Height, 0.35));
@@ -827,7 +828,7 @@ namespace SpaceInvaders.Services
             (initialCount - World.CountAliveEnemies()) >= initialCount * ReinforcementKilledRatio;
 
         // Экспорт полного состояния боя для автосохранения черновика GameDraft
-        public GameDraftPayload ExportDraftPayload(Player player, int difficulty)
+        public GameDraftPayload ExportDraftPayload(Player player)
         {
             if (player == null) return null;
 
@@ -838,7 +839,6 @@ namespace SpaceInvaders.Services
                 TutorialStage = (int)Stage,
                 ArcadeWaveNumber = ArcadeDirector.WaveNumber,
                 Score = World.Score,
-                Difficulty = difficulty,
                 StageTimer = _stageTimer,
                 QuietAfterDialogTimer = _quietAfterDialogTimer,
                 FlightDistance = _flightDistance,

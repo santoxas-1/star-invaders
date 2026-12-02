@@ -1,8 +1,8 @@
 # Статус проекта
 
 **Дата среза:** 2026-12-02  
-**Текущая версия:** **v0.6018** (`version.json`: `chat=6, build=18`)  
-**Текущий этап:** Завершена веха **`v0.65`**, сетевые функции и комплексная доработка UX/навигации (`v0.608`–`v0.6018`): новое главное меню из 7 кнопок без блокировки основным обучением, раздельные слоты `GameDraft` для бесконечного режима и обучения, стеклянные диалоги вместо `DisplayAlert`, единые модальные переходы и отступы по эталону `SettingsPage`, упругая анимация нажатий (`GlassButton` + `TapAnimation`), векторные стрелки `BackArrowButton`, онлайн-таблица рекордов LootLocker, автообновление APK из GitHub Releases и стеклянный счётчик очков в правом верхнем углу боевого HUD (вне обучения).
+**Текущая версия:** **v0.6019** (`version.json`: `chat=6, build=19`)  
+**Текущий этап:** Завершена веха **`v0.65`**, сетевые функции, комплексная доработка UX/навигации и чистка техдолга по итогам аудита (`v0.605`–`v0.6019`): новое главное меню без блокировки обучением, раздельные слоты `GameDraft` (`Id=1/2`) с автоудалением битых/устаревших схем, стеклянные диалоги, единые модальные переходы для всех 7 вторичных экранов, онлайн-лидерборд LootLocker, автообновление APK из GitHub Releases, счётчик очков в боевом HUD (`ScoreBadge`), оптимизация SkiaSharp (`GameHudRenderer`, `RemoveBannerStars`), удаление мёртвого `Difficulty` и вынос паролей подписи в локальный `Signing.local.props`.
 
 ---
 
@@ -10,13 +10,13 @@
 
 | Блок | Статус | Что внутри |
 |---|---|---|
-| Архитектура, DI и навигация | ✅ готово | `Microsoft.Extensions.DependencyInjection` в `App.xaml.cs`, `AppShell` (`Routing.RegisterRoute`, `IQueryAttributable`, модальный `SettingsPage`), `INavigationService` |
+| Архитектура, DI и навигация | ✅ готово | `Microsoft.Extensions.DependencyInjection` в `App.xaml.cs`, `AppShell` (`Routing.RegisterRoute`, `IQueryAttributable`, единая модальная навигация для всех 7 вторичных экранов), `INavigationService` |
 | Модульное боевое ядро и враги | ✅ готово | `BattleWorld`, `ArcadeWaveDirector`, `TutorialDirector`, полиморфные `EnemyBase` (`AsteroidEnemy`, `ScoutEnemy`, `DiverEnemy`, `TutorialBossEnemy`) |
-| Рендеринг 60 FPS | ✅ готово | Общий `SpriteCache`, слои `GameRenderer` (`PlayerShipRenderer`, `EnemyRendererRegistry`, `BattleEffectsRenderer`, `GameHudRenderer`), модульные сцены `IntroSceneRenderer` |
-| Управление и черновик `GameDraft` | ✅ готово | Выбор в Настройках «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; автосохранение/восстановление `GameDraft` в `OnDisappearing` и `App.OnSleep()` + кнопка «Начать заново» в паузе |
-| Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (сводка + `Волна N`), `SettingsPage`, `AboutPage`, `DebugMenuPage` + `DebugTutorialPage` (17 чекпоинтов), `AppThemeBinding` + `CultureInfo` |
-| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 52 MSTest-теста (`net8.0`): `BalanceService`, `Player`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `DialogController`, `KeyboardService`, `LocalizationResourceManager`, `GameDraftSerializer`, `OnScreenControlsLayout`, `ScoresViewModel`, `ResultsViewModel`, `SettingsViewModel`, `AboutViewModel`, `DebugMenuViewModel`, `DebugTutorialViewModel`, `GameViewModel`, `MenuViewModel`, `DatabaseService`, `UpdateServiceTests`, `OnlineLeaderboardTests` |
-| Звук | ⬜ перенесено в `v0.8` | По согласованию с пользователем на этапе `v0.65` игра остаётся без звука; озвучка и эмбиент запланированы на `v0.8` |
+| Рендеринг 60 FPS | ✅ готово | Общий `SpriteCache`, слои `GameRenderer` (`PlayerShipRenderer`, `EnemyRendererRegistry`, `BattleEffectsRenderer`, `GameHudRenderer` с кэшированными `SKPaint`/`SKPath`), модульные сцены `IntroSceneRenderer` |
+| Управление и черновик `GameDraft` | ✅ готово | Выбор в Настройках «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; автосохранение/восстановление `GameDraft` (`Id=1/2`) в `OnDisappearing` и `App.OnSleep()`, автоочистка несовместимых схем + кнопка «Начать заново» в паузе |
+| Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (сводка + `Волна N` + LootLocker), `SettingsPage`, `AboutPage`, `DebugMenuPage`, `DebugTutorialPage` (17 чекпоинтов), `UpdatePromptPage`, `AppThemeBinding` + `CultureInfo` |
+| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 58 MSTest-тестов (`net8.0`, 11 файлов): `BalanceServiceTests` (2), `BattleWorldTests` (4), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (3), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `TzClosureTests` (9), `UpdateServiceTests` (13) |
+| Звук и виброотклик | ⬜ перенесено в `v0.8` | По согласованию с пользователем на этапе `v0.65` игра остаётся без звука; озвучка, эмбиент и опциональный виброотклик 15–30 мс запланированы на `v0.8` |
 
 ---
 

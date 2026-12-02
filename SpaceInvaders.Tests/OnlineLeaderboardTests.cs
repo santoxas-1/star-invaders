@@ -100,9 +100,9 @@ namespace SpaceInvaders.Tests
                 if (score > SessionBestScore) SessionBestScore = score;
             }
 
-            public Task<ScoreRecord> SaveGameScoreAsync(int score, int wave, Difficulty difficulty)
+            public Task<ScoreRecord> SaveGameScoreAsync(int score, int wave)
             {
-                var r = new ScoreRecord { Score = score, Wave = wave, Difficulty = (int)difficulty, DateUtc = DateTime.UtcNow.ToString("o") };
+                var r = new ScoreRecord { Score = score, Wave = wave, DateUtc = DateTime.UtcNow.ToString("o") };
                 Records.Add(r);
                 return Task.FromResult(r);
             }

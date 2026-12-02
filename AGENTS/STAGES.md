@@ -24,16 +24,21 @@
 
 ## 2. Инфраструктура и релизы
 
-1. Корень Git в `Project\`, `*.apk` и кэши сборки в `.gitignore`.
+1. Корень Git в `Project\`, `*.apk`, `*.keystore`, `SpaceInvaders.Android/Signing.local.props` и кэши сборки в `.gitignore`.
 2. Подрелизы `0.<chat>0<build>` публикуются через `scripts/publish-release.ps1` (хранятся все основные релизы `v0.1`..`v0.6` и до 5 последних подрелизов); эмулятор `pixel_5_-_api_28` синхронизируется через `scripts/install-emulator.ps1`.
-3. Чистка кэшей — `scripts/clean-build.ps1` и MSBuild-цель `CleanStaleMsym`.
-4. **Автообновление, LootLocker и полировка UX/навигации (`v0.608`–`v0.6015`):** встроенный апдейтер из GitHub Releases (`GitHubUpdateService`, `ETag` + 30с кулдаун), онлайн-таблица `game_highscores` (`LootLockerLeaderboardService` с лимитом смены позывного до 1 раза и принудительной сменой/сбросом в `DebugMenuPage`), независимость основного режима от обучения, раздельные слоты `GameDraft` (`Id=1` бесконечный / `Id=2` обучение), единые модальные окна со стеклянными диалогами (`OverlayAnimator`, `TapAnimation`, `BackArrowButton`). На этапах `v0.7`–`v1.0` поверх того же подключения можно при желании добавить `Player Storage` (облачный бэкап «Стрижа»), второй лидерборд Экспедиции, `Progressions`, `Triggers` (ежедневный бонус/промокоды) и `Feedback` — см. [`docs/future-design.md`](../docs/future-design.md).
+3. Чистка кэшей — `scripts/clean-build.ps1` и MSBuild-цель `CleanStaleMsym`; валидация подписи — цель `ValidateReleaseSigning`.
+4. **Сетевые функции, полировка UX и чистка техдолга (`v0.605`–`v0.6019`):**
+   - `v0.605`–`v0.607`: удаление настройки сложности и авто-темы, добавление `DebugTutorialPage`, редизайн `AboutPage`.
+   - `v0.608`–`v0.6015`: встроенный апдейтер из GitHub Releases (`GitHubUpdateService`, `ETag` + 30с кулдаун), онлайн-таблица `game_highscores` (`LootLockerLeaderboardService` с лимитом 1 смены позывного и сбросом в `DebugMenuPage`), независимость основного режима от обучения, раздельные слоты `GameDraft` (`Id=1` бесконечный / `Id=2` обучение), единые модальные окна со стеклянными диалогами (`OverlayAnimator`, `TapAnimation`, `BackArrowButton`).
+   - `v0.6016`–`v0.6018`: подтверждение рестарта в паузе (`RestartConfirmOverlay`), фикс 1px блика `GlassButton`, стеклянный счётчик очков в боевом HUD (`ScoreBadge` + `HudScoreCounterTests`).
+   - `v0.6019`: закрыт техдолг по итогам аудита всех 34 чатов — автоудаление несовместимого `GameDraft` при провале `TryDeserialize`, убраны per-frame аллокации в `GameHudRenderer` и `GetPixel`/`SetPixel` в `MenuViewModel.RemoveBannerStars`, константы босса в `TutorialDirector` переведены на `BalanceService`, полностью удалён мёртвый `Difficulty`, пароли подписи вынесены в локальный `SpaceInvaders.Android/Signing.local.props`, синхронизированы `AGENTS/` и `docs/`.
+   - На этапах `v0.7`–`v1.0` поверх того же подключения LootLocker можно добавить `Player Storage` (облачный бэкап «Стрижа»), второй лидерборд Экспедиции, `Progressions`, `Triggers` (ежедневный бонус/промокоды) и `Feedback` — см. [`docs/future-design.md`](../docs/future-design.md).
 
 ---
 
 ## 3. Оставшийся техдолг (некритичный)
 
-1. **Звуковая подсистема:** по решению пользователя в `v0.65` отложена до `v0.8` (`IAudioService` + `Assets/Sounds/`).
+1. **Звуковая подсистема и виброотклик:** по решению пользователя отложены до `v0.8` (`IAudioService` + `Assets/Sounds/` + опциональный Haptic Feedback 15–30 мс, см. [`specs/v0.8-arsenal-bestiary-audio.md`](specs/v0.8-arsenal-bestiary-audio.md)).
 2. **Альбомная ориентация:** по решению пользователя не поддерживается; приложение зафиксировано в портретном режиме (`MainActivity.cs`).
-3. **Keystore:** при желании вынести пароль подписи из `SpaceInvaders.Android.csproj` в локальный `Directory.Build.props`.
-4. **Ключ LootLocker:** сейчас подключён `dev_071aa0a4799a4a4ebbf762ab8cbe4099` (общий для телефона и эмулятора); перед финальной публикацией `v1.0` при желании переключить на `prod_...` в `LootLockerLeaderboardService.cs`.
+3. **Ключ LootLocker:** сейчас в `LootLockerLeaderboardService.cs` подключён тестовый `dev_...`-ключ (общий для телефона и эмулятора); перед финальной публикацией `v1.0` переключить на `prod_...`.
+4. **Миграция `GameDraft` в `v0.7+`:** автоочистка при несовпадении `SchemaVersion` реализована в `v0.6019`; при расширении `GameDraftPayload` в `v0.7`/`v0.9` обязательно инкрементировать `GameDraftSerializer.CurrentSchemaVersion`.

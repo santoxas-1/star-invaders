@@ -8,6 +8,15 @@ namespace SpaceInvaders.Rendering.Game
     // Отрисовщик игрового HUD: полоски корпуса и щита, HP босса, вспышки, отсчёт и иконки UI
     public class GameHudRenderer
     {
+        private static readonly object IconDrawLock = new object();
+        private static readonly SKPaint GearBgGlowPaint = new SKPaint { IsAntialias = true };
+        private static readonly SKPaint GearRingPaint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke };
+        private static readonly SKPaint GearFillPaint = new SKPaint { IsAntialias = true };
+        private static readonly SKPaint GearHolePaint = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Clear };
+        private static readonly SKPath AvatarHexPath = new SKPath();
+        private static readonly SKPaint AvatarFillPaint = new SKPaint { IsAntialias = true };
+        private static readonly SKPaint AvatarLinePaint = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke };
+
         public void DrawSideVitalBars(SKCanvas canvas, Player player, TutorialDirector director, RenderPalette palette, float animTime)
         {
             if (player == null) return;
@@ -274,35 +283,35 @@ namespace SpaceInvaders.Rendering.Game
         public static void DrawGearIcon(SKCanvas canvas, int width, int height, bool isHighlighted = false, float animTime = 0f)
         {
             if (canvas == null || width <= 0 || height <= 0) return;
-            canvas.Clear(SKColors.Transparent);
 
-            float cx = width * 0.5f;
-            float cy = height * 0.5f;
-            float minSide = Math.Min(width, height);
-            float outerR = minSide * 0.36f;
-            float innerR = outerR * 0.68f;
-            float holeR = outerR * 0.34f;
-            float pulse = isHighlighted ? (0.25f + 0.75f * (0.5f + 0.5f * (float)Math.Sin(animTime * 9.5f))) : 0f;
-
-            if (isHighlighted)
+            lock (IconDrawLock)
             {
-                using (var bgGlow = new SKPaint { IsAntialias = true, Color = new SKColor(255, 195, 35, (byte)(75 * pulse)) })
-                using (var ring = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(3f, minSide * 0.08f), Color = new SKColor(255, 205, 45, (byte)(120 + 135 * pulse)) })
+                canvas.Clear(SKColors.Transparent);
+
+                float cx = width * 0.5f;
+                float cy = height * 0.5f;
+                float minSide = Math.Min(width, height);
+                float outerR = minSide * 0.36f;
+                float innerR = outerR * 0.68f;
+                float holeR = outerR * 0.34f;
+                float pulse = isHighlighted ? (0.25f + 0.75f * (0.5f + 0.5f * (float)Math.Sin(animTime * 9.5f))) : 0f;
+
+                if (isHighlighted)
                 {
-                    float pad = ring.StrokeWidth * 0.5f;
+                    GearBgGlowPaint.Color = new SKColor(255, 195, 35, (byte)(75 * pulse));
+                    GearRingPaint.StrokeWidth = Math.Max(3f, minSide * 0.08f);
+                    GearRingPaint.Color = new SKColor(255, 205, 45, (byte)(120 + 135 * pulse));
+
+                    float pad = GearRingPaint.StrokeWidth * 0.5f;
                     float rad = minSide * 0.28f;
-                    canvas.DrawRoundRect(pad, pad, width - pad * 2f, height - pad * 2f, rad, rad, bgGlow);
-                    canvas.DrawRoundRect(pad, pad, width - pad * 2f, height - pad * 2f, rad, rad, ring);
+                    canvas.DrawRoundRect(pad, pad, width - pad * 2f, height - pad * 2f, rad, rad, GearBgGlowPaint);
+                    canvas.DrawRoundRect(pad, pad, width - pad * 2f, height - pad * 2f, rad, rad, GearRingPaint);
                 }
-            }
 
-            var gearColor = isHighlighted
-                ? new SKColor(255, (byte)(215 + 35 * pulse), (byte)(95 + 110 * pulse), 250)
-                : new SKColor(240, 246, 252, 235);
+                GearFillPaint.Color = isHighlighted
+                    ? new SKColor(255, (byte)(215 + 35 * pulse), (byte)(95 + 110 * pulse), 250)
+                    : new SKColor(240, 246, 252, 235);
 
-            using (var paint = new SKPaint { IsAntialias = true, Color = gearColor })
-            using (var holePaint = new SKPaint { IsAntialias = true, BlendMode = SKBlendMode.Clear })
-            {
                 canvas.SaveLayer();
                 for (int i = 0; i < 8; i++)
                 {
@@ -310,12 +319,12 @@ namespace SpaceInvaders.Rendering.Game
                     canvas.Translate(cx, cy);
                     canvas.RotateDegrees(i * 45f);
                     float toothW = outerR * 0.34f;
-                    canvas.DrawRoundRect(-toothW * 0.5f, -outerR, toothW, outerR * 0.42f, 1.5f, 1.5f, paint);
+                    canvas.DrawRoundRect(-toothW * 0.5f, -outerR, toothW, outerR * 0.42f, 1.5f, 1.5f, GearFillPaint);
                     canvas.Restore();
                 }
 
-                canvas.DrawCircle(cx, cy, innerR, paint);
-                canvas.DrawCircle(cx, cy, holeR, holePaint);
+                canvas.DrawCircle(cx, cy, innerR, GearFillPaint);
+                canvas.DrawCircle(cx, cy, holeR, GearHolePaint);
                 canvas.Restore();
             }
         }
@@ -323,46 +332,47 @@ namespace SpaceInvaders.Rendering.Game
         public static void DrawAiAvatar(SKCanvas canvas, int width, int height, SlideMood mood, float animTime)
         {
             if (canvas == null || width <= 0 || height <= 0) return;
-            canvas.Clear(SKColors.Transparent);
 
-            SKColor primary;
-            switch (mood)
+            lock (IconDrawLock)
             {
-                case SlideMood.Alert: primary = new SKColor(248, 81, 73); break;
-                case SlideMood.Irritated: primary = new SKColor(210, 153, 34); break;
-                case SlideMood.Launch: primary = new SKColor(63, 185, 80); break;
-                default: primary = new SKColor(56, 189, 248); break;
-            }
+                canvas.Clear(SKColors.Transparent);
 
-            float cx = width * 0.5f;
-            float cy = height * 0.5f;
-            float r = Math.Min(width, height) * 0.40f;
-            float pulse = 0.8f + 0.2f * (float)Math.Sin(animTime * 8f);
+                SKColor primary;
+                switch (mood)
+                {
+                    case SlideMood.Alert: primary = new SKColor(248, 81, 73); break;
+                    case SlideMood.Irritated: primary = new SKColor(210, 153, 34); break;
+                    case SlideMood.Launch: primary = new SKColor(63, 185, 80); break;
+                    default: primary = new SKColor(56, 189, 248); break;
+                }
 
-            using (var hex = new SKPath())
-            using (var fill = new SKPaint { IsAntialias = true })
-            using (var line = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = Math.Max(1.6f, r * 0.16f) })
-            {
+                float cx = width * 0.5f;
+                float cy = height * 0.5f;
+                float r = Math.Min(width, height) * 0.40f;
+                float pulse = 0.8f + 0.2f * (float)Math.Sin(animTime * 8f);
+
+                AvatarHexPath.Reset();
                 for (int i = 0; i < 6; i++)
                 {
                     float a = (float)(Math.PI / 6.0 + i * Math.PI / 3.0);
                     float px = cx + (float)Math.Cos(a) * r;
                     float py = cy + (float)Math.Sin(a) * r;
-                    if (i == 0) hex.MoveTo(px, py);
-                    else hex.LineTo(px, py);
+                    if (i == 0) AvatarHexPath.MoveTo(px, py);
+                    else AvatarHexPath.LineTo(px, py);
                 }
-                hex.Close();
+                AvatarHexPath.Close();
 
-                fill.Color = new SKColor(primary.Red, primary.Green, primary.Blue, (byte)(40 * pulse));
-                canvas.DrawPath(hex, fill);
+                AvatarFillPaint.Color = new SKColor(primary.Red, primary.Green, primary.Blue, (byte)(40 * pulse));
+                canvas.DrawPath(AvatarHexPath, AvatarFillPaint);
 
-                line.Color = new SKColor(primary.Red, primary.Green, primary.Blue, (byte)(220 * pulse));
-                canvas.DrawPath(hex, line);
+                AvatarLinePaint.StrokeWidth = Math.Max(1.6f, r * 0.16f);
+                AvatarLinePaint.Color = new SKColor(primary.Red, primary.Green, primary.Blue, (byte)(220 * pulse));
+                canvas.DrawPath(AvatarHexPath, AvatarLinePaint);
 
                 float eyeW = r * 1.05f;
                 float eyeH = r * 0.34f * (0.85f + 0.25f * (float)Math.Abs(Math.Sin(animTime * 12f)));
-                fill.Color = primary;
-                canvas.DrawRoundRect(cx - eyeW * 0.5f, cy - eyeH * 0.5f, eyeW, eyeH, eyeH * 0.45f, eyeH * 0.45f, fill);
+                AvatarFillPaint.Color = primary;
+                canvas.DrawRoundRect(cx - eyeW * 0.5f, cy - eyeH * 0.5f, eyeW, eyeH, eyeH * 0.45f, eyeH * 0.45f, AvatarFillPaint);
             }
         }
     }

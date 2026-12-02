@@ -21,7 +21,7 @@ namespace SpaceInvaders.Tests
             director.ArcadeDirector.SetWaveNumber(3);
             director.World.AddBullet(new Bullet(120, 300, 6, 12, -400, true, 0, 10, BulletKind.PlayerLaser));
 
-            var payload = director.ExportDraftPayload(player, (int)Difficulty.Hard);
+            var payload = director.ExportDraftPayload(player);
             var draft = GameDraftSerializer.Serialize(payload);
 
             Assert.IsNotNull(draft);
@@ -53,7 +53,7 @@ namespace SpaceInvaders.Tests
             var player = new Player(150, 480, 62, 44, 195, 100, 100);
             director.DebugJumpTo(DebugMoment.TutorialBossPhase2, player);
 
-            var payload = director.ExportDraftPayload(player, (int)Difficulty.Normal);
+            var payload = director.ExportDraftPayload(player);
             var draft = GameDraftSerializer.Serialize(payload);
 
             Assert.IsTrue(draft.IsTutorial);

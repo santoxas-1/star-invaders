@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project>
+  <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
+    <!-- Скопируйте этот файл в SpaceInvaders.Android\Signing.local.props (он в .gitignore)
+         и укажите реальные пароли от keystore. -->
+    <AndroidSigningStorePass>CHANGE_ME_STORE_PASSWORD</AndroidSigningStorePass>
+    <AndroidSigningKeyPass>CHANGE_ME_KEY_PASSWORD</AndroidSigningKeyPass>
+    <!-- Опционально можно переопределить путь к keystore и alias:
+    <AndroidSigningKeyStore>starinvaders-release.keystore</AndroidSigningKeyStore>
+    <AndroidSigningKeyAlias>starinvaders</AndroidSigningKeyAlias>
+    -->
+  </PropertyGroup>
+</Project>

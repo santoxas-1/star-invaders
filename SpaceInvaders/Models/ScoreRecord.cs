@@ -13,9 +13,6 @@ namespace SpaceInvaders.Models
         // Дата в формате ISO 8601 UTC
         public string DateUtc { get; set; }
 
-        // Уровень сложности (0 = Easy, 1 = Normal, 2 = Hard)
-        public int Difficulty { get; set; }
-
         // Номер достигнутой волны
         public int Wave { get; set; }
     }

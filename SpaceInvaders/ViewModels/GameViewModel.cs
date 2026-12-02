@@ -332,13 +332,12 @@ namespace SpaceInvaders.ViewModels
             try
             {
                 var draft = await _database.GetDraftAsync(IsTutorial);
-                if (!GameDraftSerializer.TryDeserialize(draft, out var payload))
+                if (!GameDraftSerializer.TryDeserialize(draft, out var payload) || payload.IsTutorial != IsTutorial)
                 {
-                    return false;
-                }
-
-                if (payload.IsTutorial != IsTutorial)
-                {
+                    if (draft != null)
+                    {
+                        await DeleteDraftAsync();
+                    }
                     return false;
                 }
 
@@ -383,8 +382,7 @@ namespace SpaceInvaders.ViewModels
 
             try
             {
-                int diff = (int)GetConfiguredDifficulty();
-                var payload = Director.ExportDraftPayload(Player, diff);
+                var payload = Director.ExportDraftPayload(Player);
                 var draft = GameDraftSerializer.Serialize(payload);
                 if (draft != null)
                 {
@@ -494,7 +492,7 @@ namespace SpaceInvaders.ViewModels
                 }
 
                 _lastRunIsNewRecord = finalScore > prevBest;
-                await _scoreService.SaveGameScoreAsync(finalScore, finalWave, GetConfiguredDifficulty());
+                await _scoreService.SaveGameScoreAsync(finalScore, finalWave);
                 SubmitOnlineBestInBackground(finalScore, finalWave);
             }
 
@@ -913,7 +911,5 @@ namespace SpaceInvaders.ViewModels
 
             Renderer.Draw(canvas, width, height, Player, Director, digit, progress, IsPaused, ShowOnScreenButtons, _onScreenControls);
         }
-
-        private static Difficulty GetConfiguredDifficulty() => Difficulty.Normal;
     }
 }

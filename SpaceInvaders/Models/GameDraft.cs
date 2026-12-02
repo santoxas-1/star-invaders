@@ -17,7 +17,6 @@ namespace SpaceInvaders.Models
 
         public int SchemaVersion { get; set; } = CurrentSchemaVersion;
         public bool IsTutorial { get; set; }
-        public int Difficulty { get; set; }
         public int Score { get; set; }
         public int Lives { get; set; }
         public int Wave { get; set; }

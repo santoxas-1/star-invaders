@@ -317,7 +317,7 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
-        public void AddScore(int score, Difficulty difficulty, int wave)
+        public void AddScore(int score, int wave)
         {
             var culture = _localization?.CurrentCulture ?? CultureInfo.CurrentCulture;
             Scores.Add(CreateLocalItem(Scores.Count + 1, score, Math.Max(1, wave), FormatDate(DateTime.UtcNow.ToString("o"), culture), culture));

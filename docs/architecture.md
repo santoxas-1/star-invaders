@@ -13,7 +13,7 @@
 
 | Слой | Что содержит | Назначение |
 |---|---|---|
-| **Models** | `BalanceConfig`, `GameConfig`, `Player`, `Bullet`, `Explosion`, `Difficulty`, `GameStatus`, `IntroSlide`, `DebugMoment`, `ScoreRecord`, `GameDraft`, `GameSetting` | Данные игры, схема баланса, конфигурация и модели SQLite |
+| **Models** | `BalanceConfig`, `GameConfig`, `Player`, `Bullet`, `Explosion`, `GameStatus`, `IntroSlide`, `DebugMoment`, `ScoreRecord`, `GameDraft`, `GameSetting` | Данные игры, схема баланса, конфигурация и модели SQLite |
 | **Models/Enemies** | `EnemyBase`, `AsteroidEnemy`, `ScoutEnemy`, `DiverEnemy`, `TutorialBossEnemy` | Полиморфные враги (каждый хранит только свои данные и своё поведение) |
 | **ViewModels** | `BaseViewModel`, `MenuViewModel`, `IntroViewModel`, `GameViewModel`, `ResultsViewModel`, `ScoresViewModel`, `SettingsViewModel`, `AboutViewModel`, `DebugMenuViewModel` | Состояние экранов и команды MVVM |
 | **Views** | `AppShell`, `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage`, `SettingsPage`, `AboutPage`, `DebugMenuPage` | XAML-интерфейс поверх `AppShell` (скрытые `NavBar`/`TabBar`/`Flyout`) + модальный `SettingsPage` |
