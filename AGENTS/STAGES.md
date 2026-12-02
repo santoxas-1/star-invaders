@@ -27,7 +27,7 @@
 1. Корень Git в `Project\`, `*.apk` и кэши сборки в `.gitignore`.
 2. Подрелизы `0.<chat>0<build>` публикуются через `scripts/publish-release.ps1` (хранятся все основные релизы `v0.1`..`v0.6` и до 5 последних подрелизов); эмулятор `pixel_5_-_api_28` синхронизируется через `scripts/install-emulator.ps1`.
 3. Чистка кэшей — `scripts/clean-build.ps1` и MSBuild-цель `CleanStaleMsym`.
-4. **Автообновление и LootLocker (`v0.608`–`v0.6011`):** встроенный апдейтер из GitHub Releases (`GitHubUpdateService`, `ETag` + 30с кулдаун) и онлайн-таблица `game_highscores` (`LootLockerLeaderboardService`). На этапах `v0.7`–`v1.0` поверх того же подключения можно при желании добавить `Player Storage` (облачный бэкап «Стрижа»), второй лидерборд Экспедиции, `Progressions`, `Triggers` (ежедневный бонус/промокоды) и `Feedback` — см. [`docs/future-design.md`](../docs/future-design.md).
+4. **Автообновление, LootLocker и полировка UX/навигации (`v0.608`–`v0.6013`):** встроенный апдейтер из GitHub Releases (`GitHubUpdateService`, `ETag` + 30с кулдаун), онлайн-таблица `game_highscores` (`LootLockerLeaderboardService`), независимость основного режима от обучения, раздельные слоты `GameDraft` (`Id=1` бесконечный / `Id=2` обучение), единые модальные окна со стеклянными диалогами (`OverlayAnimator`, `TapAnimation`, `BackArrowButton`). На этапах `v0.7`–`v1.0` поверх того же подключения можно при желании добавить `Player Storage` (облачный бэкап «Стрижа»), второй лидерборд Экспедиции, `Progressions`, `Triggers` (ежедневный бонус/промокоды) и `Feedback` — см. [`docs/future-design.md`](../docs/future-design.md).
 
 ---
 
