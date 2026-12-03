@@ -27,3 +27,7 @@ SpaceInvaders.Android/Signing.local.props
 
 # Служебная локальная память ИИ-агента
 .mnemon/
+
+# Кэш Python-скриптов
+__pycache__/
+*.py[cod]

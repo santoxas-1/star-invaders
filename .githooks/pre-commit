@@ -1,0 +1,53 @@
+#!/bin/sh
+set -e
+
+staged=$(git diff --cached --name-only)
+[ -z "$staged" ] && exit 0
+
+need_sync=0
+for path in $staged; do
+    case "$path" in
+        SpaceInvaders/*|SpaceInvaders.Android/*|SpaceInvaders.Tests/*|version.json|docs/*|AGENTS/*|balance/*|scenario/*|scripts/*|README.md|AGENTS.md)
+            need_sync=1
+            break
+            ;;
+    esac
+done
+
+[ "$need_sync" -eq 0 ] && exit 0
+
+PY_CMD=""
+if command -v python3 >/dev/null 2>&1; then
+    PY_CMD="python3"
+elif command -v python >/dev/null 2>&1; then
+    PY_CMD="python"
+elif command -v py >/dev/null 2>&1; then
+    PY_CMD="py -3"
+else
+    echo "[pre-commit] Python not found, skipping automatic docs sync." >&2
+    exit 0
+fi
+
+unstaged_before=$(git diff --name-only)
+
+changed_docs=$($PY_CMD scripts/sync_docs.py --list-changed)
+if [ -n "$changed_docs" ]; then
+    echo "[pre-commit] Auto-updated AUTO-DOCS blocks:"
+    for doc in $changed_docs; do
+        echo "  - $doc"
+        is_dirty=0
+        for u in $unstaged_before; do
+            if [ "$u" = "$doc" ]; then
+                is_dirty=1
+                break
+            fi
+        done
+        if [ "$is_dirty" -eq 1 ]; then
+            echo "[pre-commit] ERROR: '$doc' has unstaged changes. Review and stage it manually before committing." >&2
+            exit 1
+        fi
+        git add -- "$doc"
+    done
+fi
+
+$PY_CMD scripts/sync_docs.py --check

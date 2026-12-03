@@ -1,6 +1,6 @@
-# Скрипт версий Star Invaders.
+﻿# Скрипт версий Star Invaders.
 #
-# Схема (зафиксирована в docs/git-workflow.md, раздел 7):
+# Схема (зафиксирована в AGENTS/GIT_WORKFLOW.md, раздел 7):
 #   * версия чата      — 0.<chat>            (0.6, 0.7, ... — новый чат = +1)
 #   * разделитель     — 0
 #   * номер сборки    — <build>              (меняется после каждой правки APK)
@@ -60,3 +60,12 @@ Write-Host "Версия чата: 0.$chat"
 Write-Host "Сборка:      $buildNo"
 Write-Host "versionName: $versionName"
 Write-Host "versionCode: $versionCode"
+
+$syncDocsScript = Join-Path $PSScriptRoot 'sync-docs.ps1'
+if ((Test-Path $syncDocsScript) -and ((Get-Command python -ErrorAction SilentlyContinue) -or (Get-Command python3 -ErrorAction SilentlyContinue))) {
+    Write-Host "Синхронизируем документацию с новой версией..."
+    & powershell -ExecutionPolicy Bypass -File $syncDocsScript
+    if ($LASTEXITCODE -ne 0) {
+        throw "Ошибка синхронизации документации (sync-docs.ps1, код $LASTEXITCODE)"
+    }
+}

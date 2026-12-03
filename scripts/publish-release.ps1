@@ -9,7 +9,8 @@ param(
     [string]$NotesFile = '',
     [switch]$Build,
     [switch]$PruneOnly,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$SkipDocsCheck
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,6 +39,17 @@ $apkPath = Join-Path $apkDir "SpaceInvaders_$ver.apk"
 
 Push-Location $root
 try {
+    if (-not $PruneOnly -and -not $SkipDocsCheck) {
+        $syncDocsScript = Join-Path $PSScriptRoot 'sync-docs.ps1'
+        if ((Test-Path $syncDocsScript) -and ((Get-Command python -ErrorAction SilentlyContinue) -or (Get-Command python3 -ErrorAction SilentlyContinue))) {
+            Write-Host "Проверяем актуальность документации (sync-docs.ps1 -Check)..."
+            & powershell -ExecutionPolicy Bypass -File $syncDocsScript -Check
+            if ($LASTEXITCODE -ne 0) {
+                throw "Проверка документации не пройдена. Запустите scripts\sync-docs.ps1 перед публикацией."
+            }
+        }
+    }
+
     if ($Build -and -not $PruneOnly) {
         if (-not (Test-Path $msbuildPath)) {
             throw "MSBuild не найден: $msbuildPath"
