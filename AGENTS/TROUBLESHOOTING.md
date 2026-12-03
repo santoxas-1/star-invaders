@@ -292,3 +292,9 @@ error MSB3021: Unable to copy file "..." to "...". The process cannot access the
 **Симптом:** при открытии панели «Меню разработчика» с вкладкой «Корабль» приложение падает в `DebugMenuPanelView..ctor`; в logcat — `System.ArgumentException: Value is an invalid value for Minimum` из `Xamarin.Forms.Slider`.
 **Причина:** в `DataTemplate` слайдер получал привязки `Minimum`/`Maximum`/`Value`; Xamarin.Forms 5 на Android применяет `Minimum` раньше `Maximum` (или раньше `Value`), и временное значение по умолчанию (`0`) оказывается вне ещё не установленного диапазона.
 **Лечение:** задавать в шаблоне фиксированные `Minimum="0"` и `Maximum="1000"`, а привязывать только `Value`; реальные ограничения строки (`Minimum`/`Maximum`/`Step`) применять в `DebugNumericRow` при вводе, `−/+` и перетаскивании. Не биндить `Minimum`/`Maximum` слайдера в `DataTemplate`.
+
+### G10. После правки в Меню разработчика исчезает текстура корабля
+
+**Симптом:** на вкладке «Корабль» меняется любой ползунок или пресет, после закрытия панели и возобновления боя корпус корабля не рисуется — видны только два языка выхлопа двигателей; на старте игры текстура при этом нормальная.
+**Причина:** `GameViewModel.ApplyDevShipSettings` вызывал `Renderer.SetShipSprite("player_ship_1.png")` / `"player_ship_2.png"`, но `SpriteCache` хранит ресурсы под полными именами `SpaceInvaders.Resources.Images.player_ship_1.png` и `..._2.png`. Короткое имя не находилось, `Get` возвращал `null`, и `PlayerShipRenderer` молча рисовал корабль без корпуса.
+**Лечение:** не собирать имя спрайта вручную — брать его из профиля `BalanceService.Current.Config.ShipsAndWeapons` (`Vanguard.Sprite` / `Swift1.Sprite`) через `DevShipSettings.GetShipSpriteResource`. В `SpaceInvaders.Tests` держать регрессионный тест `DevShipSettings_ShipSpritesResolveToEmbeddedResources`, который проверяет `Assembly.GetManifestResourceInfo` для обоих имён: так ловится и переименование ресурса, и опечатка в пути.
