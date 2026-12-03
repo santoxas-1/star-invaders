@@ -4,10 +4,21 @@ using Xamarin.Essentials;
 
 namespace SpaceInvaders.Services
 {
-    // Параметры одноразового запуска выбранной волны, формации и seed из меню разработчика
+    // Режим одноразового отладочного запуска бесконечного режима из меню разработчика
+    public enum EndlessDebugMode
+    {
+        Wave = 0,
+        OpenMap = 1,
+        BossLayer = 2
+    }
+
+    // Параметры одноразового запуска выбранной волны, формации, карты секторов и seed из меню разработчика
     public sealed class EndlessDebugLaunchOptions
     {
+        public EndlessDebugMode Mode { get; set; }
         public int WaveNumber { get; set; }
+        public int TargetLayer { get; set; } = 1;
+        public int LoopIndex { get; set; }
         public ulong Seed { get; set; }
         public WaveFormationType? ForcedFormation { get; set; }
     }
@@ -103,9 +114,22 @@ namespace SpaceInvaders.Services
         {
             _pendingEndlessLaunch = new EndlessDebugLaunchOptions
             {
+                Mode = EndlessDebugMode.Wave,
                 WaveNumber = waveNumber > 0 ? waveNumber : 1,
                 Seed = seed,
                 ForcedFormation = forcedFormation
+            };
+        }
+
+        public static void SetPendingSectorMapLaunch(EndlessDebugMode mode, int targetLayer, int loopIndex, ulong seed)
+        {
+            _pendingEndlessLaunch = new EndlessDebugLaunchOptions
+            {
+                Mode = mode,
+                WaveNumber = 1,
+                TargetLayer = Math.Max(1, targetLayer),
+                LoopIndex = Math.Max(0, loopIndex),
+                Seed = seed
             };
         }
 

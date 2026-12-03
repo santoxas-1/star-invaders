@@ -14,6 +14,14 @@ namespace SpaceInvaders.Services
         public double WaveBannerTimer { get; private set; }
         public WaveFormationType? ForcedFormation { get; set; }
 
+        // Контекст текущего сектора экспедиции для локализованного баннера волны
+        public int BannerSectorDistance { get; private set; }
+        public int BannerWaveInSector { get; private set; }
+        public int BannerTotalSectorWaves { get; private set; }
+        public SectorType? BannerSectorType { get; private set; }
+        public SectorEnvironmentModifier BannerSectorModifier { get; private set; }
+        public bool BannerIsBossFight { get; private set; }
+
         public bool HasPendingEchelon => RemainingReinforcementWaves > 0;
         public int InitialEchelonEnemyCount { get; private set; }
         public int PendingSecondEchelonScouts { get; private set; }
@@ -67,6 +75,443 @@ namespace SpaceInvaders.Services
             PendingSecondEchelonDivers = 0;
             RemainingReinforcementWaves = 0;
             NextReinforcementTriggerAliveCount = 0;
+            BannerSectorDistance = 0;
+            BannerWaveInSector = 0;
+            BannerTotalSectorWaves = 0;
+            BannerSectorType = null;
+            BannerSectorModifier = SectorEnvironmentModifier.None;
+            BannerIsBossFight = false;
+        }
+
+        public void SetSectorBannerContext(
+            int distance,
+            int waveInSector,
+            int totalWaves,
+            SectorType? sectorType,
+            SectorEnvironmentModifier modifier,
+            bool isBossFight = false)
+        {
+            BannerSectorDistance = distance;
+            BannerWaveInSector = waveInSector;
+            BannerTotalSectorWaves = totalWaves;
+            BannerSectorType = sectorType;
+            BannerSectorModifier = modifier;
+            BannerIsBossFight = isBossFight;
+        }
+
+        // Спавн волны конкретного сектора Галактической карты с ритмом по типу узла и гарантированным коридором в Поясе
+        public void SpawnSectorWave(
+            BattleWorld world,
+            SectorNode node,
+            int loopIndex,
+            int waveInSector,
+            int totalWavesInSector)
+        {
+            if (world == null || node == null) return;
+
+            var arcade = BalanceService.Current.Config.Waves.Arcade;
+            var scoutCfg = BalanceService.Current.Config.Enemies.Scout;
+            var diverCfg = BalanceService.Current.Config.Enemies.Diver;
+
+            int distance = Math.Max(1, loopIndex * SectorMapGraph.DefaultLayersCount + node.Layer);
+            bool isBossFight = node.Type == SectorType.Boss && waveInSector >= totalWavesInSector;
+
+            WaveNumber = Math.Max(1, (distance - 1) * 3 + waveInSector);
+            int aiWave = node.Type == SectorType.Elite
+                ? Math.Max(4, distance + 2)
+                : Math.Max(waveInSector, distance);
+
+            world.CurrentWaveNumber = aiWave;
+            world.IsEndlessAiEnabled = true;
+
+            WaveFormationType formation = PickFormation(world.Rng);
+            LastFormation = formation;
+            WaveBannerTimer = WaveBannerDurationSeconds;
+            SetSectorBannerContext(distance, waveInSector, totalWavesInSector, node.Type, node.Modifier, isBossFight);
+
+            double hpMult = 1.0 + 0.08 * (node.Layer - 1) + 0.35 * Math.Max(0, loopIndex);
+            if (node.Type == SectorType.Elite) hpMult *= 1.25;
+            double scoutHp = Math.Round(arcade.ScoutBaseHp * hpMult, 1);
+            double diverHp = Math.Round(arcade.DiverHp * hpMult, 1);
+            int aiTier = EnemyAiCoordinator.GetAiTier(aiWave);
+
+            RemainingReinforcementWaves = 0;
+            PendingSecondEchelonScouts = 0;
+            PendingSecondEchelonDivers = 0;
+            NextReinforcementTriggerAliveCount = 0;
+            InitialEchelonEnemyCount = 0;
+
+            if (isBossFight)
+            {
+                SpawnSectorBoss(world, node.Layer, loopIndex);
+                return;
+            }
+
+            if (node.Type == SectorType.AsteroidBelt)
+            {
+                SpawnAsteroidBeltWave(world, node.Layer, loopIndex, waveInSector, scoutHp, diverHp, aiTier, formation);
+                return;
+            }
+
+            int scouts;
+            int divers;
+            bool forceLeader = false;
+
+            if (node.Type == SectorType.Boss)
+            {
+                // Короткая разминочная волна (0.75x) перед боссом
+                scouts = Math.Min(8, 5 + (node.Layer >= 10 ? 2 : 0) + (loopIndex > 0 ? 1 : 0));
+                divers = node.Layer >= 10 ? 2 : 1;
+            }
+            else if (node.Type == SectorType.Elite)
+            {
+                scouts = Math.Min(12, 7 + waveInSector + Math.Min(3, node.Layer / 4));
+                divers = Math.Min(4, 1 + waveInSector + (node.Layer >= 10 ? 1 : 0));
+                forceLeader = true;
+
+                // Максимум 1 короткое подкрепление на 3-й волне Элитного сектора
+                if (waveInSector >= totalWavesInSector)
+                {
+                    RemainingReinforcementWaves = 1;
+                    PendingSecondEchelonScouts = 3;
+                    PendingSecondEchelonDivers = 1;
+                }
+            }
+            else
+            {
+                // Патруль: бодрый ритм на 3 волны (0 подкреплений на W1-W2; 1 короткое на W3 с дистанции 6+)
+                scouts = Math.Min(12, 5 + waveInSector + Math.Min(4, node.Layer / 3) + (loopIndex > 0 ? 1 : 0));
+                divers = waveInSector == 1
+                    ? (distance >= 4 ? 1 : 0)
+                    : Math.Min(3, waveInSector - 1 + (distance >= 8 ? 1 : 0));
+
+                if (waveInSector >= totalWavesInSector && distance >= 6)
+                {
+                    RemainingReinforcementWaves = 1;
+                    PendingSecondEchelonScouts = 3;
+                    PendingSecondEchelonDivers = distance >= 12 ? 1 : 0;
+                }
+            }
+
+            bool waveHasLeader = scouts > 0 && (forceLeader ||
+                (aiWave >= 3 && (world.Rng == null || world.Rng.NextDouble() < EnemyAiCoordinator.GetLeaderSpawnChance(aiWave))));
+
+            world.EnemyAi.OnWaveStarted(scouts, aiWave, formation, waveHasLeader, world.Rng);
+            SpawnScoutsByFormation(world, formation, scouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, waveHasLeader, columnOffset: 0);
+
+            if (divers > 0)
+            {
+                SpawnDiversByFormation(world, formation, divers, diverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier, columnOffset: 0);
+            }
+
+            if (node.Modifier == SectorEnvironmentModifier.DriftingDebris)
+            {
+                SpawnAmbientDebris(world, count: 2, hpMult: hpMult);
+            }
+
+            InitialEchelonEnemyCount = scouts + divers;
+            NextReinforcementTriggerAliveCount = RemainingReinforcementWaves > 0
+                ? Math.Max(3, (int)Math.Floor(InitialEchelonEnemyCount * 0.45))
+                : 0;
+        }
+
+        private void SpawnAsteroidBeltWave(
+            BattleWorld world,
+            int layer,
+            int loopIndex,
+            int waveInSector,
+            double scoutHp,
+            double diverHp,
+            int aiTier,
+            WaveFormationType formation)
+        {
+            var enemiesCfg = BalanceService.Current.Config.Enemies;
+            var arcade = BalanceService.Current.Config.Waves.Arcade;
+            var rng = world.Rng;
+            double hpMult = 1.0 + 0.06 * (layer - 1) + 0.30 * Math.Max(0, loopIndex);
+
+            // Гарантированный свободный вертикальный коридор >= 2.5 * ширины корабля (>= 158 px на экране 360 px)
+            double minCorridorWidth = GameConfig.PlayerWidth * 2.55;
+            double corridorLeft = 22.0 + (rng != null ? rng.NextDouble() : 0.5) * (GameConfig.VirtualWidth - 44.0 - minCorridorWidth);
+            double corridorRight = corridorLeft + minCorridorWidth;
+
+            int largeCount = waveInSector == 1 ? 2 : 1;
+            int smallCount = waveInSector == 1 ? 4 : 3;
+
+            for (int i = 0; i < largeCount; i++)
+            {
+                double size = 46.0 + (rng != null ? rng.NextDouble() * 8.0 : 4.0);
+                double x = PickSafeXOutsideCorridor(rng, size, corridorLeft, corridorRight, preferLeft: i % 2 == 0);
+                double targetY = 122.0 + i * 36.0;
+                world.AddEnemy(new AsteroidEnemy(
+                    AsteroidKind.Large,
+                    i % 3,
+                    x,
+                    -46.0 - i * 48.0,
+                    size,
+                    size,
+                    enemiesCfg.AsteroidLarge.Points,
+                    Math.Round(85.0 * hpMult, 1))
+                {
+                    BehaviorState = EnemyBehaviorState.Entering,
+                    TargetX = x,
+                    TargetY = targetY,
+                    EnterSpeed = 52.0 + (rng != null ? rng.NextDouble() * 12.0 : 6.0),
+                    CruiseVy = 30.0 + (rng != null ? rng.NextDouble() * 10.0 : 5.0),
+                    RotationAngle = rng != null ? rng.Next(0, 360) : 0,
+                    RotationSpeed = ((rng != null && rng.NextDouble() < 0.5) ? -1 : 1) * 34.0,
+                    FlipX = rng != null && rng.Next(2) == 0,
+                    FlipY = rng != null && rng.Next(2) == 0,
+                    VisualTintIndex = rng != null ? rng.Next(0, 5) : 0
+                });
+            }
+
+            for (int i = 0; i < smallCount; i++)
+            {
+                double size = 24.0 + (rng != null ? rng.NextDouble() * 6.0 : 3.0);
+                double x = PickSafeXOutsideCorridor(rng, size, corridorLeft, corridorRight, preferLeft: i % 2 == 1);
+                world.AddEnemy(new AsteroidEnemy(
+                    AsteroidKind.InitialSmall,
+                    rng != null ? rng.Next(0, 7) : (i % 7),
+                    x,
+                    -44.0 - i * 38.0,
+                    size,
+                    size,
+                    enemiesCfg.AsteroidSmall.Points,
+                    Math.Round(32.0 * hpMult, 1))
+                {
+                    BehaviorState = EnemyBehaviorState.Patrol,
+                    CruiseVy = 34.0 + (i % 3) * 5.0,
+                    Vy = 34.0 + (i % 3) * 5.0,
+                    RotationAngle = rng != null ? rng.Next(0, 360) : 0,
+                    RotationSpeed = ((rng != null && rng.NextDouble() < 0.5) ? -1 : 1) * 58.0,
+                    FlipX = rng != null && rng.Next(2) == 0,
+                    FlipY = rng != null && rng.Next(2) == 0,
+                    VisualTintIndex = rng != null ? rng.Next(0, 5) : 0
+                });
+            }
+
+            if (waveInSector >= 2)
+            {
+                int scouts = Math.Min(6, 4 + (layer >= 10 ? 1 : 0));
+                int divers = layer >= 8 ? 2 : 1;
+                world.EnemyAi.OnWaveStarted(scouts, Math.Max(2, layer), formation, waveHasLeader: false, rng);
+                SpawnScoutsByFormation(world, formation, scouts, scoutHp, arcade.ScoutPoints, enemiesCfg.Scout.Width, enemiesCfg.Scout.Height, aiTier, waveHasLeader: false, columnOffset: 0);
+                SpawnDiversByFormation(world, formation, divers, diverHp, arcade.DiverPoints, enemiesCfg.Diver.Width, enemiesCfg.Diver.Height, aiTier, columnOffset: 0);
+            }
+            else
+            {
+                world.EnemyAi.OnWaveStarted(0, Math.Max(1, layer), formation, waveHasLeader: false, rng);
+            }
+        }
+
+        private static double PickSafeXOutsideCorridor(DeterministicRng rng, double width, double corridorLeft, double corridorRight, bool preferLeft)
+        {
+            const double edgeMargin = 16.0;
+            double leftSpace = corridorLeft - edgeMargin - width;
+            double rightStart = corridorRight;
+            double rightSpace = (GameConfig.VirtualWidth - edgeMargin - width) - rightStart;
+
+            bool useLeft = (preferLeft && leftSpace >= 4.0) || (!preferLeft && rightSpace < 4.0);
+            double r = rng != null ? rng.NextDouble() : 0.5;
+            if (useLeft && leftSpace >= 4.0)
+            {
+                return edgeMargin + r * leftSpace;
+            }
+            if (rightSpace >= 4.0)
+            {
+                return rightStart + r * rightSpace;
+            }
+            if (leftSpace >= 0)
+            {
+                return edgeMargin;
+            }
+            return GameConfig.VirtualWidth - edgeMargin - width;
+        }
+
+        private static void SpawnAmbientDebris(BattleWorld world, int count, double hpMult)
+        {
+            var smallCfg = BalanceService.Current.Config.Enemies.AsteroidSmall;
+            var rng = world.Rng;
+            for (int i = 0; i < count; i++)
+            {
+                double size = 24.0 + (rng != null ? rng.NextDouble() * 5.0 : 2.0);
+                double x = i == 0 ? 34.0 : GameConfig.VirtualWidth - 34.0 - size;
+                world.AddEnemy(new AsteroidEnemy(
+                    AsteroidKind.InitialSmall,
+                    rng != null ? rng.Next(0, 7) : i % 7,
+                    x,
+                    -40.0 - i * 65.0,
+                    size,
+                    size,
+                    smallCfg.Points,
+                    Math.Round(34.0 * hpMult, 1))
+                {
+                    BehaviorState = EnemyBehaviorState.Patrol,
+                    CruiseVy = 38.0 + i * 6.0,
+                    Vy = 38.0 + i * 6.0,
+                    RotationAngle = rng != null ? rng.Next(0, 360) : 0,
+                    RotationSpeed = (i % 2 == 0 ? 1 : -1) * 52.0,
+                    VisualTintIndex = rng != null ? rng.Next(0, 5) : 0,
+                    IsAmbientHazard = true
+                });
+            }
+        }
+
+        private static void SpawnSectorBoss(BattleWorld world, int layer, int loopIndex)
+        {
+            var bossCfg = BalanceService.Current.Config.Enemies.TutorialBoss;
+            double baseBossHp;
+            if (layer <= 5) baseBossHp = 1800.0;
+            else if (layer <= 10) baseBossHp = 2400.0;
+            else if (layer <= 15) baseBossHp = 3100.0;
+            else baseBossHp = 3900.0;
+
+            double hp = Math.Round(baseBossHp * (1.0 + 0.38 * Math.Max(0, loopIndex)));
+            int points = bossCfg.Points + layer * 40 + Math.Max(0, loopIndex) * 400;
+
+            double x = (GameConfig.VirtualWidth - bossCfg.Width) * 0.5;
+            world.EnemyAi.OnWaveStarted(0, Math.Max(3, layer), WaveFormationType.Line, waveHasLeader: false, world.Rng);
+
+            world.AddEnemy(new TutorialBossEnemy(x, -bossCfg.Height - 28, bossCfg.Width, bossCfg.Height, points, hp)
+            {
+                BehaviorState = EnemyBehaviorState.Entering,
+                TargetX = x,
+                TargetY = 128.0,
+                Phase = 1,
+                IsInvulnerable = false,
+                ShootTimer = 1.15
+            });
+        }
+
+        // Переход боевого Босса экспедиции во 2-ю фазу: очистка вражеских пуль + эскорт на 10/15/20 слоях (без ЭМИ)
+        public bool CheckAndHandleSectorBossPhaseTransition(BattleWorld world, int bossLayer, int loopIndex)
+        {
+            if (world == null) return false;
+
+            TutorialBossEnemy boss = null;
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                if (world.Enemies[i].IsAlive && world.Enemies[i] is TutorialBossEnemy candidate)
+                {
+                    boss = candidate;
+                    break;
+                }
+            }
+
+            if (boss == null || boss.Phase >= 2)
+            {
+                return false;
+            }
+
+            if (boss.Hp / boss.MaxHp > 0.55)
+            {
+                return false;
+            }
+
+            boss.Phase = 2;
+            boss.HitFlashTimer = 0.28;
+            boss.ShootTimer = 1.65;
+            boss.AttackPatternIndex = 0;
+            world.ClearEnemyBullets();
+            world.Feel.OnBossPhaseTransition();
+            world.AddExplosion(new Explosion(boss.X, boss.Y, boss.Width, boss.Height, 0.38));
+
+            SpawnSectorBossPhase2Escort(world, bossLayer, loopIndex);
+            return true;
+        }
+
+        private static void SpawnSectorBossPhase2Escort(BattleWorld world, int bossLayer, int loopIndex)
+        {
+            if (bossLayer < 10 && loopIndex == 0)
+            {
+                return; // Дистанция 5 на 1-м круге — чистая дуэль с боссом
+            }
+
+            var enemiesCfg = BalanceService.Current.Config.Enemies;
+            var arcade = BalanceService.Current.Config.Waves.Arcade;
+            double hpMult = 1.0 + 0.08 * (bossLayer - 1) + 0.35 * Math.Max(0, loopIndex);
+            int aiTier = EnemyAiCoordinator.GetAiTier(Math.Max(5, bossLayer));
+
+            if (bossLayer <= 10)
+            {
+                // Дист. 10: звено из 2–3 Камикадзе
+                int diverCount = loopIndex > 0 ? 3 : 2;
+                SpawnDiversByFormation(world, WaveFormationType.FlankPincer, diverCount, Math.Round(arcade.DiverHp * hpMult, 1), arcade.DiverPoints, enemiesCfg.Diver.Width, enemiesCfg.Diver.Height, aiTier, columnOffset: 50);
+                return;
+            }
+
+            if (bossLayer <= 15)
+            {
+                // Дист. 15: 2 Разведчика (один — Командир) + 1 Камикадзе
+                SpawnBossEscortScouts(world, 2, Math.Round(arcade.ScoutBaseHp * hpMult, 1), arcade.ScoutPoints, enemiesCfg.Scout.Width, enemiesCfg.Scout.Height, aiTier);
+                SpawnDiversByFormation(world, WaveFormationType.Line, 1, Math.Round(arcade.DiverHp * hpMult, 1), arcade.DiverPoints, enemiesCfg.Diver.Width, enemiesCfg.Diver.Height, aiTier, columnOffset: 60);
+                return;
+            }
+
+            // Дист. 20: 2 Разведчика (Командир) + 2 Камикадзе + 2 дрейфующих астероида
+            SpawnBossEscortScouts(world, 2, Math.Round(arcade.ScoutBaseHp * hpMult, 1), arcade.ScoutPoints, enemiesCfg.Scout.Width, enemiesCfg.Scout.Height, aiTier);
+            SpawnDiversByFormation(world, WaveFormationType.FlankPincer, 2, Math.Round(arcade.DiverHp * hpMult, 1), arcade.DiverPoints, enemiesCfg.Diver.Width, enemiesCfg.Diver.Height, aiTier, columnOffset: 70);
+            SpawnAmbientDebris(world, count: 2, hpMult: hpMult);
+        }
+
+        private static void SpawnBossEscortScouts(
+            BattleWorld world,
+            int count,
+            double hp,
+            int points,
+            double width,
+            double height,
+            int aiTier)
+        {
+            double[] xs = { 54.0, 306.0 };
+            for (int i = 0; i < Math.Min(count, xs.Length); i++)
+            {
+                double x = xs[i] - width * 0.5;
+                double ty = 198.0;
+                var scout = new ScoutEnemy(0, 80 + i, x, -42 - i * 16, width, height, points, hp)
+                {
+                    BehaviorState = EnemyBehaviorState.Entering,
+                    HomeX = x,
+                    HomeY = ty,
+                    TargetX = x,
+                    TargetY = ty,
+                    MoveDir = i == 0 ? 1.0 : -1.0,
+                    ShootTimer = 1.45 + i * 0.45,
+                    AiTier = aiTier,
+                    SquadId = 1,
+                    IsSquadLeader = i == 0
+                };
+                ConfigureScoutEntryArc(scout, 0, i == 0 ? -1 : 1, i, 0, x, ty, width);
+                world.AddEnemy(scout);
+            }
+        }
+
+        public static bool HasPrimaryCombatEnemies(BattleWorld world)
+        {
+            if (world == null) return false;
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                var enemy = world.Enemies[i];
+                if (!enemy.IsAlive) continue;
+                if (enemy is AsteroidEnemy asteroid && asteroid.IsAmbientHazard) continue;
+                return true;
+            }
+            return false;
+        }
+
+        public static void ClearAmbientHazards(BattleWorld world)
+        {
+            if (world == null) return;
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                if (world.Enemies[i].IsAlive && world.Enemies[i] is AsteroidEnemy asteroid && asteroid.IsAmbientHazard)
+                {
+                    asteroid.IsAlive = false;
+                    asteroid.BehaviorState = EnemyBehaviorState.Defeated;
+                    world.AddExplosion(new Explosion(asteroid.X - 3, asteroid.Y - 3, asteroid.Width + 6, asteroid.Height + 6, 0.24));
+                }
+            }
         }
 
         public void StepBanner(double dt)

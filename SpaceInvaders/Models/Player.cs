@@ -106,6 +106,30 @@ namespace SpaceInvaders.Models
             return true;
         }
 
+        // Восстановление прочности корпуса без превышения максимума
+        public void HealHull(double amount)
+        {
+            if (!IsAlive || amount <= 0)
+            {
+                return;
+            }
+
+            Hp = System.Math.Min(MaxHp, Hp + amount);
+        }
+
+        // Полная зарядка силового щита
+        public void RestoreFullShield()
+        {
+            if (!IsAlive || ShieldsFried || MaxShield <= 0)
+            {
+                return;
+            }
+
+            Shield = MaxShield;
+            TimeSinceLastHit = ShieldRegenDelay;
+            ShieldReadyPulseTimer = 0.45;
+        }
+
         // Перемещение по горизонтали с ограничением по границам поля
         public void Move(double direction, double dt, double minX, double maxX)
         {

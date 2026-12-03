@@ -2,6 +2,7 @@ using System;
 using System.ComponentModel;
 using SpaceInvaders.Controls;
 using SpaceInvaders.Models;
+using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
@@ -15,23 +16,26 @@ namespace SpaceInvaders.Views.Panels
         private readonly Action _onBack;
         private readonly Action _onOpenTutorial;
         private readonly Action<int, ulong, WaveFormationType?> _onLaunchEndless;
+        private readonly Action<EndlessDebugMode, int, int, ulong> _onLaunchSectorDebug;
         private readonly ScrollView[] _tabContainers;
         private int _activeTabIndex;
         private int _tabSwapVersion;
 
-        public DebugMenuPanelView() : this(null, null, null)
+        public DebugMenuPanelView() : this(null, null, null, null)
         {
         }
 
         public DebugMenuPanelView(
             Action onBack,
             Action onOpenTutorial,
-            Action<int, ulong, WaveFormationType?> onLaunchEndless)
+            Action<int, ulong, WaveFormationType?> onLaunchEndless,
+            Action<EndlessDebugMode, int, int, ulong> onLaunchSectorDebug = null)
         {
             InitializeComponent();
             _onBack = onBack;
             _onOpenTutorial = onOpenTutorial;
             _onLaunchEndless = onLaunchEndless;
+            _onLaunchSectorDebug = onLaunchSectorDebug;
 
             _tabContainers = new[]
             {
@@ -45,6 +49,7 @@ namespace SpaceInvaders.Views.Panels
             _viewModel.RequestBack += HandleBack;
             _viewModel.RequestOpenTutorial += HandleOpenTutorial;
             _viewModel.RequestLaunchEndlessWave += HandleLaunchEndlessWave;
+            _viewModel.RequestLaunchSectorDebug += HandleLaunchSectorDebug;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             BindingContext = _viewModel;
 
@@ -156,6 +161,8 @@ namespace SpaceInvaders.Views.Panels
         private void HandleOpenTutorial() => _onOpenTutorial?.Invoke();
         private void HandleLaunchEndlessWave(int wave, ulong seed, WaveFormationType? formation) =>
             _onLaunchEndless?.Invoke(wave, seed, formation);
+        private void HandleLaunchSectorDebug(EndlessDebugMode mode, int layer, int loopIndex, ulong seed) =>
+            _onLaunchSectorDebug?.Invoke(mode, layer, loopIndex, seed);
 
         public void OnPanelAppearing()
         {
@@ -171,6 +178,7 @@ namespace SpaceInvaders.Views.Panels
                 _viewModel.RequestBack -= HandleBack;
                 _viewModel.RequestOpenTutorial -= HandleOpenTutorial;
                 _viewModel.RequestLaunchEndlessWave -= HandleLaunchEndlessWave;
+                _viewModel.RequestLaunchSectorDebug -= HandleLaunchSectorDebug;
                 _viewModel.Unsubscribe();
             }
         }

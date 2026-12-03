@@ -36,6 +36,7 @@ namespace SpaceInvaders.Services
 
         public BattleWorld World { get; } = new BattleWorld();
         public ArcadeWaveDirector ArcadeDirector { get; } = new ArcadeWaveDirector();
+        public SectorExpeditionDirector Expedition { get; } = new SectorExpeditionDirector();
 
         public bool IsTutorial { get; private set; }
         public TutorialStage Stage { get; private set; }
@@ -95,6 +96,7 @@ namespace SpaceInvaders.Services
         {
             World.OnPlayerDestroyed += () => OnPlayerDestroyed?.Invoke();
             World.OnDiverTelegraphing += HandleDiverTelegraphing;
+            World.OnPlayerHullDamaged += () => Expedition.NotifyHullDamaged();
         }
 
         public TutorialBossEnemy ActiveBoss => _bossCoordinator.GetActiveBoss(World);
@@ -146,16 +148,14 @@ namespace SpaceInvaders.Services
 
             if (isTutorial)
             {
+                Expedition.Disable();
                 Stage = TutorialStage.FlightCheck;
             }
             else
             {
                 Stage = TutorialStage.ArcadeEndless;
-                if (!deferArcadeStart)
-                {
-                    ArcadeDirector.SpawnNextWave(World);
-                    _stageTimer = 0;
-                }
+                Expedition.StartNewRun(World, ArcadeDirector, player, spawnFirstWave: !deferArcadeStart);
+                _stageTimer = 0;
             }
         }
 
@@ -163,6 +163,7 @@ namespace SpaceInvaders.Services
         public void StartEndlessWaveForDebug(Player player, int waveNumber, ulong seed, WaveFormationType? forcedFormation = null)
         {
             Reset(player, isTutorial: false, deferArcadeStart: true);
+            Expedition.Disable();
             World.SetSeed(seed);
             ArcadeDirector.SetWaveNumber(Math.Max(0, waveNumber - 1));
             ArcadeDirector.ForcedFormation = forcedFormation;
@@ -170,6 +171,22 @@ namespace SpaceInvaders.Services
             ArcadeDirector.ForcedFormation = null;
             World.IsEndlessAiEnabled = true;
             World.CurrentWaveNumber = ArcadeDirector.WaveNumber;
+            _stageTimer = 0;
+        }
+
+        // Открытие Галактической карты на выбранном слое/круге (DEV-режим)
+        public void StartDebugSectorMapAtLayer(Player player, int targetLayer, int loopIndex = 0, ulong? seed = null)
+        {
+            Reset(player, isTutorial: false, deferArcadeStart: true);
+            Expedition.DebugOpenMapAtLayer(World, ArcadeDirector, player, targetLayer, loopIndex, seed);
+            _stageTimer = 0;
+        }
+
+        // Быстрый переход к бою с боссом выбранного слоя Галактической карты (DEV-режим)
+        public void StartDebugSectorBoss(Player player, int bossLayer, int loopIndex = 0, ulong? seed = null)
+        {
+            Reset(player, isTutorial: false, deferArcadeStart: true);
+            Expedition.DebugJumpToBossLayer(World, ArcadeDirector, player, bossLayer, loopIndex, seed);
             _stageTimer = 0;
         }
 
@@ -209,7 +226,7 @@ namespace SpaceInvaders.Services
 
             double simDt = World.StepRealTime(dt);
             World.StepTimers(simDt);
-            if (!IsTutorial)
+            if (!IsTutorial && (!Expedition.IsActive || Expedition.Phase == ExpeditionPhase.Combat || Expedition.Phase == ExpeditionPhase.SectorClearPause))
             {
                 ArcadeDirector.StepBanner(dt);
             }
@@ -229,14 +246,23 @@ namespace SpaceInvaders.Services
                 _quietAfterDialogTimer += dt;
             }
 
-            if (!isArriving)
+            bool expeditionInCombat = !Expedition.IsActive || Expedition.Phase == ExpeditionPhase.Combat;
+            if (!isArriving && expeditionInCombat)
             {
                 player.UpdateVitals(simDt);
                 World.UpdatePlayerShooting(simDt, player, isTouching, IsTutorial || GameConfig.UseVanguardInEndlessForTests);
             }
 
             UpdateStageFlow(simDt, player, isArriving);
-            World.UpdateCombat(simDt, player);
+            if (expeditionInCombat)
+            {
+                World.UpdateCombat(simDt, player);
+            }
+            else if (!IsTutorial && Expedition.IsActive && Expedition.Phase == ExpeditionPhase.SectorClearPause)
+            {
+                // Во время короткой паузы зачистки сектора доигрывают взрывы и пули игрока, без спавна новых угроз
+                World.UpdateCombat(simDt, player);
+            }
         }
 
         private void HandleDiverTelegraphing()
@@ -407,18 +433,25 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.ArcadeEndless:
-                    ArcadeDirector.TrySpawnSecondEchelon(World);
-                    if (!World.HasAliveEnemies())
+                    if (Expedition.IsActive)
                     {
-                        if (_stageTimer >= Timings.ArcadeWaveDelaySeconds)
-                        {
-                            ArcadeDirector.SpawnNextWave(World);
-                            _stageTimer = 0;
-                        }
+                        Expedition.StepCombat(dt, World, ArcadeDirector, player);
                     }
                     else
                     {
-                        _stageTimer = 0;
+                        ArcadeDirector.TrySpawnSecondEchelon(World);
+                        if (!World.HasAliveEnemies())
+                        {
+                            if (_stageTimer >= Timings.ArcadeWaveDelaySeconds)
+                            {
+                                ArcadeDirector.SpawnNextWave(World);
+                                _stageTimer = 0;
+                            }
+                        }
+                        else
+                        {
+                            _stageTimer = 0;
+                        }
                     }
                     break;
             }

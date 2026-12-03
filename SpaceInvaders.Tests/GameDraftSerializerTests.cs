@@ -249,7 +249,7 @@ namespace SpaceInvaders.Tests
             // Act
             var payload = director.ExportDraftPayload(player);
             var draft = GameDraftSerializer.Serialize(payload);
-            Assert.AreEqual(6, draft.SchemaVersion);
+            Assert.AreEqual(GameDraft.CurrentSchemaVersion, draft.SchemaVersion);
             Assert.IsTrue(GameDraftSerializer.TryDeserialize(draft, out var restoredPayload));
 
             var targetDirector = new TutorialDirector();
@@ -319,8 +319,8 @@ namespace SpaceInvaders.Tests
             bool ok = GameDraftSerializer.TryDeserialize(v5Draft, out var restored);
 
             // Assert
-            Assert.IsTrue(ok, "Legacy v5 draft must migrate cleanly to v6.");
-            Assert.AreEqual(6, restored.SchemaVersion);
+            Assert.IsTrue(ok, "Legacy v5 draft must migrate cleanly to current schema.");
+            Assert.AreEqual(GameDraft.CurrentSchemaVersion, restored.SchemaVersion);
             Assert.IsTrue(restored.WaveHasLeader);
             Assert.IsTrue(restored.Enemies[0].IsSquadLeader, "First v5 leader should remain the single v6 Commander.");
             Assert.IsFalse(restored.Enemies[1].IsSquadLeader, "Extra v5 leaders must be cleared to enforce single-leader invariant.");

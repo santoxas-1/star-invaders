@@ -981,4 +981,286 @@
   <data name="Scores_CallsignLockedA11yFormat" xml:space="preserve">
     <value>Позывной: {0}. Лимит смены исчерпан</value>
   </data>
+
+  <!-- Галактическая карта секторов и усиления экспедиции -->
+  <data name="Sector_Zone_Frontier" xml:space="preserve">
+    <value>Окраинный рубеж</value>
+  </data>
+  <data name="Sector_Zone_DebrisBelt" xml:space="preserve">
+    <value>Пояс обломков</value>
+  </data>
+  <data name="Sector_Zone_IonStorm" xml:space="preserve">
+    <value>Штормовая туманность</value>
+  </data>
+  <data name="Sector_Zone_SwarmCitadel" xml:space="preserve">
+    <value>Цитадель Роя</value>
+  </data>
+
+  <data name="Sector_Type_Patrol" xml:space="preserve">
+    <value>Патруль</value>
+  </data>
+  <data name="Sector_Type_Patrol_Desc" xml:space="preserve">
+    <value>Передовой дозор Роя: Разведчики и Камикадзе.</value>
+  </data>
+  <data name="Sector_Type_Patrol_Reward" xml:space="preserve">
+    <value>Очки ×1.0 • +20% за чистый корпус</value>
+  </data>
+  <data name="Sector_Type_AsteroidBelt" xml:space="preserve">
+    <value>Пояс астероидов</value>
+  </data>
+  <data name="Sector_Type_AsteroidBelt_Desc" xml:space="preserve">
+    <value>Поток обломков с безопасным коридором и дозором.</value>
+  </data>
+  <data name="Sector_Type_AsteroidBelt_Reward" xml:space="preserve">
+    <value>Очки ×1.2 • Ремонт корпуса +15%</value>
+  </data>
+  <data name="Sector_Type_Elite" xml:space="preserve">
+    <value>Элитный сектор</value>
+  </data>
+  <data name="Sector_Type_Elite_Desc" xml:space="preserve">
+    <value>Командир строя с 1-й волны, плотные вылазки и усиленные враги.</value>
+  </data>
+  <data name="Sector_Type_Elite_Reward" xml:space="preserve">
+    <value>Очки ×1.5 • Выбор 1 из 3 усилений</value>
+  </data>
+  <data name="Sector_Type_Respite" xml:space="preserve">
+    <value>Станция передышки</value>
+  </data>
+  <data name="Sector_Type_Respite_Desc" xml:space="preserve">
+    <value>Безопасный маяк перед угрозой. Боя нет.</value>
+  </data>
+  <data name="Sector_Type_Respite_Reward" xml:space="preserve">
+    <value>Ремонт корпуса +50% или 1 усиление</value>
+  </data>
+  <data name="Sector_Type_Boss" xml:space="preserve">
+    <value>Сектор-Босс</value>
+  </data>
+  <data name="Sector_Type_Boss_Desc" xml:space="preserve">
+    <value>Короткая разминка и 2-фазный Перехватчик Роя.</value>
+  </data>
+  <data name="Sector_Type_Boss_Reward" xml:space="preserve">
+    <value>Крупный бонус • +30% корпуса • Усиление</value>
+  </data>
+
+  <data name="Sector_Mod_DriftingDebris_Name" xml:space="preserve">
+    <value>Дрейфующие обломки</value>
+  </data>
+  <data name="Sector_Mod_DriftingDebris_Desc" xml:space="preserve">
+    <value>Редкие астероиды пересекают бой (+15% к очкам)</value>
+  </data>
+  <data name="Sector_Mod_IonHaze_Name" xml:space="preserve">
+    <value>Ионная дымка</value>
+  </data>
+  <data name="Sector_Mod_IonHaze_Desc" xml:space="preserve">
+    <value>Щит начинает заряжаться на 1 с позже (+25% к очкам)</value>
+  </data>
+  <data name="Sector_Mod_SolarStorm_Name" xml:space="preserve">
+    <value>Солнечный шторм</value>
+  </data>
+  <data name="Sector_Mod_SolarStorm_Desc" xml:space="preserve">
+    <value>Враги и ваши пушки на 15% быстрее (+20% к очкам)</value>
+  </data>
+
+  <data name="Buff_FireRate_Name" xml:space="preserve">
+    <value>Охлаждение стволов</value>
+  </data>
+  <data name="Buff_FireRate_Desc" xml:space="preserve">
+    <value>+12% к скорострельности на текущий вылет</value>
+  </data>
+  <data name="Buff_WeaponDamage_Name" xml:space="preserve">
+    <value>Усиление зарядов</value>
+  </data>
+  <data name="Buff_WeaponDamage_Desc" xml:space="preserve">
+    <value>+15% к урону каждого выстрела</value>
+  </data>
+  <data name="Buff_ShieldCapacitor_Name" xml:space="preserve">
+    <value>Конденсатор щита</value>
+  </data>
+  <data name="Buff_ShieldCapacitor_Desc" xml:space="preserve">
+    <value>+25 к макс. щиту и мгновенный заряд</value>
+  </data>
+  <data name="Buff_ThrusterRegen_Name" xml:space="preserve">
+    <value>Форсажные сопла</value>
+  </data>
+  <data name="Buff_ThrusterRegen_Desc" xml:space="preserve">
+    <value>+10% к скорости и быстрее регенерация щита</value>
+  </data>
+  <data name="Buff_HullPlating_Name" xml:space="preserve">
+    <value>Титановая обшивка</value>
+  </data>
+  <data name="Buff_HullPlating_Desc" xml:space="preserve">
+    <value>+25 к макс. корпусу и ремонт +25</value>
+  </data>
+  <data name="Buff_StackFormat" xml:space="preserve">
+    <value>Ур. {0}/{1}</value>
+  </data>
+  <data name="Buff_NewBadge" xml:space="preserve">
+    <value>НОВОЕ</value>
+  </data>
+
+  <data name="Hud_SectorCapsuleFormat" xml:space="preserve">
+    <value>СЕКТОР {0}</value>
+  </data>
+  <data name="Game_SectorWaveBannerFormat" xml:space="preserve">
+    <value>СЕКТОР {0} • ВОЛНА {1}/{2}</value>
+  </data>
+  <data name="Game_SectorBossBannerFormat" xml:space="preserve">
+    <value>СЕКТОР {0} • БОСС</value>
+  </data>
+
+  <data name="Map_DistanceFormat" xml:space="preserve">
+    <value>ДИСТ. {0}/{1}</value>
+  </data>
+  <data name="Map_LoopFormat" xml:space="preserve">
+    <value>КРУГ {0}</value>
+  </data>
+  <data name="Map_HullShortFormat" xml:space="preserve">
+    <value>К {0}%</value>
+  </data>
+  <data name="Map_ShieldShortFormat" xml:space="preserve">
+    <value>Щ {0}%</value>
+  </data>
+  <data name="Map_BuffsBtnFormat" xml:space="preserve">
+    <value>УСИЛ. ({0})</value>
+  </data>
+  <data name="Map_ReturnToShip" xml:space="preserve">
+    <value>К кораблю</value>
+  </data>
+  <data name="Map_FirstTimeHint" xml:space="preserve">
+    <value>Листайте вверх для разведки • Нажмите на пульсирующий сектор</value>
+  </data>
+  <data name="Map_WavesCountFormat" xml:space="preserve">
+    <value>Волн: {0}</value>
+  </data>
+  <data name="Map_NoCombatWaves" xml:space="preserve">
+    <value>Без боя</value>
+  </data>
+  <data name="Map_ScoreMultFormat" xml:space="preserve">
+    <value>Очки ×{0:0.##}</value>
+  </data>
+  <data name="Map_JumpBtn" xml:space="preserve">
+    <value>ГИПЕРПРЫЖОК</value>
+  </data>
+  <data name="Map_ScoutFutureFormat" xml:space="preserve">
+    <value>Будущий сектор • Дист. {0}</value>
+  </data>
+  <data name="Map_ScoutVisited" xml:space="preserve">
+    <value>Пройденный сектор</value>
+  </data>
+  <data name="Map_ScoutCurrent" xml:space="preserve">
+    <value>Текущая позиция корабля</value>
+  </data>
+  <data name="Map_ScoutUnreachable" xml:space="preserve">
+    <value>Ветка недоступна с текущего маршрута</value>
+  </data>
+
+  <data name="BuffChoice_Title" xml:space="preserve">
+    <value>УСИЛЕНИЕ КОРАБЛЯ</value>
+  </data>
+  <data name="BuffChoice_Subtitle" xml:space="preserve">
+    <value>Выберите 1 модуль на текущий вылет</value>
+  </data>
+  <data name="Respite_Title" xml:space="preserve">
+    <value>СТАНЦИЯ ПЕРЕДЫШКИ</value>
+  </data>
+  <data name="Respite_Subtitle" xml:space="preserve">
+    <value>Корабль в безопасной зоне. Выберите обслуживание перед боссом:</value>
+  </data>
+  <data name="Respite_RepairBtn" xml:space="preserve">
+    <value>РЕМОНТ КОРПУСА (+50%)</value>
+  </data>
+  <data name="Respite_CalibrateBtn" xml:space="preserve">
+    <value>КАЛИБРОВКА (+1 УСИЛЕНИЕ)</value>
+  </data>
+  <data name="Respite_HullStatusFormat" xml:space="preserve">
+    <value>Корпус: {0}/{1} • Щит восстановлен</value>
+  </data>
+  <data name="BossExtract_Title" xml:space="preserve">
+    <value>БОСС ПОВЕРЖЕН!</value>
+  </data>
+  <data name="BossExtract_LoopClearedTitle" xml:space="preserve">
+    <value>КРУГ ПРОЙДЕН!</value>
+  </data>
+  <data name="BossExtract_SubtitleFormat" xml:space="preserve">
+    <value>Босс побеждён! Премия за эвакуацию сейчас: +{0} очков (+25%).</value>
+  </data>
+  <data name="BossExtract_ExtractBtn" xml:space="preserve">
+    <value>ЗАВЕРШИТЬ (+25% К ОЧКАМ)</value>
+  </data>
+  <data name="BossExtract_ContinueBtn" xml:space="preserve">
+    <value>ЛЕТЕТЬ ДАЛЬШЕ</value>
+  </data>
+  <data name="BossExtract_NewLoopBtn" xml:space="preserve">
+    <value>НОВЫЙ КРУГ (ДИСТ. {0}+)</value>
+  </data>
+
+  <data name="MapLegend_Title" xml:space="preserve">
+    <value>ЛЕГЕНДА КАРТЫ</value>
+  </data>
+  <data name="MapLegend_LinesTitle" xml:space="preserve">
+    <value>ТРАССЫ И УЗЛЫ</value>
+  </data>
+  <data name="MapLegend_LinesDesc" xml:space="preserve">
+    <value>Сплошная голубая — пройденный путь • Пунктир и пульсация — доступно сейчас • Тусклые — недоступные ветки</value>
+  </data>
+  <data name="BuffList_Title" xml:space="preserve">
+    <value>СБОРКА КОРАБЛЯ</value>
+  </data>
+  <data name="BuffList_Empty" xml:space="preserve">
+    <value>Усилений пока нет. Зачищайте Элитные сектора, Станции передышки и Боссов!</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>ЗАКРЫТЬ</value>
+  </data>
+
+  <data name="Toast_SectorClearedFormat" xml:space="preserve">
+    <value>Сектор {0} зачищен!</value>
+  </data>
+  <data name="Toast_CleanHullFormat" xml:space="preserve">
+    <value>Чистый корпус: +{0} очков</value>
+  </data>
+  <data name="Toast_HullRepairFormat" xml:space="preserve">
+    <value>Ремонт корпуса: +{0}%</value>
+  </data>
+  <data name="Toast_BossBonusFormat" xml:space="preserve">
+    <value>Награда за босса: +{0} очков</value>
+  </data>
+  <data name="Toast_BuffEarned" xml:space="preserve">
+    <value>Награда: выбор усиления!</value>
+  </data>
+
+  <data name="Game_ExtractedTitle" xml:space="preserve">
+    <value>ЭКСПЕДИЦИЯ ЗАВЕРШЕНА</value>
+  </data>
+  <data name="Game_Pause_Buffs" xml:space="preserve">
+    <value>УСИЛЕНИЯ</value>
+  </data>
+  <data name="Menu_ConfirmNewGameSectorFormat" xml:space="preserve">
+    <value>У вас есть незавершённый вылет (Сектор {0}, волна {1}/{2}, счёт: {3}). Начать новую игру с 1-го сектора? Текущий прогресс вылета будет потерян.</value>
+  </data>
+  <data name="Game_ConfirmRestartSectorFormat" xml:space="preserve">
+    <value>Сбросить текущий вылет (Сектор {0}, волна {1}/{2}, счёт: {3}) и начать заново с 1-го сектора?</value>
+  </data>
+
+  <data name="Debug_SectionSectorMap" xml:space="preserve">
+    <value>ГАЛАКТИЧЕСКАЯ КАРТА СЕКТОРОВ</value>
+  </data>
+  <data name="Debug_OpenMapL1" xml:space="preserve">
+    <value>КАРТА (СЛОЙ 1)</value>
+  </data>
+  <data name="Debug_JumpBoss5" xml:space="preserve">
+    <value>БОСС 5</value>
+  </data>
+  <data name="Debug_JumpBoss10" xml:space="preserve">
+    <value>БОСС 10</value>
+  </data>
+  <data name="Debug_JumpBoss15" xml:space="preserve">
+    <value>БОСС 15</value>
+  </data>
+  <data name="Debug_JumpBoss20" xml:space="preserve">
+    <value>БОСС 20</value>
+  </data>
+  <data name="Debug_OpenLoop2" xml:space="preserve">
+    <value>НОВЫЙ КРУГ (21+)</value>
+  </data>
 </root>

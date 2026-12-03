@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Threading.Tasks;
@@ -11,6 +12,32 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
+    public sealed class BuffOfferItem
+    {
+        public RunBuffType BuffType { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public string LevelBadge { get; set; }
+        public string AccentHex { get; set; }
+        public ICommand SelectCommand { get; set; }
+    }
+
+    public sealed class OwnedBuffItem
+    {
+        public RunBuffType BuffType { get; set; }
+        public string Name { get; set; }
+        public string Description { get; set; }
+        public string StackText { get; set; }
+        public string AccentHex { get; set; }
+    }
+
+    public sealed class MapLegendItem
+    {
+        public string Name { get; set; }
+        public string Reward { get; set; }
+        public string ColorHex { get; set; }
+    }
+
     // Модель представления игрового поля: координация боя, ввода, HUD, паузы, черновика и ресурсов рендера
     public class GameViewModel : BaseViewModel, IDisposable
     {
@@ -31,6 +58,7 @@ namespace SpaceInvaders.ViewModels
         public Player Player { get; }
         public GameRenderer Renderer { get; }
         public TutorialDirector Director { get; }
+        public SectorMapController MapController { get; } = new SectorMapController();
         public bool IsTutorial { get; }
 
         public event Action RequestInvalidateSurface;
@@ -46,21 +74,34 @@ namespace SpaceInvaders.ViewModels
         private bool _isRestartConfirmVisible;
         private bool _isCountingDown;
         private bool _isGameOver;
+        private bool _isRunExtracted;
         private bool _isTutorialCompletedModal;
         private bool _pendingTutorialCompletedModal;
+        private bool _isMapLegendVisible;
+        private bool _isBuffListVisible;
+        private bool _showMapFirstTimeHint;
+        private double _mapFirstTimeHintTimer;
+        private bool _showSectorToast;
+        private string _sectorToastText = string.Empty;
+        private double _sectorToastTimer;
         private bool _startedFromDebug;
         private bool _lastRunIsNewRecord;
         private bool _disposed;
         private double _countdownRemaining;
         private string _currentDialogKey;
+        private int _lastOpenedMapLoop = -1;
+        private int _lastOpenedMapNodeId = -1;
+        private bool _wasInMapPhase;
 
         public bool IsArriving => _flight.IsArriving;
+        public bool IsDeparting => _flight.IsDeparting;
         public int EngineUpgradeLevel => _flight.EngineUpgradeLevel;
 
         public bool UseOnScreenButtons => _input.UseOnScreenButtons;
 
         public bool ShowOnScreenButtons =>
-            _input.UseOnScreenButtons && ShowPauseButton && !_flight.IsArriving;
+            _input.UseOnScreenButtons && ShowPauseButton && !_flight.IsArriving && !_flight.IsDeparting &&
+            !IsMapScreenVisible && !IsAnyExpeditionModalOpen;
 
         public bool IsPaused
         {
@@ -136,6 +177,9 @@ namespace SpaceInvaders.ViewModels
 
         public bool ShowPauseButton =>
             !_isPaused && !_isCountingDown && !_isGameOver && !_isTutorialCompletedModal &&
+            !IsAnyExpeditionModalOpen &&
+            !_flight.IsDeparting &&
+            (!IsExpeditionActive || (Director.Expedition.Phase != ExpeditionPhase.DepartureWarp && Director.Expedition.Phase != ExpeditionPhase.WarpPulseToSector)) &&
             Director.Stage != TutorialStage.Hyperjump &&
             Director.Stage != TutorialStage.Completed;
 
@@ -146,13 +190,252 @@ namespace SpaceInvaders.ViewModels
             Director.Stage != TutorialStage.Completed;
 
         public bool IsTopHudBlocked => !ShowPauseButton;
-        public bool ShowScoreCounter => !IsTutorial;
+        public bool ShowScoreCounter => !IsTutorial && !IsMapScreenVisible;
         public double TopHudOpacity => ShowPauseButton ? 1.0 : 0.42;
 
         public string ScoreText => _scoreHud.ScoreText;
 
         public bool ShowDialogBar =>
-            _dialog.IsVisible && !_isPaused && !_isCountingDown && !_isGameOver && !_isTutorialCompletedModal;
+            _dialog.IsVisible && !_isPaused && !_isCountingDown && !_isGameOver && !_isTutorialCompletedModal && !IsMapScreenVisible && !IsAnyExpeditionModalOpen;
+
+        public bool IsExpeditionActive => !IsTutorial && Director.Expedition.IsActive;
+        public bool IsMapScreenVisible =>
+            IsExpeditionActive &&
+            !_isGameOver &&
+            (Director.Expedition.Phase == ExpeditionPhase.SectorMap || Director.Expedition.Phase == ExpeditionPhase.WarpPulseToSector);
+        public bool IsMapInteractive =>
+            IsExpeditionActive &&
+            Director.Expedition.Phase == ExpeditionPhase.SectorMap &&
+            !_isPaused && !_isCountingDown && !_isGameOver && !_isMapLegendVisible && !_isBuffListVisible;
+        public bool IsBuffChoiceVisible =>
+            IsExpeditionActive && !_isGameOver && !_isPaused && Director.Expedition.Phase == ExpeditionPhase.BuffChoiceOverlay;
+        public bool IsRespiteVisible =>
+            IsExpeditionActive && !_isGameOver && !_isPaused && Director.Expedition.Phase == ExpeditionPhase.RespiteOverlay;
+        public bool IsBossExtractVisible =>
+            IsExpeditionActive && !_isGameOver && !_isPaused && Director.Expedition.Phase == ExpeditionPhase.BossExtractOverlay;
+        public bool IsMapLegendVisible
+        {
+            get => _isMapLegendVisible;
+            private set
+            {
+                if (SetProperty(ref _isMapLegendVisible, value))
+                {
+                    NotifyTopHudProperties();
+                    OnPropertyChanged(nameof(IsAnyExpeditionModalOpen));
+                    OnPropertyChanged(nameof(ShowMapFirstTimeHint));
+                    OnPropertyChanged(nameof(ShowReturnToShipButton));
+                }
+            }
+        }
+        public bool IsBuffListVisible
+        {
+            get => _isBuffListVisible;
+            private set
+            {
+                if (SetProperty(ref _isBuffListVisible, value))
+                {
+                    if (value)
+                    {
+                        OnPropertyChanged(nameof(OwnedBuffs));
+                        OnPropertyChanged(nameof(HasOwnedBuffs));
+                        OnPropertyChanged(nameof(NoOwnedBuffs));
+                    }
+                    NotifyTopHudProperties();
+                    OnPropertyChanged(nameof(IsAnyExpeditionModalOpen));
+                    OnPropertyChanged(nameof(ShowMapFirstTimeHint));
+                    OnPropertyChanged(nameof(ShowReturnToShipButton));
+                }
+            }
+        }
+        public bool IsAnyExpeditionModalOpen =>
+            IsBuffChoiceVisible || IsRespiteVisible || IsBossExtractVisible || IsMapLegendVisible || IsBuffListVisible;
+        public bool ShowPauseBuffsButton => IsExpeditionActive && !_isGameOver;
+
+        public bool ShowSectorToast => _showSectorToast && !IsPaused && !IsGameOver && !IsMapScreenVisible && !IsAnyExpeditionModalOpen;
+        public string SectorToastText => _sectorToastText;
+
+        public bool ShowMapFirstTimeHint =>
+            IsMapScreenVisible && _showMapFirstTimeHint && !HasSelectedSectorNode && !_isPaused && !_isMapLegendVisible && !_isBuffListVisible;
+        public bool ShowReturnToShipButton =>
+            IsMapScreenVisible && !_isPaused && !_isMapLegendVisible && !_isBuffListVisible &&
+            MapController.IsShipOffComfortZone(Director.Expedition.Map, Director.Expedition.CurrentNodeId, (float)GameConfig.VirtualHeight);
+        public Thickness ReturnToShipMargin => HasSelectedSectorNode ? new Thickness(0, 0, 14, 240) : new Thickness(0, 0, 14, 22);
+
+        public string MapHullPercentText => string.Format(
+            Loc("Map_HullShortFormat", "К {0}%"),
+            (int)Math.Round(Player.MaxHp > 0 ? Math.Max(0.0, Player.Hp / Player.MaxHp * 100.0) : 0.0));
+        public string MapShieldPercentText => string.Format(
+            Loc("Map_ShieldShortFormat", "Щ {0}%"),
+            (int)Math.Round(Player.MaxShield > 0 ? Math.Max(0.0, Player.Shield / Player.MaxShield * 100.0) : 0.0));
+        public string MapDistanceText => string.Format(
+            Loc("Map_DistanceFormat", "ДИСТ. {0}/{1}"),
+            Director.Expedition.CurrentLayer,
+            SectorMapGraph.DefaultLayersCount);
+        public string MapLoopText => string.Format(
+            Loc("Map_LoopFormat", "КРУГ {0}"),
+            Director.Expedition.LoopIndex + 1);
+        public bool ShowMapLoopBadge => Director.Expedition.LoopIndex > 0;
+        public string MapBuffsButtonText => string.Format(
+            Loc("Map_BuffsBtnFormat", "УСИЛ. ({0})"),
+            Director.Expedition.Buffs.TotalStacks);
+        public string MapFirstTimeHintText => Loc("Map_FirstTimeHint", "Листайте вверх для разведки • Нажмите на пульсирующий сектор");
+        public string MapReturnToShipText => Loc("Map_ReturnToShip", "К кораблю");
+        public string MapJumpButtonText => Loc("Map_JumpBtn", "ГИПЕРПРЫЖОК");
+
+        private SectorNode SelectedMapNode =>
+            MapController.SelectedNodeId.HasValue ? Director.Expedition.Map?.GetNode(MapController.SelectedNodeId.Value) : null;
+        public bool HasSelectedSectorNode => IsMapScreenVisible && SelectedMapNode != null && !MapController.IsWarpPulsing;
+        public string SelectedSectorTitle => SelectedMapNode != null ? GetSectorTypeTitle(SelectedMapNode.Type) : string.Empty;
+        public string SelectedSectorAccentHex => SelectedMapNode != null ? GetSectorAccentHex(SelectedMapNode.Type) : "#38BDF8";
+        public string SelectedSectorZoneText
+        {
+            get
+            {
+                var node = SelectedMapNode;
+                if (node == null) return string.Empty;
+                int dist = Director.Expedition.LoopIndex * SectorMapGraph.DefaultLayersCount + node.Layer;
+                return $"{GetZoneTitle(SectorNode.GetZoneForLayer(node.Layer))} • {string.Format(Loc("Map_DistanceFormat", "ДИСТ. {0}/{1}"), dist, (Director.Expedition.LoopIndex + 1) * SectorMapGraph.DefaultLayersCount)}";
+            }
+        }
+        public string SelectedSectorDescription => SelectedMapNode != null ? GetSectorTypeDescription(SelectedMapNode.Type) : string.Empty;
+        public string SelectedSectorRewardText => SelectedMapNode != null ? GetSectorTypeReward(SelectedMapNode.Type) : string.Empty;
+        public string SelectedSectorWavesText
+        {
+            get
+            {
+                var node = SelectedMapNode;
+                if (node == null) return string.Empty;
+                int waves = node.GetBaseWaveCount();
+                return waves <= 0
+                    ? Loc("Map_NoCombatWaves", "Без боя")
+                    : string.Format(Loc("Map_WavesCountFormat", "Волн: {0}"), waves);
+            }
+        }
+        public string SelectedSectorScoreMultText => SelectedMapNode != null
+            ? string.Format(CurrentCulture, Loc("Map_ScoreMultFormat", "Очки ×{0:0.##}"), SelectedMapNode.GetBaseScoreMultiplier())
+            : string.Empty;
+        public bool HasSelectedSectorModifier => SelectedMapNode != null && SelectedMapNode.Modifier != SectorEnvironmentModifier.None;
+        public string SelectedSectorModifierName => SelectedMapNode != null ? GetModifierTitle(SelectedMapNode.Modifier) : string.Empty;
+        public string SelectedSectorModifierDesc => SelectedMapNode != null ? GetModifierDescription(SelectedMapNode.Modifier) : string.Empty;
+        public bool CanJumpToSelectedSector =>
+            HasSelectedSectorNode && Director.Expedition.CanJumpToNode(SelectedMapNode.Id);
+        public bool CannotJumpSelectedSector => HasSelectedSectorNode && !CanJumpToSelectedSector;
+        public string SelectedSectorScoutStatusText
+        {
+            get
+            {
+                var node = SelectedMapNode;
+                if (node == null) return string.Empty;
+                if (node.Id == Director.Expedition.CurrentNodeId)
+                {
+                    return Loc("Map_ScoutCurrent", "Текущая позиция корабля");
+                }
+                if (Director.Expedition.VisitedNodeIds.Contains(node.Id))
+                {
+                    return Loc("Map_ScoutVisited", "Пройденный сектор");
+                }
+                var future = Director.Expedition.Map?.GetReachableFutureSet(Director.Expedition.CurrentNodeId);
+                if (future != null && future.Contains(node.Id))
+                {
+                    int dist = Director.Expedition.LoopIndex * SectorMapGraph.DefaultLayersCount + node.Layer;
+                    return string.Format(Loc("Map_ScoutFutureFormat", "Будущий сектор • Дист. {0}"), dist);
+                }
+                return Loc("Map_ScoutUnreachable", "Ветка недоступна с текущего маршрута");
+            }
+        }
+
+        public IList<BuffOfferItem> BuffOffers
+        {
+            get
+            {
+                var offers = Director.Expedition.PendingBuffOffers;
+                var list = new List<BuffOfferItem>(offers.Count);
+                for (int i = 0; i < offers.Count; i++)
+                {
+                    var bt = offers[i];
+                    int cur = Director.Expedition.Buffs.GetStacks(bt);
+                    string badge = cur <= 0
+                        ? Loc("Buff_NewBadge", "НОВОЕ")
+                        : string.Format(Loc("Buff_StackFormat", "Ур. {0}/{1}"), cur + 1, RunBuffInventory.MaxStacksPerBuff);
+                    list.Add(new BuffOfferItem
+                    {
+                        BuffType = bt,
+                        Name = GetBuffName(bt),
+                        Description = GetBuffDescription(bt),
+                        LevelBadge = badge,
+                        AccentHex = GetBuffAccentHex(bt),
+                        SelectCommand = SelectBuffOfferCommand
+                    });
+                }
+                return list;
+            }
+        }
+
+        public IList<OwnedBuffItem> OwnedBuffs
+        {
+            get
+            {
+                var list = new List<OwnedBuffItem>();
+                for (int i = 0; i < RunBuffInventory.BuffTypeCount; i++)
+                {
+                    var bt = (RunBuffType)i;
+                    int stacks = Director.Expedition.Buffs.GetStacks(bt);
+                    if (stacks <= 0) continue;
+                    list.Add(new OwnedBuffItem
+                    {
+                        BuffType = bt,
+                        Name = GetBuffName(bt),
+                        Description = GetBuffDescription(bt),
+                        StackText = string.Format(Loc("Buff_StackFormat", "Ур. {0}/{1}"), stacks, RunBuffInventory.MaxStacksPerBuff),
+                        AccentHex = GetBuffAccentHex(bt)
+                    });
+                }
+                return list;
+            }
+        }
+
+        public bool HasOwnedBuffs => Director.Expedition.Buffs.TotalStacks > 0;
+        public bool NoOwnedBuffs => !HasOwnedBuffs;
+
+        public IList<MapLegendItem> MapLegendItems => new List<MapLegendItem>
+        {
+            new MapLegendItem { Name = GetSectorTypeTitle(SectorType.Patrol), Reward = GetSectorTypeReward(SectorType.Patrol), ColorHex = GetSectorAccentHex(SectorType.Patrol) },
+            new MapLegendItem { Name = GetSectorTypeTitle(SectorType.AsteroidBelt), Reward = GetSectorTypeReward(SectorType.AsteroidBelt), ColorHex = GetSectorAccentHex(SectorType.AsteroidBelt) },
+            new MapLegendItem { Name = GetSectorTypeTitle(SectorType.Elite), Reward = GetSectorTypeReward(SectorType.Elite), ColorHex = GetSectorAccentHex(SectorType.Elite) },
+            new MapLegendItem { Name = GetSectorTypeTitle(SectorType.Respite), Reward = GetSectorTypeReward(SectorType.Respite), ColorHex = GetSectorAccentHex(SectorType.Respite) },
+            new MapLegendItem { Name = GetSectorTypeTitle(SectorType.Boss), Reward = GetSectorTypeReward(SectorType.Boss), ColorHex = GetSectorAccentHex(SectorType.Boss) }
+        };
+
+        public string BuffChoiceTitle => Loc("BuffChoice_Title", "УСИЛЕНИЕ КОРАБЛЯ");
+        public string BuffChoiceSubtitle => Loc("BuffChoice_Subtitle", "Выберите 1 модуль на текущий вылет");
+        public string RespiteTitle => Loc("Respite_Title", "СТАНЦИЯ ПЕРЕДЫШКИ");
+        public string RespiteSubtitle => Loc("Respite_Subtitle", "Корабль в безопасной зоне. Выберите обслуживание перед боссом:");
+        public string RespiteRepairText => Loc("Respite_RepairBtn", "РЕМОНТ КОРПУСА (+50%)");
+        public string RespiteCalibrateText => Loc("Respite_CalibrateBtn", "КАЛИБРОВКА (+1 УСИЛЕНИЕ)");
+        public string RespiteHullStatusText => string.Format(
+            Loc("Respite_HullStatusFormat", "Корпус: {0}/{1} • Щит восстановлен"),
+            (int)Math.Ceiling(Player.Hp),
+            (int)Math.Ceiling(Player.MaxHp));
+
+        public string BossExtractTitleText => Director.Expedition.CurrentLayer >= SectorMapGraph.DefaultLayersCount
+            ? Loc("BossExtract_LoopClearedTitle", "КРУГ ПРОЙДЕН!")
+            : Loc("BossExtract_Title", "БОСС ПОВЕРЖЕН!");
+        public string BossExtractSubtitleText => string.Format(
+            CurrentCulture,
+            Loc("BossExtract_SubtitleFormat", "Босс побеждён! Премия за эвакуацию сейчас: +{0} очков (+25%)."),
+            Math.Max(100, (int)Math.Round(Director.Score * 0.25)).ToString("N0", CurrentCulture));
+        public string BossExtractExtractText => Loc("BossExtract_ExtractBtn", "ЗАВЕРШИТЬ (+25% К ОЧКАМ)");
+        public string BossExtractContinueText => Director.Expedition.CurrentLayer >= SectorMapGraph.DefaultLayersCount
+            ? string.Format(Loc("BossExtract_NewLoopBtn", "НОВЫЙ КРУГ (ДИСТ. {0}+)"), Director.Expedition.CurrentDistance + 1)
+            : Loc("BossExtract_ContinueBtn", "ЛЕТЕТЬ ДАЛЬШЕ");
+
+        public string MapLegendTitle => Loc("MapLegend_Title", "ЛЕГЕНДА КАРТЫ");
+        public string MapLegendLinesTitle => Loc("MapLegend_LinesTitle", "ТРАССЫ И УЗЛЫ");
+        public string MapLegendLinesDesc => Loc("MapLegend_LinesDesc", "Сплошная голубая — пройденный путь • Пунктир и пульсация — доступно сейчас • Тусклые — недоступные ветки");
+        public string BuffListTitle => Loc("BuffList_Title", "СБОРКА КОРАБЛЯ");
+        public string BuffListEmptyText => Loc("BuffList_Empty", "Усилений пока нет.");
+        public string CloseText => Loc("Common_Close", "ЗАКРЫТЬ");
+        public string PauseBuffsText => Loc("Game_Pause_Buffs", "УСИЛЕНИЯ");
 
         public bool ShowResultsButton => !IsTutorial && IsGameOver;
         public bool ShowGameOverStats => !IsTutorial && IsGameOver;
@@ -175,7 +458,10 @@ namespace SpaceInvaders.ViewModels
         public string SettingsText => _loc["Game_Pause_Settings"];
         public string DebugMenuText => _loc["Menu_DebugMenu"];
         public string MainMenuText => _loc["Game_Pause_MainMenu"];
-        public string GameOverTitle => _loc["Game_Over_Title"];
+        public string GameOverTitle => _isRunExtracted
+            ? Loc("Game_ExtractedTitle", "ЭКСПЕДИЦИЯ ЗАВЕРШЕНА")
+            : _loc["Game_Over_Title"];
+        public string GameOverTitleColorHex => _isRunExtracted ? "#F5B700" : "#F85149";
         public string GameOverSubtitle => _loc[IsTutorial ? "Game_Over_Subtitle" : "Game_Over_Arcade_Subtitle"];
         public string RetryText => _loc[IsTutorial ? "Game_Over_Retry" : "Game_Over_Arcade_Retry"];
         public string ResultsText => _loc["Game_Over_Results"];
@@ -183,9 +469,26 @@ namespace SpaceInvaders.ViewModels
         public string TutorialDoneSubtitle => _loc["Tutorial_Done_Subtitle"];
         public string TutorialDoneMainMenu => _loc["Tutorial_Done_MainMenu"];
         public string ConfirmRestartTitle => _loc["Game_ConfirmRestartTitle"];
-        public string ConfirmRestartBody => IsTutorial
-            ? _loc["Game_ConfirmRestartTutorialBody"]
-            : string.Format(_loc["Game_ConfirmRestartEndlessBodyFormat"], Math.Max(1, Director.ArcadeWaveNumber), Director.Score);
+        public string ConfirmRestartBody
+        {
+            get
+            {
+                if (IsTutorial)
+                {
+                    return _loc["Game_ConfirmRestartTutorialBody"];
+                }
+                if (Director.Expedition.IsActive)
+                {
+                    return string.Format(
+                        Loc("Game_ConfirmRestartSectorFormat", "Сбросить текущий вылет (Сектор {0}, волна {1}/{2}, счёт: {3}) и начать заново с 1-го сектора?"),
+                        Director.Expedition.CurrentDistance,
+                        Math.Max(1, Director.Expedition.SectorWaveIndex),
+                        Math.Max(1, Director.Expedition.SectorWaveCount),
+                        Director.Score);
+                }
+                return string.Format(_loc["Game_ConfirmRestartEndlessBodyFormat"], Math.Max(1, Director.ArcadeWaveNumber), Director.Score);
+            }
+        }
         public string ConfirmRestartStartText => _loc["Menu_ConfirmNewGameStart"];
         public string ConfirmRestartCancelText => _loc["Menu_ConfirmCancel"];
 
@@ -199,6 +502,17 @@ namespace SpaceInvaders.ViewModels
         public ICommand MainMenuCommand { get; }
         public ICommand RetryCommand { get; }
         public ICommand OpenResultsCommand { get; }
+        public ICommand ReturnToShipCommand { get; }
+        public ICommand JumpToSelectedSectorCommand { get; }
+        public ICommand SelectBuffOfferCommand { get; }
+        public ICommand ChooseRespiteRepairCommand { get; }
+        public ICommand ChooseRespiteCalibrateCommand { get; }
+        public ICommand ExtractRunCommand { get; }
+        public ICommand ContinueExpeditionCommand { get; }
+        public ICommand OpenMapLegendCommand { get; }
+        public ICommand CloseMapLegendCommand { get; }
+        public ICommand OpenBuffListCommand { get; }
+        public ICommand CloseBuffListCommand { get; }
 
         public GameViewModel() : this(true, false)
         {
@@ -249,6 +563,16 @@ namespace SpaceInvaders.ViewModels
             Director.OnTutorialCompleted += HandleTutorialCompleted;
             Director.OnPlayerDestroyed += HandlePlayerDestroyed;
 
+            Director.Expedition.OnZoneThemeChanged += HandleZoneThemeChanged;
+            Director.Expedition.OnRequestStartDeparture += HandleRequestStartDeparture;
+            Director.Expedition.OnRequestWarpPulse += HandleRequestWarpPulse;
+            Director.Expedition.OnRequestStartArrival += HandleRequestStartArrival;
+            Director.Expedition.OnSectorCleared += HandleSectorCleared;
+            Director.Expedition.OnRunExtracted += HandleRunExtracted;
+            Director.Expedition.OnStateChanged += HandleExpeditionStateChanged;
+            MapController.SelectionChanged += HandleMapSelectionChanged;
+            MapController.ScrollChanged += HandleMapScrollChanged;
+
             PauseCommand = new Command(OnPausePressed);
             ResumeCommand = new Command(OnResumePressed);
             RestartFromPauseCommand = new Command(OnRestartFromPausePressed);
@@ -268,9 +592,70 @@ namespace SpaceInvaders.ViewModels
                 StopGameLoop();
                 RequestOpenResults?.Invoke(Director.Score, Math.Max(1, Director.ArcadeWaveNumber), _lastRunIsNewRecord);
             });
+            ReturnToShipCommand = new Command(() =>
+            {
+                if (!IsMapScreenVisible) return;
+                float vh = GetSafeVirtualHeight();
+                MapController.ScrollToShipSmooth(Director.Expedition.Map, Director.Expedition.CurrentNodeId, vh);
+                UpdateReturnToShipVisibility();
+            });
+            JumpToSelectedSectorCommand = new Command(() =>
+            {
+                if (!CanJumpToSelectedSector || SelectedMapNode == null) return;
+                Director.Expedition.TryStartJumpToNode(SelectedMapNode.Id, Director.World, Player);
+            });
+            SelectBuffOfferCommand = new Command<BuffOfferItem>(item =>
+            {
+                if (item == null || !IsBuffChoiceVisible) return;
+                if (Director.Expedition.SelectBuffOffer(item.BuffType, Director.World, Player))
+                {
+                    SyncScoreImmediate();
+                }
+            });
+            ChooseRespiteRepairCommand = new Command(() =>
+            {
+                if (!IsRespiteVisible) return;
+                Director.Expedition.ChooseRespiteRepair(Director.World, Player);
+            });
+            ChooseRespiteCalibrateCommand = new Command(() =>
+            {
+                if (!IsRespiteVisible) return;
+                if (Director.Expedition.ChooseRespiteCalibrate(Director.World, Player))
+                {
+                    SyncScoreImmediate();
+                }
+            });
+            ExtractRunCommand = new Command(() =>
+            {
+                if (!IsBossExtractVisible) return;
+                Director.Expedition.ExtractWithBonus(Director.World);
+            });
+            ContinueExpeditionCommand = new Command(() =>
+            {
+                if (!IsBossExtractVisible) return;
+                Director.Expedition.ContinueAfterBoss(Director.World, Player);
+            });
+            OpenMapLegendCommand = new Command(() =>
+            {
+                if (!IsMapScreenVisible) return;
+                IsBuffListVisible = false;
+                IsMapLegendVisible = true;
+            });
+            CloseMapLegendCommand = new Command(() => IsMapLegendVisible = false);
+            OpenBuffListCommand = new Command(() =>
+            {
+                if (!IsExpeditionActive) return;
+                IsMapLegendVisible = false;
+                IsBuffListVisible = true;
+            });
+            CloseBuffListCommand = new Command(() => IsBuffListVisible = false);
 
             _pendingTutorialCompletedModal = !isTutorial && showCompletionModal;
             Director.Reset(Player, isTutorial, deferArcadeStart: _pendingTutorialCompletedModal);
+            if (!isTutorial && Director.Expedition.IsActive)
+            {
+                Renderer.SetZoneTheme(Director.Expedition.CurrentZone, immediate: true);
+            }
             SyncScoreImmediate();
         }
 
@@ -285,7 +670,8 @@ namespace SpaceInvaders.ViewModels
 
         public void SetOnScreenControls(OnScreenControlState state)
         {
-            bool allowInput = !_flight.IsArriving && !_isPaused && !_isCountingDown && !_isGameOver &&
+            bool allowInput = !_flight.IsArriving && !_flight.IsDeparting && !_isPaused && !_isCountingDown && !_isGameOver &&
+                !IsMapScreenVisible && !IsAnyExpeditionModalOpen &&
                 Director.Stage != TutorialStage.Hyperjump;
             if (_input.SetOnScreenControls(state, allowInput))
             {
@@ -301,10 +687,34 @@ namespace SpaceInvaders.ViewModels
             if (payload == null) return false;
 
             _startedFromDebug = false;
+            _isRunExtracted = false;
+            _isMapLegendVisible = false;
+            _isBuffListVisible = false;
+            _showSectorToast = false;
+            _showMapFirstTimeHint = false;
+            _wasInMapPhase = false;
+
             Director.RestoreDraftPayload(payload, Player);
             SyncScoreImmediate();
             _flight.InitializeAtStart(Player);
-            StartCountdown();
+
+            if (!IsTutorial && Director.Expedition.IsActive)
+            {
+                Renderer.SetZoneTheme(Director.Expedition.CurrentZone, immediate: true);
+                if (Director.Expedition.Phase == ExpeditionPhase.Combat)
+                {
+                    StartCountdown();
+                }
+                else
+                {
+                    IsCountingDown = false;
+                    EnsureMapOpenedIfNeeded(force: true);
+                }
+            }
+            else
+            {
+                StartCountdown();
+            }
 
             if (string.IsNullOrEmpty(Director.CurrentDialogKey) || Director.DialogVisibleTimer <= 0)
             {
@@ -313,8 +723,9 @@ namespace SpaceInvaders.ViewModels
                 NotifyDialogProperties();
             }
 
-            Renderer.SetArrivalEffects(0f, 1.0f, 0f);
+            Renderer.SetArrivalEffects(0f, Director.Expedition.Phase == ExpeditionPhase.SectorMap ? 0.55f : 1.0f, 0f);
             NotifyTopHudProperties();
+            NotifyExpeditionProperties();
             OnPropertyChanged(nameof(ShowDialogBar));
             RequestInvalidateSurface?.Invoke();
             return true;
@@ -325,6 +736,7 @@ namespace SpaceInvaders.ViewModels
             if (_disposed ||
                 _startedFromDebug ||
                 _isGameOver ||
+                _isRunExtracted ||
                 _isTutorialCompletedModal ||
                 _pendingTutorialCompletedModal ||
                 !Player.IsAlive ||
@@ -385,6 +797,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(ConfirmRestartStartText));
             OnPropertyChanged(nameof(ConfirmRestartCancelText));
             OnPropertyChanged(nameof(TutorialDoneMainMenu));
+            NotifyExpeditionProperties();
 
             if (_scoreHud.RefreshLast(Director.Score, CurrentCulture))
             {
@@ -394,13 +807,255 @@ namespace SpaceInvaders.ViewModels
 
         private CultureInfo CurrentCulture => _loc.Service?.CurrentCulture ?? CultureInfo.CurrentCulture;
 
+        private string Loc(string key, string fallback)
+        {
+            string val = _loc[key];
+            return string.IsNullOrEmpty(val) || val == key ? fallback : val;
+        }
+
         private void NotifyTopHudProperties()
         {
             OnPropertyChanged(nameof(ShowPauseButton));
             OnPropertyChanged(nameof(IsPauseButtonVisible));
             OnPropertyChanged(nameof(IsTopHudBlocked));
             OnPropertyChanged(nameof(TopHudOpacity));
+            OnPropertyChanged(nameof(ShowScoreCounter));
             OnPropertyChanged(nameof(ShowOnScreenButtons));
+            OnPropertyChanged(nameof(ShowPauseBuffsButton));
+        }
+
+        private bool _lastShowReturnToShip;
+
+        private void UpdateReturnToShipVisibility()
+        {
+            bool show = ShowReturnToShipButton;
+            if (show != _lastShowReturnToShip)
+            {
+                _lastShowReturnToShip = show;
+                OnPropertyChanged(nameof(ShowReturnToShipButton));
+            }
+        }
+
+        private void HandleMapScrollChanged()
+        {
+            UpdateReturnToShipVisibility();
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        private void HandleMapSelectionChanged()
+        {
+            NotifySelectedNodeProperties();
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        private void NotifySelectedNodeProperties()
+        {
+            OnPropertyChanged(nameof(HasSelectedSectorNode));
+            OnPropertyChanged(nameof(SelectedSectorTitle));
+            OnPropertyChanged(nameof(SelectedSectorAccentHex));
+            OnPropertyChanged(nameof(SelectedSectorZoneText));
+            OnPropertyChanged(nameof(SelectedSectorDescription));
+            OnPropertyChanged(nameof(SelectedSectorRewardText));
+            OnPropertyChanged(nameof(SelectedSectorWavesText));
+            OnPropertyChanged(nameof(SelectedSectorScoreMultText));
+            OnPropertyChanged(nameof(HasSelectedSectorModifier));
+            OnPropertyChanged(nameof(SelectedSectorModifierName));
+            OnPropertyChanged(nameof(SelectedSectorModifierDesc));
+            OnPropertyChanged(nameof(CanJumpToSelectedSector));
+            OnPropertyChanged(nameof(CannotJumpSelectedSector));
+            OnPropertyChanged(nameof(SelectedSectorScoutStatusText));
+            OnPropertyChanged(nameof(ShowMapFirstTimeHint));
+            OnPropertyChanged(nameof(ReturnToShipMargin));
+        }
+
+        private void NotifyExpeditionProperties()
+        {
+            OnPropertyChanged(nameof(IsExpeditionActive));
+            OnPropertyChanged(nameof(IsMapScreenVisible));
+            OnPropertyChanged(nameof(IsMapInteractive));
+            OnPropertyChanged(nameof(IsBuffChoiceVisible));
+            OnPropertyChanged(nameof(IsRespiteVisible));
+            OnPropertyChanged(nameof(IsBossExtractVisible));
+            OnPropertyChanged(nameof(IsAnyExpeditionModalOpen));
+            OnPropertyChanged(nameof(ShowPauseBuffsButton));
+            OnPropertyChanged(nameof(ShowSectorToast));
+            OnPropertyChanged(nameof(SectorToastText));
+            OnPropertyChanged(nameof(ShowMapFirstTimeHint));
+            OnPropertyChanged(nameof(MapHullPercentText));
+            OnPropertyChanged(nameof(MapShieldPercentText));
+            OnPropertyChanged(nameof(MapDistanceText));
+            OnPropertyChanged(nameof(MapLoopText));
+            OnPropertyChanged(nameof(ShowMapLoopBadge));
+            OnPropertyChanged(nameof(MapBuffsButtonText));
+            OnPropertyChanged(nameof(MapFirstTimeHintText));
+            OnPropertyChanged(nameof(MapReturnToShipText));
+            OnPropertyChanged(nameof(MapJumpButtonText));
+            OnPropertyChanged(nameof(BuffOffers));
+            OnPropertyChanged(nameof(OwnedBuffs));
+            OnPropertyChanged(nameof(HasOwnedBuffs));
+            OnPropertyChanged(nameof(NoOwnedBuffs));
+            OnPropertyChanged(nameof(MapLegendItems));
+            OnPropertyChanged(nameof(BuffChoiceTitle));
+            OnPropertyChanged(nameof(BuffChoiceSubtitle));
+            OnPropertyChanged(nameof(RespiteTitle));
+            OnPropertyChanged(nameof(RespiteSubtitle));
+            OnPropertyChanged(nameof(RespiteRepairText));
+            OnPropertyChanged(nameof(RespiteCalibrateText));
+            OnPropertyChanged(nameof(RespiteHullStatusText));
+            OnPropertyChanged(nameof(BossExtractTitleText));
+            OnPropertyChanged(nameof(BossExtractSubtitleText));
+            OnPropertyChanged(nameof(BossExtractExtractText));
+            OnPropertyChanged(nameof(BossExtractContinueText));
+            OnPropertyChanged(nameof(MapLegendTitle));
+            OnPropertyChanged(nameof(MapLegendLinesTitle));
+            OnPropertyChanged(nameof(MapLegendLinesDesc));
+            OnPropertyChanged(nameof(BuffListTitle));
+            OnPropertyChanged(nameof(BuffListEmptyText));
+            OnPropertyChanged(nameof(CloseText));
+            OnPropertyChanged(nameof(PauseBuffsText));
+            OnPropertyChanged(nameof(GameOverTitle));
+            OnPropertyChanged(nameof(GameOverTitleColorHex));
+            NotifyTopHudProperties();
+            NotifySelectedNodeProperties();
+            UpdateReturnToShipVisibility();
+            OnPropertyChanged(nameof(ShowDialogBar));
+        }
+
+        private float GetSafeVirtualHeight() =>
+            (float)(GameConfig.VirtualHeight > 0 ? GameConfig.VirtualHeight : 640.0);
+
+        private void EnsureMapOpenedIfNeeded(bool force = false)
+        {
+            if (!IsExpeditionActive || Director.Expedition.Phase != ExpeditionPhase.SectorMap)
+            {
+                _wasInMapPhase = false;
+                return;
+            }
+
+            bool nodeChanged = _lastOpenedMapLoop != Director.Expedition.LoopIndex ||
+                               _lastOpenedMapNodeId != Director.Expedition.CurrentNodeId;
+            if (!force && _wasInMapPhase && !nodeChanged)
+            {
+                return;
+            }
+
+            _wasInMapPhase = true;
+            _lastOpenedMapLoop = Director.Expedition.LoopIndex;
+            _lastOpenedMapNodeId = Director.Expedition.CurrentNodeId;
+
+            bool playIntroPan = !Director.Expedition.HasSeenMapIntroPan;
+            MapController.OpenForMap(Director.Expedition.Map, Director.Expedition.CurrentNodeId, GetSafeVirtualHeight(), playIntroPan);
+            if (playIntroPan)
+            {
+                Director.Expedition.HasSeenMapIntroPan = true;
+                _showMapFirstTimeHint = true;
+                _mapFirstTimeHintTimer = 5.5;
+            }
+            Renderer.SetArrivalEffects(0f, 0.55f, 0f);
+            NotifyExpeditionProperties();
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        private void HandleZoneThemeChanged(SectorZoneTheme theme)
+        {
+            Renderer.SetZoneTheme(theme, immediate: false);
+        }
+
+        private void HandleRequestStartDeparture()
+        {
+            _flight.StartDeparture(Player, Renderer);
+            _input.ResetKeyboardInput();
+            _input.ResetOnScreenControls();
+            NotifyExpeditionProperties();
+        }
+
+        private void HandleRequestWarpPulse(int fromNodeId, int toNodeId)
+        {
+            MapController.StartWarpPulse(fromNodeId, toNodeId);
+            NotifyExpeditionProperties();
+        }
+
+        private void HandleRequestStartArrival()
+        {
+            _wasInMapPhase = false;
+            Renderer.SetZoneTheme(Director.Expedition.CurrentZone, immediate: true);
+            _flight.StartArrival(Player, Renderer);
+            NotifyExpeditionProperties();
+        }
+
+        private void HandleSectorCleared(SectorClearSummary summary)
+        {
+            SyncScoreImmediate();
+            if (summary == null) return;
+
+            var parts = new List<string>(3)
+            {
+                string.Format(Loc("Toast_SectorClearedFormat", "Сектор {0} зачищен!"), summary.Distance)
+            };
+            if (summary.BossBonusScore > 0)
+            {
+                parts.Add(string.Format(Loc("Toast_BossBonusFormat", "Награда за босса: +{0} очков"), summary.BossBonusScore));
+            }
+            else if (summary.CleanHullBonusScore > 0)
+            {
+                parts.Add(string.Format(Loc("Toast_CleanHullFormat", "Чистый корпус: +{0} очков"), summary.CleanHullBonusScore));
+            }
+            if (summary.HullHealPercent > 0)
+            {
+                parts.Add(string.Format(Loc("Toast_HullRepairFormat", "Ремонт корпуса: +{0}%"), summary.HullHealPercent));
+            }
+            if (summary.GrantsBuffChoice)
+            {
+                parts.Add(Loc("Toast_BuffEarned", "Награда: выбор усиления!"));
+            }
+
+            _sectorToastText = string.Join(" • ", parts);
+            _showSectorToast = true;
+            _sectorToastTimer = 2.6;
+            OnPropertyChanged(nameof(SectorToastText));
+            OnPropertyChanged(nameof(ShowSectorToast));
+        }
+
+        private void HandleExpeditionStateChanged()
+        {
+            if (Director.Expedition.Phase == ExpeditionPhase.SectorMap)
+            {
+                EnsureMapOpenedIfNeeded();
+            }
+            else if (Director.Expedition.Phase != ExpeditionPhase.WarpPulseToSector)
+            {
+                _wasInMapPhase = false;
+            }
+            NotifyExpeditionProperties();
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        private async void HandleRunExtracted()
+        {
+            _flight.ReleaseTouch();
+            _input.ResetKeyboardInput();
+            _input.ResetOnScreenControls();
+            _isMapLegendVisible = false;
+            _isBuffListVisible = false;
+            _showSectorToast = false;
+            SyncScoreImmediate();
+            _lastRunIsNewRecord = false;
+
+            if (!IsTutorial && !_startedFromDebug && Director.Score > 0)
+            {
+                _lastRunIsNewRecord = await _persistence.RecordRunScoreAsync(
+                    _scoreService,
+                    _onlineLeaderboard,
+                    Director.Score,
+                    Director.ArcadeWaveNumber);
+            }
+
+            await DeleteDraftAsync();
+            _isRunExtracted = true;
+            OnPropertyChanged(nameof(GameOverTitle));
+            OnPropertyChanged(nameof(GameOverTitleColorHex));
+            IsGameOver = true;
+            NotifyExpeditionProperties();
         }
 
         private void HandleDialogChanged(string key, SlideMood mood)
@@ -432,6 +1087,10 @@ namespace SpaceInvaders.ViewModels
             _flight.ReleaseTouch();
             _input.ResetKeyboardInput();
             _input.ResetOnScreenControls();
+            _isRunExtracted = false;
+            _isMapLegendVisible = false;
+            _isBuffListVisible = false;
+            _showSectorToast = false;
             SyncScoreImmediate();
             _lastRunIsNewRecord = false;
 
@@ -445,7 +1104,10 @@ namespace SpaceInvaders.ViewModels
             }
 
             await DeleteDraftAsync();
+            OnPropertyChanged(nameof(GameOverTitle));
+            OnPropertyChanged(nameof(GameOverTitleColorHex));
             IsGameOver = true;
+            NotifyExpeditionProperties();
         }
 
         private void OnPausePressed()
@@ -463,7 +1125,10 @@ namespace SpaceInvaders.ViewModels
             if (!IsPaused) return;
             RefreshControlScheme();
             IsPaused = false;
-            StartCountdown();
+            if (!IsMapScreenVisible && !IsAnyExpeditionModalOpen)
+            {
+                StartCountdown();
+            }
         }
 
         private void StartCountdown()
@@ -498,23 +1163,17 @@ namespace SpaceInvaders.ViewModels
 
         private async void OnRetryPressed()
         {
-            _startedFromDebug = false;
-            _lastRunIsNewRecord = false;
             await DeleteDraftAsync();
-
-            IsGameOver = false;
-            IsRestartConfirmVisible = false;
-            IsPaused = false;
-            IsCountingDown = false;
-            _input.ResetKeyboardInput();
-            _input.ResetOnScreenControls();
-            _currentDialogKey = null;
-            _dialog.Clear();
-            NotifyDialogProperties();
+            ResetUiStateForLaunch(startedFromDebug: false);
 
             Director.Reset(Player, IsTutorial);
+            if (!IsTutorial && Director.Expedition.IsActive)
+            {
+                Renderer.SetZoneTheme(Director.Expedition.CurrentZone, immediate: true);
+            }
             SyncScoreImmediate();
             NotifyTopHudProperties();
+            NotifyExpeditionProperties();
             StartArrivalAnimation();
             StartGameLoop();
         }
@@ -528,21 +1187,7 @@ namespace SpaceInvaders.ViewModels
 
         public void JumpToMoment(DebugMoment moment)
         {
-            _startedFromDebug = true;
-            IsRestartConfirmVisible = false;
-            IsPaused = false;
-            IsCountingDown = false;
-            IsGameOver = false;
-            IsTutorialCompletedModal = false;
-            _pendingTutorialCompletedModal = false;
-            _countdownRemaining = 0;
-
-            _input.ResetKeyboardInput();
-            _input.ResetOnScreenControls();
-            _flight.ResetForJump(Player);
-            _currentDialogKey = null;
-            _dialog.Clear();
-            NotifyDialogProperties();
+            ResetUiStateForLaunch(startedFromDebug: true);
 
             Director.DebugJumpTo(moment, Player);
 
@@ -553,6 +1198,7 @@ namespace SpaceInvaders.ViewModels
 
             SyncScoreImmediate();
             NotifyTopHudProperties();
+            NotifyExpeditionProperties();
             OnPropertyChanged(nameof(ShowDialogBar));
             OnPropertyChanged(nameof(HighlightPauseButton));
 
@@ -563,8 +1209,58 @@ namespace SpaceInvaders.ViewModels
         // Запуск произвольной волны, формации и seed бесконечного режима из меню разработчика
         public void StartDebugEndlessWave(int waveNumber, ulong seed, WaveFormationType? forcedFormation = null)
         {
-            _startedFromDebug = true;
+            ResetUiStateForLaunch(startedFromDebug: true);
+
+            Director.StartEndlessWaveForDebug(Player, waveNumber, seed, forcedFormation);
+            SyncScoreImmediate();
+            NotifyTopHudProperties();
+            NotifyExpeditionProperties();
+            OnPropertyChanged(nameof(ShowDialogBar));
+            OnPropertyChanged(nameof(HighlightPauseButton));
+
+            Renderer.SetArrivalEffects(0f, 1.0f, 0f);
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        // Запуск Галактической карты или конкретного босса из меню разработчика
+        public void StartDebugSectorMap(EndlessDebugMode mode, int targetLayer, int loopIndex, ulong seed)
+        {
+            ResetUiStateForLaunch(startedFromDebug: true);
+
+            if (mode == EndlessDebugMode.BossLayer)
+            {
+                Director.StartDebugSectorBoss(Player, targetLayer, loopIndex, seed);
+                Renderer.SetArrivalEffects(0f, 1.0f, 0f);
+            }
+            else
+            {
+                Director.StartDebugSectorMapAtLayer(Player, targetLayer, loopIndex, seed);
+                EnsureMapOpenedIfNeeded(force: true);
+            }
+
+            Renderer.SetZoneTheme(Director.Expedition.CurrentZone, immediate: true);
+            SyncScoreImmediate();
+            NotifyExpeditionProperties();
+            OnPropertyChanged(nameof(ShowDialogBar));
+            OnPropertyChanged(nameof(HighlightPauseButton));
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        private void ResetUiStateForLaunch(bool startedFromDebug)
+        {
+            _startedFromDebug = startedFromDebug;
             _lastRunIsNewRecord = false;
+            _isRunExtracted = false;
+            _isMapLegendVisible = false;
+            _isBuffListVisible = false;
+            _showSectorToast = false;
+            _sectorToastTimer = 0;
+            _showMapFirstTimeHint = false;
+            _mapFirstTimeHintTimer = 0;
+            _wasInMapPhase = false;
+            _lastOpenedMapLoop = -1;
+            _lastOpenedMapNodeId = -1;
+
             IsRestartConfirmVisible = false;
             IsPaused = false;
             IsCountingDown = false;
@@ -579,15 +1275,6 @@ namespace SpaceInvaders.ViewModels
             _currentDialogKey = null;
             _dialog.Clear();
             NotifyDialogProperties();
-
-            Director.StartEndlessWaveForDebug(Player, waveNumber, seed, forcedFormation);
-            SyncScoreImmediate();
-            NotifyTopHudProperties();
-            OnPropertyChanged(nameof(ShowDialogBar));
-            OnPropertyChanged(nameof(HighlightPauseButton));
-
-            Renderer.SetArrivalEffects(0f, 1.0f, 0f);
-            RequestInvalidateSurface?.Invoke();
         }
 
         public void TriggerAutoPause()
@@ -670,6 +1357,62 @@ namespace SpaceInvaders.ViewModels
                 return;
             }
 
+            if (_showSectorToast)
+            {
+                _sectorToastTimer -= dt;
+                if (_sectorToastTimer <= 0)
+                {
+                    _showSectorToast = false;
+                    _sectorToastTimer = 0;
+                    OnPropertyChanged(nameof(ShowSectorToast));
+                }
+            }
+
+            if (!IsTutorial && Director.Expedition.IsActive)
+            {
+                var phase = Director.Expedition.Phase;
+                if (phase == ExpeditionPhase.DepartureWarp)
+                {
+                    if (_flight.UpdateDeparture(dt, Player, Renderer))
+                    {
+                        Director.Expedition.CompleteDeparture();
+                    }
+                    Renderer.Update(dt, Player);
+                    return;
+                }
+
+                if (phase == ExpeditionPhase.SectorMap || phase == ExpeditionPhase.WarpPulseToSector)
+                {
+                    if (_showMapFirstTimeHint && !IsPaused && !_isMapLegendVisible && !_isBuffListVisible)
+                    {
+                        _mapFirstTimeHintTimer -= dt;
+                        if (_mapFirstTimeHintTimer <= 0)
+                        {
+                            _showMapFirstTimeHint = false;
+                            _mapFirstTimeHintTimer = 0;
+                            OnPropertyChanged(nameof(ShowMapFirstTimeHint));
+                        }
+                    }
+
+                    MapController.Update(dt, Director.Expedition.Map, GetSafeVirtualHeight(), out bool warpPulseFinished);
+                    if (warpPulseFinished)
+                    {
+                        Director.Expedition.FinishJumpIntoSector(Director.World, Director.ArcadeDirector, Player);
+                        SyncScoreImmediate();
+                    }
+                    Renderer.Update(dt, null);
+                    return;
+                }
+
+                if (phase == ExpeditionPhase.BuffChoiceOverlay ||
+                    phase == ExpeditionPhase.RespiteOverlay ||
+                    phase == ExpeditionPhase.BossExtractOverlay)
+                {
+                    Renderer.Update(dt, null);
+                    return;
+                }
+            }
+
             int moveDir = _input.MoveDirection;
             bool fireHeld = _input.IsFireHeld;
             if (moveDir != 0 || fireHeld)
@@ -746,9 +1489,35 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
+        public void OnMapTouchPressed(float vx, float vy)
+        {
+            if (!IsMapInteractive) return;
+            if (_showMapFirstTimeHint)
+            {
+                _showMapFirstTimeHint = false;
+                _mapFirstTimeHintTimer = 0;
+                OnPropertyChanged(nameof(ShowMapFirstTimeHint));
+            }
+            MapController.OnTouchPressed(vx, vy);
+        }
+
+        public void OnMapTouchMoved(float vx, float vy, float vh)
+        {
+            if (!IsMapInteractive) return;
+            MapController.OnTouchMoved(vx, vy, Director.Expedition.Map, vh);
+        }
+
+        public void OnMapTouchReleased(float vx, float vy, float vw, float vh)
+        {
+            if (!IsMapInteractive) return;
+            MapController.OnTouchReleased(vx, vy, Director.Expedition.Map, vw, vh);
+            UpdateReturnToShipVisibility();
+        }
+
         public void NotifyTouchPressed()
         {
-            if (_flight.IsArriving || _isPaused || _isCountingDown || _isGameOver ||
+            if (_flight.IsArriving || _flight.IsDeparting || _isPaused || _isCountingDown || _isGameOver ||
+                IsMapScreenVisible || IsAnyExpeditionModalOpen ||
                 Director.Stage == TutorialStage.Hyperjump)
             {
                 return;
@@ -762,7 +1531,8 @@ namespace SpaceInvaders.ViewModels
 
         public void MovePlayerDelta(float dx, float dy, float canvasPixelWidth, float canvasPixelHeight)
         {
-            if (_flight.IsArriving || _isPaused || _isCountingDown || _isGameOver ||
+            if (_flight.IsArriving || _flight.IsDeparting || _isPaused || _isCountingDown || _isGameOver ||
+                IsMapScreenVisible || IsAnyExpeditionModalOpen ||
                 Director.Stage == TutorialStage.Hyperjump ||
                 canvasPixelWidth <= 0 || canvasPixelHeight <= 0)
             {
@@ -789,7 +1559,7 @@ namespace SpaceInvaders.ViewModels
                 progress = (float)Math.Max(0, Math.Min(1, (stepTop - _countdownRemaining) / CountdownStepDuration));
             }
 
-            Renderer.Draw(canvas, width, height, Player, Director, digit, progress, IsPaused, ShowOnScreenButtons, _input.OnScreenControls);
+            Renderer.Draw(canvas, width, height, Player, Director, digit, progress, IsPaused, ShowOnScreenButtons, _input.OnScreenControls, MapController);
         }
 
         public void Dispose()
@@ -802,7 +1572,136 @@ namespace SpaceInvaders.ViewModels
             Director.OnDialogChanged -= HandleDialogChanged;
             Director.OnTutorialCompleted -= HandleTutorialCompleted;
             Director.OnPlayerDestroyed -= HandlePlayerDestroyed;
+            Director.Expedition.OnZoneThemeChanged -= HandleZoneThemeChanged;
+            Director.Expedition.OnRequestStartDeparture -= HandleRequestStartDeparture;
+            Director.Expedition.OnRequestWarpPulse -= HandleRequestWarpPulse;
+            Director.Expedition.OnRequestStartArrival -= HandleRequestStartArrival;
+            Director.Expedition.OnSectorCleared -= HandleSectorCleared;
+            Director.Expedition.OnRunExtracted -= HandleRunExtracted;
+            Director.Expedition.OnStateChanged -= HandleExpeditionStateChanged;
+            MapController.SelectionChanged -= HandleMapSelectionChanged;
+            MapController.ScrollChanged -= HandleMapScrollChanged;
             Renderer.Dispose();
+        }
+
+        private string GetSectorTypeTitle(SectorType type)
+        {
+            switch (type)
+            {
+                case SectorType.AsteroidBelt: return Loc("Sector_Type_AsteroidBelt", "Пояс астероидов");
+                case SectorType.Elite: return Loc("Sector_Type_Elite", "Элитный сектор");
+                case SectorType.Respite: return Loc("Sector_Type_Respite", "Станция передышки");
+                case SectorType.Boss: return Loc("Sector_Type_Boss", "Сектор-Босс");
+                default: return Loc("Sector_Type_Patrol", "Патруль");
+            }
+        }
+
+        private string GetSectorTypeDescription(SectorType type)
+        {
+            switch (type)
+            {
+                case SectorType.AsteroidBelt: return Loc("Sector_Type_AsteroidBelt_Desc", "Поток обломков с безопасным коридором и дозором.");
+                case SectorType.Elite: return Loc("Sector_Type_Elite_Desc", "Командир строя с 1-й волны, плотные вылазки и усиленные враги.");
+                case SectorType.Respite: return Loc("Sector_Type_Respite_Desc", "Безопасный маяк перед угрозой. Боя нет.");
+                case SectorType.Boss: return Loc("Sector_Type_Boss_Desc", "Короткая разминка и 2-фазный Перехватчик Роя.");
+                default: return Loc("Sector_Type_Patrol_Desc", "Передовой дозор Роя: Разведчики и Камикадзе.");
+            }
+        }
+
+        private string GetSectorTypeReward(SectorType type)
+        {
+            switch (type)
+            {
+                case SectorType.AsteroidBelt: return Loc("Sector_Type_AsteroidBelt_Reward", "Очки ×1.2 • Ремонт корпуса +15%");
+                case SectorType.Elite: return Loc("Sector_Type_Elite_Reward", "Очки ×1.5 • Выбор 1 из 3 усилений");
+                case SectorType.Respite: return Loc("Sector_Type_Respite_Reward", "Ремонт корпуса +50% или 1 усиление");
+                case SectorType.Boss: return Loc("Sector_Type_Boss_Reward", "Крупный бонус • +30% корпуса • Усиление");
+                default: return Loc("Sector_Type_Patrol_Reward", "Очки ×1.0 • +20% за чистый корпус");
+            }
+        }
+
+        private static string GetSectorAccentHex(SectorType type)
+        {
+            switch (type)
+            {
+                case SectorType.AsteroidBelt: return "#F59E0B";
+                case SectorType.Elite: return "#F85149";
+                case SectorType.Respite: return "#3FB950";
+                case SectorType.Boss: return "#F5B700";
+                default: return "#38BDF8";
+            }
+        }
+
+        private string GetZoneTitle(SectorZoneTheme theme)
+        {
+            switch (theme)
+            {
+                case SectorZoneTheme.DebrisBelt: return Loc("Sector_Zone_DebrisBelt", "Пояс обломков");
+                case SectorZoneTheme.IonStorm: return Loc("Sector_Zone_IonStorm", "Штормовая туманность");
+                case SectorZoneTheme.SwarmCitadel: return Loc("Sector_Zone_SwarmCitadel", "Цитадель Роя");
+                default: return Loc("Sector_Zone_Frontier", "Окраинный рубеж");
+            }
+        }
+
+        private string GetModifierTitle(SectorEnvironmentModifier modifier)
+        {
+            switch (modifier)
+            {
+                case SectorEnvironmentModifier.DriftingDebris: return Loc("Sector_Mod_DriftingDebris_Name", "Дрейфующие обломки");
+                case SectorEnvironmentModifier.IonHaze: return Loc("Sector_Mod_IonHaze_Name", "Ионная дымка");
+                case SectorEnvironmentModifier.SolarStorm: return Loc("Sector_Mod_SolarStorm_Name", "Солнечный шторм");
+                default: return string.Empty;
+            }
+        }
+
+        private string GetModifierDescription(SectorEnvironmentModifier modifier)
+        {
+            switch (modifier)
+            {
+                case SectorEnvironmentModifier.DriftingDebris: return Loc("Sector_Mod_DriftingDebris_Desc", "Редкие астероиды пересекают бой (+15% к очкам)");
+                case SectorEnvironmentModifier.IonHaze: return Loc("Sector_Mod_IonHaze_Desc", "Щит начинает заряжаться на 1 с позже (+25% к очкам)");
+                case SectorEnvironmentModifier.SolarStorm: return Loc("Sector_Mod_SolarStorm_Desc", "Враги и ваши пушки на 15% быстрее (+20% к очкам)");
+                default: return string.Empty;
+            }
+        }
+
+        private string GetBuffName(RunBuffType type)
+        {
+            switch (type)
+            {
+                case RunBuffType.FireRate: return Loc("Buff_FireRate_Name", "Охлаждение стволов");
+                case RunBuffType.WeaponDamage: return Loc("Buff_WeaponDamage_Name", "Усиление зарядов");
+                case RunBuffType.ShieldCapacitor: return Loc("Buff_ShieldCapacitor_Name", "Конденсатор щита");
+                case RunBuffType.ThrusterRegen: return Loc("Buff_ThrusterRegen_Name", "Форсажные сопла");
+                case RunBuffType.HullPlating: return Loc("Buff_HullPlating_Name", "Титановая обшивка");
+                default: return string.Empty;
+            }
+        }
+
+        private string GetBuffDescription(RunBuffType type)
+        {
+            switch (type)
+            {
+                case RunBuffType.FireRate: return Loc("Buff_FireRate_Desc", "+12% к скорострельности на текущий вылет");
+                case RunBuffType.WeaponDamage: return Loc("Buff_WeaponDamage_Desc", "+15% к урону каждого выстрела");
+                case RunBuffType.ShieldCapacitor: return Loc("Buff_ShieldCapacitor_Desc", "+25 к макс. щиту и мгновенный заряд");
+                case RunBuffType.ThrusterRegen: return Loc("Buff_ThrusterRegen_Desc", "+10% к скорости и быстрее регенерация щита");
+                case RunBuffType.HullPlating: return Loc("Buff_HullPlating_Desc", "+25 к макс. корпусу и ремонт +25");
+                default: return string.Empty;
+            }
+        }
+
+        private static string GetBuffAccentHex(RunBuffType type)
+        {
+            switch (type)
+            {
+                case RunBuffType.FireRate: return "#38BDF8";
+                case RunBuffType.WeaponDamage: return "#F85149";
+                case RunBuffType.ShieldCapacitor: return "#60A5FA";
+                case RunBuffType.ThrusterRegen: return "#F59E0B";
+                case RunBuffType.HullPlating: return "#3FB950";
+                default: return "#7DD3FC";
+            }
         }
     }
 }

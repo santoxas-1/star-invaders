@@ -22,6 +22,7 @@ namespace SpaceInvaders.Views
         private readonly INavigationService _navigation;
         private readonly SlidePanelHost _pausePanelHost;
         private readonly Dictionary<long, SKPoint> _activeTouches = new Dictionary<long, SKPoint>();
+        private long? _activeMapTouchId;
         private bool _isTransitioning;
         private bool _wasPauseHighlighted;
         private bool _sessionStarted;
@@ -145,18 +146,43 @@ namespace SpaceInvaders.Views
             }
             else if (e.PropertyName == nameof(GameViewModel.IsTutorialCompletedModal))
             {
-                Device.BeginInvokeOnMainThread(async () =>
-                {
-                    if (_viewModel.IsTutorialCompletedModal)
-                    {
-                        await OverlayAnimator.ShowAsync(TutorialCompletedOverlay, TutorialCompletedCard);
-                    }
-                    else
-                    {
-                        await OverlayAnimator.HideAsync(TutorialCompletedOverlay, TutorialCompletedCard);
-                    }
-                });
+                AnimateOverlay(_viewModel.IsTutorialCompletedModal, TutorialCompletedOverlay, TutorialCompletedCard);
             }
+            else if (e.PropertyName == nameof(GameViewModel.IsBuffChoiceVisible))
+            {
+                AnimateOverlay(_viewModel.IsBuffChoiceVisible, BuffChoiceOverlay, BuffChoiceContentPanel);
+            }
+            else if (e.PropertyName == nameof(GameViewModel.IsRespiteVisible))
+            {
+                AnimateOverlay(_viewModel.IsRespiteVisible, RespiteOverlay, RespiteCard);
+            }
+            else if (e.PropertyName == nameof(GameViewModel.IsBossExtractVisible))
+            {
+                AnimateOverlay(_viewModel.IsBossExtractVisible, BossExtractOverlay, BossExtractCard);
+            }
+            else if (e.PropertyName == nameof(GameViewModel.IsMapLegendVisible))
+            {
+                AnimateOverlay(_viewModel.IsMapLegendVisible, MapLegendOverlay, MapLegendCard);
+            }
+            else if (e.PropertyName == nameof(GameViewModel.IsBuffListVisible))
+            {
+                AnimateOverlay(_viewModel.IsBuffListVisible, BuffListOverlay, BuffListCard);
+            }
+        }
+
+        private static void AnimateOverlay(bool visible, VisualElement backdrop, VisualElement content)
+        {
+            Device.BeginInvokeOnMainThread(async () =>
+            {
+                if (visible)
+                {
+                    await OverlayAnimator.ShowAsync(backdrop, content);
+                }
+                else
+                {
+                    await OverlayAnimator.HideAsync(backdrop, content);
+                }
+            });
         }
 
         private void SyncOverlayStatesImmediate()
@@ -176,6 +202,11 @@ namespace SpaceInvaders.Views
             SyncSingleOverlay(RestartConfirmOverlay, RestartConfirmCard, _viewModel.IsRestartConfirmVisible);
             SyncSingleOverlay(GameOverOverlay, GameOverContentPanel, _viewModel.IsGameOver);
             SyncSingleOverlay(TutorialCompletedOverlay, TutorialCompletedCard, _viewModel.IsTutorialCompletedModal);
+            SyncSingleOverlay(BuffChoiceOverlay, BuffChoiceContentPanel, _viewModel.IsBuffChoiceVisible);
+            SyncSingleOverlay(RespiteOverlay, RespiteCard, _viewModel.IsRespiteVisible);
+            SyncSingleOverlay(BossExtractOverlay, BossExtractCard, _viewModel.IsBossExtractVisible);
+            SyncSingleOverlay(MapLegendOverlay, MapLegendCard, _viewModel.IsMapLegendVisible);
+            SyncSingleOverlay(BuffListOverlay, BuffListCard, _viewModel.IsBuffListVisible);
         }
 
         private static void SyncSingleOverlay(VisualElement backdrop, VisualElement content, bool visible)
@@ -208,7 +239,18 @@ namespace SpaceInvaders.Views
                 var pendingDebugEndless = !_viewModel.IsTutorial ? DebugSettings.ConsumePendingEndlessLaunch() : null;
                 if (pendingDebugEndless != null)
                 {
-                    _viewModel.StartDebugEndlessWave(pendingDebugEndless.WaveNumber, pendingDebugEndless.Seed, pendingDebugEndless.ForcedFormation);
+                    if (pendingDebugEndless.Mode != EndlessDebugMode.Wave)
+                    {
+                        _viewModel.StartDebugSectorMap(
+                            pendingDebugEndless.Mode,
+                            pendingDebugEndless.TargetLayer,
+                            pendingDebugEndless.LoopIndex,
+                            pendingDebugEndless.Seed);
+                    }
+                    else
+                    {
+                        _viewModel.StartDebugEndlessWave(pendingDebugEndless.WaveNumber, pendingDebugEndless.Seed, pendingDebugEndless.ForcedFormation);
+                    }
                 }
                 else
                 {
@@ -233,6 +275,7 @@ namespace SpaceInvaders.Views
         {
             base.OnDisappearing();
             _activeTouches.Clear();
+            _activeMapTouchId = null;
             if (ScoreBadge != null)
             {
                 ViewExtensions.CancelAnimations(ScoreBadge);
@@ -264,6 +307,18 @@ namespace SpaceInvaders.Views
                 return true;
             }
 
+            if (_viewModel.IsMapLegendVisible)
+            {
+                _viewModel.CloseMapLegendCommand?.Execute(null);
+                return true;
+            }
+
+            if (_viewModel.IsBuffListVisible)
+            {
+                _viewModel.CloseBuffListCommand?.Execute(null);
+                return true;
+            }
+
             if (_viewModel.IsPaused)
             {
                 if (_pausePanelHost != null && _pausePanelHost.HandleBackPressed())
@@ -274,7 +329,7 @@ namespace SpaceInvaders.Views
                 return true;
             }
 
-            if (_viewModel.ShowPauseButton)
+            if (_viewModel.ShowPauseButton || _viewModel.IsAnyExpeditionModalOpen)
             {
                 _viewModel.TriggerAutoPause();
                 return true;
@@ -293,6 +348,7 @@ namespace SpaceInvaders.Views
         public void HandleAppSleep()
         {
             _activeTouches.Clear();
+            _activeMapTouchId = null;
             _viewModel?.ResetOnScreenControls();
             _viewModel?.TriggerAutoPause();
             _ = _viewModel?.SaveDraftAsync();
@@ -469,6 +525,12 @@ namespace SpaceInvaders.Views
         // Сенсорное управление: либо прямой палец (свайп), либо экранные кнопки ◀ ▶ ОГОНЬ (мультитач)
         private void OnCanvasTouch(object sender, SKTouchEventArgs e)
         {
+            if (_viewModel != null && _viewModel.IsMapScreenVisible)
+            {
+                HandleMapCanvasTouch(e);
+                return;
+            }
+
             if (_viewModel != null && _viewModel.UseOnScreenButtons)
             {
                 HandleOnScreenButtonTouch(e);
@@ -520,6 +582,62 @@ namespace SpaceInvaders.Views
                     e.Handled = true;
                     break;
             }
+        }
+
+        private void HandleMapCanvasTouch(SKTouchEventArgs e)
+        {
+            float pxWidth = GameCanvas.CanvasSize.Width;
+            float pxHeight = GameCanvas.CanvasSize.Height;
+            if (pxWidth <= 0 || pxHeight <= 0 || _viewModel == null)
+            {
+                e.Handled = true;
+                return;
+            }
+
+            float vw = (float)GameConfig.VirtualWidth;
+            float scale = pxWidth / vw;
+            if (scale <= 0f) scale = 1f;
+            float vh = pxHeight / scale;
+            float vx = e.Location.X / scale;
+            float vy = e.Location.Y / scale;
+
+            switch (e.ActionType)
+            {
+                case SKTouchAction.Pressed:
+                    if (!_activeMapTouchId.HasValue)
+                    {
+                        _activeMapTouchId = e.Id;
+                        _viewModel.OnMapTouchPressed(vx, vy);
+                    }
+                    break;
+
+                case SKTouchAction.Moved:
+                    if (_activeMapTouchId == e.Id)
+                    {
+                        if (!e.InContact)
+                        {
+                            _activeMapTouchId = null;
+                            _viewModel.OnMapTouchReleased(vx, vy, vw, vh);
+                        }
+                        else
+                        {
+                            _viewModel.OnMapTouchMoved(vx, vy, vh);
+                        }
+                    }
+                    break;
+
+                case SKTouchAction.Released:
+                case SKTouchAction.Cancelled:
+                case SKTouchAction.Exited:
+                    if (_activeMapTouchId == e.Id)
+                    {
+                        _activeMapTouchId = null;
+                        _viewModel.OnMapTouchReleased(vx, vy, vw, vh);
+                    }
+                    break;
+            }
+
+            e.Handled = true;
         }
 
         private void HandleOnScreenButtonTouch(SKTouchEventArgs e)
