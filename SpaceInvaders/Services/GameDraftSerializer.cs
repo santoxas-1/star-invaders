@@ -45,6 +45,15 @@ namespace SpaceInvaders.Services
         [DataMember] public int LastFormation { get; set; }
         [DataMember] public double WaveBannerTimer { get; set; }
 
+        // Поля схемы v3: второй эшелон волны и синхронный строй разведчиков
+        [DataMember] public bool HasPendingEchelon { get; set; }
+        [DataMember] public int InitialEchelonEnemyCount { get; set; }
+        [DataMember] public int PendingSecondEchelonScouts { get; set; }
+        [DataMember] public int PendingSecondEchelonDivers { get; set; }
+        [DataMember] public double SquadSwayPhase { get; set; }
+        [DataMember] public double SquadPatrolElapsed { get; set; }
+        [DataMember] public int InitialWaveScoutCount { get; set; }
+
         [DataMember] public PlayerDraftDto Player { get; set; }
         [DataMember] public List<EnemyDraftDto> Enemies { get; set; } = new List<EnemyDraftDto>();
         [DataMember] public List<BulletDraftDto> Bullets { get; set; } = new List<BulletDraftDto>();
@@ -92,13 +101,13 @@ namespace SpaceInvaders.Services
         [DataMember] public double Vy { get; set; }
         [DataMember] public double RotationAngle { get; set; }
 
-        // Поля ИИ схемы v2
+        // Поля ИИ схемы v2/v3
         [DataMember] public int AiTier { get; set; }
-        [DataMember] public double DodgeOffsetX { get; set; }
-        [DataMember] public double DodgeCooldown { get; set; }
-        [DataMember] public double DodgeTimer { get; set; }
-        [DataMember] public double DodgeDir { get; set; }
+        [DataMember] public double PreFireTimer { get; set; }
+        [DataMember] public double HomeX { get; set; }
+        [DataMember] public double HomeY { get; set; }
         [DataMember] public bool LeadLocked { get; set; }
+        [DataMember] public int CrossPairSide { get; set; }
 
         // Поля астероида
         [DataMember] public int AsteroidKind { get; set; }
@@ -199,6 +208,11 @@ namespace SpaceInvaders.Services
                     MigrateV1ToV2(payload);
                 }
 
+                if (payload.SchemaVersion == 2)
+                {
+                    MigrateV2ToV3(payload);
+                }
+
                 if (!ValidatePayload(payload))
                 {
                     payload = null;
@@ -229,6 +243,35 @@ namespace SpaceInvaders.Services
             payload.HasRngState = true;
             payload.LastFormation = 0;
             payload.WaveBannerTimer = 0;
+            payload.SchemaVersion = 2;
+        }
+
+        private static void MigrateV2ToV3(GameDraftPayload payload)
+        {
+            payload.HasPendingEchelon = false;
+            payload.InitialEchelonEnemyCount = 0;
+            payload.PendingSecondEchelonScouts = 0;
+            payload.PendingSecondEchelonDivers = 0;
+            payload.SquadSwayPhase = 0;
+            payload.SquadPatrolElapsed = 0;
+            payload.InitialWaveScoutCount = 0;
+
+            if (payload.Enemies != null)
+            {
+                for (int i = 0; i < payload.Enemies.Count; i++)
+                {
+                    var e = payload.Enemies[i];
+                    if (e != null && e.HomeX <= 0)
+                    {
+                        e.HomeX = e.X;
+                    }
+                    if (e != null && e.HomeY <= 0 && (EnemyType)e.EnemyType == EnemyType.Scout)
+                    {
+                        e.HomeY = e.TargetY;
+                    }
+                }
+            }
+
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
         }
 
@@ -276,11 +319,10 @@ namespace SpaceInvaders.Services
                     dto.MoveDir = scout.MoveDir;
                     dto.SwayTimer = scout.SwayTimer;
                     dto.ShootTimer = scout.ShootTimer;
+                    dto.PreFireTimer = scout.PreFireTimer;
+                    dto.HomeX = scout.HomeX;
+                    dto.HomeY = scout.HomeY;
                     dto.AiTier = scout.AiTier;
-                    dto.DodgeOffsetX = scout.DodgeOffsetX;
-                    dto.DodgeCooldown = scout.DodgeCooldown;
-                    dto.DodgeTimer = scout.DodgeTimer;
-                    dto.DodgeDir = scout.DodgeDir;
                     break;
 
                 case DiverEnemy diver:
@@ -289,8 +331,11 @@ namespace SpaceInvaders.Services
                     dto.Vx = diver.Vx;
                     dto.Vy = diver.Vy;
                     dto.RotationAngle = diver.RotationAngle;
+                    dto.HomeX = diver.HomeX;
+                    dto.HomeY = diver.HomeY;
                     dto.AiTier = diver.AiTier;
                     dto.LeadLocked = diver.LeadLocked;
+                    dto.CrossPairSide = diver.CrossPairSide;
                     break;
 
                 case AsteroidEnemy asteroid:
@@ -334,11 +379,10 @@ namespace SpaceInvaders.Services
                         MoveDir = dto.MoveDir,
                         SwayTimer = dto.SwayTimer,
                         ShootTimer = dto.ShootTimer,
-                        AiTier = dto.AiTier,
-                        DodgeOffsetX = dto.DodgeOffsetX,
-                        DodgeCooldown = dto.DodgeCooldown,
-                        DodgeTimer = dto.DodgeTimer,
-                        DodgeDir = dto.DodgeDir
+                        PreFireTimer = dto.PreFireTimer,
+                        HomeX = dto.HomeX > 0 ? dto.HomeX : dto.TargetX,
+                        HomeY = dto.HomeY > 0 ? dto.HomeY : dto.TargetY,
+                        AiTier = dto.AiTier
                     };
                     break;
 
@@ -349,8 +393,11 @@ namespace SpaceInvaders.Services
                         Vx = dto.Vx,
                         Vy = dto.Vy,
                         RotationAngle = dto.RotationAngle,
+                        HomeX = dto.HomeX > 0 ? dto.HomeX : dto.X,
+                        HomeY = dto.HomeY,
                         AiTier = dto.AiTier,
-                        LeadLocked = dto.LeadLocked
+                        LeadLocked = dto.LeadLocked,
+                        CrossPairSide = dto.CrossPairSide
                     };
                     break;
 

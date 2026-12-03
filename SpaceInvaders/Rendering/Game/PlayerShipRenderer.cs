@@ -204,7 +204,7 @@ namespace SpaceInvaders.Rendering.Game
             {
                 float flashAlpha = (float)(director.MuzzleFlashTimer / 0.05);
                 palette.GlowPaint.Color = new SKColor(145, 245, 255, (byte)(210 * flashAlpha));
-                if (director.IsTutorial)
+                if (director.IsTutorial || GameConfig.UseVanguardInEndlessForTests)
                 {
                     canvas.DrawCircle(px + pw * 0.21f, py + ph * 0.12f, 4.8f, palette.GlowPaint);
                     canvas.DrawCircle(px + pw * 0.79f, py + ph * 0.12f, 4.8f, palette.GlowPaint);

@@ -232,7 +232,7 @@ namespace SpaceInvaders.Services
             if (!isArriving)
             {
                 player.UpdateVitals(simDt);
-                World.UpdatePlayerShooting(simDt, player, isTouching, IsTutorial);
+                World.UpdatePlayerShooting(simDt, player, isTouching, IsTutorial || GameConfig.UseVanguardInEndlessForTests);
             }
 
             UpdateStageFlow(simDt, player, isArriving);
@@ -407,6 +407,7 @@ namespace SpaceInvaders.Services
                     break;
 
                 case TutorialStage.ArcadeEndless:
+                    ArcadeDirector.TrySpawnSecondEchelon(World);
                     if (!World.HasAliveEnemies())
                     {
                         if (_stageTimer >= Timings.ArcadeWaveDelaySeconds)

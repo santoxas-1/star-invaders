@@ -1,5 +1,6 @@
 using System;
 using SkiaSharp;
+using SpaceInvaders.Models;
 using SpaceInvaders.Models.Enemies;
 using SpaceInvaders.Services;
 
@@ -57,6 +58,7 @@ namespace SpaceInvaders.Rendering.Game
                 palette.ShipPaint.ColorFilter = enemy.HitFlashTimer > 0 ? palette.HitFlashFilter : null;
                 canvas.DrawBitmap(_bitmap, new SKRect(x, y, x + w, y + h), palette.ShipPaint);
                 palette.ShipPaint.ColorFilter = null;
+                DrawPreFireGlow(canvas, enemy as ScoutEnemy, cx, y + h * 0.92f, palette);
                 if (kicked) canvas.Restore();
                 return;
             }
@@ -80,7 +82,24 @@ namespace SpaceInvaders.Rendering.Game
             palette.FxPaint.Color = new SKColor(255, 120, 60);
             canvas.DrawOval(cx, y + h * 0.45f, w * 0.14f, h * 0.16f, palette.FxPaint);
 
+            DrawPreFireGlow(canvas, enemy as ScoutEnemy, cx, y + h * 0.92f, palette);
             if (kicked) canvas.Restore();
+        }
+
+        private static void DrawPreFireGlow(SKCanvas canvas, ScoutEnemy scout, float muzzleX, float muzzleY, RenderPalette palette)
+        {
+            if (scout == null || scout.PreFireTimer <= 0)
+            {
+                return;
+            }
+
+            float p = 1f - Math.Min(1f, (float)(scout.PreFireTimer / EnemyAiCoordinator.ScoutPreFireSeconds));
+            float radius = 4.2f + 3.8f * p;
+            palette.GlowPaint.Color = new SKColor(255, 180, 65, (byte)(185 + 65 * p));
+            canvas.DrawCircle(muzzleX, muzzleY, radius, palette.GlowPaint);
+
+            palette.FxPaint.Color = new SKColor(255, 248, 220, 240);
+            canvas.DrawCircle(muzzleX, muzzleY, 2.2f + 1.4f * p, palette.FxPaint);
         }
     }
 
@@ -148,16 +167,38 @@ namespace SpaceInvaders.Rendering.Game
             float cy = (float)(diver.Y + diver.Height * 0.5 + Math.Cos(rad) * diver.Height * 0.44);
             float tx = (float)diver.TargetX;
             float ty = (float)diver.TargetY;
-            float blink = 0.45f + 0.55f * (float)Math.Abs(Math.Sin(animTime * 18f));
+            float bottomY = GameConfig.VirtualHeight > 0 ? (float)GameConfig.VirtualHeight : 640f;
+            float dx = tx - cx;
+            float dy = Math.Max(40f, ty - cy);
+            float t = Math.Max(1f, (bottomY - cy) / dy);
+            float endX = cx + dx * t;
 
-            palette.StrokePaint.Color = new SKColor(248, 81, 73, (byte)(170 * blink));
-            palette.StrokePaint.StrokeWidth = 1.6f;
-            palette.StrokePaint.PathEffect = palette.GetDiverTelegraphDash(animTime);
-            canvas.DrawLine(cx, cy, tx, ty, palette.StrokePaint);
-            palette.StrokePaint.PathEffect = null;
+            if (diver.LeadLocked)
+            {
+                // Фаза фиксации (0.35 с до тарана): сплошной яркий красный луч до самого низа экрана
+                palette.GlowPaint.Color = new SKColor(255, 70, 70, 210);
+                canvas.DrawCircle(cx, cy, 6.5f, palette.GlowPaint);
 
-            palette.StrokePaint.Color = new SKColor(255, 110, 90, (byte)(210 * blink));
-            canvas.DrawCircle(tx, ty, 10f, palette.StrokePaint);
+                palette.StrokePaint.Color = new SKColor(255, 65, 65, 240);
+                palette.StrokePaint.StrokeWidth = 2.4f;
+                palette.StrokePaint.PathEffect = null;
+                canvas.DrawLine(cx, cy, endX, bottomY, palette.StrokePaint);
+
+                palette.StrokePaint.Color = new SKColor(255, 95, 95, 240);
+                palette.StrokePaint.StrokeWidth = 2.0f;
+                canvas.DrawCircle(tx, ty, 10.5f, palette.StrokePaint);
+            }
+            else
+            {
+                // Фаза наведения с упреждением: тонкий жёлтый пунктир до низа экрана
+                float blink = 0.55f + 0.45f * (float)Math.Abs(Math.Sin(animTime * 16f));
+                palette.StrokePaint.Color = new SKColor(255, 200, 60, (byte)(185 * blink));
+                palette.StrokePaint.StrokeWidth = 1.6f;
+                palette.StrokePaint.PathEffect = palette.GetDiverTelegraphDash(animTime);
+                canvas.DrawLine(cx, cy, endX, bottomY, palette.StrokePaint);
+                canvas.DrawCircle(tx, ty, 9.5f, palette.StrokePaint);
+                palette.StrokePaint.PathEffect = null;
+            }
         }
     }
 

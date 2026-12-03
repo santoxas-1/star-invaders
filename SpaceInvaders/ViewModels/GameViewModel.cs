@@ -234,7 +234,7 @@ namespace SpaceInvaders.ViewModels
             RefreshControlScheme();
 
             var ships = BalanceService.Current.Config.ShipsAndWeapons;
-            var profile = isTutorial ? ships.Vanguard : ships.Swift1;
+            var profile = (isTutorial || GameConfig.UseVanguardInEndlessForTests) ? ships.Vanguard : ships.Swift1;
 
             double startX = (GameConfig.VirtualWidth - GameConfig.PlayerWidth) / 2;
             double startY = GameConfig.PlayerStartY;

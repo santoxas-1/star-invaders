@@ -3,7 +3,7 @@ using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Models.Enemies
 {
-    // Пикирующий камикадзе: патрулирует, координирует слоты атаки, телеграфирует и таранит игрока
+    // Пикирующий камикадзе: патрулирует, телеграфирует двумя цветами до низа экрана и возвращается на безопасный фланг
     public class DiverEnemy : EnemyBase
     {
         public int Column { get; }
@@ -12,14 +12,18 @@ namespace SpaceInvaders.Models.Enemies
         public double Vy { get; set; }
         public double RotationAngle { get; set; }
 
-        // Параметры тактического ИИ (упреждение с фиксацией цели за 0.35 с до рывка)
+        // Исходный слот в строю, ступень ИИ и парный перекрёстный заход
+        public double HomeX { get; set; }
+        public double HomeY { get; set; }
         public int AiTier { get; set; }
         public bool LeadLocked { get; set; }
+        public int CrossPairSide { get; set; }
 
         public DiverEnemy(int column, double x, double y, double width, double height, int points, double maxHp)
             : base(EnemyType.Diver, x, y, width, height, points, maxHp)
         {
             Column = column;
+            HomeX = x;
         }
 
         public override void Update(BattleWorld world, Player player, double dt)
@@ -28,49 +32,65 @@ namespace SpaceInvaders.Models.Enemies
             int tier = aiActive
                 ? (AiTier > 0 ? AiTier : EnemyAiCoordinator.GetAiTier(world.CurrentWaveNumber))
                 : 0;
-            bool lastStand = aiActive && world.EnemyAi.IsLastStand(world);
-            double speedMult = lastStand ? 1.25 : 1.0;
 
             switch (BehaviorState)
             {
                 case EnemyBehaviorState.Entering:
                     RotationAngle = 0;
                     LeadLocked = false;
-                    Y += (132 + (Column % 3) * 18) * dt * speedMult;
+                    CrossPairSide = 0;
+                    Y += (132 + (Column % 3) * 18) * dt;
                     if (Y >= TargetY)
                     {
                         Y = TargetY;
+                        if (HomeY <= 0) HomeY = TargetY;
+                        if (HomeX <= 0) HomeX = TargetX;
                         BehaviorState = EnemyBehaviorState.Patrol;
                     }
                     break;
 
                 case EnemyBehaviorState.Patrol:
+                {
                     RotationAngle = 0;
                     LeadLocked = false;
-                    StateTimer -= dt * (lastStand ? 1.0 / 0.75 : 1.0);
-                    X = BattleWorld.ClampX(TargetX + Math.Sin(StateTimer * (2.2 + (Column % 2) * 0.5) * speedMult) * 20, Width, 20);
+                    CrossPairSide = 0;
+
+                    double patrolRate = (aiActive && tier >= 3 && EnemyAiCoordinator.IsPlayerEdgeCamping(player))
+                        ? 1.25
+                        : 1.0;
+                    StateTimer -= dt * patrolRate;
+
+                    double anchorX = HomeX > 0 ? HomeX : TargetX;
+                    X = BattleWorld.ClampX(anchorX + Math.Sin(StateTimer * (2.2 + (Column % 2) * 0.5)) * 20, Width, 20);
 
                     if (StateTimer <= 0 && player != null && player.IsAlive)
                     {
-                        if (aiActive && !world.EnemyAi.TryAcquireDiveSlot(this, world))
+                        if (aiActive && world != null)
                         {
-                            StateTimer = 0.35;
-                            break;
+                            if (world.EnemyAi.TryAcquireCrossDivePair(this, world, player, out var partner))
+                            {
+                                BeginTelegraph(world, player, aiActive, tier);
+                                int partnerTier = partner.AiTier > 0 ? partner.AiTier : tier;
+                                partner.BeginTelegraph(world, player, aiActive, partnerTier);
+                                break;
+                            }
+
+                            if (!world.EnemyAi.TryAcquireDiveSlot(this, world))
+                            {
+                                StateTimer = 0.35;
+                                break;
+                            }
                         }
 
-                        var cfg = BalanceService.Current.Config.Enemies.Diver;
-                        BehaviorState = EnemyBehaviorState.Telegraphing;
-                        StateTimer = cfg.TelegraphSeconds;
-                        LeadLocked = false;
-                        UpdateAimTarget(world, player, aiActive, tier);
-                        world?.NotifyDiverTelegraphing();
+                        BeginTelegraph(world, player, aiActive, tier);
                     }
                     break;
+                }
 
                 case EnemyBehaviorState.Telegraphing:
                     StateTimer -= dt;
 
-                    if (aiActive && !LeadLocked)
+                    if (!LeadLocked)
                     {
                         if (StateTimer <= EnemyAiCoordinator.DiverLeadLockRemainingSeconds)
                         {
@@ -99,11 +119,12 @@ namespace SpaceInvaders.Models.Enemies
                         double dx = TargetX - cx;
                         double dy = Math.Max(80, TargetY - cy);
                         double len = Math.Sqrt(dx * dx + dy * dy);
-                        double diveSpeed = (cfg.DiveBaseSpeed + (Column % 3) * cfg.DiveColumnBonusSpeed) * speedMult;
+                        double diveSpeed = cfg.DiveBaseSpeed + (Column % 3) * cfg.DiveColumnBonusSpeed;
                         Vx = (dx / len) * diveSpeed;
                         Vy = (dy / len) * diveSpeed;
                         RotationAngle = Math.Atan2(-Vx, Vy) * (180.0 / Math.PI);
                         LeadLocked = true;
+                        CrossPairSide = 0;
                         BehaviorState = EnemyBehaviorState.Diving;
                     }
                     break;
@@ -122,21 +143,34 @@ namespace SpaceInvaders.Models.Enemies
                         return;
                     }
 
-                    // Если промахнулся — заходит на новый заход сверху
+                    // Если промахнулся — возвращается сверху на безопасный свободный фланг, а не прямо над игроком
                     if (Y > GameConfig.VirtualHeight + 45 || X < -50 || X > GameConfig.VirtualWidth + 50)
                     {
-                        double safeX = player != null ? player.X : GameConfig.VirtualWidth * 0.5;
-                        TargetX = Math.Max(42, Math.Min(GameConfig.VirtualWidth - 74, safeX));
-                        X = TargetX;
+                        double returnX = world != null
+                            ? world.EnemyAi.FindSafeReturnX(this, world, player)
+                            : (HomeX > 0 ? HomeX : 52.0);
+                        TargetX = returnX;
+                        X = returnX;
                         Y = -45;
-                        TargetY = 140;
-                        StateTimer = lastStand ? 1.2 : 1.6;
+                        TargetY = HomeY > 0 ? HomeY : 165;
+                        StateTimer = 1.65;
                         RotationAngle = 0;
                         LeadLocked = false;
+                        CrossPairSide = 0;
                         BehaviorState = EnemyBehaviorState.Entering;
                     }
                     break;
             }
+        }
+
+        internal void BeginTelegraph(BattleWorld world, Player player, bool aiActive, int tier)
+        {
+            var cfg = BalanceService.Current.Config.Enemies.Diver;
+            BehaviorState = EnemyBehaviorState.Telegraphing;
+            StateTimer = cfg.TelegraphSeconds;
+            LeadLocked = false;
+            UpdateAimTarget(world, player, aiActive, tier);
+            world?.NotifyDiverTelegraphing();
         }
 
         private void UpdateAimTarget(BattleWorld world, Player player, bool aiActive, int tier)
@@ -150,16 +184,18 @@ namespace SpaceInvaders.Models.Enemies
             double playerCy = player.Y + player.Height * 0.5;
             double leadFactor = aiActive ? EnemyAiCoordinator.GetDiverLeadFactor(tier) : 0.0;
 
+            double aimX = playerCx;
             if (leadFactor > 0.0 && world != null)
             {
-                double predictedX = playerCx + world.PlayerVx * 0.45 * leadFactor;
-                TargetX = Math.Max(44.0, Math.Min(GameConfig.VirtualWidth - 44.0, predictedX));
-            }
-            else
-            {
-                TargetX = playerCx;
+                aimX = playerCx + world.PlayerVx * 0.45 * leadFactor;
             }
 
+            if (CrossPairSide != 0)
+            {
+                aimX += CrossPairSide * 44.0;
+            }
+
+            TargetX = Math.Max(40.0, Math.Min(GameConfig.VirtualWidth - 40.0, aimX));
             TargetY = playerCy;
         }
     }

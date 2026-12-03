@@ -181,7 +181,7 @@ namespace SpaceInvaders.Services
         public void UpdateCombat(double dt, Player player)
         {
             TrackPlayerVelocity(player, dt);
-            EnemyAi.Step(dt);
+            EnemyAi.Step(dt, this);
             UpdateEnemies(dt, player);
             UpdateBullets(dt, player);
             UpdateExplosions(dt);

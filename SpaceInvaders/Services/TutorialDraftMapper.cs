@@ -53,6 +53,13 @@ namespace SpaceInvaders.Services
                 HasRngState = true,
                 LastFormation = (int)director.ArcadeDirector.LastFormation,
                 WaveBannerTimer = director.ArcadeDirector.WaveBannerTimer,
+                HasPendingEchelon = director.ArcadeDirector.HasPendingEchelon,
+                InitialEchelonEnemyCount = director.ArcadeDirector.InitialEchelonEnemyCount,
+                PendingSecondEchelonScouts = director.ArcadeDirector.PendingSecondEchelonScouts,
+                PendingSecondEchelonDivers = director.ArcadeDirector.PendingSecondEchelonDivers,
+                SquadSwayPhase = director.World.EnemyAi.SquadSwayPhase,
+                SquadPatrolElapsed = director.World.EnemyAi.SquadPatrolElapsed,
+                InitialWaveScoutCount = director.World.EnemyAi.InitialWaveScoutCount,
                 Player = new PlayerDraftDto
                 {
                     X = player.X,
@@ -113,7 +120,15 @@ namespace SpaceInvaders.Services
             director.ArcadeDirector.RestoreState(
                 payload.ArcadeWaveNumber,
                 (WaveFormationType)payload.LastFormation,
-                payload.WaveBannerTimer);
+                payload.WaveBannerTimer,
+                payload.HasPendingEchelon,
+                payload.InitialEchelonEnemyCount,
+                payload.PendingSecondEchelonScouts,
+                payload.PendingSecondEchelonDivers);
+            world.EnemyAi.RestoreState(
+                payload.SquadSwayPhase,
+                payload.SquadPatrolElapsed,
+                payload.InitialWaveScoutCount);
             world.CurrentWaveNumber = director.ArcadeDirector.WaveNumber;
 
             var p = payload.Player;
