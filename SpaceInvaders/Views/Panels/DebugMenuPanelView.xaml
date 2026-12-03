@@ -35,6 +35,76 @@
                 </Grid>
             </Frame>
         </DataTemplate>
+
+        <!-- Числовая строка: ползунок, «−/+» и ручной ввод по тапу на значение -->
+        <DataTemplate x:Key="DebugNumericRowTemplate">
+            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="2" Margin="0,0,0,10">
+                <Label Grid.Row="0"
+                       Grid.Column="0"
+                       Text="{Binding TitleText}"
+                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                       FontSize="13.5"
+                       LineBreakMode="WordWrap" />
+
+                <Frame Grid.Row="0"
+                       Grid.Column="1"
+                       Padding="8,4"
+                       CornerRadius="8"
+                       HasShadow="False"
+                       BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       controls:TapAnimation.Command="{Binding EditCommand}">
+                    <Label Text="{Binding ValueText}"
+                           FontSize="13"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                           InputTransparent="True" />
+                </Frame>
+
+                <Grid Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                    <Frame Grid.Column="0"
+                           WidthRequest="40"
+                           HeightRequest="36"
+                           Padding="0"
+                           CornerRadius="9"
+                           HasShadow="False"
+                           BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                           BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                           controls:TapAnimation.Command="{Binding DecreaseCommand}">
+                        <Label Text="−" FontSize="18" FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               InputTransparent="True" />
+                    </Frame>
+
+                    <!-- Фиксированный диапазон: привязка Minimum/Maximum по отдельности
+                         роняет Xamarin.Forms, если минимум применяется раньше максимума. -->
+                    <Slider Grid.Column="1"
+                            Minimum="0"
+                            Maximum="1000"
+                            Value="{Binding Value, Mode=TwoWay}"
+                            MinimumTrackColor="#7DD3FC"
+                            MaximumTrackColor="#334155"
+                            ThumbColor="#7DD3FC"
+                            VerticalOptions="Center" />
+
+                    <Frame Grid.Column="2"
+                           WidthRequest="40"
+                           HeightRequest="36"
+                           Padding="0"
+                           CornerRadius="9"
+                           HasShadow="False"
+                           BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                           BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                           controls:TapAnimation.Command="{Binding IncreaseCommand}">
+                        <Label Text="+" FontSize="18" FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               InputTransparent="True" />
+                    </Frame>
+                </Grid>
+            </Grid>
+        </DataTemplate>
     </ContentView.Resources>
 
     <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="20,16">
@@ -63,6 +133,247 @@
         </StackLayout>
 
         <Grid x:Name="TabsViewportGrid" Grid.Row="2" IsVisible="{Binding IsDebugEnabled}" IsClippedToBounds="True">
+
+            <!-- Вкладка «Корабль»: базовый корабль, пресеты и ручные характеристики -->
+            <ScrollView x:Name="TabShipScroll" VerticalScrollBarVisibility="Never" Padding="0,2,0,8">
+                <StackLayout Spacing="6">
+                    <Label Text="{Binding [Debug_ShipSection], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,2,0,4" />
+
+                    <Frame Style="{StaticResource CardFrameStyle}" Padding="16,14">
+                        <StackLayout Spacing="12">
+                            <Label Text="{Binding ShipModeText}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                   FontSize="14"
+                                   FontAttributes="Bold" />
+
+                            <Label Text="{Binding [Debug_ShipBase], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   FontSize="13"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Frame Grid.Column="0"
+                                       Style="{StaticResource CardFrameStyle}"
+                                       Padding="10,10"
+                                       BackgroundColor="{Binding SwiftBasePill.Background}"
+                                       BorderColor="{Binding SwiftBasePill.Border}"
+                                       controls:TapAnimation.Command="{Binding SelectBaseShipCommand}"
+                                       controls:TapAnimation.CommandParameter="swift">
+                                    <Label Text="{Binding [Debug_ShipSwift], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           TextColor="{Binding SwiftBasePill.Text}"
+                                           FontSize="13"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           InputTransparent="True" />
+                                </Frame>
+                                <Frame Grid.Column="1"
+                                       Style="{StaticResource CardFrameStyle}"
+                                       Padding="10,10"
+                                       BackgroundColor="{Binding VanguardBasePill.Background}"
+                                       BorderColor="{Binding VanguardBasePill.Border}"
+                                       controls:TapAnimation.Command="{Binding SelectBaseShipCommand}"
+                                       controls:TapAnimation.CommandParameter="vanguard">
+                                    <Label Text="{Binding [Debug_ShipVanguard], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           TextColor="{Binding VanguardBasePill.Text}"
+                                           FontSize="13"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           InputTransparent="True" />
+                                </Frame>
+                            </Grid>
+
+                            <Label Text="{Binding [Debug_ShipPresets], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   FontSize="13"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+
+                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*" RowSpacing="8" ColumnSpacing="8">
+                                <Frame Grid.Row="0" Grid.Column="0" Style="{StaticResource CardFrameStyle}" Padding="10,9"
+                                       controls:TapAnimation.Command="{Binding ApplyShipPresetCommand}" controls:TapAnimation.CommandParameter="swift">
+                                    <Label Text="{Binding [Debug_ShipPresetSwift], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12.5" HorizontalTextAlignment="Center" InputTransparent="True"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                                </Frame>
+                                <Frame Grid.Row="0" Grid.Column="1" Style="{StaticResource CardFrameStyle}" Padding="10,9"
+                                       controls:TapAnimation.Command="{Binding ApplyShipPresetCommand}" controls:TapAnimation.CommandParameter="vanguard">
+                                    <Label Text="{Binding [Debug_ShipPresetVanguard], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12.5" HorizontalTextAlignment="Center" InputTransparent="True"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                                </Frame>
+                                <Frame Grid.Row="1" Grid.Column="0" Style="{StaticResource CardFrameStyle}" Padding="10,9"
+                                       controls:TapAnimation.Command="{Binding ApplyShipPresetCommand}" controls:TapAnimation.CommandParameter="max">
+                                    <Label Text="{Binding [Debug_ShipPresetMax], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12.5" HorizontalTextAlignment="Center" InputTransparent="True"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                                </Frame>
+                                <Frame Grid.Row="1" Grid.Column="1" Style="{StaticResource CardFrameStyle}" Padding="10,9"
+                                       controls:TapAnimation.Command="{Binding ApplyShipPresetCommand}" controls:TapAnimation.CommandParameter="reset">
+                                    <Label Text="{Binding [Debug_ShipPresetReset], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12.5" HorizontalTextAlignment="Center" InputTransparent="True"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                                </Frame>
+                            </Grid>
+
+                            <BoxView HeightRequest="1" Color="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}" />
+
+                            <StackLayout BindableLayout.ItemsSource="{Binding ShipNumericRows}"
+                                         BindableLayout.ItemTemplate="{StaticResource DebugNumericRowTemplate}"
+                                         Spacing="0" />
+
+                            <Label Text="{Binding [Debug_ShipBarrels], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   FontSize="13"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                                <Frame Grid.Column="0" Style="{StaticResource CardFrameStyle}" Padding="10,8"
+                                       controls:TapAnimation.Command="{Binding SelectBarrelsCommand}" controls:TapAnimation.CommandParameter="1">
+                                    <Label Text="1" FontSize="14" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" InputTransparent="True" />
+                                </Frame>
+                                <Frame Grid.Column="1" Style="{StaticResource CardFrameStyle}" Padding="10,8"
+                                       controls:TapAnimation.Command="{Binding SelectBarrelsCommand}" controls:TapAnimation.CommandParameter="2">
+                                    <Label Text="2" FontSize="14" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" InputTransparent="True" />
+                                </Frame>
+                                <Frame Grid.Column="2" Style="{StaticResource CardFrameStyle}" Padding="10,8"
+                                       controls:TapAnimation.Command="{Binding SelectBarrelsCommand}" controls:TapAnimation.CommandParameter="3">
+                                    <Label Text="3" FontSize="14" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" InputTransparent="True" />
+                                </Frame>
+                            </Grid>
+
+                            <Label Text="{Binding FireCooldownText}"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Frame Grid.Column="0" Style="{StaticResource CardFrameStyle}" Padding="10,9"
+                                       controls:TapAnimation.Command="{Binding ResetShipCommand}">
+                                    <Label Text="{Binding [Debug_ShipReset], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12.5" FontAttributes="Bold" HorizontalTextAlignment="Center" InputTransparent="True"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                                </Frame>
+                                <Frame Grid.Column="1" Style="{StaticResource CardFrameStyle}" Padding="10,9"
+                                       controls:TapAnimation.Command="{Binding ResetAllDevCommand}">
+                                    <Label Text="{Binding [Debug_ResetAll], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12.5" FontAttributes="Bold" HorizontalTextAlignment="Center" InputTransparent="True"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                                </Frame>
+                            </Grid>
+                        </StackLayout>
+                    </Frame>
+                </StackLayout>
+            </ScrollView>
+
+            <!-- Вкладка «Читы»: тумблеры и мгновенные действия из паузы -->
+            <ScrollView x:Name="TabCheatsScroll" IsVisible="False" VerticalScrollBarVisibility="Never" Padding="0,2,0,8">
+                <StackLayout Spacing="6">
+                    <Label Text="{Binding [Debug_CheatsSection], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,2,0,4" />
+
+                    <Frame Style="{StaticResource CardFrameStyle}" Padding="16,14">
+                        <StackLayout Spacing="14">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <StackLayout Grid.Column="0" Spacing="2">
+                                    <Label Text="{Binding [Debug_CheatGod], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="14" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                                    <Label Text="{Binding [Debug_CheatGodNote], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="11.5" LineBreakMode="WordWrap"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                                </StackLayout>
+                                <Switch Grid.Column="1" IsToggled="{Binding GodModeToggle, Mode=TwoWay}" VerticalOptions="Center" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <StackLayout Grid.Column="0" Spacing="2">
+                                    <Label Text="{Binding [Debug_CheatOneShot], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="14" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                                    <Label Text="{Binding [Debug_CheatOneShotNote], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="11.5" LineBreakMode="WordWrap"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                                </StackLayout>
+                                <Switch Grid.Column="1" IsToggled="{Binding OneShotModeToggle, Mode=TwoWay}" VerticalOptions="Center" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <StackLayout Grid.Column="0" Spacing="2">
+                                    <Label Text="{Binding [Debug_CheatTeleport], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="14" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                                    <Label Text="{Binding [Debug_CheatTeleportNote], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="11.5" LineBreakMode="WordWrap"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                                </StackLayout>
+                                <Switch Grid.Column="1" IsToggled="{Binding FreeMapTeleportToggle, Mode=TwoWay}" VerticalOptions="Center" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                <StackLayout Grid.Column="0" Spacing="2">
+                                    <Label Text="{Binding [Debug_CheatTutorial], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="14" FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                                    <Label Text="{Binding [Debug_CheatTutorialNote], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="11.5" LineBreakMode="WordWrap"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                                </StackLayout>
+                                <Switch Grid.Column="1" IsToggled="{Binding ApplyTutorialToggle, Mode=TwoWay}" VerticalOptions="Center" />
+                            </Grid>
+                        </StackLayout>
+                    </Frame>
+
+                    <Label Text="{Binding [Debug_CheatsDevWarning], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           FontSize="12"
+                           LineBreakMode="WordWrap"
+                           TextColor="#F59E0B"
+                           Margin="4,2,0,2" />
+
+                    <Label Text="{Binding [Debug_QuickActionsSection], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,6,0,4" />
+
+                    <Label Text="{Binding QuickActionsHint}"
+                           FontSize="12"
+                           LineBreakMode="WordWrap"
+                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                           Margin="4,0,0,2" />
+
+                    <Frame Style="{StaticResource CardFrameStyle}" Padding="14,12" IsVisible="{Binding IsQuickActionsAvailable}">
+                        <StackLayout Spacing="8">
+                            <Frame Style="{StaticResource CardFrameStyle}" Padding="10,10" controls:TapAnimation.Command="{Binding QuickRepairCommand}">
+                                <Label Text="{Binding [Debug_QuickRepair], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" InputTransparent="True"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                            </Frame>
+                            <Frame Style="{StaticResource CardFrameStyle}" Padding="10,10" controls:TapAnimation.Command="{Binding QuickSkipWaveCommand}">
+                                <Label Text="{Binding [Debug_QuickSkipWave], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" InputTransparent="True"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                            </Frame>
+                            <Frame Style="{StaticResource CardFrameStyle}" Padding="10,10" controls:TapAnimation.Command="{Binding QuickExitToMapCommand}">
+                                <Label Text="{Binding [Debug_QuickExitMap], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" InputTransparent="True"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                            </Frame>
+                            <Frame Style="{StaticResource CardFrameStyle}" Padding="10,10" controls:TapAnimation.Command="{Binding QuickBuffChoiceCommand}">
+                                <Label Text="{Binding [Debug_QuickBuff], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="13" FontAttributes="Bold" HorizontalTextAlignment="Center" InputTransparent="True"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                            </Frame>
+                            <Label Text="{Binding QuickActionStatus}"
+                                   IsVisible="{Binding HasQuickActionStatus}"
+                                   FontSize="12"
+                                   TextColor="#7DD3FC"
+                                   LineBreakMode="WordWrap" />
+                        </StackLayout>
+                    </Frame>
+                </StackLayout>
+            </ScrollView>
 
             <!-- Вкладка 1: Обучение и сюжет -->
             <ScrollView x:Name="TabTutorialScroll" VerticalScrollBarVisibility="Never" Padding="0,2,0,8">

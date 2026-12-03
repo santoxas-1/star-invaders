@@ -17,11 +17,12 @@ namespace SpaceInvaders.Views.Panels
         private readonly Action _onOpenTutorial;
         private readonly Action<int, ulong, WaveFormationType?> _onLaunchEndless;
         private readonly Action<EndlessDebugMode, int, int, ulong> _onLaunchSectorDebug;
+        private readonly Action<bool> _onCloseRequested;
         private readonly ScrollView[] _tabContainers;
         private int _activeTabIndex;
         private int _tabSwapVersion;
 
-        public DebugMenuPanelView() : this(null, null, null, null)
+        public DebugMenuPanelView() : this(null, null, null, null, null)
         {
         }
 
@@ -29,16 +30,20 @@ namespace SpaceInvaders.Views.Panels
             Action onBack,
             Action onOpenTutorial,
             Action<int, ulong, WaveFormationType?> onLaunchEndless,
-            Action<EndlessDebugMode, int, int, ulong> onLaunchSectorDebug = null)
+            Action<EndlessDebugMode, int, int, ulong> onLaunchSectorDebug = null,
+            Action<bool> onCloseRequested = null)
         {
             InitializeComponent();
             _onBack = onBack;
             _onOpenTutorial = onOpenTutorial;
             _onLaunchEndless = onLaunchEndless;
             _onLaunchSectorDebug = onLaunchSectorDebug;
+            _onCloseRequested = onCloseRequested;
 
             _tabContainers = new[]
             {
+                TabShipScroll,
+                TabCheatsScroll,
                 TabTutorialScroll,
                 TabEndlessScroll,
                 TabUpdatesScroll,
@@ -50,6 +55,7 @@ namespace SpaceInvaders.Views.Panels
             _viewModel.RequestOpenTutorial += HandleOpenTutorial;
             _viewModel.RequestLaunchEndlessWave += HandleLaunchEndlessWave;
             _viewModel.RequestLaunchSectorDebug += HandleLaunchSectorDebug;
+            _viewModel.RequestCloseDevPanel += HandleCloseDevPanel;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             BindingContext = _viewModel;
 
@@ -163,6 +169,12 @@ namespace SpaceInvaders.Views.Panels
             _onLaunchEndless?.Invoke(wave, seed, formation);
         private void HandleLaunchSectorDebug(EndlessDebugMode mode, int layer, int loopIndex, ulong seed) =>
             _onLaunchSectorDebug?.Invoke(mode, layer, loopIndex, seed);
+        private void HandleCloseDevPanel(bool resume) => _onCloseRequested?.Invoke(resume);
+
+        public void AttachGameContext(GameViewModel game)
+        {
+            _viewModel?.AttachGameContext(game);
+        }
 
         public void OnPanelAppearing()
         {
@@ -179,6 +191,8 @@ namespace SpaceInvaders.Views.Panels
                 _viewModel.RequestOpenTutorial -= HandleOpenTutorial;
                 _viewModel.RequestLaunchEndlessWave -= HandleLaunchEndlessWave;
                 _viewModel.RequestLaunchSectorDebug -= HandleLaunchSectorDebug;
+                _viewModel.RequestCloseDevPanel -= HandleCloseDevPanel;
+                _viewModel.DetachGameContext();
                 _viewModel.Unsubscribe();
             }
         }

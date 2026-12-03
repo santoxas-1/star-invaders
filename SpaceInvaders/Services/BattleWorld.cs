@@ -29,6 +29,27 @@ namespace SpaceInvaders.Services
         public double ScoreMultiplier { get; set; } = 1.0;
         public double EnemyCadenceMultiplier { get; set; } = 1.0;
 
+        // Ручные настройки корабля из меню разработчика; 0 означает «взять из профиля»
+        public int PlayerBarrels { get; set; }
+        public double PlayerFireCooldownSeconds { get; set; }
+        public double PlayerBaseBulletDamage { get; set; }
+        public double PlayerBulletSpeed { get; set; }
+        public double PlayerBulletWidth { get; set; }
+        public double PlayerBulletHeight { get; set; }
+        public double PlayerCheatDamageMultiplier { get; set; } = 1.0;
+
+        // Сбрасываем ручные параметры оружия к профилю корабля
+        public void ResetPlayerWeaponOverrides()
+        {
+            PlayerBarrels = 0;
+            PlayerFireCooldownSeconds = 0;
+            PlayerBaseBulletDamage = 0;
+            PlayerBulletSpeed = 0;
+            PlayerBulletWidth = 0;
+            PlayerBulletHeight = 0;
+            PlayerCheatDamageMultiplier = 1.0;
+        }
+
         public void RestoreScore(int score)
         {
             Score = score > 0 ? score : 0;
@@ -177,23 +198,41 @@ namespace SpaceInvaders.Services
             var profile = isPrototypeShip ? ships.Vanguard : ships.Swift1;
             double fireMult = PlayerFireRateMultiplier > 0.1 ? PlayerFireRateMultiplier : 1.0;
             double dmgMult = PlayerDamageMultiplier > 0.1 ? PlayerDamageMultiplier : 1.0;
-            _playerFireTimer = profile.FireCooldownSeconds / fireMult;
-            double bulletDamage = profile.BulletDamage * dmgMult;
+            int barrels = PlayerBarrels > 0 ? PlayerBarrels : profile.Barrels;
+            if (barrels < 1) barrels = 1;
+            if (barrels > 3) barrels = 3;
+            double cooldown = PlayerFireCooldownSeconds > 0 ? PlayerFireCooldownSeconds : profile.FireCooldownSeconds;
+            double baseDamage = PlayerBaseBulletDamage > 0 ? PlayerBaseBulletDamage : profile.BulletDamage;
+            double bulletSpeed = PlayerBulletSpeed < 0 ? PlayerBulletSpeed : -Math.Abs(PlayerBulletSpeed > 0 ? PlayerBulletSpeed : profile.BulletSpeed);
+            double bulletWidth = PlayerBulletWidth > 0 ? PlayerBulletWidth : profile.BulletWidth;
+            double bulletHeight = PlayerBulletHeight > 0 ? PlayerBulletHeight : profile.BulletHeight;
+            double cheatMult = PlayerCheatDamageMultiplier > 0.1 ? PlayerCheatDamageMultiplier : 1.0;
+            _playerFireTimer = cooldown / fireMult;
+            double bulletDamage = baseDamage * dmgMult * cheatMult;
 
-            if (profile.Barrels >= 2)
+            if (barrels >= 3)
             {
-                double leftX = player.X + player.Width * 0.21 - profile.BulletWidth * 0.5;
-                double rightX = player.X + player.Width * 0.79 - profile.BulletWidth * 0.5;
+                // Три ствола дают три строго параллельных вертикальных луча
+                double muzzleY = player.Y + player.Height * 0.14;
+                double centerX = player.X + player.Width * 0.5 - bulletWidth * 0.5;
+                Bullets.Add(new Bullet(player.X + player.Width * 0.18 - bulletWidth * 0.5, muzzleY, bulletWidth, bulletHeight, bulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(centerX, player.Y + 2, bulletWidth, bulletHeight, bulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(player.X + player.Width * 0.82 - bulletWidth * 0.5, muzzleY, bulletWidth, bulletHeight, bulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
+            }
+            else if (barrels == 2)
+            {
+                double leftX = player.X + player.Width * 0.21 - bulletWidth * 0.5;
+                double rightX = player.X + player.Width * 0.79 - bulletWidth * 0.5;
                 double muzzleY = player.Y + player.Height * 0.12;
 
-                Bullets.Add(new Bullet(leftX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
-                Bullets.Add(new Bullet(rightX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(leftX, muzzleY, bulletWidth, bulletHeight, bulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(rightX, muzzleY, bulletWidth, bulletHeight, bulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
             }
             else
             {
-                double centerX = player.X + player.Width * 0.5 - profile.BulletWidth * 0.5;
+                double centerX = player.X + player.Width * 0.5 - bulletWidth * 0.5;
                 double muzzleY = player.Y + 2;
-                Bullets.Add(new Bullet(centerX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(centerX, muzzleY, bulletWidth, bulletHeight, bulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
             }
 
             MuzzleFlashTimer = 0.05;
