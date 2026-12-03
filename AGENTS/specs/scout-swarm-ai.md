@@ -1,6 +1,6 @@
 # Спецификация — Эволюция поведения Разведчиков («Умный автономный рой»)
 
-**Статус:** ✅ реализовано в ветке `feature/scout-swarm-ai` (проверено: `112/112` тестов MSTest + сборка `SpaceInvaders.sln` / Android, `0` ошибок; ожидает подтверждения на слияние и публикацию)  
+**Статус:** ✅ завершено и опубликовано в `v0.6028` (влито в `master`, проверено `112/112` тестами MSTest и сборкой `SpaceInvaders.sln` / Android)  
 **Область:** Только `ScoutEnemy`, координация отряда Разведчиков (`EnemyAiCoordinator`, `ArcadeWaveDirector`), визуал Разведчика (`ScoutRenderer` в `EnemyRenderers.cs`), сохранение черновика (`GameDraftSerializer`) и тесты (`SpaceInvaders.Tests`).  
 **Вне области:** `DiverEnemy`, `TutorialBossEnemy`, `AsteroidEnemy`, звуковые события/хуки, будущие роли врагов (`v0.8`+).
 

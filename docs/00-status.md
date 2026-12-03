@@ -1,10 +1,10 @@
 # Статус проекта
 
 <!-- AUTO-DOCS:START status-meta -->
-**Текущая версия:** **v0.6027** (`version.json`: `chat=6, build=27`, `versionCode=60027`)  
+**Текущая версия:** **v0.6028** (`version.json`: `chat=6, build=28`, `versionCode=60028`)  
 **Схема `GameDraft`:** `v6` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **112** (16 файлов)
 <!-- AUTO-DOCS:END -->
-**Текущий этап:** Завершена веха **`v0.65`** и цикл глубокой полировки **`v0.6x`** (`v0.605`–`v0.6027`): в `v0.6025`–`v0.6027` переработан ИИ существующих врагов (`ScoutEnemy` — живые звенья «Лидер + ведомые» со сбоем при гибели командира, пролёты с виража и фланговая пара по восьмёрке, волновое дыхание рядов; `DiverEnemy` — плавный патруль без скачков, 2-цветный луч до низа экрана, безопасный возврат без телепорта; крупные волны до `14` Разведчиков + `4` Камикадзе + `2` подкрепления, без отдачи игрока и с временным 2-пушечным «Авангардом» для тестов).
+**Текущий этап:** Завершена веха **`v0.65`** и цикл глубокой полировки **`v0.6x`** (`v0.605`–`v0.6028`): в `v0.6025`–`v0.6028` переработан ИИ существующих врагов (`ScoutEnemy` — «Умный автономный рой»: плавные влёты по дугам/веером, крен корпуса и разворот носа на цель перед угловым выстрелом, единый хрупкий Командир с `3`-й волны со слаженными волнами огня и `3.0 с` двухфазным замешательством при гибели, событийные перестроения строя и единый автономный планировщик 3 видов фланговых вылазок в верхней половине поля — дуга, парные «клещи» с безопасным коридором `>= 76 px` и периодическая «восьмёрка»; `DiverEnemy` — плавный патруль без скачков, 2-цветный луч до низа экрана, безопасный возврат без телепорта; крупные волны до `14` Разведчиков + `4` Камикадзе + `2` подкрепления, без отдачи игрока и с временным 2-пушечным «Авангардом» для тестов).
 
 ---
 
@@ -13,9 +13,9 @@
 | Блок | Статус | Что внутри |
 |---|---|---|
 | Архитектура, DI и навигация | ✅ готово | `Microsoft.Extensions.DependencyInjection` в `App.xaml.cs`, `AppShell` (`Routing.RegisterRoute`, `IQueryAttributable`, единая модальная навигация для всех 7 вторичных экранов), `INavigationService`, декомпозиция `TutorialDirector` и `GameViewModel` |
-| Модульное боевое ядро и враги | ✅ готово | `BattleWorld` + `DeterministicRng`, `ArcadeWaveDirector` (5 формаций + 2 эшелона с 5-й волны + баннер «Волна N»), `EnemyAiCoordinator` (4 ступени до `8+` волн, синхронный строй и спуск разведчиков с `0.20 с` вспышкой без резких уворотов, 2-цветный телеграф Камикадзе до низа экрана, возврат на фланг и перекрёстные пары), `GameFeelController`, `TutorialDirector` |
+| Модульное боевое ядро и враги | ✅ готово | `BattleWorld` + `DeterministicRng`, `ArcadeWaveDirector` (5 формаций + 2 эшелона с 5-й волны + баннер «Волна N»), `EnemyAiCoordinator` (автономный рой Разведчиков с влётами по дугам, Командиром с `3`-й волны, перестроениями и 3 видами вылазок с ростом шансов `3–4 / 5–7 / 8+`; 2-цветный телеграф Камикадзе до низа экрана, возврат на фланг и перекрёстные пары), `GameFeelController`, `TutorialDirector` |
 | Рендеринг 60 FPS | ✅ готово | Общий `SpriteCache`, слои `GameRenderer : IDisposable` (`PlayerShipRenderer`, `EnemyRendererRegistry`, `BattleEffectsRenderer`, `GameHudRenderer`, `RenderPalette : IDisposable` с кэшем пунктира телеграфа, `SpaceBackgroundRenderer : IDisposable`), `IntroSceneRenderer` |
-| Управление и черновик `GameDraft` | ✅ готово | Потокобезопасный `DatabaseService` (`SemaphoreSlim`), выбор «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; `GameDraft` (`Id=1/2`) с мягкой миграцией `v1 → v2 → v3` и автоочисткой битых схем + кнопка «Начать заново» в паузе |
+| Управление и черновик `GameDraft` | ✅ готово | Потокобезопасный `DatabaseService` (`SemaphoreSlim`), выбор «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; `GameDraft` (`Id=1/2`) с мягкой миграцией `v1..v5 → v6` и автоочисткой битых схем + кнопка «Начать заново» в паузе |
 | Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (LootLocker), `SettingsPage`, `AboutPage`, `DebugMenuPage` (включая тестер волн/формаций/seed), `DebugTutorialPage` (17 чекпоинтов), `UpdatePromptPage`, `AppThemeBinding` + `CultureInfo` |
 <!-- AUTO-DOCS:START status-tests -->
 | Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 112 MSTest-тестов (`net8.0`, 16 файлов): `ArcadeWaveAndAiTests` (29), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (8), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `TzClosureTests` (9), `UiRedesignTests` (12), `UpdateServiceTests` (13) |
