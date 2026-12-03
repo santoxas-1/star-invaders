@@ -981,4 +981,286 @@ Your personal scores are saved in My Records.</value>
   <data name="Scores_CallsignLockedA11yFormat" xml:space="preserve">
     <value>Callsign: {0}. Rename limit reached</value>
   </data>
+
+  <!-- Galactic Sector Map & Expedition Upgrades -->
+  <data name="Sector_Zone_Frontier" xml:space="preserve">
+    <value>Outer Frontier</value>
+  </data>
+  <data name="Sector_Zone_DebrisBelt" xml:space="preserve">
+    <value>Debris Belt</value>
+  </data>
+  <data name="Sector_Zone_IonStorm" xml:space="preserve">
+    <value>Ion Storm</value>
+  </data>
+  <data name="Sector_Zone_SwarmCitadel" xml:space="preserve">
+    <value>Swarm Citadel</value>
+  </data>
+
+  <data name="Sector_Type_Patrol" xml:space="preserve">
+    <value>Patrol</value>
+  </data>
+  <data name="Sector_Type_Patrol_Desc" xml:space="preserve">
+    <value>Swarm vanguard patrol: Scouts and Divers.</value>
+  </data>
+  <data name="Sector_Type_Patrol_Reward" xml:space="preserve">
+    <value>Score ×1.0 • +20% Clean Hull bonus</value>
+  </data>
+  <data name="Sector_Type_AsteroidBelt" xml:space="preserve">
+    <value>Asteroid Belt</value>
+  </data>
+  <data name="Sector_Type_AsteroidBelt_Desc" xml:space="preserve">
+    <value>Debris stream with a safe corridor and escort.</value>
+  </data>
+  <data name="Sector_Type_AsteroidBelt_Reward" xml:space="preserve">
+    <value>Score ×1.2 • Hull repair +15%</value>
+  </data>
+  <data name="Sector_Type_Elite" xml:space="preserve">
+    <value>Elite Sector</value>
+  </data>
+  <data name="Sector_Type_Elite_Desc" xml:space="preserve">
+    <value>Commander from wave 1, heavy swoops and tougher enemies.</value>
+  </data>
+  <data name="Sector_Type_Elite_Reward" xml:space="preserve">
+    <value>Score ×1.5 • Choose 1 of 3 upgrades</value>
+  </data>
+  <data name="Sector_Type_Respite" xml:space="preserve">
+    <value>Respite Station</value>
+  </data>
+  <data name="Sector_Type_Respite_Desc" xml:space="preserve">
+    <value>Safe beacon ahead of the threat. No combat.</value>
+  </data>
+  <data name="Sector_Type_Respite_Reward" xml:space="preserve">
+    <value>Hull repair +50% or 1 upgrade</value>
+  </data>
+  <data name="Sector_Type_Boss" xml:space="preserve">
+    <value>Boss Sector</value>
+  </data>
+  <data name="Sector_Type_Boss_Desc" xml:space="preserve">
+    <value>Short warmup wave and a 2-phase Swarm Interceptor.</value>
+  </data>
+  <data name="Sector_Type_Boss_Reward" xml:space="preserve">
+    <value>Big score bonus • +30% hull • Upgrade</value>
+  </data>
+
+  <data name="Sector_Mod_DriftingDebris_Name" xml:space="preserve">
+    <value>Drifting Debris</value>
+  </data>
+  <data name="Sector_Mod_DriftingDebris_Desc" xml:space="preserve">
+    <value>Drifting asteroids cross the battlefield (+15% score)</value>
+  </data>
+  <data name="Sector_Mod_IonHaze_Name" xml:space="preserve">
+    <value>Ion Haze</value>
+  </data>
+  <data name="Sector_Mod_IonHaze_Desc" xml:space="preserve">
+    <value>Shield recharge starts 1s later (+25% score)</value>
+  </data>
+  <data name="Sector_Mod_SolarStorm_Name" xml:space="preserve">
+    <value>Solar Storm</value>
+  </data>
+  <data name="Sector_Mod_SolarStorm_Desc" xml:space="preserve">
+    <value>Enemies and your weapons are 15% faster (+20% score)</value>
+  </data>
+
+  <data name="Buff_FireRate_Name" xml:space="preserve">
+    <value>Barrel Cooling</value>
+  </data>
+  <data name="Buff_FireRate_Desc" xml:space="preserve">
+    <value>+12% fire rate for this run</value>
+  </data>
+  <data name="Buff_WeaponDamage_Name" xml:space="preserve">
+    <value>Overcharged Bolts</value>
+  </data>
+  <data name="Buff_WeaponDamage_Desc" xml:space="preserve">
+    <value>+15% damage per shot</value>
+  </data>
+  <data name="Buff_ShieldCapacitor_Name" xml:space="preserve">
+    <value>Shield Capacitor</value>
+  </data>
+  <data name="Buff_ShieldCapacitor_Desc" xml:space="preserve">
+    <value>+25 max shield and instant recharge</value>
+  </data>
+  <data name="Buff_ThrusterRegen_Name" xml:space="preserve">
+    <value>Thruster Nozzles</value>
+  </data>
+  <data name="Buff_ThrusterRegen_Desc" xml:space="preserve">
+    <value>+10% speed and faster shield recharge</value>
+  </data>
+  <data name="Buff_HullPlating_Name" xml:space="preserve">
+    <value>Titanium Plating</value>
+  </data>
+  <data name="Buff_HullPlating_Desc" xml:space="preserve">
+    <value>+25 max hull and +25 repair</value>
+  </data>
+  <data name="Buff_StackFormat" xml:space="preserve">
+    <value>Lv. {0}/{1}</value>
+  </data>
+  <data name="Buff_NewBadge" xml:space="preserve">
+    <value>NEW</value>
+  </data>
+
+  <data name="Hud_SectorCapsuleFormat" xml:space="preserve">
+    <value>SECTOR {0}</value>
+  </data>
+  <data name="Game_SectorWaveBannerFormat" xml:space="preserve">
+    <value>SECTOR {0} • WAVE {1}/{2}</value>
+  </data>
+  <data name="Game_SectorBossBannerFormat" xml:space="preserve">
+    <value>SECTOR {0} • BOSS</value>
+  </data>
+
+  <data name="Map_DistanceFormat" xml:space="preserve">
+    <value>DIST. {0}/{1}</value>
+  </data>
+  <data name="Map_LoopFormat" xml:space="preserve">
+    <value>LOOP {0}</value>
+  </data>
+  <data name="Map_HullShortFormat" xml:space="preserve">
+    <value>H {0}%</value>
+  </data>
+  <data name="Map_ShieldShortFormat" xml:space="preserve">
+    <value>S {0}%</value>
+  </data>
+  <data name="Map_BuffsBtnFormat" xml:space="preserve">
+    <value>BUFFS ({0})</value>
+  </data>
+  <data name="Map_ReturnToShip" xml:space="preserve">
+    <value>To ship</value>
+  </data>
+  <data name="Map_FirstTimeHint" xml:space="preserve">
+    <value>Scroll up to scout • Tap a pulsing sector</value>
+  </data>
+  <data name="Map_WavesCountFormat" xml:space="preserve">
+    <value>Waves: {0}</value>
+  </data>
+  <data name="Map_NoCombatWaves" xml:space="preserve">
+    <value>No combat</value>
+  </data>
+  <data name="Map_ScoreMultFormat" xml:space="preserve">
+    <value>Score ×{0:0.##}</value>
+  </data>
+  <data name="Map_JumpBtn" xml:space="preserve">
+    <value>HYPERJUMP</value>
+  </data>
+  <data name="Map_ScoutFutureFormat" xml:space="preserve">
+    <value>Future sector • Dist. {0}</value>
+  </data>
+  <data name="Map_ScoutVisited" xml:space="preserve">
+    <value>Cleared sector</value>
+  </data>
+  <data name="Map_ScoutCurrent" xml:space="preserve">
+    <value>Current ship position</value>
+  </data>
+  <data name="Map_ScoutUnreachable" xml:space="preserve">
+    <value>Unreachable from current route</value>
+  </data>
+
+  <data name="BuffChoice_Title" xml:space="preserve">
+    <value>SHIP UPGRADE</value>
+  </data>
+  <data name="BuffChoice_Subtitle" xml:space="preserve">
+    <value>Choose 1 upgrade for this run</value>
+  </data>
+  <data name="Respite_Title" xml:space="preserve">
+    <value>RESPITE STATION</value>
+  </data>
+  <data name="Respite_Subtitle" xml:space="preserve">
+    <value>Ship is in a safe zone. Choose maintenance before the boss:</value>
+  </data>
+  <data name="Respite_RepairBtn" xml:space="preserve">
+    <value>HULL REPAIR (+50%)</value>
+  </data>
+  <data name="Respite_CalibrateBtn" xml:space="preserve">
+    <value>CALIBRATE (+1 UPGRADE)</value>
+  </data>
+  <data name="Respite_HullStatusFormat" xml:space="preserve">
+    <value>Hull: {0}/{1} • Shield restored</value>
+  </data>
+  <data name="BossExtract_Title" xml:space="preserve">
+    <value>BOSS DEFEATED!</value>
+  </data>
+  <data name="BossExtract_LoopClearedTitle" xml:space="preserve">
+    <value>LOOP COMPLETED!</value>
+  </data>
+  <data name="BossExtract_SubtitleFormat" xml:space="preserve">
+    <value>Boss defeated! Extraction bonus right now: +{0} score (+25%).</value>
+  </data>
+  <data name="BossExtract_ExtractBtn" xml:space="preserve">
+    <value>EXTRACT (+25% SCORE)</value>
+  </data>
+  <data name="BossExtract_ContinueBtn" xml:space="preserve">
+    <value>FLY ONWARD</value>
+  </data>
+  <data name="BossExtract_NewLoopBtn" xml:space="preserve">
+    <value>NEW LOOP (DIST. {0}+)</value>
+  </data>
+
+  <data name="MapLegend_Title" xml:space="preserve">
+    <value>MAP LEGEND</value>
+  </data>
+  <data name="MapLegend_LinesTitle" xml:space="preserve">
+    <value>ROUTES &amp; NODES</value>
+  </data>
+  <data name="MapLegend_LinesDesc" xml:space="preserve">
+    <value>Solid cyan — visited path • Dashed &amp; pulsing — available now • Dimmed — unreachable branches</value>
+  </data>
+  <data name="BuffList_Title" xml:space="preserve">
+    <value>SHIP BUILD</value>
+  </data>
+  <data name="BuffList_Empty" xml:space="preserve">
+    <value>No upgrades yet. Clear Elite sectors, Respite stations, and Bosses!</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>CLOSE</value>
+  </data>
+
+  <data name="Toast_SectorClearedFormat" xml:space="preserve">
+    <value>Sector {0} cleared!</value>
+  </data>
+  <data name="Toast_CleanHullFormat" xml:space="preserve">
+    <value>Clean hull: +{0} pts</value>
+  </data>
+  <data name="Toast_HullRepairFormat" xml:space="preserve">
+    <value>Hull repair: +{0}%</value>
+  </data>
+  <data name="Toast_BossBonusFormat" xml:space="preserve">
+    <value>Boss reward: +{0} pts</value>
+  </data>
+  <data name="Toast_BuffEarned" xml:space="preserve">
+    <value>Reward: upgrade choice!</value>
+  </data>
+
+  <data name="Game_ExtractedTitle" xml:space="preserve">
+    <value>EXPEDITION COMPLETE</value>
+  </data>
+  <data name="Game_Pause_Buffs" xml:space="preserve">
+    <value>UPGRADES</value>
+  </data>
+  <data name="Menu_ConfirmNewGameSectorFormat" xml:space="preserve">
+    <value>You have an unfinished run (Sector {0}, wave {1}/{2}, score: {3}). Start a new game from Sector 1? Current run progress will be lost.</value>
+  </data>
+  <data name="Game_ConfirmRestartSectorFormat" xml:space="preserve">
+    <value>Restart the current run (Sector {0}, wave {1}/{2}, score: {3}) from Sector 1?</value>
+  </data>
+
+  <data name="Debug_SectionSectorMap" xml:space="preserve">
+    <value>GALACTIC SECTOR MAP</value>
+  </data>
+  <data name="Debug_OpenMapL1" xml:space="preserve">
+    <value>MAP (LAYER 1)</value>
+  </data>
+  <data name="Debug_JumpBoss5" xml:space="preserve">
+    <value>BOSS 5</value>
+  </data>
+  <data name="Debug_JumpBoss10" xml:space="preserve">
+    <value>BOSS 10</value>
+  </data>
+  <data name="Debug_JumpBoss15" xml:space="preserve">
+    <value>BOSS 15</value>
+  </data>
+  <data name="Debug_JumpBoss20" xml:space="preserve">
+    <value>BOSS 20</value>
+  </data>
+  <data name="Debug_OpenLoop2" xml:space="preserve">
+    <value>NEW LOOP (21+)</value>
+  </data>
 </root>

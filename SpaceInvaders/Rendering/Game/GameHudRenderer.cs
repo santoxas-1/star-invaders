@@ -19,9 +19,16 @@ namespace SpaceInvaders.Rendering.Game
 
         private int _cachedBannerWave = -1;
         private WaveFormationType _cachedBannerFormation;
+        private int _cachedBannerSectorDistance = -1;
+        private int _cachedBannerSectorWave = -1;
+        private bool _cachedBannerBossFight;
+        private SectorType? _cachedBannerSectorType;
         private string _cachedBannerCulture;
         private string _cachedBannerTitle = string.Empty;
         private string _cachedBannerSubtitle = string.Empty;
+        private int _cachedCapsuleDistance = -1;
+        private string _cachedCapsuleCulture;
+        private string _cachedCapsuleTitle = string.Empty;
 
         public void DrawSideVitalBars(SKCanvas canvas, Player player, TutorialDirector director, RenderPalette palette, float animTime)
         {
@@ -117,10 +124,10 @@ namespace SpaceInvaders.Rendering.Game
             }
             if (alphaFactor <= 0.01f) return;
 
-            UpdateWaveBannerCache(arcade.WaveNumber, arcade.LastFormation);
+            UpdateWaveBannerCache(arcade);
 
             float slideY = elapsed < 0.22f ? -6f * (1f - alphaFactor) : 0f;
-            const float boxW = 168f;
+            float boxW = arcade.BannerSectorType.HasValue ? 196f : 168f;
             const float boxH = 34f;
             float x = ((float)GameConfig.VirtualWidth - boxW) * 0.5f;
             float y = 66f + slideY;
@@ -139,7 +146,7 @@ namespace SpaceInvaders.Rendering.Game
             palette.StrokePaint.StrokeWidth = 1.1f;
             canvas.DrawRoundRect(x, y, boxW, boxH, 10f, 10f, palette.StrokePaint);
 
-            palette.TextPaint.TextSize = 12.5f;
+            palette.TextPaint.TextSize = 12.0f;
             palette.TextPaint.Color = new SKColor(186, 230, 253, (byte)(245 * alphaFactor));
             canvas.DrawText(_cachedBannerTitle, cx, y + 15.5f, palette.TextPaint);
 
@@ -148,28 +155,135 @@ namespace SpaceInvaders.Rendering.Game
             canvas.DrawText(_cachedBannerSubtitle, cx, y + 27.5f, palette.TextPaint);
         }
 
-        private void UpdateWaveBannerCache(int waveNumber, WaveFormationType formation)
+        // Компактная стеклянная капсула сверху по центру в бою: «СЕКТОР N» + кружочки волн
+        public void DrawSectorProgressCapsule(SKCanvas canvas, TutorialDirector director, RenderPalette palette, float animTime)
+        {
+            if (canvas == null || director == null || director.IsTutorial) return;
+            var exp = director.Expedition;
+            if (!exp.IsActive || exp.Phase != ExpeditionPhase.Combat || exp.IsBossFightNow || director.ActiveBoss != null)
+            {
+                return;
+            }
+
+            const float boxW = 116f;
+            const float boxH = 26f;
+            float x = ((float)GameConfig.VirtualWidth - boxW) * 0.5f;
+            const float y = 13f;
+            float cx = x + boxW * 0.5f;
+
+            var loc = LocalizationResourceManager.Instance;
+            string cultureKey = loc.Service?.CurrentCulture?.Name ?? string.Empty;
+            if (_cachedCapsuleDistance != exp.CurrentDistance || !string.Equals(_cachedCapsuleCulture, cultureKey, StringComparison.Ordinal))
+            {
+                _cachedCapsuleDistance = exp.CurrentDistance;
+                _cachedCapsuleCulture = cultureKey;
+                string fmt = GetLocalizedOrFallback(loc, "Hud_SectorCapsuleFormat", "СЕКТОР {0}");
+                _cachedCapsuleTitle = string.Format(fmt, exp.CurrentDistance);
+            }
+
+            palette.FxPaint.Color = new SKColor(14, 22, 38, 178);
+            canvas.DrawRoundRect(x, y, boxW, boxH, 9f, 9f, palette.FxPaint);
+
+            palette.StrokePaint.Color = new SKColor(125, 211, 252, 115);
+            palette.StrokePaint.StrokeWidth = 1.0f;
+            canvas.DrawRoundRect(x, y, boxW, boxH, 9f, 9f, palette.StrokePaint);
+
+            palette.TextPaint.TextSize = 8.6f;
+            palette.TextPaint.Color = new SKColor(224, 242, 254, 235);
+            canvas.DrawText(_cachedCapsuleTitle, cx, y + 11.0f, palette.TextPaint);
+
+            int totalWaves = Math.Max(1, Math.Min(4, exp.SectorWaveCount));
+            int currentWave = Math.Max(1, Math.Min(totalWaves, exp.SectorWaveIndex));
+            const float dotSpacing = 10f;
+            bool finalWave = currentWave >= totalWaves;
+            float dotsTotalW = (totalWaves - 1) * dotSpacing + (finalWave ? 10f : 0f);
+            float startDotX = cx - dotsTotalW * 0.5f;
+            float dotY = y + 19.2f;
+
+            for (int i = 1; i <= totalWaves; i++)
+            {
+                float dx = startDotX + (i - 1) * dotSpacing;
+                if (i <= currentWave)
+                {
+                    palette.FxPaint.Color = i == currentWave
+                        ? new SKColor(125, 211, 252, 245)
+                        : new SKColor(63, 185, 80, 235);
+                    canvas.DrawCircle(dx, dotY, 2.7f, palette.FxPaint);
+                }
+                else
+                {
+                    palette.StrokePaint.Color = new SKColor(148, 163, 184, 145);
+                    palette.StrokePaint.StrokeWidth = 1.0f;
+                    canvas.DrawCircle(dx, dotY, 2.5f, palette.StrokePaint);
+                }
+            }
+
+            if (finalWave)
+            {
+                float jumpX = startDotX + (totalWaves - 1) * dotSpacing + 9.5f;
+                float pulse = 0.55f + 0.45f * (float)Math.Sin(animTime * 6.0f);
+                palette.StrokePaint.Color = new SKColor(245, 183, 0, (byte)(230 * pulse));
+                palette.StrokePaint.StrokeWidth = 1.4f;
+                canvas.DrawLine(jumpX - 2.6f, dotY + 1.5f, jumpX, dotY - 1.8f, palette.StrokePaint);
+                canvas.DrawLine(jumpX, dotY - 1.8f, jumpX + 2.6f, dotY + 1.5f, palette.StrokePaint);
+            }
+        }
+
+        private void UpdateWaveBannerCache(ArcadeWaveDirector arcade)
         {
             var loc = LocalizationResourceManager.Instance;
             string cultureKey = loc.Service?.CurrentCulture?.Name ?? string.Empty;
-            if (_cachedBannerWave == waveNumber &&
-                _cachedBannerFormation == formation &&
+            if (_cachedBannerWave == arcade.WaveNumber &&
+                _cachedBannerFormation == arcade.LastFormation &&
+                _cachedBannerSectorDistance == arcade.BannerSectorDistance &&
+                _cachedBannerSectorWave == arcade.BannerWaveInSector &&
+                _cachedBannerBossFight == arcade.BannerIsBossFight &&
+                _cachedBannerSectorType == arcade.BannerSectorType &&
                 string.Equals(_cachedBannerCulture, cultureKey, StringComparison.Ordinal))
             {
                 return;
             }
 
-            _cachedBannerWave = waveNumber;
-            _cachedBannerFormation = formation;
+            _cachedBannerWave = arcade.WaveNumber;
+            _cachedBannerFormation = arcade.LastFormation;
+            _cachedBannerSectorDistance = arcade.BannerSectorDistance;
+            _cachedBannerSectorWave = arcade.BannerWaveInSector;
+            _cachedBannerBossFight = arcade.BannerIsBossFight;
+            _cachedBannerSectorType = arcade.BannerSectorType;
             _cachedBannerCulture = cultureKey;
 
-            string fmt = loc["Game_WaveBannerFormat"];
-            if (string.IsNullOrEmpty(fmt) || fmt == "Game_WaveBannerFormat")
+            if (arcade.BannerSectorType.HasValue)
             {
-                fmt = "ВОЛНА {0}";
+                if (arcade.BannerIsBossFight)
+                {
+                    string bossFmt = GetLocalizedOrFallback(loc, "Game_SectorBossBannerFormat", "СЕКТОР {0} • БОСС");
+                    _cachedBannerTitle = string.Format(bossFmt, Math.Max(1, arcade.BannerSectorDistance));
+                    _cachedBannerSubtitle = GetLocalizedOrFallback(loc, "Tut_Boss_Name", "Перехватчик Роя");
+                }
+                else
+                {
+                    string secFmt = GetLocalizedOrFallback(loc, "Game_SectorWaveBannerFormat", "СЕКТОР {0} • ВОЛНА {1}/{2}");
+                    _cachedBannerTitle = string.Format(
+                        secFmt,
+                        Math.Max(1, arcade.BannerSectorDistance),
+                        Math.Max(1, arcade.BannerWaveInSector),
+                        Math.Max(1, arcade.BannerTotalSectorWaves));
+                    _cachedBannerSubtitle = arcade.BannerSectorType == SectorType.AsteroidBelt
+                        ? GetLocalizedOrFallback(loc, "Sector_Type_AsteroidBelt", "Пояс астероидов")
+                        : GetFormationTitle(arcade.LastFormation, loc);
+                }
+                return;
             }
-            _cachedBannerTitle = string.Format(fmt, waveNumber);
-            _cachedBannerSubtitle = GetFormationTitle(formation, loc);
+
+            string fmt = GetLocalizedOrFallback(loc, "Game_WaveBannerFormat", "ВОЛНА {0}");
+            _cachedBannerTitle = string.Format(fmt, arcade.WaveNumber);
+            _cachedBannerSubtitle = GetFormationTitle(arcade.LastFormation, loc);
+        }
+
+        private static string GetLocalizedOrFallback(LocalizationResourceManager loc, string key, string fallback)
+        {
+            string val = loc[key];
+            return string.IsNullOrEmpty(val) || val == key ? fallback : val;
         }
 
         private static string GetFormationTitle(WaveFormationType formation, LocalizationResourceManager loc)
@@ -200,8 +314,7 @@ namespace SpaceInvaders.Rendering.Game
                     break;
             }
 
-            string localized = loc[key];
-            return string.IsNullOrEmpty(localized) || localized == key ? fallback : localized;
+            return GetLocalizedOrFallback(loc, key, fallback);
         }
 
         public void DrawDamageAndHyperjumpFlash(SKCanvas canvas, Player player, TutorialDirector director, float vh, RenderPalette palette)

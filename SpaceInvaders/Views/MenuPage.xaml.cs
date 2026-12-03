@@ -367,6 +367,15 @@ namespace SpaceInvaders.Views
                     await FadeOutToLaunchAsync();
                     _panelHost.ResetImmediate();
                     await _navigation.PushGameAsync(false, false, null);
+                },
+                onLaunchSectorDebug: async (mode, layer, loopIndex, seed) =>
+                {
+                    if (_isNavigating) return;
+                    _isNavigating = true;
+                    DebugSettings.SetPendingSectorMapLaunch(mode, layer, loopIndex, seed);
+                    await FadeOutToLaunchAsync();
+                    _panelHost.ResetImmediate();
+                    await _navigation.PushGameAsync(false, false, null);
                 }));
         }
 

@@ -44,6 +44,10 @@ namespace SpaceInvaders.ViewModels
         private bool _hasTutorialDraft;
         private int _savedEndlessWave = 1;
         private int _savedEndlessScore;
+        private bool _savedEndlessIsExpedition;
+        private int _savedEndlessSectorDistance = 1;
+        private int _savedEndlessSectorWave = 1;
+        private int _savedEndlessSectorTotalWaves = 3;
         private string _debugAlertMessage = string.Empty;
         private bool _targetBannerHidden;
         private bool _bannerTransitionHiding;
@@ -80,6 +84,20 @@ namespace SpaceInvaders.ViewModels
             get
             {
                 var culture = _localization?.CurrentCulture ?? _loc.Service?.CurrentCulture ?? CultureInfo.CurrentCulture;
+                if (_savedEndlessIsExpedition)
+                {
+                    string secFmt = Loc(
+                        "Menu_ConfirmNewGameSectorFormat",
+                        "У вас есть незавершённый вылет (Сектор {0}, волна {1}/{2}, счёт: {3}). Начать новую игру с 1-го сектора? Текущий прогресс вылета будет потерян.");
+                    return string.Format(
+                        culture,
+                        secFmt,
+                        Math.Max(1, _savedEndlessSectorDistance),
+                        Math.Max(1, _savedEndlessSectorWave),
+                        Math.Max(1, _savedEndlessSectorTotalWaves),
+                        Math.Max(0, _savedEndlessScore).ToString("N0", culture));
+                }
+
                 string fmt = Loc(
                     "Menu_ConfirmNewGameBodyFormat",
                     "У вас есть незавершённый вылет (волна {0}, счёт: {1}). Начать новую игру с 1-й волны? Текущий прогресс вылета будет потерян.");
@@ -273,6 +291,25 @@ namespace SpaceInvaders.ViewModels
                 {
                     _savedEndlessWave = Math.Max(1, endlessPayload.ArcadeWaveNumber);
                     _savedEndlessScore = Math.Max(0, endlessPayload.Score);
+                    if (endlessPayload.Expedition != null && endlessPayload.Expedition.IsExpedition)
+                    {
+                        _savedEndlessIsExpedition = true;
+                        var map = SectorMapGenerator.Generate(
+                            endlessPayload.Expedition.MapSeed != 0 ? endlessPayload.Expedition.MapSeed : 42UL,
+                            Math.Max(0, endlessPayload.Expedition.LoopIndex));
+                        var node = map.GetNode(endlessPayload.Expedition.CurrentNodeId) ?? map.GetStartNode();
+                        int layer = node != null ? node.Layer : 1;
+                        _savedEndlessSectorDistance = Math.Max(0, endlessPayload.Expedition.LoopIndex) * SectorMapGraph.DefaultLayersCount + layer;
+                        _savedEndlessSectorTotalWaves = Math.Max(1, endlessPayload.Expedition.SectorWaveCount);
+                        _savedEndlessSectorWave = Math.Max(1, Math.Min(_savedEndlessSectorTotalWaves, endlessPayload.Expedition.SectorWaveIndex));
+                    }
+                    else
+                    {
+                        _savedEndlessIsExpedition = false;
+                        _savedEndlessSectorDistance = 1;
+                        _savedEndlessSectorWave = 1;
+                        _savedEndlessSectorTotalWaves = 3;
+                    }
                     CanContinue = true;
                 }
                 else
@@ -283,6 +320,7 @@ namespace SpaceInvaders.ViewModels
                     }
                     _savedEndlessWave = 1;
                     _savedEndlessScore = 0;
+                    _savedEndlessIsExpedition = false;
                     CanContinue = false;
                 }
             }
@@ -290,6 +328,7 @@ namespace SpaceInvaders.ViewModels
             {
                 _savedEndlessWave = 1;
                 _savedEndlessScore = 0;
+                _savedEndlessIsExpedition = false;
                 CanContinue = false;
             }
 
@@ -344,6 +383,7 @@ namespace SpaceInvaders.ViewModels
             }
             _savedEndlessWave = 1;
             _savedEndlessScore = 0;
+            _savedEndlessIsExpedition = false;
             CanContinue = false;
             RequestStartFreshEndless?.Invoke();
         }

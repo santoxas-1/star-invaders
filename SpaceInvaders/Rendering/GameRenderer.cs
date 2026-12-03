@@ -15,6 +15,7 @@ namespace SpaceInvaders.Rendering
         private readonly EnemyRendererRegistry _enemyRegistry = new EnemyRendererRegistry();
         private readonly BattleEffectsRenderer _effectsRenderer = new BattleEffectsRenderer();
         private readonly GameHudRenderer _hudRenderer = new GameHudRenderer();
+        private readonly SectorMapRenderer _mapRenderer;
 
         private float _animTime;
         private bool _disposed;
@@ -24,9 +25,17 @@ namespace SpaceInvaders.Rendering
         public GameRenderer(string shipResourceName = "SpaceInvaders.Resources.Images.player_ship_2.png")
         {
             _playerRenderer = new PlayerShipRenderer(shipResourceName);
+            _mapRenderer = new SectorMapRenderer(shipResourceName);
         }
 
-        public void SetShipSprite(string shipResourceName) => _playerRenderer.SetShipSprite(shipResourceName);
+        public void SetShipSprite(string shipResourceName)
+        {
+            _playerRenderer.SetShipSprite(shipResourceName);
+            _mapRenderer.SetShipSprite(shipResourceName);
+        }
+
+        public void SetZoneTheme(SectorZoneTheme theme, bool immediate = false) =>
+            _background.SetZoneTheme(theme, immediate);
 
         public void SetArrivalEffects(float thrustBoost, float bgSpeedMultiplier, float warpStreakStrength)
         {
@@ -57,7 +66,7 @@ namespace SpaceInvaders.Rendering
         }
 
         public void Draw(SKCanvas canvas, int width, int height, Player player) =>
-            Draw(canvas, width, height, player, null, 0, 0f, false, false, default);
+            Draw(canvas, width, height, player, null, 0, 0f, false, false, default, null);
 
         public void Draw(
             SKCanvas canvas,
@@ -69,7 +78,8 @@ namespace SpaceInvaders.Rendering
             float countdownProgress,
             bool isPausedDimmed,
             bool showOnScreenControls = false,
-            OnScreenControlState onScreenControls = default)
+            OnScreenControlState onScreenControls = default,
+            SectorMapController mapController = null)
         {
             if (_disposed || canvas == null || width <= 0 || height <= 0) return;
 
@@ -79,6 +89,21 @@ namespace SpaceInvaders.Rendering
 
             canvas.Save();
             canvas.Scale(scale, scale);
+
+            bool isMapScreen = director != null &&
+                !director.IsTutorial &&
+                director.Expedition.IsActive &&
+                (director.Expedition.Phase == ExpeditionPhase.SectorMap ||
+                 director.Expedition.Phase == ExpeditionPhase.WarpPulseToSector);
+
+            if (isMapScreen)
+            {
+                _background.Draw(canvas, (float)GameConfig.VirtualWidth, virtualHeight);
+                _mapRenderer.Draw(canvas, (float)GameConfig.VirtualWidth, virtualHeight, director.Expedition, mapController, _animTime);
+                _hudRenderer.DrawPauseOverlayAndCountdown(canvas, virtualHeight, countdownDigit, countdownProgress, isPausedDimmed, _palette);
+                canvas.Restore();
+                return;
+            }
 
             if (director != null)
             {
@@ -113,6 +138,7 @@ namespace SpaceInvaders.Rendering
 
             if (director != null)
             {
+                _hudRenderer.DrawSectorProgressCapsule(canvas, director, _palette, _animTime);
                 _hudRenderer.DrawBossHpBar(canvas, director, _palette);
                 if (!isPausedDimmed && countdownDigit <= 0)
                 {
@@ -133,6 +159,7 @@ namespace SpaceInvaders.Rendering
 
             _palette.Dispose();
             _background.Dispose();
+            _mapRenderer.Dispose();
         }
 
         public static void DrawPauseIcon(SKCanvas canvas, int width, int height, bool isHighlighted = false, float animTime = 0f) =>

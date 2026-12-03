@@ -26,6 +26,7 @@ namespace SpaceInvaders.Models.Enemies
         public bool FlipX { get; set; }
         public bool FlipY { get; set; }
         public int VisualTintIndex { get; set; }
+        public bool IsAmbientHazard { get; set; }
 
         public bool IsSmall => Kind != AsteroidKind.Large;
 
@@ -170,7 +171,8 @@ namespace SpaceInvaders.Models.Enemies
                     RotationSpeed = (rng.NextDouble() < 0.5 ? -1 : 1) * (50 + rng.NextDouble() * 55),
                     FlipX = rng.Next(2) == 0,
                     FlipY = rng.Next(2) == 0,
-                    VisualTintIndex = rng.Next(0, 5)
+                    VisualTintIndex = rng.Next(0, 5),
+                    IsAmbientHazard = IsAmbientHazard
                 });
             }
         }

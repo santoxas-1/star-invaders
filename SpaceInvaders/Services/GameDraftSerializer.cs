@@ -75,6 +75,33 @@ namespace SpaceInvaders.Services
         [DataMember] public PlayerDraftDto Player { get; set; }
         [DataMember] public List<EnemyDraftDto> Enemies { get; set; } = new List<EnemyDraftDto>();
         [DataMember] public List<BulletDraftDto> Bullets { get; set; } = new List<BulletDraftDto>();
+
+        // Поля схемы v7: Галактическая карта секторов и усиления экспедиции
+        [DataMember] public SectorExpeditionDraftDto Expedition { get; set; }
+    }
+
+    [DataContract]
+    public class SectorExpeditionDraftDto
+    {
+        [DataMember] public bool IsExpedition { get; set; }
+        [DataMember] public ulong MapSeed { get; set; }
+        [DataMember] public int LoopIndex { get; set; }
+        [DataMember] public ulong RewardRngSeed { get; set; }
+        [DataMember] public ulong RewardRngState { get; set; }
+        [DataMember] public int CurrentNodeId { get; set; }
+        [DataMember] public List<int> VisitedNodeIds { get; set; } = new List<int>();
+        [DataMember] public int SectorWaveIndex { get; set; }
+        [DataMember] public int SectorWaveCount { get; set; }
+        [DataMember] public bool TookHullDamageInSector { get; set; }
+        [DataMember] public int SectorStartScore { get; set; }
+        [DataMember] public bool HasSeenMapIntroPan { get; set; }
+        [DataMember] public int Phase { get; set; }
+        [DataMember] public List<int> PendingBuffOffers { get; set; } = new List<int>();
+        [DataMember] public int[] BuffStacks { get; set; }
+        [DataMember] public double BaseMaxHp { get; set; }
+        [DataMember] public double BaseMaxShield { get; set; }
+        [DataMember] public double BaseSpeed { get; set; }
+        [DataMember] public double BaseShieldRegenDelay { get; set; }
     }
 
     [DataContract]
@@ -173,6 +200,7 @@ namespace SpaceInvaders.Services
         [DataMember] public bool FlipX { get; set; }
         [DataMember] public bool FlipY { get; set; }
         [DataMember] public int VisualTintIndex { get; set; }
+        [DataMember] public bool IsAmbientHazard { get; set; }
 
         // Поля босса
         [DataMember] public int BossPhase { get; set; }
@@ -279,6 +307,11 @@ namespace SpaceInvaders.Services
                 if (payload.SchemaVersion == 5)
                 {
                     MigrateV5ToV6(payload);
+                }
+
+                if (payload.SchemaVersion == 6)
+                {
+                    MigrateV6ToV7(payload);
                 }
 
                 if (!ValidatePayload(payload))
@@ -444,6 +477,11 @@ namespace SpaceInvaders.Services
 
             payload.WaveHasLeader = foundLeader;
             payload.LeaderDisruptRemaining = maxDisrupt;
+            payload.SchemaVersion = 6;
+        }
+
+        private static void MigrateV6ToV7(GameDraftPayload payload)
+        {
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
         }
 
@@ -558,6 +596,7 @@ namespace SpaceInvaders.Services
                     dto.FlipX = asteroid.FlipX;
                     dto.FlipY = asteroid.FlipY;
                     dto.VisualTintIndex = asteroid.VisualTintIndex;
+                    dto.IsAmbientHazard = asteroid.IsAmbientHazard;
                     break;
 
                 case TutorialBossEnemy boss:
@@ -663,7 +702,8 @@ namespace SpaceInvaders.Services
                         RotationSpeed = dto.RotationSpeed,
                         FlipX = dto.FlipX,
                         FlipY = dto.FlipY,
-                        VisualTintIndex = dto.VisualTintIndex
+                        VisualTintIndex = dto.VisualTintIndex,
+                        IsAmbientHazard = dto.IsAmbientHazard
                     };
                     break;
 

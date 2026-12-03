@@ -89,7 +89,8 @@ namespace SpaceInvaders.Services
                     WeaponsEnabled = player.WeaponsEnabled,
                     WeaponsFried = player.WeaponsFried,
                     ShieldsFried = player.ShieldsFried
-                }
+                },
+                Expedition = director.Expedition.ExportDraftDto()
             };
 
             for (int i = 0; i < director.World.Enemies.Count; i++)
@@ -198,6 +199,15 @@ namespace SpaceInvaders.Services
                     var b = payload.Bullets[i];
                     world.AddBullet(new Bullet(b.X, b.Y, b.Width, b.Height, b.VelocityY, b.IsFromPlayer, b.VelocityX, b.Damage, (BulletKind)b.Kind));
                 }
+            }
+
+            if (payload.Expedition != null && payload.Expedition.IsExpedition && !payload.IsTutorial)
+            {
+                director.Expedition.RestoreFromDraftDto(payload.Expedition, player, world);
+            }
+            else
+            {
+                director.Expedition.Disable();
             }
 
             return new TutorialDraftState

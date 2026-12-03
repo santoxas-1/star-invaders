@@ -356,6 +356,122 @@
                                                   CharacterSpacing="1.0" />
                         </StackLayout>
                     </Frame>
+
+                    <Label Text="{Binding [Debug_SectionSectorMap], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,10,0,4" />
+
+                    <Frame Style="{StaticResource CardFrameStyle}" Padding="16,14">
+                        <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,*" RowSpacing="8" ColumnSpacing="8">
+                            <Frame Grid.Row="0" Grid.Column="0"
+                                   CornerRadius="10"
+                                   Padding="8,10"
+                                   MinimumHeightRequest="44"
+                                   HasShadow="False"
+                                   BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                   controls:TapAnimation.Command="{Binding LaunchSectorDebugCommand}"
+                                   controls:TapAnimation.CommandParameter="map1">
+                                <Label Text="{Binding [Debug_OpenMapL1], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="12"
+                                       FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                       InputTransparent="True" />
+                            </Frame>
+
+                            <Frame Grid.Row="0" Grid.Column="1"
+                                   CornerRadius="10"
+                                   Padding="8,10"
+                                   MinimumHeightRequest="44"
+                                   HasShadow="False"
+                                   BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                   controls:TapAnimation.Command="{Binding LaunchSectorDebugCommand}"
+                                   controls:TapAnimation.CommandParameter="loop2">
+                                <Label Text="{Binding [Debug_OpenLoop2], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="12"
+                                       FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                       InputTransparent="True" />
+                            </Frame>
+
+                            <Frame Grid.Row="1" Grid.Column="0"
+                                   CornerRadius="10"
+                                   Padding="8,10"
+                                   MinimumHeightRequest="44"
+                                   HasShadow="False"
+                                   BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                   controls:TapAnimation.Command="{Binding LaunchSectorDebugCommand}"
+                                   controls:TapAnimation.CommandParameter="boss5">
+                                <Label Text="{Binding [Debug_JumpBoss5], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="12"
+                                       FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                       InputTransparent="True" />
+                            </Frame>
+
+                            <Frame Grid.Row="1" Grid.Column="1"
+                                   CornerRadius="10"
+                                   Padding="8,10"
+                                   MinimumHeightRequest="44"
+                                   HasShadow="False"
+                                   BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                   controls:TapAnimation.Command="{Binding LaunchSectorDebugCommand}"
+                                   controls:TapAnimation.CommandParameter="boss10">
+                                <Label Text="{Binding [Debug_JumpBoss10], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="12"
+                                       FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                       InputTransparent="True" />
+                            </Frame>
+
+                            <Frame Grid.Row="2" Grid.Column="0"
+                                   CornerRadius="10"
+                                   Padding="8,10"
+                                   MinimumHeightRequest="44"
+                                   HasShadow="False"
+                                   BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                   controls:TapAnimation.Command="{Binding LaunchSectorDebugCommand}"
+                                   controls:TapAnimation.CommandParameter="boss15">
+                                <Label Text="{Binding [Debug_JumpBoss15], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="12"
+                                       FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                       InputTransparent="True" />
+                            </Frame>
+
+                            <Frame Grid.Row="2" Grid.Column="1"
+                                   CornerRadius="10"
+                                   Padding="8,10"
+                                   MinimumHeightRequest="44"
+                                   HasShadow="False"
+                                   BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                   controls:TapAnimation.Command="{Binding LaunchSectorDebugCommand}"
+                                   controls:TapAnimation.CommandParameter="boss20">
+                                <Label Text="{Binding [Debug_JumpBoss20], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       FontSize="12"
+                                       FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                       InputTransparent="True" />
+                            </Frame>
+                        </Grid>
+                    </Frame>
                 </StackLayout>
             </ScrollView>
 

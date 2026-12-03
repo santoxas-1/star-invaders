@@ -187,10 +187,12 @@ namespace SpaceInvaders.ViewModels
         public ICommand SelectFormationCommand { get; }
         public ICommand RandomSeedCommand { get; }
         public ICommand LaunchEndlessWaveCommand { get; }
+        public ICommand LaunchSectorDebugCommand { get; }
 
         public event Action RequestBack;
         public event Action RequestOpenTutorial;
         public event Action<int, ulong, WaveFormationType?> RequestLaunchEndlessWave;
+        public event Action<EndlessDebugMode, int, int, ulong> RequestLaunchSectorDebug;
 
         public DebugMenuViewModel() : this(
             App.GetService<ILocalizationService>(),
@@ -229,6 +231,7 @@ namespace SpaceInvaders.ViewModels
             SelectFormationCommand = new Command<string>(SelectFormation);
             RandomSeedCommand = new Command(GenerateRandomSeed);
             LaunchEndlessWaveCommand = new Command(LaunchEndlessWave);
+            LaunchSectorDebugCommand = new Command<string>(LaunchSectorDebug);
 
             _callsignDraft = _profile?.PlayerCallsign ?? string.Empty;
             RebuildTabs();
@@ -390,21 +393,63 @@ namespace SpaceInvaders.ViewModels
 
         public void LaunchEndlessWave()
         {
-            string trimmed = (EndlessSeedInput ?? string.Empty).Trim();
-            ulong seed;
-            if (string.IsNullOrEmpty(trimmed))
+            if (!TryParseEndlessSeed(out ulong seed))
             {
-                seed = DeterministicRng.CreateDefaultSeed();
-                EndlessSeedInput = seed.ToString();
-            }
-            else if (!ulong.TryParse(trimmed, out seed))
-            {
-                EndlessStatus = Loc("Debug_EndlessInvalidSeed", "Введите целое неотрицательное число для seed");
                 return;
             }
 
             EndlessStatus = string.Empty;
             RequestLaunchEndlessWave?.Invoke(EndlessWaveNumber, seed, _selectedFormation);
+        }
+
+        public void LaunchSectorDebug(string presetKey)
+        {
+            if (!TryParseEndlessSeed(out ulong seed))
+            {
+                return;
+            }
+
+            EndlessStatus = string.Empty;
+            switch (presetKey)
+            {
+                case "boss5":
+                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, 5, 0, seed);
+                    break;
+                case "boss10":
+                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, 10, 0, seed);
+                    break;
+                case "boss15":
+                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, 15, 0, seed);
+                    break;
+                case "boss20":
+                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, 20, 0, seed);
+                    break;
+                case "loop2":
+                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.OpenMap, 1, 1, seed);
+                    break;
+                default:
+                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.OpenMap, 1, 0, seed);
+                    break;
+            }
+        }
+
+        private bool TryParseEndlessSeed(out ulong seed)
+        {
+            string trimmed = (EndlessSeedInput ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(trimmed))
+            {
+                seed = DeterministicRng.CreateDefaultSeed();
+                EndlessSeedInput = seed.ToString();
+                return true;
+            }
+
+            if (!ulong.TryParse(trimmed, out seed))
+            {
+                EndlessStatus = Loc("Debug_EndlessInvalidSeed", "Введите целое неотрицательное число для seed");
+                return false;
+            }
+
+            return true;
         }
 
         private void NotifyFormationChanged()

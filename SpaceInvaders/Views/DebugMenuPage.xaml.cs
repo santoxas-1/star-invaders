@@ -29,7 +29,7 @@ namespace SpaceInvaders.Views
 
             _game = game;
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
-            _panel = new DebugMenuPanelView(OnRequestBack, OnRequestOpenTutorial, OnRequestLaunchEndlessWave);
+            _panel = new DebugMenuPanelView(OnRequestBack, OnRequestOpenTutorial, OnRequestLaunchEndlessWave, OnRequestLaunchSectorDebug);
             HostContainer.Content = _panel;
         }
 
@@ -84,6 +84,22 @@ namespace SpaceInvaders.Views
             }
 
             DebugSettings.SetPendingEndlessLaunch(waveNumber, seed, forcedFormation);
+            await _navigation.ReplaceDebugWithEndlessAsync();
+        }
+
+        private async void OnRequestLaunchSectorDebug(EndlessDebugMode mode, int layer, int loopIndex, ulong seed)
+        {
+            if (_isClosing) return;
+            _isClosing = true;
+
+            if (_game != null && !_game.IsTutorial)
+            {
+                _game.StartDebugSectorMap(mode, layer, loopIndex, seed);
+                await _navigation.ReturnFromDebugToActiveGameAsync();
+                return;
+            }
+
+            DebugSettings.SetPendingSectorMapLaunch(mode, layer, loopIndex, seed);
             await _navigation.ReplaceDebugWithEndlessAsync();
         }
     }

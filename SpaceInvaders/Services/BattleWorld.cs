@@ -23,9 +23,23 @@ namespace SpaceInvaders.Services
         public double PlayerVx { get; private set; }
         public double PlayerVy { get; private set; }
 
+        // Модификаторы текущего сектора и усилений забега
+        public double PlayerDamageMultiplier { get; set; } = 1.0;
+        public double PlayerFireRateMultiplier { get; set; } = 1.0;
+        public double ScoreMultiplier { get; set; } = 1.0;
+        public double EnemyCadenceMultiplier { get; set; } = 1.0;
+
         public void RestoreScore(int score)
         {
             Score = score > 0 ? score : 0;
+        }
+
+        public void AddBonusScore(int bonus)
+        {
+            if (bonus > 0)
+            {
+                Score += bonus;
+            }
         }
 
         public void SetSeed(ulong seed)
@@ -51,6 +65,7 @@ namespace SpaceInvaders.Services
 
         public event Action OnPlayerDestroyed;
         public event Action OnDiverTelegraphing;
+        public event Action OnPlayerHullDamaged;
 
         public void Clear()
         {
@@ -68,6 +83,10 @@ namespace SpaceInvaders.Services
             _hasPrevPlayerPos = false;
             PlayerVx = 0;
             PlayerVy = 0;
+            PlayerDamageMultiplier = 1.0;
+            PlayerFireRateMultiplier = 1.0;
+            ScoreMultiplier = 1.0;
+            EnemyCadenceMultiplier = 1.0;
         }
 
         public void AddEnemy(EnemyBase enemy)
@@ -156,7 +175,10 @@ namespace SpaceInvaders.Services
 
             var ships = BalanceService.Current.Config.ShipsAndWeapons;
             var profile = isPrototypeShip ? ships.Vanguard : ships.Swift1;
-            _playerFireTimer = profile.FireCooldownSeconds;
+            double fireMult = PlayerFireRateMultiplier > 0.1 ? PlayerFireRateMultiplier : 1.0;
+            double dmgMult = PlayerDamageMultiplier > 0.1 ? PlayerDamageMultiplier : 1.0;
+            _playerFireTimer = profile.FireCooldownSeconds / fireMult;
+            double bulletDamage = profile.BulletDamage * dmgMult;
 
             if (profile.Barrels >= 2)
             {
@@ -164,14 +186,14 @@ namespace SpaceInvaders.Services
                 double rightX = player.X + player.Width * 0.79 - profile.BulletWidth * 0.5;
                 double muzzleY = player.Y + player.Height * 0.12;
 
-                Bullets.Add(new Bullet(leftX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, profile.BulletDamage, BulletKind.PlayerLaser));
-                Bullets.Add(new Bullet(rightX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, profile.BulletDamage, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(leftX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(rightX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
             }
             else
             {
                 double centerX = player.X + player.Width * 0.5 - profile.BulletWidth * 0.5;
                 double muzzleY = player.Y + 2;
-                Bullets.Add(new Bullet(centerX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, profile.BulletDamage, BulletKind.PlayerLaser));
+                Bullets.Add(new Bullet(centerX, muzzleY, profile.BulletWidth, profile.BulletHeight, profile.BulletSpeed, true, 0, bulletDamage, BulletKind.PlayerLaser));
             }
 
             MuzzleFlashTimer = 0.05;
@@ -181,8 +203,9 @@ namespace SpaceInvaders.Services
         public void UpdateCombat(double dt, Player player)
         {
             TrackPlayerVelocity(player, dt);
-            EnemyAi.Step(dt, this);
-            UpdateEnemies(dt, player);
+            double enemyDt = dt * (EnemyCadenceMultiplier > 0.1 ? EnemyCadenceMultiplier : 1.0);
+            EnemyAi.Step(enemyDt, this);
+            UpdateEnemies(enemyDt, player);
             UpdateBullets(dt, player);
             UpdateExplosions(dt);
         }
@@ -293,7 +316,8 @@ namespace SpaceInvaders.Services
 
                             if (killed)
                             {
-                                Score += enemy.Points;
+                                double scoreMult = ScoreMultiplier > 0.1 ? ScoreMultiplier : 1.0;
+                                Score += Math.Max(1, (int)Math.Round(enemy.Points * scoreMult));
                                 Explosions.Add(new Explosion(enemy.X - 6, enemy.Y - 6, enemy.Width + 12, enemy.Height + 12, 0.36));
                                 enemy.OnKilled(this);
                                 Feel.OnEnemyKilled(enemy, Rng);
@@ -321,10 +345,15 @@ namespace SpaceInvaders.Services
         public void DamagePlayer(Player player, double damage)
         {
             bool hadShield = player != null && !player.ShieldsFried && player.Shield > 0;
+            double prevHp = player != null ? player.Hp : 0;
             if (player != null && player.TakeDamage(damage))
             {
                 bool shieldBroken = hadShield && player.Shield <= 0;
                 Feel.OnPlayerDamaged(shieldBroken);
+                if (player.Hp < prevHp)
+                {
+                    OnPlayerHullDamaged?.Invoke();
+                }
                 if (!player.IsAlive)
                 {
                     Explosions.Add(new Explosion(player.X - 10, player.Y - 10, player.Width + 20, player.Height + 20, 0.55));

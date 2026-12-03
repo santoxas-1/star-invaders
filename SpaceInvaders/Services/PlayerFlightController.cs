@@ -16,8 +16,14 @@ namespace SpaceInvaders.Services
         private double _vy;
         private double _acceleration = GameConfig.PlayerBaseAcceleration;
         private double _arrivalElapsed;
+        private double _departureElapsed;
+        private double _departureStartY;
+        private double _departureStartX;
+
+        public const double DepartureDurationSeconds = 0.85;
 
         public bool IsArriving { get; private set; }
+        public bool IsDeparting { get; private set; }
         public bool IsTouching { get; private set; }
         public int EngineUpgradeLevel { get; private set; } = 3;
 
@@ -29,11 +35,13 @@ namespace SpaceInvaders.Services
             _vy = 0;
             IsTouching = false;
             IsArriving = false;
+            IsDeparting = false;
         }
 
         public void ResetForJump(Player player)
         {
             IsArriving = false;
+            IsDeparting = false;
             IsTouching = false;
             _vx = 0;
             _vy = 0;
@@ -81,6 +89,73 @@ namespace SpaceInvaders.Services
             _targetY = GameConfig.PlayerStartY;
 
             renderer.SetArrivalEffects(1.6f, 4.2f, 1.0f);
+        }
+
+        // Парный отлёт на форсаже в гиперпрыжок (~0.85 с): лёгкое приседание + разгон вверх за экран
+        public void StartDeparture(Player player, GameRenderer renderer)
+        {
+            IsArriving = false;
+            IsDeparting = true;
+            _departureElapsed = 0;
+            _vx = 0;
+            _vy = 0;
+            IsTouching = false;
+            _departureStartX = player != null ? player.X : (GameConfig.VirtualWidth - GameConfig.PlayerWidth) * 0.5;
+            _departureStartY = player != null ? player.Y : GameConfig.PlayerStartY;
+            renderer?.SetArrivalEffects(1.2f, 2.2f, 0.35f);
+        }
+
+        public bool UpdateDeparture(double dt, Player player, GameRenderer renderer)
+        {
+            if (!IsDeparting || player == null)
+            {
+                return true;
+            }
+
+            _departureElapsed += dt;
+            double t = Math.Min(1.0, _departureElapsed / DepartureDurationSeconds);
+            double minY = -player.Height - 90.0;
+            double maxY = Math.Max(780.0, GameConfig.VirtualHeight + 90.0);
+
+            if (t >= 1.0)
+            {
+                IsDeparting = false;
+                player.SetPosition(_departureStartX, minY, 0, GameConfig.VirtualWidth, minY - 20, maxY);
+                renderer?.SetArrivalEffects(0.4f, 4.0f, 1.15f);
+                return true;
+            }
+
+            // Первые 22% — короткое «приседание» (антисипация +10 px), затем резкий разгон вверх (easeInCubic)
+            const double dipT = 0.22;
+            double curY;
+            float thrustBoost;
+            float bgSpeed;
+            float warpStrength;
+
+            if (t < dipT)
+            {
+                double u = t / dipT;
+                double ease = Math.Sin(u * Math.PI * 0.5);
+                curY = _departureStartY + 10.0 * ease;
+                thrustBoost = (float)(0.8 + 1.0 * ease);
+                bgSpeed = (float)(1.4 + 2.2 * ease);
+                warpStrength = (float)(0.25 * ease);
+            }
+            else
+            {
+                double u = (t - dipT) / (1.0 - dipT);
+                double easeIn = u * u * u;
+                double startDipY = _departureStartY + 10.0;
+                curY = startDipY + (minY - startDipY) * easeIn;
+                thrustBoost = (float)(1.8 + 0.6 * u);
+                bgSpeed = (float)(3.6 + 6.4 * easeIn);
+                warpStrength = (float)(0.25 + 1.15 * u);
+            }
+
+            player.SetPosition(_departureStartX, curY, 0, GameConfig.VirtualWidth, minY - 20, maxY);
+            renderer?.NotifyPlayerPhysics(0f, -260f, (float)player.Speed, false);
+            renderer?.SetArrivalEffects(thrustBoost, bgSpeed, warpStrength);
+            return false;
         }
 
         public void ReleaseTouch()

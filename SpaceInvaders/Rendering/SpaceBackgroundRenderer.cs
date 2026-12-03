@@ -1,5 +1,6 @@
 using System;
 using SkiaSharp;
+using SpaceInvaders.Models;
 
 namespace SpaceInvaders.Rendering
 {
@@ -44,6 +45,15 @@ namespace SpaceInvaders.Rendering
             IsAntialias = true,
             FilterQuality = SKFilterQuality.Low
         };
+        private readonly SKPaint _zoneWashPaint = new SKPaint
+        {
+            IsAntialias = false,
+            BlendMode = SKBlendMode.Screen
+        };
+
+        private SectorZoneTheme _targetZone = SectorZoneTheme.Frontier;
+        private float _bgR = 5f, _bgG = 8f, _bgB = 17f;
+        private float _washR = 12f, _washG = 38f, _washB = 72f, _washA = 28f;
 
         private float _nebulaOffsetY = 0f;
         private const float NebulaScrollSpeed = 14f;
@@ -67,6 +77,43 @@ namespace SpaceInvaders.Rendering
             _starPaint.Dispose();
             _crossStarPaint.Dispose();
             _nebulaPaint.Dispose();
+            _zoneWashPaint.Dispose();
+        }
+
+        // Плавная смена палитры космоса под текущую из 4 зон карты
+        public void SetZoneTheme(SectorZoneTheme theme, bool immediate = false)
+        {
+            _targetZone = theme;
+            if (immediate)
+            {
+                GetZoneColors(theme, out _bgR, out _bgG, out _bgB, out _washR, out _washG, out _washB, out _washA);
+            }
+        }
+
+        private static void GetZoneColors(
+            SectorZoneTheme theme,
+            out float bgR, out float bgG, out float bgB,
+            out float washR, out float washG, out float washB, out float washA)
+        {
+            switch (theme)
+            {
+                case SectorZoneTheme.DebrisBelt:
+                    bgR = 16f; bgG = 11f; bgB = 6f;
+                    washR = 126f; washG = 72f; washB = 24f; washA = 42f;
+                    break;
+                case SectorZoneTheme.IonStorm:
+                    bgR = 12f; bgG = 7f; bgB = 22f;
+                    washR = 84f; washG = 38f; washB = 132f; washA = 44f;
+                    break;
+                case SectorZoneTheme.SwarmCitadel:
+                    bgR = 19f; bgG = 6f; bgB = 10f;
+                    washR = 134f; washG = 28f; washB = 42f; washA = 48f;
+                    break;
+                default: // Frontier
+                    bgR = 5f; bgG = 8f; bgB = 17f;
+                    washR = 12f; washG = 38f; washB = 72f; washA = 26f;
+                    break;
+            }
         }
 
         private static SKBitmap GetOrCreateNebulaBitmap()
@@ -105,13 +152,23 @@ namespace SpaceInvaders.Rendering
                     _layerOffsets[i] -= virtualHeight;
                 }
             }
+
+            GetZoneColors(_targetZone, out float tBgR, out float tBgG, out float tBgB, out float tWashR, out float tWashG, out float tWashB, out float tWashA);
+            float blend = Math.Min(1f, fdt * 2.5f);
+            _bgR += (tBgR - _bgR) * blend;
+            _bgG += (tBgG - _bgG) * blend;
+            _bgB += (tBgB - _bgB) * blend;
+            _washR += (tWashR - _washR) * blend;
+            _washG += (tWashG - _washG) * blend;
+            _washB += (tWashB - _washB) * blend;
+            _washA += (tWashA - _washA) * blend;
         }
 
         // Отрисовка космоса, туманности и звёзд в виртуальных координатах
         public void Draw(SKCanvas canvas, float vw, float vh)
         {
             if (_disposed || canvas == null) return;
-            canvas.Clear(SpaceBgColor);
+            canvas.Clear(new SKColor((byte)_bgR, (byte)_bgG, (byte)_bgB));
 
             if (_nebulaBitmap != null)
             {
@@ -123,6 +180,12 @@ namespace SpaceInvaders.Rendering
                     canvas.DrawBitmap(_nebulaBitmap, dst, _nebulaPaint);
                     yStart += tileH;
                 }
+            }
+
+            if (_washA > 1f)
+            {
+                _zoneWashPaint.Color = new SKColor((byte)_washR, (byte)_washG, (byte)_washB, (byte)_washA);
+                canvas.DrawRect(0, 0, vw, vh, _zoneWashPaint);
             }
 
             for (int i = 0; i < _stars.Length; i++)
