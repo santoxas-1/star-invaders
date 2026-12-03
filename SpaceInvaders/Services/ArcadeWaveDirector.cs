@@ -101,7 +101,15 @@ namespace SpaceInvaders.Services
 
             world.EnemyAi.OnWaveStarted(mainScouts);
 
-            SpawnScoutsByFormation(world, formation, mainScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, columnOffset: 0);
+            int loopFlyerCount = WaveNumber >= 5 ? 2 : 0;
+            int formationScouts = Math.Max(0, mainScouts - loopFlyerCount);
+
+            SpawnScoutsByFormation(world, formation, formationScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, WaveNumber, columnOffset: 0);
+
+            if (loopFlyerCount > 0)
+            {
+                SpawnLoopFlyerScouts(world, loopFlyerCount, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, columnOffset: formationScouts);
+            }
 
             if (mainDivers > 0)
             {
@@ -230,8 +238,11 @@ namespace SpaceInvaders.Services
             double width,
             double height,
             int aiTier,
+            int waveNumber,
             int columnOffset)
         {
+            int maxSquadScouts = waveNumber < 2 ? 0 : (waveNumber == 2 ? 4 : (waveNumber <= 4 ? 8 : 12));
+
             for (int i = 0; i < count; i++)
             {
                 GetScoutSlot(formation, i, count, out double cx, out double ty, out int row);
@@ -239,6 +250,9 @@ namespace SpaceInvaders.Services
                 ty = ClampTargetY(ty);
                 double x = cx - width * 0.5;
                 double moveDir = (cx < GameConfig.VirtualWidth * 0.5) ? 1.0 : -1.0;
+
+                int squadId = i < maxSquadScouts ? (i / 4) + 1 : 0;
+                bool isLeader = squadId > 0 && (i % 4 == 0);
 
                 world.AddEnemy(new ScoutEnemy(row, i + columnOffset, x, -45 - i * 10, width, height, points, hp)
                 {
@@ -249,7 +263,43 @@ namespace SpaceInvaders.Services
                     TargetY = ty,
                     MoveDir = moveDir,
                     ShootTimer = ComputeInitialScoutShootTimer(world, aiTier, i, cx),
-                    AiTier = aiTier
+                    AiTier = aiTier,
+                    SquadId = squadId,
+                    IsSquadLeader = isLeader,
+                    SwoopCooldown = 2.6 + (i % 4) * 1.4
+                });
+            }
+        }
+
+        private static void SpawnLoopFlyerScouts(
+            BattleWorld world,
+            int count,
+            double hp,
+            int points,
+            double width,
+            double height,
+            int aiTier,
+            int columnOffset)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                double loopPhase = (i % 2 == 0) ? -Math.PI * 0.5 : Math.PI * 0.5;
+                double centerX = GameConfig.VirtualWidth * 0.5 - width * 0.5;
+                double startX = i % 2 == 0 ? 38.0 : GameConfig.VirtualWidth - 38.0 - width;
+                double targetY = 184.0;
+
+                world.AddEnemy(new ScoutEnemy(0, i + columnOffset, startX, -65 - i * 18, width, height, points, hp)
+                {
+                    BehaviorState = EnemyBehaviorState.Entering,
+                    HomeX = centerX,
+                    HomeY = targetY,
+                    TargetX = startX,
+                    TargetY = targetY,
+                    MoveDir = i % 2 == 0 ? 1.0 : -1.0,
+                    ShootTimer = ComputeInitialScoutShootTimer(world, aiTier, i, startX + width * 0.5),
+                    AiTier = aiTier,
+                    IsLoopFlyer = true,
+                    LoopPhase = loopPhase
                 });
             }
         }

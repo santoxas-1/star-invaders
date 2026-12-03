@@ -44,6 +44,7 @@ namespace SpaceInvaders.Rendering.Game
 
         public void Draw(SKCanvas canvas, EnemyBase enemy, TutorialDirector director, RenderPalette palette, float animTime)
         {
+            var scout = enemy as ScoutEnemy;
             float x = (float)enemy.X;
             float y = (float)enemy.Y;
             float w = (float)enemy.Width;
@@ -51,15 +52,31 @@ namespace SpaceInvaders.Rendering.Game
             float cx = x + w * 0.5f;
             float cy = y + h * 0.5f;
 
-            bool kicked = EnemyKickTransform.ApplyIfActive(canvas, enemy, cx, cy);
+            canvas.Save();
+            EnemyKickTransform.ApplyMatrix(canvas, enemy, cx, cy);
+            if (scout != null && Math.Abs(scout.RotationAngle) > 0.1)
+            {
+                canvas.Translate(cx, cy);
+                canvas.RotateDegrees((float)scout.RotationAngle);
+                canvas.Translate(-cx, -cy);
+            }
+
+            if (scout != null && scout.DisruptTimer > 0)
+            {
+                float blink = 0.45f + 0.55f * (float)Math.Abs(Math.Sin(animTime * 22f));
+                palette.StrokePaint.Color = new SKColor(255, 195, 70, (byte)(170 * blink));
+                palette.StrokePaint.StrokeWidth = 1.4f;
+                canvas.DrawCircle(cx, cy, w * 0.58f, palette.StrokePaint);
+            }
 
             if (_bitmap != null)
             {
                 palette.ShipPaint.ColorFilter = enemy.HitFlashTimer > 0 ? palette.HitFlashFilter : null;
                 canvas.DrawBitmap(_bitmap, new SKRect(x, y, x + w, y + h), palette.ShipPaint);
                 palette.ShipPaint.ColorFilter = null;
-                DrawPreFireGlow(canvas, enemy as ScoutEnemy, cx, y + h * 0.92f, palette);
-                if (kicked) canvas.Restore();
+                DrawLeaderInsignia(canvas, scout, x, y, w, h, cx, animTime, palette);
+                DrawPreFireGlow(canvas, scout, cx, y + h * 0.92f, palette);
+                canvas.Restore();
                 return;
             }
 
@@ -75,15 +92,43 @@ namespace SpaceInvaders.Rendering.Game
             palette.FxPaint.Color = enemy.HitFlashTimer > 0 ? SKColors.White : new SKColor(72, 118, 165);
             canvas.DrawPath(shape, palette.FxPaint);
 
-            palette.StrokePaint.Color = new SKColor(125, 211, 252);
+            palette.StrokePaint.Color = scout != null && scout.IsSquadLeader
+                ? new SKColor(255, 200, 65)
+                : new SKColor(125, 211, 252);
             palette.StrokePaint.StrokeWidth = 1.4f;
             canvas.DrawPath(shape, palette.StrokePaint);
 
             palette.FxPaint.Color = new SKColor(255, 120, 60);
             canvas.DrawOval(cx, y + h * 0.45f, w * 0.14f, h * 0.16f, palette.FxPaint);
 
-            DrawPreFireGlow(canvas, enemy as ScoutEnemy, cx, y + h * 0.92f, palette);
-            if (kicked) canvas.Restore();
+            DrawLeaderInsignia(canvas, scout, x, y, w, h, cx, animTime, palette);
+            DrawPreFireGlow(canvas, scout, cx, y + h * 0.92f, palette);
+            canvas.Restore();
+        }
+
+        private static void DrawLeaderInsignia(SKCanvas canvas, ScoutEnemy scout, float x, float y, float w, float h, float cx, float animTime, RenderPalette palette)
+        {
+            if (scout == null || !scout.IsSquadLeader)
+            {
+                return;
+            }
+
+            float pulse = 0.78f + 0.22f * (float)Math.Sin(animTime * 6f);
+            byte glowAlpha = (byte)(215 * pulse);
+
+            // Золотые маячки на крыльях и шеврон командира звена
+            palette.GlowPaint.Color = new SKColor(255, 195, 55, glowAlpha);
+            canvas.DrawCircle(x + w * 0.14f, y + h * 0.34f, 3.4f, palette.GlowPaint);
+            canvas.DrawCircle(x + w * 0.86f, y + h * 0.34f, 3.4f, palette.GlowPaint);
+
+            var chevron = palette.ShapePath;
+            chevron.Reset();
+            chevron.MoveTo(cx - 5.5f, y - 3.5f);
+            chevron.LineTo(cx, y - 8.0f);
+            chevron.LineTo(cx + 5.5f, y - 3.5f);
+            palette.StrokePaint.Color = new SKColor(255, 210, 75, 240);
+            palette.StrokePaint.StrokeWidth = 1.8f;
+            canvas.DrawPath(chevron, palette.StrokePaint);
         }
 
         private static void DrawPreFireGlow(SKCanvas canvas, ScoutEnemy scout, float muzzleX, float muzzleY, RenderPalette palette)

@@ -3,11 +3,13 @@ using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Models.Enemies
 {
-    // Пикирующий камикадзе: патрулирует, телеграфирует двумя цветами до низа экрана и возвращается на безопасный фланг
+    // Пикирующий камикадзе: плавно патрулирует без скачков, телеграфирует двумя цветами до низа экрана и возвращается на безопасное место
     public class DiverEnemy : EnemyBase
     {
         public int Column { get; }
         public double StateTimer { get; set; }
+        public double SwayPhase { get; set; }
+        public double PatrolRampTimer { get; set; }
         public double Vx { get; set; }
         public double Vy { get; set; }
         public double RotationAngle { get; set; }
@@ -45,6 +47,8 @@ namespace SpaceInvaders.Models.Enemies
                         Y = TargetY;
                         if (HomeY <= 0) HomeY = TargetY;
                         if (HomeX <= 0) HomeX = TargetX;
+                        SwayPhase = 0.0;
+                        PatrolRampTimer = 0.0;
                         BehaviorState = EnemyBehaviorState.Patrol;
                     }
                     break;
@@ -60,8 +64,13 @@ namespace SpaceInvaders.Models.Enemies
                         : 1.0;
                     StateTimer -= dt * patrolRate;
 
+                    // Плавная фаза качания не зависит от StateTimer, поэтому при прилёте и ожидании слота нет скачков
+                    SwayPhase += dt * (2.0 + (Column % 2) * 0.35);
+                    PatrolRampTimer = Math.Min(0.45, PatrolRampTimer + dt);
+                    double ramp = PatrolRampTimer / 0.45;
                     double anchorX = HomeX > 0 ? HomeX : TargetX;
-                    X = BattleWorld.ClampX(anchorX + Math.Sin(StateTimer * (2.2 + (Column % 2) * 0.5)) * 20, Width, 20);
+                    double desiredX = BattleWorld.ClampX(anchorX + Math.Sin(SwayPhase) * 16.0 * ramp, Width, 20);
+                    X += (desiredX - X) * Math.Min(1.0, dt * 12.0);
 
                     if (StateTimer <= 0 && player != null && player.IsAlive)
                     {
@@ -155,6 +164,8 @@ namespace SpaceInvaders.Models.Enemies
                         Y = -45;
                         TargetY = HomeY > 0 ? HomeY : 165;
                         StateTimer = 1.65;
+                        SwayPhase = 0.0;
+                        PatrolRampTimer = 0.0;
                         RotationAngle = 0;
                         LeadLocked = false;
                         CrossPairSide = 0;

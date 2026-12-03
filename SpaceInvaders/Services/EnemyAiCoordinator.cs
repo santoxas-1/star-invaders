@@ -17,8 +17,14 @@ namespace SpaceInvaders.Services
         public const double MaxScoutDescentOffsetY = 34.0;
         public const double ScoutMaxSafeBottomY = 285.0;
         public const double ScoutShotWindowSeconds = 0.12;
+        public const double ScoutDisruptSeconds = 1.30;
+        public const double ScoutSwoopStaggerSeconds = 2.40;
+        public const double ScoutSwoopDurationSeconds = 2.55;
+        public const double ScoutSwoopMinIntervalSeconds = 5.50;
+        public const double ScoutMaxSwoopBottomY = 278.0;
 
         private double _timeSinceLastDiverTelegraph = DiverTelegraphStaggerSeconds;
+        private double _timeSinceLastScoutSwoop = ScoutSwoopStaggerSeconds;
         private double _scoutShotWindowTimer;
         private int _scoutShotsInWindow;
 
@@ -29,6 +35,7 @@ namespace SpaceInvaders.Services
         public void Reset()
         {
             _timeSinceLastDiverTelegraph = DiverTelegraphStaggerSeconds;
+            _timeSinceLastScoutSwoop = ScoutSwoopStaggerSeconds;
             _scoutShotWindowTimer = 0.0;
             _scoutShotsInWindow = 0;
             SquadSwayPhase = 0.0;
@@ -39,6 +46,7 @@ namespace SpaceInvaders.Services
         public void OnWaveStarted(int scoutCount)
         {
             _timeSinceLastDiverTelegraph = DiverTelegraphStaggerSeconds;
+            _timeSinceLastScoutSwoop = ScoutSwoopStaggerSeconds;
             _scoutShotWindowTimer = 0.0;
             _scoutShotsInWindow = 0;
             SquadSwayPhase = 0.0;
@@ -61,6 +69,7 @@ namespace SpaceInvaders.Services
             }
 
             _timeSinceLastDiverTelegraph += dt;
+            _timeSinceLastScoutSwoop += dt;
             SquadSwayPhase += dt * 1.45;
 
             if (_scoutShotWindowTimer > 0)
@@ -156,6 +165,60 @@ namespace SpaceInvaders.Services
             }
 
             _scoutShotsInWindow++;
+            return true;
+        }
+
+        public static int GetMaxConcurrentSwoopers(int tier, int waveNumber)
+        {
+            if (waveNumber < 3 || tier < 2) return 0;
+            if (waveNumber >= 6 || tier >= 4) return 2;
+            return 1;
+        }
+
+        // Разрешает одному из фланговых разведчиков сорваться в дуговой вираж без перегрузки экрана
+        public bool TryAcquireSwoopSlot(ScoutEnemy requester, BattleWorld world)
+        {
+            if (requester == null ||
+                world == null ||
+                !world.IsEndlessAiEnabled ||
+                requester.IsSquadLeader ||
+                requester.IsLoopFlyer ||
+                requester.IsSwooping ||
+                requester.DisruptTimer > 0)
+            {
+                return false;
+            }
+
+            if (_timeSinceLastScoutSwoop < ScoutSwoopStaggerSeconds)
+            {
+                return false;
+            }
+
+            int tier = requester.AiTier > 0 ? requester.AiTier : GetAiTier(world.CurrentWaveNumber);
+            int maxActive = GetMaxConcurrentSwoopers(tier, world.CurrentWaveNumber);
+            if (maxActive <= 0)
+            {
+                return false;
+            }
+
+            int activeCount = 0;
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                if (world.Enemies[i].IsAlive &&
+                    world.Enemies[i] is ScoutEnemy other &&
+                    other != requester &&
+                    other.IsSwooping)
+                {
+                    activeCount++;
+                }
+            }
+
+            if (activeCount >= maxActive)
+            {
+                return false;
+            }
+
+            _timeSinceLastScoutSwoop = 0.0;
             return true;
         }
 

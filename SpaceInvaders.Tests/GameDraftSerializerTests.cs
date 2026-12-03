@@ -141,6 +141,8 @@ namespace SpaceInvaders.Tests
             firstScout.PreFireTimer = 0.14;
             firstScout.HomeX = 72.5;
             firstScout.HomeY = 148.0;
+            firstScout.SquadId = 1;
+            firstScout.IsSquadLeader = true;
 
             // Act
             var payload = director.ExportDraftPayload(player);
@@ -152,7 +154,7 @@ namespace SpaceInvaders.Tests
             targetDirector.RestoreDraftPayload(restoredPayload, targetPlayer);
 
             // Assert
-            Assert.IsTrue(ok, "Serialized v4 draft should deserialize cleanly.");
+            Assert.IsTrue(ok, "Serialized draft should deserialize cleanly.");
             Assert.AreEqual(987654321UL, targetDirector.World.Rng.Seed);
             Assert.AreEqual(director.World.Rng.State, targetDirector.World.Rng.State);
             Assert.AreEqual(WaveFormationType.FlankPincer, targetDirector.ArcadeDirector.LastFormation);
@@ -167,6 +169,8 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(0.14, restoredScout.PreFireTimer, 0.001);
             Assert.AreEqual(72.5, restoredScout.HomeX, 0.001);
             Assert.AreEqual(148.0, restoredScout.HomeY, 0.001);
+            Assert.AreEqual(1, restoredScout.SquadId);
+            Assert.IsTrue(restoredScout.IsSquadLeader);
         }
 
         [TestMethod]
