@@ -1,34 +1,49 @@
-using SpaceInvaders.ViewModels;
+using SpaceInvaders.Services;
+using SpaceInvaders.Views.Panels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Модальный экран «О программе»
+    // Модальный хост экрана «О программе»
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class AboutPage : ContentPage
     {
-        private readonly AboutViewModel _viewModel;
+        private readonly INavigationService _navigation;
+        private readonly AboutPanelView _panel;
+        private bool _isClosing;
 
         public AboutPage()
         {
             InitializeComponent();
             NavigationPage.SetHasNavigationBar(this, false);
             Shell.SetNavBarIsVisible(this, false);
-            _viewModel = App.GetService<AboutViewModel>() ?? new AboutViewModel();
-            BindingContext = _viewModel;
+
+            _navigation = App.GetService<INavigationService>() ?? new NavigationService();
+            _panel = new AboutPanelView(OnRequestClose);
+            HostContainer.Content = _panel;
         }
 
         protected override void OnAppearing()
         {
             base.OnAppearing();
-            _viewModel?.ResetCloseGuard();
+            _isClosing = false;
+            _panel.OnPanelAppearing();
         }
 
-        protected override bool OnBackButtonPressed()
+        protected override void OnDisappearing()
         {
-            _viewModel?.BackToMenuCommand?.Execute(null);
-            return true;
+            base.OnDisappearing();
+            _panel.OnPanelDisappearing();
+        }
+
+        protected override bool OnBackButtonPressed() => _panel.OnBackButtonPressed();
+
+        private async void OnRequestClose()
+        {
+            if (_isClosing) return;
+            _isClosing = true;
+            await _navigation.PopModalAsync(true);
         }
     }
 }

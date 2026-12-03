@@ -4,12 +4,13 @@ using SpaceInvaders.Controls;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
+using SpaceInvaders.Views.Panels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Полноэкранное главное меню с живым космосом, 7 кнопками и встроенными стеклянными диалогами
+    // Полноэкранное главное меню с живым космосом, 7 кнопками и выезжающими снизу панелями
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class MenuPage : ContentPage
     {
@@ -18,12 +19,14 @@ namespace SpaceInvaders.Views
         private readonly MenuViewModel _viewModel;
         private readonly INavigationService _navigation;
         private readonly IUpdateService _updateService;
+        private readonly SlidePanelHost _panelHost;
         private bool _isNavigating;
         private bool _isCheckingUpdates;
         private int _versionTapCount;
         private DateTime _lastVersionTap;
 
         private bool HasActiveOverlay =>
+            (_panelHost?.IsOpen ?? false) ||
             NewGameConfirmOverlay.IsVisible ||
             TutorialPromptOverlay.IsVisible ||
             DebugAlertOverlay.IsVisible;
@@ -38,6 +41,11 @@ namespace SpaceInvaders.Views
             _updateService = App.GetService<IUpdateService>();
             _viewModel = App.GetService<MenuViewModel>() ?? new MenuViewModel();
             BindingContext = _viewModel;
+
+            _panelHost = new SlidePanelHost(MenuContentGrid, PanelHostGrid, active =>
+            {
+                _viewModel.SetPanelOverlayActive(active, pulseStars: true);
+            });
 
             _viewModel.RequestInvalidateBackground += OnRequestInvalidateBackground;
             _viewModel.RequestContinueEndless += OnRequestContinueEndless;
@@ -62,13 +70,27 @@ namespace SpaceInvaders.Views
             CheckUpdatesInBackgroundAsync();
         }
 
+        public void HandleAppResumed()
+        {
+            if (PanelHostGrid?.Children != null)
+            {
+                foreach (var child in PanelHostGrid.Children)
+                {
+                    if (child is UpdatePromptPanelView updatePanel && child.IsVisible)
+                    {
+                        updatePanel.HandleAppResumed();
+                    }
+                }
+            }
+        }
+
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
             _viewModel.StopBackgroundLoop();
         }
 
-        // Аппаратная кнопка «Назад» плавно закрывает активное встроенное стеклянное окно
+        // Аппаратная кнопка «Назад» плавно закрывает активную выдвинутую панель или диалог
         protected override bool OnBackButtonPressed()
         {
             if (DebugAlertOverlay.IsVisible)
@@ -86,6 +108,11 @@ namespace SpaceInvaders.Views
             if (TutorialPromptOverlay.IsVisible)
             {
                 _ = OverlayAnimator.HideAsync(TutorialPromptOverlay, TutorialPromptCard);
+                return true;
+            }
+
+            if (_panelHost != null && _panelHost.HandleBackPressed())
+            {
                 return true;
             }
 
@@ -121,7 +148,7 @@ namespace SpaceInvaders.Views
                     return;
                 }
 
-                await _navigation.PushUpdateModalAsync(result.UpdateInfo);
+                await _panelHost.PushAsync(new UpdatePromptPanelView(result.UpdateInfo, () => _ = _panelHost.PopAsync()));
             }
             catch
             {
@@ -228,57 +255,64 @@ namespace SpaceInvaders.Views
         private async void OnRequestOpenScores()
         {
             if (_isNavigating || HasActiveOverlay) return;
-            _isNavigating = true;
-            try
-            {
-                await _navigation.PushScoresAsync();
-            }
-            finally
-            {
-                _isNavigating = false;
-            }
+            await _panelHost.PushAsync(new ScoresPanelView(() => _ = _panelHost.PopAsync()));
         }
 
         private async void OnRequestOpenSettings()
         {
             if (_isNavigating || HasActiveOverlay) return;
-            _isNavigating = true;
-            try
+            await _panelHost.PushAsync(new SettingsPanelView(async () =>
             {
-                await _navigation.PushSettingsAsync();
-            }
-            finally
-            {
-                _isNavigating = false;
-            }
+                await _panelHost.PopAsync();
+                await _viewModel.RefreshStateAsync();
+            }));
         }
 
         private async void OnRequestOpenAbout()
         {
             if (_isNavigating || HasActiveOverlay) return;
-            _isNavigating = true;
-            try
-            {
-                await _navigation.PushAboutAsync();
-            }
-            finally
-            {
-                _isNavigating = false;
-            }
+            await _panelHost.PushAsync(new AboutPanelView(
+                onClose: () => _ = _panelHost.PopAsync(),
+                onOpenUpdatePrompt: info =>
+                {
+                    if (info != null)
+                    {
+                        _ = _panelHost.PushAsync(new UpdatePromptPanelView(info, () => _ = _panelHost.PopAsync()));
+                    }
+                }));
         }
 
         private async void OnRequestOpenDebugMenu()
         {
             if (_isNavigating || HasActiveOverlay) return;
-            _isNavigating = true;
-            try
-            {
-                await _navigation.PushDebugMenuAsync();
-            }
-            finally
-            {
-                _isNavigating = false;
-            }
+            await _panelHost.PushAsync(new DebugMenuPanelView(
+                onBack: () => _ = _panelHost.PopAsync(),
+                onOpenTutorial: () =>
+                {
+                    _ = _panelHost.PushAsync(new DebugTutorialPanelView(
+                        onBack: () => _ = _panelHost.PopAsync(),
+                        onJump: async moment =>
+                        {
+                            if (_isNavigating) return;
+                            _isNavigating = true;
+                            _panelHost.ResetImmediate();
+                            await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+                            await _navigation.PushGameAsync(true, false, moment);
+                        },
+                        onPreviewSlide: async (isEpilogue, slideIndex) =>
+                        {
+                            await _navigation.PushIntroAsync(isEpilogue, slideIndex, isPreview: true);
+                        }));
+                },
+                onLaunchEndless: async (wave, seed, formation) =>
+                {
+                    if (_isNavigating) return;
+                    _isNavigating = true;
+                    DebugSettings.SetPendingEndlessLaunch(wave, seed, formation);
+                    _panelHost.ResetImmediate();
+                    await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+                    await _navigation.PushGameAsync(false, false, null);
+                }));
         }
 
         // 7 быстрых тапов по версии переключают скрытый режим разработчика со стеклянным уведомлением

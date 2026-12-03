@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using SpaceInvaders.Controls;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using Xamarin.Forms;
@@ -25,6 +27,7 @@ namespace SpaceInvaders.ViewModels
         public string PrimaryLabel { get; set; }
         public string SecondaryLabel { get; set; }
         public Color RankColor { get; set; }
+        public Color RankTextColor { get; set; } = Color.White;
         public bool ShowCurrentHighlight => IsCurrentPlayer;
     }
 
@@ -44,6 +47,7 @@ namespace SpaceInvaders.ViewModels
         private bool _hasScores;
         private bool _hasPinnedMyEntry;
         private bool _isCallsignPromptVisible;
+        private string _selectedTabKey = "online";
         private string _bestScoreText = "0";
         private string _totalRunsText = "0";
         private string _myRankText = "—";
@@ -54,23 +58,80 @@ namespace SpaceInvaders.ViewModels
 
         public ObservableCollection<ScoreItem> Scores { get; } = new ObservableCollection<ScoreItem>();
 
+        public event Action RequestCallsignErrorShake;
+
+        public Action BackToMenuCommandOverride { get; set; }
+
+        public IList<SegmentedTabItem> ModeTabs { get; private set; }
+
+        public string SelectedTabKey
+        {
+            get => _selectedTabKey;
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value) || string.Equals(_selectedTabKey, value, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                _selectedTabKey = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsOnlineTabSelected));
+                OnPropertyChanged(nameof(ShowOnlineToolbar));
+                OnPropertyChanged(nameof(EmptyMessage));
+                _ = LoadScoresAsync();
+            }
+        }
+
+        public bool IsOnlineTabSelected => string.Equals(_selectedTabKey, "online", StringComparison.Ordinal);
+
         public bool IsLoading
         {
             get => _isLoading;
-            private set => SetProperty(ref _isLoading, value);
+            private set
+            {
+                if (SetProperty(ref _isLoading, value))
+                {
+                    OnPropertyChanged(nameof(ShowEmptyState));
+                }
+            }
         }
 
         public bool IsOnlineMode
         {
             get => _isOnlineMode;
-            private set => SetProperty(ref _isOnlineMode, value);
+            private set
+            {
+                if (SetProperty(ref _isOnlineMode, value))
+                {
+                    OnPropertyChanged(nameof(ModeBadgeText));
+                }
+            }
         }
 
         public bool HasScores
         {
             get => _hasScores;
-            set => SetProperty(ref _hasScores, value);
+            set
+            {
+                if (SetProperty(ref _hasScores, value))
+                {
+                    OnPropertyChanged(nameof(ShowEmptyState));
+                }
+            }
         }
+
+        public bool ShowEmptyState => !IsLoading && !HasScores;
+
+        public string EmptyMessage => IsOnlineTabSelected
+            ? Loc("Scores_Empty", "Пока нет рекордов.\nСыграйте в бесконечный режим!")
+            : Loc("Scores_EmptyLocal", "Локальных рекордов пока нет.\nСыграйте в бесконечный режим!");
+
+        public string ModeBadgeText => IsOnlineMode
+            ? Loc("Scores_BadgeOnline", "ОНЛАЙН")
+            : Loc("Scores_BadgeOffline", "ОФФЛАЙН");
+
+        public string RefreshA11yName => Loc("A11y_Refresh", "Обновить таблицу");
 
         public bool HasPinnedMyEntry
         {
@@ -122,7 +183,9 @@ namespace SpaceInvaders.ViewModels
 
         public bool HasStatusText => !string.IsNullOrWhiteSpace(StatusText);
 
-        public bool ShowOnlineToolbar => _onlineService != null;
+        public bool ShowModeTabs => _onlineService != null;
+
+        public bool ShowOnlineToolbar => _onlineService != null && IsOnlineTabSelected;
 
         public string CallsignDraft
         {
@@ -182,12 +245,19 @@ namespace SpaceInvaders.ViewModels
             _localization = localization;
             _onlineService = onlineService;
             _profile = profile;
+            _selectedTabKey = _onlineService != null ? "online" : "local";
             Title = _localization?.GetString("Scores_PageTitle") ?? "Таблица рекордов";
+            RebuildModeTabs();
 
             BackToMenuCommand = new Command(async () =>
             {
                 if (_isClosing) return;
                 _isClosing = true;
+                if (BackToMenuCommandOverride != null)
+                {
+                    BackToMenuCommandOverride.Invoke();
+                    return;
+                }
                 if (_navigation != null)
                 {
                     await _navigation.PopModalAsync(true);
@@ -233,6 +303,20 @@ namespace SpaceInvaders.ViewModels
         public void ResetCloseGuard()
         {
             _isClosing = false;
+            RebuildModeTabs();
+        }
+
+        private void RebuildModeTabs()
+        {
+            ModeTabs = new List<SegmentedTabItem>
+            {
+                new SegmentedTabItem("online", Loc("Scores_TabOnline", "Мировой топ")),
+                new SegmentedTabItem("local", Loc("Scores_TabLocal", "Мои рекорды"))
+            };
+            OnPropertyChanged(nameof(ModeTabs));
+            OnPropertyChanged(nameof(EmptyMessage));
+            OnPropertyChanged(nameof(ModeBadgeText));
+            OnPropertyChanged(nameof(RefreshA11yName));
         }
 
         // Загружает онлайн-таблицу (если подключена и есть сеть) либо локальные рекорды SQLite
@@ -245,7 +329,7 @@ namespace SpaceInvaders.ViewModels
             {
                 var culture = _localization?.CurrentCulture ?? CultureInfo.CurrentCulture;
 
-                if (_onlineService != null)
+                if (_onlineService != null && IsOnlineTabSelected)
                 {
                     if (_profile != null && !_profile.HasCallsign && !_callsignPromptSkipped)
                     {
@@ -286,6 +370,7 @@ namespace SpaceInvaders.ViewModels
             if (normalized.Length < 2)
             {
                 CallsignError = Loc("Settings_CallsignTooShort", "Минимум 2 символа");
+                RequestCallsignErrorShake?.Invoke();
                 return;
             }
 
@@ -302,6 +387,7 @@ namespace SpaceInvaders.ViewModels
                 !_profile.CanChangeCallsign)
             {
                 CallsignError = Loc("Scores_CallsignLimitReached", "Лимит смены позывного исчерпан");
+                RequestCallsignErrorShake?.Invoke();
                 return;
             }
 
@@ -448,7 +534,8 @@ namespace SpaceInvaders.ViewModels
                 DateText = scoreStr,
                 PrimaryLabel = $"{name}{youSuffix}",
                 SecondaryLabel = waveText,
-                RankColor = GetRankColor(entry.Rank)
+                RankColor = GetRankColor(entry.Rank),
+                RankTextColor = GetRankTextColor(entry.Rank)
             };
         }
 
@@ -469,7 +556,8 @@ namespace SpaceInvaders.ViewModels
                 DateText = dateText,
                 PrimaryLabel = scoreStr,
                 SecondaryLabel = waveText,
-                RankColor = GetRankColor(rank)
+                RankColor = GetRankColor(rank),
+                RankTextColor = GetRankTextColor(rank)
             };
         }
 
@@ -489,6 +577,9 @@ namespace SpaceInvaders.ViewModels
             if (rank == 3) return Color.FromHex("#CD7F32");
             return Color.FromHex("#1F6FEB");
         }
+
+        private static Color GetRankTextColor(int rank) =>
+            rank >= 1 && rank <= 3 ? Color.FromHex("#16202A") : Color.White;
 
         private string Loc(string key, string fallback)
         {

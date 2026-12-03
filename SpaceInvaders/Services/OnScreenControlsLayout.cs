@@ -39,8 +39,8 @@ namespace SpaceInvaders.Services
         public const float ButtonSize = 54f;
         public const float FireWidth = 92f;
         public const float HorizontalMargin = 16f;
-        public const float BottomMargin = 18f;
-        public const float ButtonGap = 12f;
+        public const float BottomMargin = 22f;
+        public const float ButtonGap = 18f;
         public const float TouchPadding = 8f;
 
         public static VirtualRect GetLeftButtonRect(float virtualHeight)

@@ -135,6 +135,9 @@ namespace SpaceInvaders.Rendering
             _background.Dispose();
         }
 
+        public static void DrawPauseIcon(SKCanvas canvas, int width, int height, bool isHighlighted = false, float animTime = 0f) =>
+            GameHudRenderer.DrawPauseIcon(canvas, width, height, isHighlighted, animTime);
+
         public static void DrawGearIcon(SKCanvas canvas, int width, int height, bool isHighlighted = false, float animTime = 0f) =>
             GameHudRenderer.DrawGearIcon(canvas, width, height, isHighlighted, animTime);
 

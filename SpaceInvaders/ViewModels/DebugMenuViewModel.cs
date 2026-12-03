@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using SpaceInvaders.Controls;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using Xamarin.Forms;
@@ -31,6 +32,40 @@ namespace SpaceInvaders.ViewModels
         private string _endlessSeedInput = "42";
         private string _endlessStatus = string.Empty;
         private WaveFormationType? _selectedFormation;
+        private string _selectedTabKey = "tutorial";
+
+        public IList<SegmentedTabItem> DebugTabs { get; private set; }
+        public IList<SegmentedTabItem> UpdateChannelTabs { get; private set; }
+
+        public string SelectedTabKey
+        {
+            get => _selectedTabKey;
+            set
+            {
+                if (string.IsNullOrWhiteSpace(value) || string.Equals(_selectedTabKey, value, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                _selectedTabKey = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsTutorialTabSelected));
+                OnPropertyChanged(nameof(IsEndlessTabSelected));
+                OnPropertyChanged(nameof(IsUpdatesTabSelected));
+                OnPropertyChanged(nameof(IsProfileTabSelected));
+            }
+        }
+
+        public bool IsTutorialTabSelected => string.Equals(_selectedTabKey, "tutorial", StringComparison.Ordinal);
+        public bool IsEndlessTabSelected => string.Equals(_selectedTabKey, "endless", StringComparison.Ordinal);
+        public bool IsUpdatesTabSelected => string.Equals(_selectedTabKey, "updates", StringComparison.Ordinal);
+        public bool IsProfileTabSelected => string.Equals(_selectedTabKey, "profile", StringComparison.Ordinal);
+
+        public string SelectedUpdateChannelKey
+        {
+            get => IsDeveloperChannel ? "dev" : "stable";
+            set => SelectUpdateChannel(value);
+        }
 
         public bool IsDebugEnabled => DebugSettings.Enabled;
         public bool IsDebugDisabled => !DebugSettings.Enabled;
@@ -196,6 +231,7 @@ namespace SpaceInvaders.ViewModels
             LaunchEndlessWaveCommand = new Command(LaunchEndlessWave);
 
             _callsignDraft = _profile?.PlayerCallsign ?? string.Empty;
+            RebuildTabs();
             RebuildCategories();
         }
 
@@ -214,6 +250,7 @@ namespace SpaceInvaders.ViewModels
         // Обновляет видимость списка и локализованные подписи при возврате на экран
         public void RefreshDebugState()
         {
+            RebuildTabs();
             RebuildCategories();
             _callsignDraft = _profile?.PlayerCallsign ?? string.Empty;
             OnPropertyChanged(nameof(CallsignDraft));
@@ -273,10 +310,31 @@ namespace SpaceInvaders.ViewModels
 
         private void OnLanguageChanged(string _)
         {
+            RebuildTabs();
             RebuildCategories();
             NotifyChannelChanged();
             OnPropertyChanged(nameof(CallsignLimitInfo));
             OnPropertyChanged(nameof(EndlessAiTierInfo));
+        }
+
+        private void RebuildTabs()
+        {
+            DebugTabs = new List<SegmentedTabItem>
+            {
+                new SegmentedTabItem("tutorial", Loc("Debug_TabTutorial", "Обучение")),
+                new SegmentedTabItem("endless", Loc("Debug_TabWaves", "Волны")),
+                new SegmentedTabItem("updates", Loc("Debug_TabUpdates", "Обновления")),
+                new SegmentedTabItem("profile", Loc("Debug_TabProfile", "Профиль"))
+            };
+
+            UpdateChannelTabs = new List<SegmentedTabItem>
+            {
+                new SegmentedTabItem("stable", Loc("Debug_UpdateChannelStable", "Стабильный")),
+                new SegmentedTabItem("dev", Loc("Debug_UpdateChannelDev", "Разработчик"))
+            };
+
+            OnPropertyChanged(nameof(DebugTabs));
+            OnPropertyChanged(nameof(UpdateChannelTabs));
         }
 
         private void OnThemeChanged(string _)
@@ -361,6 +419,7 @@ namespace SpaceInvaders.ViewModels
 
         private void NotifyChannelChanged()
         {
+            OnPropertyChanged(nameof(SelectedUpdateChannelKey));
             OnPropertyChanged(nameof(IsStableChannel));
             OnPropertyChanged(nameof(IsDeveloperChannel));
             OnPropertyChanged(nameof(StableChannelPill));

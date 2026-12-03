@@ -1,16 +1,16 @@
 using SpaceInvaders.Services;
-using SpaceInvaders.ViewModels;
+using SpaceInvaders.Views.Panels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Экран настроек игры
+    // Модальный хост экрана настроек игры
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class SettingsPage : ContentPage
     {
-        private readonly SettingsViewModel _viewModel;
         private readonly INavigationService _navigation;
+        private readonly SettingsPanelView _panel;
         private bool _isClosing;
 
         public SettingsPage()
@@ -20,28 +20,29 @@ namespace SpaceInvaders.Views
             Shell.SetNavBarIsVisible(this, false);
 
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
-            _viewModel = App.GetService<SettingsViewModel>() ?? new SettingsViewModel();
-            _viewModel.RequestClose += OnRequestClose;
-            BindingContext = _viewModel;
+            _panel = new SettingsPanelView(OnRequestClose);
+            HostContainer.Content = _panel;
         }
 
         protected override void OnAppearing()
         {
             base.OnAppearing();
             _isClosing = false;
+            _panel.OnPanelAppearing();
         }
 
-        protected override bool OnBackButtonPressed()
+        protected override void OnDisappearing()
         {
-            _viewModel?.CloseCommand?.Execute(null);
-            return true;
+            base.OnDisappearing();
+            _panel.OnPanelDisappearing();
         }
+
+        protected override bool OnBackButtonPressed() => _panel.OnBackButtonPressed();
 
         private async void OnRequestClose()
         {
             if (_isClosing) return;
             _isClosing = true;
-
             await _navigation.PopModalAsync(true);
         }
     }

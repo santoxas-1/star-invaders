@@ -6,13 +6,14 @@ using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using SpaceInvaders.Views;
 using Xamarin.Forms;
+using Xamarin.Forms.PlatformConfiguration.AndroidSpecific;
 using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders
 {
     // Главный класс приложения и композиционный корень DI
     [XamlCompilation(XamlCompilationOptions.Compile)]
-    public partial class App : Application
+    public partial class App : Xamarin.Forms.Application
     {
         public static IServiceProvider Services { get; private set; }
 
@@ -25,6 +26,8 @@ namespace SpaceInvaders
         public App(Action<IServiceCollection> configurePlatform)
         {
             InitializeComponent();
+            Current.On<Xamarin.Forms.PlatformConfiguration.Android>()
+                   .UseWindowSoftInputModeAdjust(WindowSoftInputModeAdjust.Resize);
 
             Services = BuildServiceProvider(configurePlatform);
 
@@ -111,6 +114,12 @@ namespace SpaceInvaders
                 modalStack[modalStack.Count - 1] is UpdatePromptPage updatePromptPage)
             {
                 updatePromptPage.HandleAppResumed();
+                return;
+            }
+
+            if (Shell.Current?.CurrentPage is MenuPage menuPage)
+            {
+                menuPage.HandleAppResumed();
             }
         }
     }

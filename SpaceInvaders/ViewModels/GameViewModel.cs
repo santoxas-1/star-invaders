@@ -108,6 +108,11 @@ namespace SpaceInvaders.ViewModels
                     NotifyTopHudProperties();
                     OnPropertyChanged(nameof(ShowDialogBar));
                     OnPropertyChanged(nameof(ShowResultsButton));
+                    OnPropertyChanged(nameof(ShowGameOverStats));
+                    OnPropertyChanged(nameof(IsNewRecord));
+                    OnPropertyChanged(nameof(GameOverScoreText));
+                    OnPropertyChanged(nameof(GameOverWave));
+                    OnPropertyChanged(nameof(GameOverBestScoreText));
                 }
             }
         }
@@ -150,6 +155,16 @@ namespace SpaceInvaders.ViewModels
             _dialog.IsVisible && !_isPaused && !_isCountingDown && !_isGameOver && !_isTutorialCompletedModal;
 
         public bool ShowResultsButton => !IsTutorial && IsGameOver;
+        public bool ShowGameOverStats => !IsTutorial && IsGameOver;
+        public bool IsNewRecord => !IsTutorial && IsGameOver && _lastRunIsNewRecord;
+        public string GameOverScoreText => Director.Score.ToString("N0", CurrentCulture);
+        public int GameOverWave => Math.Max(1, Director.ArcadeWaveNumber);
+        public string GameOverBestScoreText => Math.Max(_scoreService?.SessionBestScore ?? 0, Director.Score).ToString("N0", CurrentCulture);
+        public string NewRecordBadgeText => _loc["Results_NewRecord"];
+        public string YourScoreLabel => _loc["Results_YourScore"];
+        public string WavesClearedLabel => _loc["Results_WavesCleared"];
+        public string SessionRecordLabel => _loc["Results_SessionRecord"];
+        public string PauseButtonA11yName => _loc["A11y_Pause"];
         public bool HighlightPauseButton => ShowPauseButton && Director.HighlightPauseButton;
         public bool ShowDebugButton => DebugSettings.Enabled;
 
@@ -356,6 +371,13 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(GameOverSubtitle));
             OnPropertyChanged(nameof(RetryText));
             OnPropertyChanged(nameof(ResultsText));
+            OnPropertyChanged(nameof(GameOverScoreText));
+            OnPropertyChanged(nameof(GameOverBestScoreText));
+            OnPropertyChanged(nameof(NewRecordBadgeText));
+            OnPropertyChanged(nameof(YourScoreLabel));
+            OnPropertyChanged(nameof(WavesClearedLabel));
+            OnPropertyChanged(nameof(SessionRecordLabel));
+            OnPropertyChanged(nameof(PauseButtonA11yName));
             OnPropertyChanged(nameof(TutorialDoneTitle));
             OnPropertyChanged(nameof(TutorialDoneSubtitle));
             OnPropertyChanged(nameof(ConfirmRestartTitle));

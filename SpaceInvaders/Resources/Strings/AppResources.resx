@@ -273,7 +273,7 @@
     <value>А справа — твой силовой щит. Он первым принимает урон и перезаряжается спустя пару секунд без попаданий.</value>
   </data>
   <data name="Tut_Step1_ExplainSettings" xml:space="preserve">
-    <value>Сверху слева — кнопка настроек и паузы. Нажми её в любой момент, если нужно передохнуть или выйти в меню.</value>
+    <value>Сверху слева — кнопка паузы и настроек. Нажми её в любой момент, если нужно передохнуть или выйти в меню.</value>
   </data>
   <data name="Tut_Step2_Spawn" xml:space="preserve">
     <value>Стоп... Откуда здесь цели? Сканер... Ох. Это не голограммы — настоящие разведчики Роя! Разбери их, пока щиты держат!</value>
@@ -770,13 +770,13 @@
     <value>МОЁ МЕСТО</value>
   </data>
   <data name="Scores_CallsignBtn" xml:space="preserve">
-    <value>ПОЗЫВНОЙ</value>
+    <value>Сменить позывной</value>
   </data>
   <data name="Scores_OfflineStatus" xml:space="preserve">
     <value>Нет сети — показаны локальные рекорды</value>
   </data>
   <data name="Scores_OnlineStatusFormat" xml:space="preserve">
-    <value>Мировой топ • Позывной: {0}</value>
+    <value>Позывной: {0}</value>
   </data>
   <data name="Scores_CallsignNotSet" xml:space="preserve">
     <value>не задан</value>
@@ -912,5 +912,42 @@
   </data>
   <data name="Debug_EndlessInvalidSeed" xml:space="preserve">
     <value>Введите целое неотрицательное число для seed</value>
+  </data>
+  <data name="Scores_TabOnline" xml:space="preserve">
+    <value>Мировой топ</value>
+  </data>
+  <data name="Scores_TabLocal" xml:space="preserve">
+    <value>Мои рекорды</value>
+  </data>
+  <data name="Scores_RunsLabel" xml:space="preserve">
+    <value>ВЫЛЕТЫ</value>
+  </data>
+  <data name="Scores_BadgeOnline" xml:space="preserve">
+    <value>ОНЛАЙН</value>
+  </data>
+  <data name="Scores_BadgeOffline" xml:space="preserve">
+    <value>ОФФЛАЙН</value>
+  </data>
+  <data name="Scores_EmptyLocal" xml:space="preserve">
+    <value>Локальных рекордов пока нет.
+Сыграйте в бесконечный режим!</value>
+  </data>
+  <data name="Debug_TabTutorial" xml:space="preserve">
+    <value>Обучение</value>
+  </data>
+  <data name="Debug_TabWaves" xml:space="preserve">
+    <value>Волны</value>
+  </data>
+  <data name="Debug_TabUpdates" xml:space="preserve">
+    <value>Обновления</value>
+  </data>
+  <data name="Debug_TabProfile" xml:space="preserve">
+    <value>Профиль</value>
+  </data>
+  <data name="A11y_Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="A11y_Refresh" xml:space="preserve">
+    <value>Обновить таблицу</value>
   </data>
 </root>

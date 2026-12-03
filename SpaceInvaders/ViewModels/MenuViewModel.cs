@@ -41,6 +41,9 @@ namespace SpaceInvaders.ViewModels
         private int _savedEndlessWave = 1;
         private int _savedEndlessScore;
         private string _debugAlertMessage = string.Empty;
+        private bool _targetBannerHidden;
+        private float _bannerHideProgress;
+        private float _starImpulseRemaining;
 
         public event Action RequestInvalidateBackground;
         public event Action RequestContinueEndless;
@@ -461,12 +464,51 @@ namespace SpaceInvaders.ViewModels
 
         public void StopBackgroundLoop() => _loop.Stop();
 
+        public void SetPanelOverlayActive(bool active, bool pulseStars = true)
+        {
+            _targetBannerHidden = active;
+            if (pulseStars)
+            {
+                _starImpulseRemaining = 0.30f;
+            }
+        }
+
         private void StepBackground(double dt)
         {
             float vh = (float)GameConfig.VirtualHeight;
             if (vh <= 0) vh = 640f;
 
-            _background.Update((float)dt, (float)GameConfig.VirtualWidth, vh);
+            float fdt = (float)dt;
+            float target = _targetBannerHidden ? 1f : 0f;
+            if (Math.Abs(_bannerHideProgress - target) > 0.001f)
+            {
+                float step = fdt / 0.22f;
+                if (_bannerHideProgress < target)
+                {
+                    _bannerHideProgress = Math.Min(1f, _bannerHideProgress + step);
+                }
+                else
+                {
+                    _bannerHideProgress = Math.Max(0f, _bannerHideProgress - step);
+                }
+            }
+            else
+            {
+                _bannerHideProgress = target;
+            }
+
+            if (_starImpulseRemaining > 0f)
+            {
+                _starImpulseRemaining = Math.Max(0f, _starImpulseRemaining - fdt);
+                float ratio = _starImpulseRemaining / 0.30f;
+                _background.SpeedMultiplier = 1f + 2.8f * ratio * ratio;
+            }
+            else
+            {
+                _background.SpeedMultiplier = 1f;
+            }
+
+            _background.Update(fdt, (float)GameConfig.VirtualWidth, vh);
             RequestInvalidateBackground?.Invoke();
         }
 
@@ -490,21 +532,26 @@ namespace SpaceInvaders.ViewModels
             float vw = (float)GameConfig.VirtualWidth;
             _background.Draw(canvas, vw, virtualHeight);
 
-            if (_bannerBitmap != null)
+            byte bannerAlpha = (byte)Math.Round(255f * (1f - _bannerHideProgress));
+            if (_bannerBitmap != null && bannerAlpha > 2)
             {
                 var srcRect = new SKRect(44, 10, _bannerBitmap.Width - 44, _bannerBitmap.Height - 8);
                 float dstW = vw * 0.92f;
                 float dstH = 140f;
                 float floatY = (float)Math.Sin(_background.AnimTime * 1.7f) * 3.0f;
+                float easedHide = _bannerHideProgress * (2f - _bannerHideProgress);
+                float bannerOffsetY = -170f * easedHide;
                 float cx = vw * 0.5f;
-                float cy = virtualHeight * 0.205f + floatY;
+                float cy = virtualHeight * 0.205f + floatY + bannerOffsetY;
 
                 float glowPulse = 0.75f + 0.25f * (float)Math.Sin(_background.AnimTime * 2.4f);
+                byte glowAlpha = (byte)(36 * glowPulse * (1f - _bannerHideProgress));
                 _bannerGlowPaint.Color = _loadedLang == "en"
-                    ? new SKColor(0, 210, 255, (byte)(36 * glowPulse))
-                    : new SKColor(255, 140, 30, (byte)(36 * glowPulse));
+                    ? new SKColor(0, 210, 255, glowAlpha)
+                    : new SKColor(255, 140, 30, glowAlpha);
                 canvas.DrawOval(cx, cy, dstW * 0.46f, dstH * 0.48f, _bannerGlowPaint);
 
+                _bannerPaint.Color = new SKColor(255, 255, 255, bannerAlpha);
                 var dstRect = new SKRect(cx - dstW * 0.5f, cy - dstH * 0.5f, cx + dstW * 0.5f, cy + dstH * 0.5f);
                 canvas.DrawBitmap(_bannerBitmap, srcRect, dstRect, _bannerPaint);
             }

@@ -1,16 +1,17 @@
-using System.ComponentModel;
-using SpaceInvaders.Controls;
-using SpaceInvaders.ViewModels;
+using SpaceInvaders.Services;
+using SpaceInvaders.Views.Panels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Модальный экран таблицы рекордов с анимированным оверлеем позывного
+    // Модальный хост таблицы рекордов
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class ScoresPage : ContentPage
     {
-        private readonly ScoresViewModel _viewModel;
+        private readonly INavigationService _navigation;
+        private readonly ScoresPanelView _panel;
+        private bool _isClosing;
 
         public ScoresPage()
         {
@@ -18,51 +19,31 @@ namespace SpaceInvaders.Views
             NavigationPage.SetHasNavigationBar(this, false);
             Shell.SetNavBarIsVisible(this, false);
 
-            _viewModel = App.GetService<ScoresViewModel>() ?? new ScoresViewModel();
-            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
-            BindingContext = _viewModel;
+            _navigation = App.GetService<INavigationService>() ?? new NavigationService();
+            _panel = new ScoresPanelView(OnRequestClose);
+            HostContainer.Content = _panel;
         }
 
-        private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
-        {
-            if (_viewModel == null || e.PropertyName != nameof(ScoresViewModel.IsCallsignPromptVisible))
-            {
-                return;
-            }
-
-            Device.BeginInvokeOnMainThread(async () =>
-            {
-                if (_viewModel.IsCallsignPromptVisible)
-                {
-                    await OverlayAnimator.ShowAsync(CallsignOverlay, CallsignCard);
-                }
-                else
-                {
-                    await OverlayAnimator.HideAsync(CallsignOverlay, CallsignCard);
-                }
-            });
-        }
-
-        protected override async void OnAppearing()
+        protected override void OnAppearing()
         {
             base.OnAppearing();
-            if (_viewModel != null)
-            {
-                _viewModel.ResetCloseGuard();
-                await _viewModel.LoadScoresAsync();
-            }
+            _isClosing = false;
+            _panel.OnPanelAppearing();
         }
 
-        protected override bool OnBackButtonPressed()
+        protected override void OnDisappearing()
         {
-            if (_viewModel != null && _viewModel.IsCallsignPromptVisible)
-            {
-                _viewModel.SkipCallsignCommand?.Execute(null);
-                return true;
-            }
+            base.OnDisappearing();
+            _panel.OnPanelDisappearing();
+        }
 
-            _viewModel?.BackToMenuCommand?.Execute(null);
-            return true;
+        protected override bool OnBackButtonPressed() => _panel.OnBackButtonPressed();
+
+        private async void OnRequestClose()
+        {
+            if (_isClosing) return;
+            _isClosing = true;
+            await _navigation.PopModalAsync(true);
         }
     }
 }

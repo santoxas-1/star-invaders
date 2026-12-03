@@ -3,39 +3,58 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="SpaceInvaders.App">
     <Application.Resources>
-        <!-- Палитра цветов для светлой и тёмной тем оформления -->
-        <Color x:Key="LightBackgroundColor">#F2F6FB</Color>
-        <Color x:Key="DarkBackgroundColor">#0B1018</Color>
+        <!-- Фон приложения всегда живой космос #050811; тема перекрашивает только карточки, вкладки, кнопки и текст -->
+        <Color x:Key="LightBackgroundColor">#050811</Color>
+        <Color x:Key="DarkBackgroundColor">#050811</Color>
 
-        <Color x:Key="LightCardColor">#FFFFFF</Color>
-        <Color x:Key="DarkCardColor">#151C26</Color>
+        <!-- Одинаковая ~85% матовая плотность (0xD8) для светлого «ледяного» и тёмного космического стекла -->
+        <Color x:Key="LightCardColor">#D8F4F8FC</Color>
+        <Color x:Key="DarkCardColor">#D8111824</Color>
 
-        <Color x:Key="LightBorderColor">#D0DCE8</Color>
-        <Color x:Key="DarkBorderColor">#283445</Color>
+        <Color x:Key="LightBorderColor">#A8CBD5E1</Color>
+        <Color x:Key="DarkBorderColor">#447DD3FC</Color>
 
         <Color x:Key="LightTextColor">#16202A</Color>
         <Color x:Key="DarkTextColor">#F0F6FC</Color>
 
-        <Color x:Key="LightSecondaryTextColor">#576574</Color>
-        <Color x:Key="DarkSecondaryTextColor">#8B9BB0</Color>
+        <Color x:Key="LightSecondaryTextColor">#3F4E5E</Color>
+        <Color x:Key="DarkSecondaryTextColor">#94A3B8</Color>
 
-        <!-- Стеклянные кнопки с высоким контрастом в обеих темах -->
-        <Color x:Key="LightPrimaryGlassFill">#1F6FEB</Color>
-        <Color x:Key="DarkPrimaryGlassFill">#227DD3FC</Color>
-        <Color x:Key="LightPrimaryGlassBorder">#1557C0</Color>
-        <Color x:Key="DarkPrimaryGlassBorder">#70BAE6FD</Color>
+        <!-- Контрастные акценты внутри карточек в обеих темах -->
+        <Color x:Key="LightGoldTextColor">#7A4800</Color>
+        <Color x:Key="DarkGoldTextColor">#F5B700</Color>
+
+        <Color x:Key="LightSkyTextColor">#0958D9</Color>
+        <Color x:Key="DarkSkyTextColor">#7DD3FC</Color>
+
+        <Color x:Key="LightGreenTextColor">#146C2E</Color>
+        <Color x:Key="DarkGreenTextColor">#3FB950</Color>
+
+        <Color x:Key="LightRedTextColor">#B91C1C</Color>
+        <Color x:Key="DarkRedTextColor">#F85149</Color>
+
+        <!-- Цвета для элементов прямо поверх тёмного космоса (шапки, подзаголовки, верхние вкладки) -->
+        <Color x:Key="SpaceGoldTitleColor">#F5B700</Color>
+        <Color x:Key="SpaceSkyTitleColor">#7DD3FC</Color>
+        <Color x:Key="SpaceSubtitleColor">#CBD5E1</Color>
+
+        <!-- Стеклянные кнопки без бликов (в Светлой теме — 85% матовое светлое стекло на космосе) -->
+        <Color x:Key="LightPrimaryGlassFill">#E61F6FEB</Color>
+        <Color x:Key="DarkPrimaryGlassFill">#247DD3FC</Color>
+        <Color x:Key="LightPrimaryGlassBorder">#99BAE6FD</Color>
+        <Color x:Key="DarkPrimaryGlassBorder">#78BAE6FD</Color>
         <Color x:Key="LightPrimaryGlassText">#FFFFFF</Color>
         <Color x:Key="DarkPrimaryGlassText">#F0F6FC</Color>
 
-        <Color x:Key="LightSecondaryGlassFill">#E6EEF6</Color>
-        <Color x:Key="DarkSecondaryGlassFill">#1E8B9BB0</Color>
-        <Color x:Key="LightSecondaryGlassBorder">#BCCAD9</Color>
+        <Color x:Key="LightSecondaryGlassFill">#D8F4F8FC</Color>
+        <Color x:Key="DarkSecondaryGlassFill">#208B9BB0</Color>
+        <Color x:Key="LightSecondaryGlassBorder">#A8CBD5E1</Color>
         <Color x:Key="DarkSecondaryGlassBorder">#558B9BB0</Color>
-        <Color x:Key="LightSecondaryGlassText">#1F2B37</Color>
+        <Color x:Key="LightSecondaryGlassText">#16202A</Color>
         <Color x:Key="DarkSecondaryGlassText">#C9D6E5</Color>
 
-        <Color x:Key="LightPillFill">#EEF3F8</Color>
-        <Color x:Key="DarkPillFill">#0E141D</Color>
+        <Color x:Key="LightPillFill">#C8E2E8F0</Color>
+        <Color x:Key="DarkPillFill">#CC0A101A</Color>
 
         <Color x:Key="GoldColor">#F5B700</Color>
         <Color x:Key="SilverColor">#9FB0C4</Color>
@@ -44,5 +63,30 @@
         <Color x:Key="BlueColor">#1F6FEB</Color>
         <Color x:Key="SkyColor">#58A6FF</Color>
         <Color x:Key="RedColor">#DA3633</Color>
+
+        <!-- Базовые стили матовых карточек и типографики -->
+        <Style x:Key="CardFrameStyle" TargetType="Frame">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}" />
+            <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="HasShadow" Value="False" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+
+        <Style x:Key="EntryBoxFrameStyle" TargetType="Frame">
+            <Setter Property="BackgroundColor" Value="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}" />
+            <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="HasShadow" Value="False" />
+            <Setter Property="Padding" Value="12,4" />
+        </Style>
+
+        <!-- Заголовок секции поверх открытого космоса всегда яркий -->
+        <Style x:Key="SectionHeaderLabelStyle" TargetType="Label">
+            <Setter Property="TextColor" Value="{StaticResource SpaceSkyTitleColor}" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="CharacterSpacing" Value="1.1" />
+        </Style>
     </Application.Resources>
 </Application>

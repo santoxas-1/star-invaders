@@ -280,3 +280,9 @@ error MSB3021: Unable to copy file "..." to "...". The process cannot access the
    Get-Process MSBuild, VBCSCompiler -ErrorAction SilentlyContinue | Stop-Process -Force
    ```
    При повторении на открытой VS — попросить пользователя остановить отладку (Shift+F5) или перезапустить сборку из VS.
+
+### G8. Пустой экран при повторном открытии `SlidePanelHost` на Android (`Grid.IsVisible = false -> true`)
+
+**Симптом:** первый вызов `SlidePanelHost.PushAsync(panel)` отрисовывается штатно, а после `PopAsync()` каждый последующий `PushAsync(...)` сдвигает базовое меню вверх, но новая панель остаётся полностью невидимой на фоне звёзд (без исключений в logcat).
+**Причина:** в Xamarin.Forms 5 на Android переключение `Grid.IsVisible = false` после `Children.Remove`, а затем синхронное `Children.Add(panel)` + `IsVisible = true` с немедленным запуском `TranslateTo`/`FadeTo` попадает в кэш замеров контейнера, и новая дочерняя панель не получает раскладки до старта анимации.
+**Лечение:** держать контейнер `PanelHostGrid` всегда с `IsVisible="True"` и переключать только `InputTransparent` (`true` при пустом стеке, `false` при открытой панели), задавать явные `FillAndExpand` и вызывать `await Task.Yield()` после `Children.Add(panel)` до анимации. (Для скриншотов на Windows через ADB дополнительно использовать `adb shell screencap -p /sdcard/shot.png` + `adb pull`, так как `adb exec-out` в PowerShell 5.1 портит бинарный PNG перекодировкой.)

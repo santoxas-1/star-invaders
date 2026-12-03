@@ -29,6 +29,7 @@ namespace SpaceInvaders.ViewModels
         private bool _isClosing;
         private string _updateStatusText;
         private Color _updateStatusColor = Color.FromHex("#8B9BB0");
+        private readonly Action<string> _languageChangedHandler;
 
         public ImageSource AppIconSource { get; }
 
@@ -100,6 +101,9 @@ namespace SpaceInvaders.ViewModels
         public ICommand BackToMenuCommand { get; }
         public ICommand CheckUpdatesCommand { get; }
 
+        public Action BackToMenuCommandOverride { get; set; }
+        public Action<AppUpdateInfo> OpenUpdatePromptOverride { get; set; }
+
         public AboutViewModel() : this(
             App.GetService<INavigationService>(),
             App.GetService<ILocalizationService>(),
@@ -117,9 +121,10 @@ namespace SpaceInvaders.ViewModels
             _updateService = updateService;
             AppIconSource = ImageSource.FromResource(AppIconResource, typeof(AboutViewModel).Assembly);
 
+            _languageChangedHandler = _ => RefreshLocalizedContent();
             if (_localization != null)
             {
-                _localization.LanguageChanged += _ => RefreshLocalizedContent();
+                _localization.LanguageChanged += _languageChangedHandler;
             }
 
             RefreshLocalizedContent();
@@ -128,6 +133,12 @@ namespace SpaceInvaders.ViewModels
             {
                 if (_isClosing) return;
                 _isClosing = true;
+                Cleanup();
+                if (BackToMenuCommandOverride != null)
+                {
+                    BackToMenuCommandOverride.Invoke();
+                    return;
+                }
                 if (_navigation != null)
                 {
                     await _navigation.PopModalAsync(true);
@@ -135,6 +146,14 @@ namespace SpaceInvaders.ViewModels
             });
 
             CheckUpdatesCommand = new Command(async () => await CheckUpdatesAsync());
+        }
+
+        public void Cleanup()
+        {
+            if (_localization != null && _languageChangedHandler != null)
+            {
+                _localization.LanguageChanged -= _languageChangedHandler;
+            }
         }
 
         public void ResetCloseGuard()
@@ -157,12 +176,16 @@ namespace SpaceInvaders.ViewModels
                 var result = await _updateService.CheckForUpdatesAsync();
                 if (result.Status == UpdateCheckStatus.UpdateAvailable && result.UpdateInfo != null)
                 {
-                    UpdateStatusColor = Color.FromHex("#238636");
+                    UpdateStatusColor = GetStatusColor(isSuccess: true);
                     UpdateStatusText = string.Format(
                         Loc("About_UpdateFoundFormat", "Доступна версия v{0}"),
                         result.UpdateInfo.VersionName);
 
-                    if (_navigation != null)
+                    if (OpenUpdatePromptOverride != null)
+                    {
+                        OpenUpdatePromptOverride.Invoke(result.UpdateInfo);
+                    }
+                    else if (_navigation != null)
                     {
                         await _navigation.PushUpdateModalAsync(result.UpdateInfo);
                     }
@@ -171,12 +194,12 @@ namespace SpaceInvaders.ViewModels
 
                 if (result.Status == UpdateCheckStatus.Error)
                 {
-                    UpdateStatusColor = Color.FromHex("#DA3633");
+                    UpdateStatusColor = GetStatusColor(isSuccess: false);
                     UpdateStatusText = Loc("About_UpdateError", "Не удалось проверить обновления. Проверьте интернет.");
                     return;
                 }
 
-                UpdateStatusColor = Color.FromHex("#238636");
+                UpdateStatusColor = GetStatusColor(isSuccess: true);
                 string channelKey = DebugSettings.EffectiveUpdateChannel == UpdateChannel.Developer
                     ? "About_UpdateUpToDateDev"
                     : "About_UpdateUpToDate";
@@ -219,6 +242,11 @@ namespace SpaceInvaders.ViewModels
                     ShowDivider = i < specs.Length - 1
                 });
             }
+        }
+
+        private static Color GetStatusColor(bool isSuccess)
+        {
+            return isSuccess ? Color.FromHex("#3FB950") : Color.FromHex("#F85149");
         }
 
         private string Loc(string key, string fallback)

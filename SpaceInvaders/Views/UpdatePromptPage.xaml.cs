@@ -1,15 +1,18 @@
 using SpaceInvaders.Models;
-using SpaceInvaders.ViewModels;
+using SpaceInvaders.Services;
+using SpaceInvaders.Views.Panels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Модальный экран предложения и загрузки обновления игры
+    // Модальный хост предложения и загрузки обновления игры
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class UpdatePromptPage : ContentPage
     {
-        private readonly UpdatePromptViewModel _viewModel;
+        private readonly INavigationService _navigation;
+        private readonly UpdatePromptPanelView _panel;
+        private bool _isClosing;
 
         public UpdatePromptPage(AppUpdateInfo updateInfo)
         {
@@ -17,37 +20,36 @@ namespace SpaceInvaders.Views
             NavigationPage.SetHasNavigationBar(this, false);
             Shell.SetNavBarIsVisible(this, false);
 
-            _viewModel = new UpdatePromptViewModel(updateInfo);
-            BindingContext = _viewModel;
+            _navigation = App.GetService<INavigationService>() ?? new NavigationService();
+            _panel = new UpdatePromptPanelView(updateInfo, OnRequestClose);
+            HostContainer.Content = _panel;
         }
 
         protected override void OnAppearing()
         {
             base.OnAppearing();
-            _viewModel.HandlePageAppearing();
+            _isClosing = false;
+            _panel.OnPanelAppearing();
         }
 
         public void HandleAppResumed()
         {
-            _viewModel.RefreshPermissionState();
+            _panel.HandleAppResumed();
         }
 
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
-            _viewModel.HandlePageDisappearing();
+            _panel.OnPanelDisappearing();
         }
 
-        protected override bool OnBackButtonPressed()
-        {
-            if (_viewModel.IsDownloadingState)
-            {
-                _viewModel.CancelDownload();
-                return true;
-            }
+        protected override bool OnBackButtonPressed() => _panel.OnBackButtonPressed();
 
-            _viewModel.LaterCommand?.Execute(null);
-            return true;
+        private async void OnRequestClose()
+        {
+            if (_isClosing) return;
+            _isClosing = true;
+            await _navigation.PopModalAsync(true);
         }
     }
 }

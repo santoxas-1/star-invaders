@@ -1,0 +1,222 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Resources;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SpaceInvaders.Models;
+using SpaceInvaders.Services;
+using SpaceInvaders.ViewModels;
+using Xamarin.Forms;
+
+namespace SpaceInvaders.Tests
+{
+    [TestClass]
+    public class UiRedesignTests
+    {
+        private sealed class FakeScoreService : IScoreService
+        {
+            public List<ScoreRecord> Records { get; } = new List<ScoreRecord>();
+            public int SessionBestScore { get; private set; }
+
+            public void UpdateSessionScore(int score)
+            {
+                if (score > SessionBestScore) SessionBestScore = score;
+            }
+
+            public Task<ScoreRecord> SaveGameScoreAsync(int score, int wave)
+            {
+                UpdateSessionScore(score);
+                var rec = new ScoreRecord { Score = score, Wave = wave, DateUtc = DateTime.UtcNow.ToString("o") };
+                Records.Add(rec);
+                return Task.FromResult(rec);
+            }
+
+            public Task<List<ScoreRecord>> GetTopScoresAsync(int limit = 10) =>
+                Task.FromResult(new List<ScoreRecord>(Records));
+        }
+
+        private sealed class FakeOnlineService : IOnlineLeaderboardService
+        {
+            public OnlineLeaderboardSnapshot Snapshot { get; set; }
+            public Task<bool> UpdatePlayerNameAsync(string callsign, CancellationToken ct = default) => Task.FromResult(true);
+            public Task<bool> SubmitScoreAsync(int score, int wave, CancellationToken ct = default) => Task.FromResult(true);
+            public Task<bool> FlushPendingScoreAsync(CancellationToken ct = default) => Task.FromResult(true);
+            public Task<OnlineLeaderboardSnapshot> GetLeaderboardAsync(int count = 50, CancellationToken ct = default) =>
+                Task.FromResult(Snapshot);
+        }
+
+        private sealed class FakeThemeService : IThemeService
+        {
+            public string CurrentTheme { get; private set; } = "dark";
+            public event Action<string> ThemeChanged;
+            public void SetTheme(string theme)
+            {
+                CurrentTheme = theme;
+                ThemeChanged?.Invoke(theme);
+            }
+        }
+
+        private sealed class SwitchableLocService : ILocalizationService
+        {
+            private readonly ResourceManager _rm = new ResourceManager(
+                "SpaceInvaders.Resources.Strings.AppResources",
+                typeof(MenuViewModel).Assembly);
+
+            private string _lang = "ru";
+            public event Action<string> LanguageChanged;
+            public string CurrentLanguage => _lang;
+            public CultureInfo CurrentCulture => new CultureInfo(_lang == "en" ? "en-US" : "ru-RU");
+
+            public void SetLanguage(string languageCode)
+            {
+                _lang = languageCode;
+                LanguageChanged?.Invoke(languageCode);
+            }
+
+            public string GetString(string key) => _rm.GetString(key, CurrentCulture);
+            public ImageSource GetBannerImage() => null;
+        }
+
+        [TestMethod]
+        public async Task ScoresViewModel_SwitchesBetweenOnlineAndLocalTabs_AndSetsRankContrast()
+        {
+            var scoreService = new FakeScoreService();
+            await scoreService.SaveGameScoreAsync(1800, 6);
+
+            var online = new FakeOnlineService
+            {
+                Snapshot = new OnlineLeaderboardSnapshot
+                {
+                    IsOnline = true,
+                    TopEntries = new List<OnlineLeaderboardEntry>
+                    {
+                        new OnlineLeaderboardEntry { Rank = 1, Score = 5000, Wave = 12, PlayerName = "Ace" },
+                        new OnlineLeaderboardEntry { Rank = 4, Score = 1200, Wave = 3, PlayerName = "Rook" }
+                    }
+                }
+            };
+
+            var vm = new ScoresViewModel(scoreService, null, new SwitchableLocService(), online, null);
+            Assert.AreEqual(2, vm.ModeTabs.Count);
+            Assert.IsTrue(vm.IsOnlineTabSelected);
+
+            await vm.LoadScoresAsync();
+            Assert.IsTrue(vm.IsOnlineMode);
+            Assert.AreEqual(2, vm.Scores.Count);
+            Assert.AreEqual(Color.FromHex("#16202A"), vm.Scores[0].RankTextColor);
+            Assert.AreEqual(Color.White, vm.Scores[1].RankTextColor);
+
+            vm.SelectedTabKey = "local";
+            await Task.Delay(50);
+            Assert.IsFalse(vm.IsOnlineTabSelected);
+            Assert.IsFalse(vm.IsOnlineMode);
+            Assert.AreEqual(1, vm.Scores.Count);
+            Assert.AreEqual(1800, vm.Scores[0].Score);
+            Assert.IsFalse(vm.ShowEmptyState);
+        }
+
+        [TestMethod]
+        public async Task ScoresViewModel_InvalidCallsign_TriggersErrorShakeEvent()
+        {
+            var vm = new ScoresViewModel(new FakeScoreService(), null, new SwitchableLocService(), new FakeOnlineService(), null);
+            int shakes = 0;
+            vm.RequestCallsignErrorShake += () => shakes++;
+
+            vm.CallsignDraft = "A";
+            await vm.SaveCallsignAndReloadAsync();
+
+            Assert.AreEqual(1, shakes);
+            Assert.IsTrue(vm.HasCallsignError);
+        }
+
+        [TestMethod]
+        public void SettingsViewModel_ExposesTabLists_RebuildsOnLanguageChange_AndUnsubscribesOnCleanup()
+        {
+            var theme = new FakeThemeService();
+            var loc = new SwitchableLocService();
+            var vm = new SettingsViewModel(theme, loc);
+
+            Assert.AreEqual(3, vm.ThemeTabs.Count);
+            Assert.AreEqual(2, vm.LanguageTabs.Count);
+            Assert.AreEqual(2, vm.ControlSchemeTabs.Count);
+            Assert.AreEqual("Тёмная", vm.ThemeTabs[0].Title);
+
+            vm.SelectedLanguageKey = "en";
+            Assert.AreEqual("Dark", vm.ThemeTabs[0].Title);
+
+            vm.Cleanup();
+            loc.SetLanguage("ru");
+            Assert.AreEqual("Dark", vm.ThemeTabs[0].Title);
+        }
+
+        [TestMethod]
+        public void DebugMenuViewModel_ManagesFourTabsExclusively()
+        {
+            var vm = new DebugMenuViewModel(new SwitchableLocService(), new FakeThemeService());
+            Assert.AreEqual(4, vm.DebugTabs.Count);
+            Assert.IsTrue(vm.IsTutorialTabSelected);
+            Assert.IsFalse(vm.IsEndlessTabSelected);
+
+            vm.SelectedTabKey = "endless";
+            Assert.IsFalse(vm.IsTutorialTabSelected);
+            Assert.IsTrue(vm.IsEndlessTabSelected);
+            Assert.IsFalse(vm.IsUpdatesTabSelected);
+            Assert.IsFalse(vm.IsProfileTabSelected);
+
+            vm.SelectedTabKey = "profile";
+            Assert.IsTrue(vm.IsProfileTabSelected);
+            Assert.IsFalse(vm.IsEndlessTabSelected);
+        }
+
+        [TestMethod]
+        public void OnScreenControlsLayout_LeftAndRightHitBoxes_DoNotOverlap()
+        {
+            const float vh = 640f;
+            var left = OnScreenControlsLayout.GetLeftButtonRect(vh);
+            var right = OnScreenControlsLayout.GetRightButtonRect(vh);
+
+            float leftMaxX = left.X + left.Width + OnScreenControlsLayout.TouchPadding;
+            float rightMinX = right.X - OnScreenControlsLayout.TouchPadding;
+            Assert.IsTrue(leftMaxX < rightMinX, $"Left ({leftMaxX}) and Right ({rightMinX}) touch zones must not overlap");
+        }
+
+        [TestMethod]
+        public void NewLocalizationKeys_ExistInBothRussianAndEnglish()
+        {
+            var loc = new SwitchableLocService();
+            string[] keys =
+            {
+                "Scores_TabOnline", "Scores_TabLocal", "Scores_RunsLabel",
+                "Scores_BadgeOnline", "Scores_BadgeOffline", "Scores_EmptyLocal",
+                "Debug_TabTutorial", "Debug_TabWaves", "Debug_TabUpdates", "Debug_TabProfile",
+                "A11y_Pause", "A11y_Refresh"
+            };
+
+            foreach (string key in keys)
+            {
+                loc.SetLanguage("ru");
+                Assert.IsFalse(string.IsNullOrWhiteSpace(loc.GetString(key)), $"Missing RU key: {key}");
+
+                loc.SetLanguage("en");
+                Assert.IsFalse(string.IsNullOrWhiteSpace(loc.GetString(key)), $"Missing EN key: {key}");
+            }
+        }
+
+        [TestMethod]
+        public void MenuViewModel_SetPanelOverlayActive_DrawsBackgroundCleanly()
+        {
+            var vm = new MenuViewModel(null, new SwitchableLocService());
+            using (var surface = SkiaSharp.SKSurface.Create(new SkiaSharp.SKImageInfo(120, 200)))
+            {
+                vm.SetPanelOverlayActive(true);
+                vm.DrawBackground(surface.Canvas, 120, 200);
+
+                vm.SetPanelOverlayActive(false, pulseStars: false);
+                vm.DrawBackground(surface.Canvas, 120, 200);
+            }
+            vm.StopBackgroundLoop();
+        }
+    }
+}
