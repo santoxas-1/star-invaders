@@ -469,7 +469,7 @@ namespace SpaceInvaders.ViewModels
             _targetBannerHidden = active;
             if (pulseStars)
             {
-                _starImpulseRemaining = 0.30f;
+                _starImpulseRemaining = 0.48f;
             }
         }
 
@@ -482,7 +482,7 @@ namespace SpaceInvaders.ViewModels
             float target = _targetBannerHidden ? 1f : 0f;
             if (Math.Abs(_bannerHideProgress - target) > 0.001f)
             {
-                float step = fdt / 0.22f;
+                float step = fdt / 0.35f;
                 if (_bannerHideProgress < target)
                 {
                     _bannerHideProgress = Math.Min(1f, _bannerHideProgress + step);
@@ -500,7 +500,7 @@ namespace SpaceInvaders.ViewModels
             if (_starImpulseRemaining > 0f)
             {
                 _starImpulseRemaining = Math.Max(0f, _starImpulseRemaining - fdt);
-                float ratio = _starImpulseRemaining / 0.30f;
+                float ratio = _starImpulseRemaining / 0.48f;
                 _background.SpeedMultiplier = 1f + 2.8f * ratio * ratio;
             }
             else

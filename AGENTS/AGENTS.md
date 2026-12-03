@@ -47,7 +47,7 @@
 | Пункт | Состояние |
 |---|---|
 | Текущая версия | **v0.6021** (`version.json`: `chat=6, build=21`, `versionCode=60021`) |
-| Тесты и схема `GameDraft` | **82** MSTest-тестов (`16` файлов, `SpaceInvaders.Tests`), `GameDraft.CurrentSchemaVersion = 2`, DEV-чекпоинтов: **17** |
+| Тесты и схема `GameDraft` | **84** MSTest-тестов (`16` файлов, `SpaceInvaders.Tests`), `GameDraft.CurrentSchemaVersion = 2`, DEV-чекпоинтов: **17** |
 | Стек | Xamarin.Forms `5.0.0.2196`, SkiaSharp `2.88.8`, Visual Studio 2022 Community `17.14.45` |
 <!-- AUTO-DOCS:END -->
 
@@ -85,7 +85,7 @@
 │   ├── Services\                BalanceService, BattleWorld, директоры, ИИ, GameFeel, БД, сеть, темы, локализация, навигация
 │   └── Resources\               Balance\ (*.json), Images\ (спрайты и слайды), Strings\ (RESX ru/en)
 ├── SpaceInvaders.Android\       Android-хед v13.0 (API 33), Signing.local.props.example
-├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0): 82 тестов в 16 файлах
+├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0): 84 тестов в 16 файлах
 ├── APK\                         локальный релизный APK (в .gitignore, кроме README.md)
 ├── balance\                     README.md, economy-and-upgrades.md, enemies-and-bosses.md, ships-and-weapons.md, timings.md, waves-and-drops.md + csv\*.csv (синхронизируются с Resources/Balance/*.json)
 ├── scripts\                     bump-version.ps1, clean-build.ps1, generate_assets.py, install-emulator.ps1, install-git-hooks.ps1, publish-release.ps1, sync-balance.ps1, sync-docs.ps1, sync_balance.py, sync_docs.py

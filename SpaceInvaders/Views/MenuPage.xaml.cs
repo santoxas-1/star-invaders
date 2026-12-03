@@ -178,7 +178,7 @@ namespace SpaceInvaders.Views
             if (_isNavigating || HasActiveOverlay) return;
             _isNavigating = true;
 
-            await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
             await _navigation.PushGameAsync(isTutorial: false, showCompletionModal: false);
         }
 
@@ -188,7 +188,7 @@ namespace SpaceInvaders.Views
             _isNavigating = true;
 
             NewGameConfirmOverlay.IsVisible = false;
-            await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
             await _navigation.PushGameAsync(isTutorial: false, showCompletionModal: false);
         }
 
@@ -215,7 +215,7 @@ namespace SpaceInvaders.Views
             _isNavigating = true;
 
             TutorialPromptOverlay.IsVisible = false;
-            await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
             await _navigation.PushIntroAsync();
         }
 
@@ -225,7 +225,7 @@ namespace SpaceInvaders.Views
             _isNavigating = true;
 
             TutorialPromptOverlay.IsVisible = false;
-            await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
             await _navigation.PushGameAsync(isTutorial: true, showCompletionModal: false);
         }
 
@@ -296,7 +296,7 @@ namespace SpaceInvaders.Views
                             if (_isNavigating) return;
                             _isNavigating = true;
                             _panelHost.ResetImmediate();
-                            await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+                            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
                             await _navigation.PushGameAsync(true, false, moment);
                         },
                         onPreviewSlide: async (isEpilogue, slideIndex) =>
@@ -310,7 +310,7 @@ namespace SpaceInvaders.Views
                     _isNavigating = true;
                     DebugSettings.SetPendingEndlessLaunch(wave, seed, formation);
                     _panelHost.ResetImmediate();
-                    await RootGrid.FadeTo(0, 170, Easing.CubicOut);
+                    await RootGrid.FadeTo(0, 260, Easing.CubicOut);
                     await _navigation.PushGameAsync(false, false, null);
                 }));
         }

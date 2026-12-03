@@ -190,6 +190,9 @@ namespace SpaceInvaders.Tests
             {
                 "Scores_TabOnline", "Scores_TabLocal", "Scores_RunsLabel",
                 "Scores_BadgeOnline", "Scores_BadgeOffline", "Scores_EmptyLocal",
+                "Scores_OfflineTitle", "Scores_OfflineHint", "Scores_BtnRetry", "Scores_BtnOpenLocal",
+                "Scores_CallsignA11yFormat", "Scores_CallsignUnsetA11y", "Scores_CallsignLockedA11yFormat",
+                "About_BtnUpToDate", "About_BtnUpToDateDev", "About_BtnUpdateError",
                 "Debug_TabTutorial", "Debug_TabWaves", "Debug_TabUpdates", "Debug_TabProfile",
                 "A11y_Pause", "A11y_Refresh"
             };
@@ -217,6 +220,87 @@ namespace SpaceInvaders.Tests
                 vm.DrawBackground(surface.Canvas, 120, 200);
             }
             vm.StopBackgroundLoop();
+        }
+
+        private sealed class DelayedOnlineService : IOnlineLeaderboardService
+        {
+            public TaskCompletionSource<OnlineLeaderboardSnapshot> Tcs { get; } = new TaskCompletionSource<OnlineLeaderboardSnapshot>();
+            public Task<bool> UpdatePlayerNameAsync(string callsign, CancellationToken ct = default) => Task.FromResult(true);
+            public Task<bool> SubmitScoreAsync(int score, int wave, CancellationToken ct = default) => Task.FromResult(true);
+            public Task<bool> FlushPendingScoreAsync(CancellationToken ct = default) => Task.FromResult(true);
+            public Task<OnlineLeaderboardSnapshot> GetLeaderboardAsync(int count = 50, CancellationToken ct = default) => Tcs.Task;
+        }
+
+        [TestMethod]
+        public async Task ScoresViewModel_SwitchingToLocalWhileOnlineInFlight_IgnoresStaleOnlineResponse()
+        {
+            var scoreService = new FakeScoreService();
+            await scoreService.SaveGameScoreAsync(2400, 9);
+            var online = new DelayedOnlineService();
+            var vm = new ScoresViewModel(scoreService, null, new SwitchableLocService(), online, null);
+
+            var initialLoad = vm.LoadScoresAsync();
+            Assert.IsTrue(vm.IsLoading);
+
+            vm.SelectedTabKey = "local";
+            await Task.Delay(50);
+
+            online.Tcs.SetResult(new OnlineLeaderboardSnapshot { IsOnline = false, ErrorMessage = "Timeout" });
+            await initialLoad;
+            await Task.Delay(50);
+
+            Assert.IsFalse(vm.IsOnlineTabSelected);
+            Assert.IsFalse(vm.ShowOfflineEmptyState);
+            Assert.AreEqual(1, vm.Scores.Count);
+            Assert.AreEqual(2400, vm.Scores[0].Score);
+        }
+
+        private sealed class FakeUpdateService : IUpdateService
+        {
+            public string CurrentVersionName => "0.6021";
+            public int CurrentVersionCode => 60021;
+            public UpdateCheckResult NextResult { get; set; }
+
+            public bool ShouldAutoCheckOnMenuAppear() => false;
+            public void MarkAutoCheckAttempted() { }
+            public void CleanupOldDownloads() { }
+
+            public Task<UpdateCheckResult> CheckForUpdatesAsync(CancellationToken ct = default) =>
+                Task.FromResult(NextResult);
+
+            public Task<string> DownloadUpdateAsync(AppUpdateInfo update, IProgress<UpdateDownloadProgress> progress = null, CancellationToken ct = default) =>
+                Task.FromResult<string>(null);
+        }
+
+        [TestMethod]
+        public async Task AboutViewModel_ShowsResultInsideButton_AndResetsAfterDelay()
+        {
+            var updateService = new FakeUpdateService
+            {
+                NextResult = UpdateCheckResult.UpToDate()
+            };
+            var vm = new AboutViewModel(null, new SwitchableLocService(), updateService)
+            {
+                UpdateButtonResetDelayMs = 80
+            };
+
+            Assert.AreEqual("none", vm.UpdateButtonTone);
+            Assert.AreEqual("ПРОВЕРИТЬ ОБНОВЛЕНИЯ", vm.CheckUpdatesButtonText);
+
+            await vm.CheckUpdatesAsync();
+            Assert.AreEqual("success", vm.UpdateButtonTone);
+            StringAssert.Contains(vm.CheckUpdatesButtonText, "АКТУАЛЬНАЯ");
+
+            await Task.Delay(180);
+            Assert.AreEqual("none", vm.UpdateButtonTone);
+            Assert.AreEqual("ПРОВЕРИТЬ ОБНОВЛЕНИЯ", vm.CheckUpdatesButtonText);
+
+            updateService.NextResult = UpdateCheckResult.Error("Timeout");
+            await vm.CheckUpdatesAsync();
+            Assert.AreEqual("error", vm.UpdateButtonTone);
+            StringAssert.Contains(vm.CheckUpdatesButtonText, "ОШИБКА");
+
+            vm.Cleanup();
         }
     }
 }

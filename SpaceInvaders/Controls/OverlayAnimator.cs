@@ -26,13 +26,13 @@ namespace SpaceInvaders.Controls
                 if (content != null)
                 {
                     await Task.WhenAll(
-                        backdrop.FadeTo(1.0, 160, Easing.CubicOut),
-                        content.FadeTo(1.0, 160, Easing.CubicOut),
-                        content.ScaleTo(1.0, 180, Easing.CubicOut));
+                        backdrop.FadeTo(1.0, 260, Easing.CubicOut),
+                        content.FadeTo(1.0, 260, Easing.CubicOut),
+                        content.ScaleTo(1.0, 280, Easing.CubicOut));
                 }
                 else
                 {
-                    await backdrop.FadeTo(1.0, 160, Easing.CubicOut);
+                    await backdrop.FadeTo(1.0, 260, Easing.CubicOut);
                 }
             }
             catch
@@ -64,13 +64,13 @@ namespace SpaceInvaders.Controls
                 if (content != null)
                 {
                     await Task.WhenAll(
-                        backdrop.FadeTo(0.0, 135, Easing.CubicIn),
-                        content.FadeTo(0.0, 125, Easing.CubicIn),
-                        content.ScaleTo(0.95, 135, Easing.CubicIn));
+                        backdrop.FadeTo(0.0, 230, Easing.CubicIn),
+                        content.FadeTo(0.0, 210, Easing.CubicIn),
+                        content.ScaleTo(0.95, 230, Easing.CubicIn));
                 }
                 else
                 {
-                    await backdrop.FadeTo(0.0, 135, Easing.CubicIn);
+                    await backdrop.FadeTo(0.0, 230, Easing.CubicIn);
                 }
             }
             catch
@@ -85,6 +85,25 @@ namespace SpaceInvaders.Controls
                     content.Opacity = 1.0;
                     content.Scale = 1.0;
                 }
+            }
+        }
+
+        public static async Task FadeInAsync(VisualElement element, uint durationMs = 220)
+        {
+            if (element == null) return;
+
+            ViewExtensions.CancelAnimations(element);
+            element.Opacity = 0.0;
+            try
+            {
+                await element.FadeTo(1.0, durationMs, Easing.CubicOut);
+            }
+            catch
+            {
+            }
+            finally
+            {
+                element.Opacity = 1.0;
             }
         }
     }

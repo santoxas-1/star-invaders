@@ -91,8 +91,8 @@ namespace SpaceInvaders.Controls
             double scale = GetPressedScale(view);
             try
             {
-                await view.ScaleTo(scale, 60, Easing.CubicOut);
-                await view.ScaleTo(1.0, 60, Easing.CubicOut);
+                await view.ScaleTo(scale, 75, Easing.CubicOut);
+                await view.ScaleTo(1.0, 80, Easing.CubicOut);
             }
             catch
             {

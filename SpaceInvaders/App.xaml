@@ -7,30 +7,30 @@
         <Color x:Key="LightBackgroundColor">#050811</Color>
         <Color x:Key="DarkBackgroundColor">#050811</Color>
 
-        <!-- Одинаковая ~85% матовая плотность (0xD8) для светлого «ледяного» и тёмного космического стекла -->
-        <Color x:Key="LightCardColor">#D8F4F8FC</Color>
+        <!-- Светлое стекло ~68% (0xAE) для просвечивания звёзд и тёмное ~85% (0xD8) -->
+        <Color x:Key="LightCardColor">#AEF4F8FC</Color>
         <Color x:Key="DarkCardColor">#D8111824</Color>
 
-        <Color x:Key="LightBorderColor">#A8CBD5E1</Color>
+        <Color x:Key="LightBorderColor">#8CAEC4DF</Color>
         <Color x:Key="DarkBorderColor">#447DD3FC</Color>
 
-        <Color x:Key="LightTextColor">#16202A</Color>
+        <Color x:Key="LightTextColor">#141D26</Color>
         <Color x:Key="DarkTextColor">#F0F6FC</Color>
 
-        <Color x:Key="LightSecondaryTextColor">#3F4E5E</Color>
+        <Color x:Key="LightSecondaryTextColor">#26323F</Color>
         <Color x:Key="DarkSecondaryTextColor">#94A3B8</Color>
 
         <!-- Контрастные акценты внутри карточек в обеих темах -->
-        <Color x:Key="LightGoldTextColor">#7A4800</Color>
+        <Color x:Key="LightGoldTextColor">#734200</Color>
         <Color x:Key="DarkGoldTextColor">#F5B700</Color>
 
-        <Color x:Key="LightSkyTextColor">#0958D9</Color>
+        <Color x:Key="LightSkyTextColor">#074BB3</Color>
         <Color x:Key="DarkSkyTextColor">#7DD3FC</Color>
 
-        <Color x:Key="LightGreenTextColor">#146C2E</Color>
+        <Color x:Key="LightGreenTextColor">#116329</Color>
         <Color x:Key="DarkGreenTextColor">#3FB950</Color>
 
-        <Color x:Key="LightRedTextColor">#B91C1C</Color>
+        <Color x:Key="LightRedTextColor">#B21818</Color>
         <Color x:Key="DarkRedTextColor">#F85149</Color>
 
         <!-- Цвета для элементов прямо поверх тёмного космоса (шапки, подзаголовки, верхние вкладки) -->
@@ -38,22 +38,38 @@
         <Color x:Key="SpaceSkyTitleColor">#7DD3FC</Color>
         <Color x:Key="SpaceSubtitleColor">#CBD5E1</Color>
 
-        <!-- Стеклянные кнопки без бликов (в Светлой теме — 85% матовое светлое стекло на космосе) -->
-        <Color x:Key="LightPrimaryGlassFill">#E61F6FEB</Color>
+        <!-- Стеклянные кнопки на открытом космосе (в Светлой теме — ~25% светлое ледяное стекло с белым текстом) -->
+        <Color x:Key="LightPrimaryGlassFill">#42F0F6FC</Color>
         <Color x:Key="DarkPrimaryGlassFill">#247DD3FC</Color>
-        <Color x:Key="LightPrimaryGlassBorder">#99BAE6FD</Color>
+        <Color x:Key="LightPrimaryGlassBorder">#A8FFFFFF</Color>
         <Color x:Key="DarkPrimaryGlassBorder">#78BAE6FD</Color>
-        <Color x:Key="LightPrimaryGlassText">#FFFFFF</Color>
+        <Color x:Key="LightPrimaryGlassText">#F8FAFC</Color>
         <Color x:Key="DarkPrimaryGlassText">#F0F6FC</Color>
 
-        <Color x:Key="LightSecondaryGlassFill">#D8F4F8FC</Color>
+        <Color x:Key="LightSecondaryGlassFill">#2CE2E8F0</Color>
         <Color x:Key="DarkSecondaryGlassFill">#208B9BB0</Color>
-        <Color x:Key="LightSecondaryGlassBorder">#A8CBD5E1</Color>
+        <Color x:Key="LightSecondaryGlassBorder">#70CBD5E1</Color>
         <Color x:Key="DarkSecondaryGlassBorder">#558B9BB0</Color>
-        <Color x:Key="LightSecondaryGlassText">#16202A</Color>
+        <Color x:Key="LightSecondaryGlassText">#E2E8F0</Color>
         <Color x:Key="DarkSecondaryGlassText">#C9D6E5</Color>
 
-        <Color x:Key="LightPillFill">#C8E2E8F0</Color>
+        <!-- Кнопки внутри светлых карточек (полупрозрачное ледяное стекло с тёмным текстом) -->
+        <Color x:Key="LightCardPrimaryGlassFill">#55BAE6FD</Color>
+        <Color x:Key="LightCardPrimaryGlassBorder">#B82563EB</Color>
+        <Color x:Key="LightCardPrimaryGlassText">#0B4399</Color>
+        <Color x:Key="LightCardSecondaryGlassFill">#48CBD5E1</Color>
+        <Color x:Key="LightCardSecondaryGlassBorder">#9964748B</Color>
+        <Color x:Key="LightCardSecondaryGlassText">#16202A</Color>
+
+        <!-- Компактные квадратные иконочные кнопки на космосе (Рекорды) -->
+        <Color x:Key="LightSpaceIconFill">#36F0F6FC</Color>
+        <Color x:Key="DarkSpaceIconFill">#CC0A101A</Color>
+        <Color x:Key="LightSpaceIconBorder">#88E2E8F0</Color>
+        <Color x:Key="DarkSpaceIconBorder">#447DD3FC</Color>
+        <Color x:Key="LightSpaceIconTint">#F8FAFC</Color>
+        <Color x:Key="DarkSpaceIconTint">#F0F6FC</Color>
+
+        <Color x:Key="LightPillFill">#8AE2ECF7</Color>
         <Color x:Key="DarkPillFill">#CC0A101A</Color>
 
         <Color x:Key="GoldColor">#F5B700</Color>

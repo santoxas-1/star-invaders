@@ -41,8 +41,6 @@
     <Grid RowDefinitions="Auto,*,Auto" Padding="20,16">
 
         <controls:PageHeader Grid.Row="0"
-                             ShowBackButton="True"
-                             BackCommand="{Binding BackCommand}"
                              Title="{Binding [Debug_TutTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                              Subtitle="{Binding [Debug_TutSubtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                              TitleColor="{StaticResource SpaceSkyTitleColor}" />

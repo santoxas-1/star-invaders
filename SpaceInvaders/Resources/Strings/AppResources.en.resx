@@ -773,7 +773,7 @@
     <value>Change callsign</value>
   </data>
   <data name="Scores_OfflineStatus" xml:space="preserve">
-    <value>Offline — showing local records</value>
+    <value>Offline — world top unavailable</value>
   </data>
   <data name="Scores_OnlineStatusFormat" xml:space="preserve">
     <value>Callsign: {0}</value>
@@ -949,5 +949,36 @@ Play endless mode!</value>
   </data>
   <data name="A11y_Refresh" xml:space="preserve">
     <value>Refresh leaderboard</value>
+  </data>
+  <data name="About_BtnUpToDate" xml:space="preserve">
+    <value>UP TO DATE ✓</value>
+  </data>
+  <data name="About_BtnUpToDateDev" xml:space="preserve">
+    <value>DEV BUILD UP TO DATE ✓</value>
+  </data>
+  <data name="About_BtnUpdateError" xml:space="preserve">
+    <value>NETWORK ERROR • RETRY</value>
+  </data>
+  <data name="Scores_OfflineTitle" xml:space="preserve">
+    <value>No internet connection</value>
+  </data>
+  <data name="Scores_OfflineHint" xml:space="preserve">
+    <value>World leaderboard is unavailable offline.
+Your personal scores are saved in My Records.</value>
+  </data>
+  <data name="Scores_BtnRetry" xml:space="preserve">
+    <value>RETRY</value>
+  </data>
+  <data name="Scores_BtnOpenLocal" xml:space="preserve">
+    <value>MY RECORDS</value>
+  </data>
+  <data name="Scores_CallsignA11yFormat" xml:space="preserve">
+    <value>Callsign: {0}. Change callsign</value>
+  </data>
+  <data name="Scores_CallsignUnsetA11y" xml:space="preserve">
+    <value>Callsign not set. Set callsign</value>
+  </data>
+  <data name="Scores_CallsignLockedA11yFormat" xml:space="preserve">
+    <value>Callsign: {0}. Rename limit reached</value>
   </data>
 </root>

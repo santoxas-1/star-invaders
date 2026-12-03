@@ -44,6 +44,7 @@ namespace SpaceInvaders.ViewModels
         private bool _isClosing;
         private bool _isLoading;
         private bool _isOnlineMode;
+        private bool _isOfflineOnlineTab;
         private bool _hasScores;
         private bool _hasPinnedMyEntry;
         private bool _isCallsignPromptVisible;
@@ -55,6 +56,7 @@ namespace SpaceInvaders.ViewModels
         private string _callsignDraft = string.Empty;
         private string _callsignError = string.Empty;
         private ScoreItem _pinnedMyEntry;
+        private int _loadSequence;
 
         public ObservableCollection<ScoreItem> Scores { get; } = new ObservableCollection<ScoreItem>();
 
@@ -93,6 +95,8 @@ namespace SpaceInvaders.ViewModels
                 if (SetProperty(ref _isLoading, value))
                 {
                     OnPropertyChanged(nameof(ShowEmptyState));
+                    OnPropertyChanged(nameof(ShowOfflineEmptyState));
+                    OnPropertyChanged(nameof(ShowRegularEmptyState));
                 }
             }
         }
@@ -117,11 +121,30 @@ namespace SpaceInvaders.ViewModels
                 if (SetProperty(ref _hasScores, value))
                 {
                     OnPropertyChanged(nameof(ShowEmptyState));
+                    OnPropertyChanged(nameof(ShowOfflineEmptyState));
+                    OnPropertyChanged(nameof(ShowRegularEmptyState));
                 }
             }
         }
 
         public bool ShowEmptyState => !IsLoading && !HasScores;
+
+        public bool IsOfflineOnlineTab
+        {
+            get => _isOfflineOnlineTab;
+            private set
+            {
+                if (SetProperty(ref _isOfflineOnlineTab, value))
+                {
+                    OnPropertyChanged(nameof(ShowOfflineEmptyState));
+                    OnPropertyChanged(nameof(ShowRegularEmptyState));
+                }
+            }
+        }
+
+        public bool ShowOfflineEmptyState => ShowEmptyState && IsOfflineOnlineTab;
+
+        public bool ShowRegularEmptyState => ShowEmptyState && !IsOfflineOnlineTab;
 
         public string EmptyMessage => IsOnlineTabSelected
             ? Loc("Scores_Empty", "Пока нет рекордов.\nСыграйте в бесконечный режим!")
@@ -132,6 +155,23 @@ namespace SpaceInvaders.ViewModels
             : Loc("Scores_BadgeOffline", "ОФФЛАЙН");
 
         public string RefreshA11yName => Loc("A11y_Refresh", "Обновить таблицу");
+
+        public string CallsignA11yName
+        {
+            get
+            {
+                string current = _profile?.PlayerCallsign;
+                if (string.IsNullOrWhiteSpace(current))
+                {
+                    return Loc("Scores_CallsignUnsetA11y", "Позывной не задан. Задать позывной");
+                }
+                if (!CanChangeCallsign)
+                {
+                    return string.Format(Loc("Scores_CallsignLockedA11yFormat", "Позывной: {0}. Лимит смены исчерпан"), current);
+                }
+                return string.Format(Loc("Scores_CallsignA11yFormat", "Позывной: {0}. Изменить позывной"), current);
+            }
+        }
 
         public bool HasPinnedMyEntry
         {
@@ -223,6 +263,7 @@ namespace SpaceInvaders.ViewModels
         public ICommand OpenCallsignPromptCommand { get; }
         public ICommand SaveCallsignCommand { get; }
         public ICommand SkipCallsignCommand { get; }
+        public ICommand OpenLocalTabCommand { get; }
 
         public ScoresViewModel() : this(
             App.GetService<IScoreService>(),
@@ -298,12 +339,15 @@ namespace SpaceInvaders.ViewModels
                 _callsignPromptSkipped = true;
                 IsCallsignPromptVisible = false;
             });
+
+            OpenLocalTabCommand = new Command(() => SelectedTabKey = "local");
         }
 
         public void ResetCloseGuard()
         {
             _isClosing = false;
             RebuildModeTabs();
+            OnPropertyChanged(nameof(CallsignA11yName));
         }
 
         private void RebuildModeTabs()
@@ -317,12 +361,13 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(EmptyMessage));
             OnPropertyChanged(nameof(ModeBadgeText));
             OnPropertyChanged(nameof(RefreshA11yName));
+            OnPropertyChanged(nameof(CallsignA11yName));
         }
 
-        // Загружает онлайн-таблицу (если подключена и есть сеть) либо локальные рекорды SQLite
+        // Загружает онлайн-таблицу во вкладке «Мировой топ» (без подмены локальными при офлайне) либо локальные рекорды во вкладке «Мои рекорды»
         public async Task LoadScoresAsync()
         {
-            if (IsLoading) return;
+            int seq = ++_loadSequence;
             IsLoading = true;
 
             try
@@ -331,37 +376,55 @@ namespace SpaceInvaders.ViewModels
 
                 if (_onlineService != null && IsOnlineTabSelected)
                 {
-                    if (_profile != null && !_profile.HasCallsign && !_callsignPromptSkipped)
-                    {
-                        CallsignDraft = string.Empty;
-                        CallsignError = string.Empty;
-                        IsCallsignPromptVisible = true;
-                    }
-
                     await QueueBestLocalScoreIfNeededAsync();
+                    if (seq != _loadSequence || !IsOnlineTabSelected) return;
 
                     var snapshot = await _onlineService.GetLeaderboardAsync(50);
+                    if (seq != _loadSequence || !IsOnlineTabSelected) return;
+
                     if (snapshot != null && snapshot.IsOnline)
                     {
+                        IsOfflineOnlineTab = false;
                         ApplyOnlineSnapshot(snapshot, culture);
+                        if (_profile != null && !_profile.HasCallsign && !_callsignPromptSkipped)
+                        {
+                            CallsignDraft = string.Empty;
+                            CallsignError = string.Empty;
+                            IsCallsignPromptVisible = true;
+                        }
                         return;
                     }
 
-                    IsOnlineMode = false;
-                    StatusText = Loc("Scores_OfflineStatus", "Нет подключения к сети — показаны локальные рекорды");
-                }
-                else
-                {
-                    IsOnlineMode = false;
-                    StatusText = string.Empty;
+                    ApplyOfflineOnlineTabState();
+                    return;
                 }
 
-                await LoadLocalScoresInternalAsync(culture);
+                IsOnlineMode = false;
+                IsOfflineOnlineTab = false;
+                StatusText = string.Empty;
+                await LoadLocalScoresInternalAsync(culture, seq);
             }
             finally
             {
-                IsLoading = false;
+                if (seq == _loadSequence)
+                {
+                    IsLoading = false;
+                }
             }
+        }
+
+        private void ApplyOfflineOnlineTabState()
+        {
+            Scores.Clear();
+            HasScores = false;
+            HasPinnedMyEntry = false;
+            PinnedMyEntry = null;
+            MyRankText = "—";
+            BestScoreText = "—";
+            TotalRunsText = "—";
+            IsOnlineMode = false;
+            IsOfflineOnlineTab = true;
+            StatusText = Loc("Scores_OfflineStatus", "Нет сети — мировой топ недоступен");
         }
 
         public async Task SaveCallsignAndReloadAsync()
@@ -394,6 +457,7 @@ namespace SpaceInvaders.ViewModels
             _profile?.SetCallsign(normalized);
             OnPropertyChanged(nameof(CanChangeCallsign));
             OnPropertyChanged(nameof(ShowCallsignLimitWarning));
+            OnPropertyChanged(nameof(CallsignA11yName));
             IsCallsignPromptVisible = false;
 
             if (_onlineService != null)
@@ -481,30 +545,37 @@ namespace SpaceInvaders.ViewModels
             StatusText = string.Format(culture, Loc("Scores_OnlineStatusFormat", "Мировой топ • Позывной: {0}"), callsign);
         }
 
-        private async Task LoadLocalScoresInternalAsync(CultureInfo culture)
+        private async Task LoadLocalScoresInternalAsync(CultureInfo culture, int seq)
         {
+            List<ScoreRecord> records = null;
+            if (_scoreService != null)
+            {
+                records = await _scoreService.GetTopScoresAsync(20);
+            }
+
+            if (seq != _loadSequence || IsOnlineTabSelected)
+            {
+                return;
+            }
+
             Scores.Clear();
             HasPinnedMyEntry = false;
             PinnedMyEntry = null;
             MyRankText = "—";
             int bestScore = 0;
 
-            if (_scoreService != null)
+            if (records != null && records.Count > 0)
             {
-                var records = await _scoreService.GetTopScoresAsync(20);
-                if (records != null && records.Count > 0)
+                int rank = 1;
+                foreach (var r in records)
                 {
-                    int rank = 1;
-                    foreach (var r in records)
+                    if (r.Score > bestScore)
                     {
-                        if (r.Score > bestScore)
-                        {
-                            bestScore = r.Score;
-                        }
-
-                        Scores.Add(CreateLocalItem(rank, r.Score, Math.Max(1, r.Wave), FormatDate(r.DateUtc, culture), culture));
-                        rank++;
+                        bestScore = r.Score;
                     }
+
+                    Scores.Add(CreateLocalItem(rank, r.Score, Math.Max(1, r.Wave), FormatDate(r.DateUtc, culture), culture));
+                    rank++;
                 }
             }
 

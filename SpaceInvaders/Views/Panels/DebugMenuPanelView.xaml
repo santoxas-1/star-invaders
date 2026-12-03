@@ -40,8 +40,6 @@
     <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="20,16">
 
         <controls:PageHeader Grid.Row="0"
-                             ShowBackButton="True"
-                             BackCommand="{Binding BackCommand}"
                              Title="{Binding [Debug_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                              Subtitle="{Binding [Debug_Subtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                              TitleColor="{StaticResource SpaceSkyTitleColor}" />
@@ -64,7 +62,7 @@
                    HorizontalTextAlignment="Center" />
         </StackLayout>
 
-        <ScrollView Grid.Row="2" IsVisible="{Binding IsDebugEnabled}" VerticalScrollBarVisibility="Never">
+        <ScrollView x:Name="DebugContentScroll" Grid.Row="2" IsVisible="{Binding IsDebugEnabled}" VerticalScrollBarVisibility="Never">
             <StackLayout Spacing="12" Padding="0,2,0,8">
 
                 <!-- Вкладка 1: Обучение и сюжет -->
@@ -337,9 +335,9 @@
 
                             <controls:GlassButton Text="{Binding [Debug_EndlessRandomSeed], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                                   Command="{Binding RandomSeedCommand}"
-                                                  FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
-                                                  BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
-                                                  TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
                                                   MinimumHeightRequest="46"
                                                   MinHeight="46"
                                                   FontSize="13.5"
@@ -347,9 +345,9 @@
 
                             <controls:GlassButton Text="{Binding [Debug_EndlessLaunch], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                                   Command="{Binding LaunchEndlessWaveCommand}"
-                                                  FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
-                                                  BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
-                                                  TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
                                                   MinimumHeightRequest="48"
                                                   MinHeight="48"
                                                   FontSize="14.5"
@@ -417,9 +415,9 @@
 
                             <controls:GlassButton Text="{Binding [Debug_CallsignApply], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                                   Command="{Binding ApplyCallsignCommand}"
-                                                  FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
-                                                  BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
-                                                  TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
                                                   MinimumHeightRequest="48"
                                                   MinHeight="48"
                                                   FontSize="14.5"
@@ -427,9 +425,9 @@
 
                             <controls:GlassButton Text="{Binding [Debug_CallsignResetLimit], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                                   Command="{Binding ResetCallsignLimitCommand}"
-                                                  FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
-                                                  BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
-                                                  TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
                                                   MinimumHeightRequest="48"
                                                   MinHeight="48"
                                                   FontSize="14"
