@@ -45,7 +45,7 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void StepRealTime_UpdatesShakeRecoilSparksAndDecaysTrauma()
+        public void StepRealTime_UpdatesShakeSparksAndDecaysTrauma_WithZeroWeaponRecoil()
         {
             // Arrange
             var feel = new GameFeelController();
@@ -53,7 +53,6 @@ namespace SpaceInvaders.Tests
             feel.OnPlayerFire();
             feel.OnEnemyKilled(new ScoutEnemy(0, 0, 120, 120, 36, 34, 25, 20), rng);
             double initialTrauma = feel.Trauma;
-            float initialRecoil = feel.PlayerRecoilY;
 
             // Act
             double simDt = feel.StepRealTime(0.016);
@@ -61,7 +60,7 @@ namespace SpaceInvaders.Tests
             // Assert
             Assert.IsTrue(simDt < 0.016, "Simulation dt must be slowed while hit-stop is active.");
             Assert.IsTrue(feel.Trauma < initialTrauma, "Trauma should decay over real time.");
-            Assert.IsTrue(feel.PlayerRecoilY < initialRecoil, "Recoil should decay over real time.");
+            Assert.AreEqual(0f, feel.PlayerRecoilY, "Player weapon recoil must remain disabled.");
             Assert.IsTrue(feel.ShakeOffsetX != 0f || feel.ShakeOffsetY != 0f, "Active trauma should produce shake offset.");
         }
 

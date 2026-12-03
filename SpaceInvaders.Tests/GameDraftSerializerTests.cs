@@ -128,12 +128,12 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void SerializeAndDeserialize_V3EndlessDraft_PreservesRngFormationEchelonAndAiFields()
+        public void SerializeAndDeserialize_V4EndlessDraft_PreservesReinforcementQueueAndAiFields()
         {
             // Arrange
             var director = new TutorialDirector();
             var player = new Player(160, 470, 62, 44, 195, 100, 100);
-            director.StartEndlessWaveForDebug(player, waveNumber: 5, seed: 987654321UL, forcedFormation: WaveFormationType.FlankPincer);
+            director.StartEndlessWaveForDebug(player, waveNumber: 8, seed: 987654321UL, forcedFormation: WaveFormationType.FlankPincer);
             director.World.Rng.Next(100);
             director.World.EnemyAi.Step(2.0, director.World);
             var firstScout = director.Enemies[0] as ScoutEnemy;
@@ -152,25 +152,25 @@ namespace SpaceInvaders.Tests
             targetDirector.RestoreDraftPayload(restoredPayload, targetPlayer);
 
             // Assert
-            Assert.IsTrue(ok, "Serialized v3 draft should deserialize cleanly.");
+            Assert.IsTrue(ok, "Serialized v4 draft should deserialize cleanly.");
             Assert.AreEqual(987654321UL, targetDirector.World.Rng.Seed);
             Assert.AreEqual(director.World.Rng.State, targetDirector.World.Rng.State);
             Assert.AreEqual(WaveFormationType.FlankPincer, targetDirector.ArcadeDirector.LastFormation);
             Assert.AreEqual(ArcadeWaveDirector.WaveBannerDurationSeconds, targetDirector.ArcadeDirector.WaveBannerTimer, 0.001);
-            Assert.IsTrue(targetDirector.ArcadeDirector.HasPendingEchelon);
-            Assert.AreEqual(director.ArcadeDirector.PendingSecondEchelonScouts, targetDirector.ArcadeDirector.PendingSecondEchelonScouts);
+            Assert.AreEqual(2, targetDirector.ArcadeDirector.RemainingReinforcementWaves);
+            Assert.AreEqual(director.ArcadeDirector.NextReinforcementTriggerAliveCount, targetDirector.ArcadeDirector.NextReinforcementTriggerAliveCount);
             Assert.AreEqual(director.World.EnemyAi.SquadSwayPhase, targetDirector.World.EnemyAi.SquadSwayPhase, 0.001);
 
             var restoredScout = targetDirector.Enemies[0] as ScoutEnemy;
             Assert.IsNotNull(restoredScout);
-            Assert.AreEqual(3, restoredScout.AiTier);
+            Assert.AreEqual(4, restoredScout.AiTier);
             Assert.AreEqual(0.14, restoredScout.PreFireTimer, 0.001);
             Assert.AreEqual(72.5, restoredScout.HomeX, 0.001);
             Assert.AreEqual(148.0, restoredScout.HomeY, 0.001);
         }
 
         [TestMethod]
-        public void TryDeserialize_V2LegacyDraft_MigratesSmoothlyToV3()
+        public void TryDeserialize_V2LegacyDraft_MigratesSmoothlyToV4()
         {
             // Arrange
             const string v2Json = "{\"SchemaVersion\":2,\"IsTutorial\":false,\"TutorialStage\":11,\"ArcadeWaveNumber\":4,\"Score\":510,\"HasRngState\":true,\"RngSeed\":123,\"RngState\":456,\"LastFormation\":1,\"WaveBannerTimer\":0.5,\"Player\":{\"X\":140,\"Y\":480,\"Hp\":90,\"MaxHp\":100,\"Shield\":50,\"MaxShield\":50,\"WeaponsEnabled\":true},\"Enemies\":[{\"EnemyType\":4,\"X\":60,\"Y\":140,\"TargetX\":60,\"TargetY\":140,\"Width\":36,\"Height\":34,\"Points\":25,\"Hp\":50,\"MaxHp\":50,\"BehaviorState\":1,\"AiTier\":2}],\"Bullets\":[]}";
@@ -188,7 +188,7 @@ namespace SpaceInvaders.Tests
             bool ok = GameDraftSerializer.TryDeserialize(v2Draft, out var restored);
 
             // Assert
-            Assert.IsTrue(ok, "Legacy v2 draft should migrate cleanly to v3.");
+            Assert.IsTrue(ok, "Legacy v2 draft should migrate cleanly to v4.");
             Assert.AreEqual(GameDraft.CurrentSchemaVersion, restored.SchemaVersion);
             Assert.AreEqual(1, restored.Enemies.Count);
             Assert.AreEqual(60.0, restored.Enemies[0].HomeX, 0.001);

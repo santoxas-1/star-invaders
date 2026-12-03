@@ -1,10 +1,10 @@
 # Статус проекта
 
 <!-- AUTO-DOCS:START status-meta -->
-**Текущая версия:** **v0.6025** (`version.json`: `chat=6, build=25`, `versionCode=60025`)  
-**Схема `GameDraft`:** `v3` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **95** (16 файлов)
+**Текущая версия:** **v0.6026** (`version.json`: `chat=6, build=26`, `versionCode=60026`)  
+**Схема `GameDraft`:** `v4` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **96** (16 файлов)
 <!-- AUTO-DOCS:END -->
-**Текущий этап:** Завершена веха **`v0.65`** и цикл глубокой полировки **`v0.6x`** (`v0.605`–`v0.6025`): в `v0.6025` переработан ИИ существующих врагов (`ScoutEnemy` и `DiverEnemy` с 4-ступенчатой лестницей сложности до `8+` волн, 2 эшелонами с 5-й волны, 2-цветным лучом пикирования до низа экрана, безопасным возвратом на фланг, предвыстрельной вспышкой разведчиков и спокойной концовкой без ускорения + временным 2-пушечным «Авангардом» для тестов).
+**Текущий этап:** Завершена веха **`v0.65`** и цикл глубокой полировки **`v0.6x`** (`v0.605`–`v0.6026`): в `v0.6025`–`v0.6026` переработан ИИ существующих врагов (`ScoutEnemy` и `DiverEnemy` с 4-ступенчатой лестницей сложности до `8+` волн, полными волнами до `14` Разведчиков + `4` Камикадзе и до `2` независимых подкреплений на `~50%` зачистки, неслипающимся строем, 2-цветным лучом пикирования до низа экрана, возвратом Камикадзе без телепорта, отключённой отдачей оружия игрока и временным 2-пушечным «Авангардом» для тестов).
 
 ---
 
@@ -18,7 +18,7 @@
 | Управление и черновик `GameDraft` | ✅ готово | Потокобезопасный `DatabaseService` (`SemaphoreSlim`), выбор «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; `GameDraft` (`Id=1/2`) с мягкой миграцией `v1 → v2 → v3` и автоочисткой битых схем + кнопка «Начать заново» в паузе |
 | Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (LootLocker), `SettingsPage`, `AboutPage`, `DebugMenuPage` (включая тестер волн/формаций/seed), `DebugTutorialPage` (17 чекпоинтов), `UpdatePromptPage`, `AppThemeBinding` + `CultureInfo` |
 <!-- AUTO-DOCS:START status-tests -->
-| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 95 MSTest-тестов (`net8.0`, 16 файлов): `ArcadeWaveAndAiTests` (14), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (6), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `TzClosureTests` (9), `UiRedesignTests` (12), `UpdateServiceTests` (13) |
+| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 96 MSTest-тестов (`net8.0`, 16 файлов): `ArcadeWaveAndAiTests` (15), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (6), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `TzClosureTests` (9), `UiRedesignTests` (12), `UpdateServiceTests` (13) |
 <!-- AUTO-DOCS:END -->
 | Звук и виброотклик | ⬜ перенесено в `v0.8` | По согласованию с пользователем на этапе `v0.65` игра остаётся без звука; озвучка, эмбиент и опциональный виброотклик 15–30 мс запланированы на `v0.8` |
 

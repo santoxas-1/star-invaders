@@ -76,7 +76,8 @@ namespace SpaceInvaders.Services
 
         public void OnPlayerFire()
         {
-            PlayerRecoilY = 3.2f;
+            // Отдача корабля отключена: при высокой скорострельности корпус остаётся стабильным
+            PlayerRecoilY = 0f;
         }
 
         public void OnEnemyHit(double x, double y, DeterministicRng rng)

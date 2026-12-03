@@ -3,9 +3,12 @@ using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Models.Enemies
 {
-    // Дрон-разведчик: держит синхронный строй, подаёт сигнал перед выстрелом и меняет ритм огня по волнам
+    // Дрон-разведчик: держит синхронный строй без слипания, подаёт сигнал перед выстрелом и меняет ритм огня по волнам
     public class ScoutEnemy : EnemyBase
     {
+        private const double MinHorizontalSpacing = 44.0;
+        private const double MinVerticalOverlapZone = 34.0;
+
         public int Row { get; }
         public int Column { get; }
         public double MoveDir { get; set; } = 1.0;
@@ -49,20 +52,21 @@ namespace SpaceInvaders.Models.Enemies
 
             if (aiActive && world != null)
             {
-                double anchorX = HomeX > 0 ? HomeX : TargetX;
-                double anchorY = HomeY > 0 ? HomeY : TargetY;
-                double centerX = GameConfig.VirtualWidth * 0.5 - Width * 0.5;
-                double rebalance = world.EnemyAi.GetScoutCenterRebalanceFactor(world, true);
-                double desiredTargetX = centerX + (anchorX - centerX) * rebalance;
-                TargetX += (desiredTargetX - TargetX) * Math.Min(1.0, dt * 1.8);
+                if (HomeX <= 0) HomeX = TargetX;
+                if (HomeY <= 0) HomeY = TargetY;
+
+                // Мягкое взаимное отталкивание, если подкрепление или маневр сблизили двух разведчиков
+                ResolveOverlap(world, dt);
+
+                TargetX += (HomeX - TargetX) * Math.Min(1.0, dt * 3.0);
 
                 double descent = world.EnemyAi.GetScoutDescentOffset(true);
                 double maxAllowedY = EnemyAiCoordinator.ScoutMaxSafeBottomY - Height;
-                double desiredY = Math.Min(maxAllowedY, anchorY + descent);
+                double desiredY = Math.Min(maxAllowedY, HomeY + descent);
                 Y += (desiredY - Y) * Math.Min(1.0, dt * 2.2);
 
-                double sway = Math.Sin(world.EnemyAi.SquadSwayPhase) * 18.0;
-                X = BattleWorld.ClampX(TargetX + sway, Width, 24);
+                double sway = Math.Sin(world.EnemyAi.SquadSwayPhase) * EnemyAiCoordinator.ScoutSwayAmplitudePx;
+                X = BattleWorld.ClampX(TargetX + sway, Width, 20);
             }
             else
             {
@@ -93,6 +97,46 @@ namespace SpaceInvaders.Models.Enemies
                 {
                     ShootTimer = 0.14 + world.Rng.NextDouble() * 0.12;
                 }
+            }
+        }
+
+        private void ResolveOverlap(BattleWorld world, double dt)
+        {
+            double minHomeX = 30.0;
+            double maxHomeX = GameConfig.VirtualWidth - 30.0 - Width;
+
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                if (!(world.Enemies[i] is ScoutEnemy other) || !other.IsAlive || other == this)
+                {
+                    continue;
+                }
+
+                if (other.BehaviorState != EnemyBehaviorState.Patrol)
+                {
+                    continue;
+                }
+
+                double dy = Math.Abs(other.Y - Y);
+                if (dy >= MinVerticalOverlapZone)
+                {
+                    continue;
+                }
+
+                double otherHomeX = other.HomeX > 0 ? other.HomeX : other.TargetX;
+                double dx = HomeX - otherHomeX;
+                double absDx = Math.Abs(dx);
+                if (absDx >= MinHorizontalSpacing)
+                {
+                    continue;
+                }
+
+                double dir = absDx > 0.5
+                    ? Math.Sign(dx)
+                    : (Column >= other.Column ? 1.0 : -1.0);
+
+                double push = (MinHorizontalSpacing - absDx) * Math.Min(1.0, dt * 3.5);
+                HomeX = Math.Max(minHomeX, Math.Min(maxHomeX, HomeX + dir * push));
             }
         }
 
@@ -141,7 +185,7 @@ namespace SpaceInvaders.Models.Enemies
             switch (tier)
             {
                 case 4:
-                    return (cfg.ShootMinSeconds * 0.78) + rand * (cfg.ShootRandomExtraSeconds * 0.65);
+                    return (cfg.ShootMinSeconds * 0.80) + rand * (cfg.ShootRandomExtraSeconds * 0.65);
                 case 3:
                     return (cfg.ShootMinSeconds * 0.88) + rand * (cfg.ShootRandomExtraSeconds * 0.75);
                 case 2:

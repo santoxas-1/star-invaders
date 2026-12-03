@@ -11,10 +11,11 @@ namespace SpaceInvaders.Services
         public const double DiverLeadLockRemainingSeconds = 0.35;
         public const double ScoutPreFireSeconds = 0.20;
         public const double MaxScoutAimDegrees = 18.0;
-        public const double ScoutDescentDelaySeconds = 10.0;
-        public const double ScoutDescentSpeedPerSecond = 4.5;
-        public const double MaxScoutDescentOffsetY = 54.0;
-        public const double ScoutMaxSafeBottomY = 290.0;
+        public const double ScoutSwayAmplitudePx = 9.0;
+        public const double ScoutDescentDelaySeconds = 12.0;
+        public const double ScoutDescentSpeedPerSecond = 3.5;
+        public const double MaxScoutDescentOffsetY = 34.0;
+        public const double ScoutMaxSafeBottomY = 285.0;
         public const double ScoutShotWindowSeconds = 0.12;
 
         private double _timeSinceLastDiverTelegraph = DiverTelegraphStaggerSeconds;
@@ -136,24 +137,8 @@ namespace SpaceInvaders.Services
             return Math.Min(MaxScoutDescentOffsetY, (SquadPatrolElapsed - ScoutDescentDelaySeconds) * ScoutDescentSpeedPerSecond);
         }
 
-        public double GetScoutCenterRebalanceFactor(BattleWorld world, bool aiActive)
-        {
-            if (!aiActive || world == null || InitialWaveScoutCount <= 2)
-            {
-                return 1.0;
-            }
-
-            int aliveScouts = 0;
-            for (int i = 0; i < world.Enemies.Count; i++)
-            {
-                if (world.Enemies[i].IsAlive && world.Enemies[i] is ScoutEnemy)
-                {
-                    aliveScouts++;
-                }
-            }
-
-            return aliveScouts <= InitialWaveScoutCount * 0.65 ? 0.72 : 1.0;
-        }
+        // Сжатие строя отключено, чтобы выжившие разведчики не стакались друг в друге
+        public double GetScoutCenterRebalanceFactor(BattleWorld world, bool aiActive) => 1.0;
 
         // Ограничивает одновременный старт залпов разведчиков, чтобы на экране оставались просветы
         public bool TryReserveScoutShotWindow(int tier)
@@ -259,7 +244,7 @@ namespace SpaceInvaders.Services
             return true;
         }
 
-        // Подбирает безопасный фланг возврата сверху после промаха, не появляясь прямо над игроком
+        // Возвращает пикировщика на исходное место в шеренге, если под ним безопасно, иначе — на свободный фланг
         public double FindSafeReturnX(DiverEnemy diver, BattleWorld world, Player player)
         {
             double width = diver != null ? diver.Width : 28.0;
@@ -294,11 +279,7 @@ namespace SpaceInvaders.Services
                     score -= 220.0;
                 }
 
-                if (i == 0 && distFromPlayer >= 58.0)
-                {
-                    score += 25.0;
-                }
-
+                bool occupied = false;
                 if (world != null)
                 {
                     for (int e = 0; e < world.Enemies.Count; e++)
@@ -310,11 +291,18 @@ namespace SpaceInvaders.Services
                         }
 
                         double otherCx = other.X + other.Width * 0.5;
-                        if (Math.Abs(candCx - otherCx) < 44.0)
+                        if (Math.Abs(candCx - otherCx) < 42.0)
                         {
-                            score -= 90.0;
+                            occupied = true;
+                            score -= 110.0;
                         }
                     }
+                }
+
+                // Если исходное место безопасно и свободно — отдаём ему безусловный приоритет
+                if (i == 0 && distFromPlayer >= 58.0 && !occupied)
+                {
+                    return candX;
                 }
 
                 if (score > bestScore)
