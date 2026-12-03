@@ -1,47 +1,81 @@
-# Архитектура (актуальная после рефакторинга, v0.602)
+<!-- AUTO-DOCS:START arch-header -->
+# Архитектура (актуальная, `v0.6020`)
+
+> **Версия:** `0.6020` (`versionCode: 60020`) · **Схема `GameDraft`:** `v2` (миграция с `v1`) · **Тесты:** `75` (`15` файлов MSTest)
+<!-- AUTO-DOCS:END -->
 
 ## Принцип модульности
 
 Код организован по принципу единственной ответственности (одна роль — один класс/модуль):
 - Добавление нового врага = новый наследник `EnemyBase` + новый `IEnemyRenderer`, зарегистрированный в `EnemyRendererRegistry`.
-- Добавление нового игрового режима (Обучение, Бесконечный режим, Кампания) = новый сценарий поверх общего боевого ядра `BattleWorld`.
-- Все сервисы и ViewModel подключаются через DI в `App.xaml.cs` и навигацию через `INavigationService`.
+- Добавление нового игрового режима (Обучение, Бесконечный режим, будущая Экспедиция) = новый сценарий поверх общего боевого ядра `BattleWorld`.
+- Все сервисы и ViewModel подключаются через DI в [`App.xaml.cs`](../SpaceInvaders/App.xaml.cs) и навигацию через `INavigationService` ([`NavigationService.cs`](../SpaceInvaders/Services/NavigationService.cs)).
 
 ---
 
-## Слои приложения (`SpaceInvaders`)
+## Слои приложения (`SpaceInvaders`, `SpaceInvaders.Android`, `SpaceInvaders.Tests`)
 
-| Слой | Что содержит | Назначение |
+<!-- AUTO-DOCS:START arch-layers -->
+| Слой | Файлы в коде | Назначение |
 |---|---|---|
-| **Models** | `BalanceConfig`, `GameConfig`, `Player`, `Bullet`, `Explosion`, `GameStatus`, `IntroSlide`, `DebugMoment`, `ScoreRecord`, `GameDraft`, `GameSetting` | Данные игры, схема баланса, конфигурация и модели SQLite |
-| **Models/Enemies** | `EnemyBase`, `AsteroidEnemy`, `ScoutEnemy`, `DiverEnemy`, `TutorialBossEnemy` | Полиморфные враги (каждый хранит только свои данные и своё поведение) |
-| **ViewModels** | `BaseViewModel`, `MenuViewModel`, `IntroViewModel`, `GameViewModel`, `ResultsViewModel`, `ScoresViewModel`, `SettingsViewModel`, `AboutViewModel`, `DebugMenuViewModel` | Состояние экранов и команды MVVM |
-| **Views** | `AppShell`, `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage`, `SettingsPage`, `AboutPage`, `DebugMenuPage` | XAML-интерфейс поверх `AppShell` (скрытые `NavBar`/`TabBar`/`Flyout`) + модальный `SettingsPage` |
-| **Controls** | `GlassButton` | Переиспользуемая стеклянная кнопка меню и оверлеев |
-| **Rendering** | `SpriteCache`, `GameRenderer`, `IntroSceneRenderer`, `PixelFontRenderer`, `SpaceBackgroundRenderer` | Кэш ресурсов и координаторы рендеринга 60 FPS |
-| **Rendering/Game** | `RenderPalette`, `IEnemyRenderer`, `EnemyRendererRegistry`, `AsteroidRenderer`, `ScoutRenderer`, `DiverRenderer`, `TutorialBossRenderer`, `PlayerShipRenderer`, `BattleEffectsRenderer`, `GameHudRenderer` | Модульные отрисовщики слоёв боя и врагов без переаллокации кистей |
-| **Rendering/Intro** | `SlideParticleSystem`, `IntroEffectPalette`, `IIntroSlideEffect`, `Slide1CryoEffect`…`Slide4LaunchEffect` | Модульные эффекты сюжетных слайдов |
-| **Services** | `BalanceService`, `BattleWorld`, `TutorialDirector`, `ArcadeWaveDirector`, `PlayerFlightController`, `DialogController`, `FrameLoop`, `NavigationService`, `GameDraftSerializer`, `OnScreenControlsLayout`, `DatabaseService`, `ScoreService`, `ThemeService`, `LocalizationService`, `LocalizationResourceManager`, `KeyboardService`, `DebugSettings` | Загрузка баланса (`Resources/Balance/*.json`), боевое ядро, сценарии, цикл 60 FPS, контроллеры, Shell-навигация, черновик `GameDraft`, геометрия экранных кнопок, БД, темы, локализация |
-| **SpaceInvaders.Tests** | `BalanceServiceTests`, `PlayerTests`, `BattleWorldTests`, `DirectorsAndControllersTests`, `LocalizationResourceManagerTests`, `GameDraftSerializerTests`, `TzClosureTests` | Автономные MSTest-тесты (`net8.0`) баланса, физики/урона, боевого ядра, сериализации `GameDraft`, экранных кнопок и ViewModel |
+| **Models** | `AppUpdateInfo`, `BalanceConfig`, `BattleFeedbackModels`, `Bullet`, `DebugMoment`, `EnemyType`, `Explosion`, `GameConfig`, `GameDraft`, `GameSetting`, `GameStatus`, `IntroSlide`, `OnlineLeaderboardModels`, `Player`, `ScoreRecord`, `WaveFormationType` | Модели игры, баланс, настройки, конфиг и таблицы SQLite |
+| **Models/Enemies** | `AsteroidEnemy`, `DiverEnemy`, `EnemyBase`, `ScoutEnemy`, `TutorialBossEnemy` | Полиморфные враги (наследники `EnemyBase`) |
+| **ViewModels** | `AboutViewModel`, `BaseViewModel`, `DebugMenuViewModel`, `DebugTutorialViewModel`, `GameViewModel`, `IntroViewModel`, `MenuViewModel`, `ResultsViewModel`, `ScoresViewModel`, `SettingsViewModel`, `UpdatePromptViewModel` | Состояние экранов и команды MVVM |
+| **Views** | `App`, `AppShell`, `AboutPage`, `DebugMenuPage`, `DebugTutorialPage`, `GamePage`, `IntroPage`, `MenuPage`, `ResultsPage`, `ScoresPage`, `SettingsPage`, `UpdatePromptPage` | XAML-страницы поверх `AppShell` (игровые + 7 модальных экранов) |
+| **Controls** | `BackArrowButton`, `GlassButton`, `OverlayAnimator`, `TapAnimation` | Переиспользуемые XAML-контролы и аниматоры нажатий/оверлеев |
+| **Rendering** | `GameRenderer`, `IntroSceneRenderer`, `PixelFontRenderer`, `SpaceBackgroundRenderer`, `SpriteCache` | Кэш ресурсов и координаторы рендеринга 60 FPS (`IDisposable`) |
+| **Rendering/Game** | `AsteroidRenderer`, `BattleEffectsRenderer`, `EnemyRendererRegistry`, `EnemyRenderers`, `GameHudRenderer`, `IEnemyRenderer`, `PlayerShipRenderer`, `RenderPalette` | Модульные слои отрисовки боя и реестр рендереров врагов |
+| **Rendering/Intro** | `IntroSlideEffects`, `SlideEffectsCore` | Эффекты сюжетных слайдов интро и эпилога |
+| **Services** | `ArcadeWaveDirector`, `BalanceService`, `BattleWorld`, `DatabaseService`, `DebugSettings`, `DeterministicRng`, `DialogController`, `EnemyAiCoordinator`, `FrameLoop`, `GameDraftSerializer`, `GameFeelController`, `GameInputCoordinator`, `GameSessionPersistence`, `GitHubUpdateService`, `IAppPackageInstaller`, `IDatabaseService`, `IKeyboardService`, `ILocalizationService`, `INavigationService`, `IOnlineLeaderboardService`, `IPlayerProfileService`, `IScoreService`, `IThemeService`, `IUpdateService`, `KeyboardService`, `LocalizationResourceManager`, `LocalizationService`, `LootLockerLeaderboardService`, `NavigationService`, `OnScreenControlsLayout`, `PlayerFlightController`, `ScoreHudAnimator`, `ScoreService`, `ThemeService`, `TutorialBossCoordinator`, `TutorialCheckpointSeeder`, `TutorialDirector`, `TutorialDraftMapper`, `TutorialWaveSpawner` | Баланс (`Resources/Balance/*.json`), ядро `BattleWorld`, ИИ, `GameFeel`, директоры, БД, сеть, темы, локализация, навигация |
+| **SpaceInvaders.Android** | `MainActivity`, `Services/AndroidAppPackageInstaller` | Android-хед `v13.0`: жизненный цикл, клавиатура, установщик APK (`FileProvider`) |
+| **SpaceInvaders.Tests** | `ArcadeWaveAndAiTests`, `BalanceServiceTests`, `BattleWorldTests`, `DatabaseServiceTests`, `DeterministicRngTests`, `DirectorsAndControllersTests`, `GameDraftSerializerTests`, `GameFeelControllerTests`, `HudScoreCounterTests`, `LocalizationResourceManagerTests`, `MenuAndDraftSeparationTests`, `OnlineLeaderboardTests`, `PlayerTests`, `TzClosureTests`, `UpdateServiceTests` | Автономные MSTest-тесты (`net8.0`, 75 тест.) ядра, ИИ, баланса, БД, сети и UI-логики |
+<!-- AUTO-DOCS:END -->
 
 ---
 
 ## Навигация и DI
 
-- Композиционный корень DI — `App.BuildServiceProvider()` в `App.xaml.cs`: регистрирует все сервисы (`IDatabaseService`, `IScoreService`, `IThemeService`, `ILocalizationService`, `IKeyboardService`, `INavigationService`) и ViewModel.
-- В `App.OnStart()` запускается `IDatabaseService.InitAsync()` для создания таблиц SQLite.
-- Все переходы между страницами идут через `INavigationService` (`NavigationService`) поверх `AppShell` (`Shell.Current.GoToAsync`, маршруты `Routing.RegisterRoute`, параметры `IQueryAttributable` и модальный `PushModalAsync` для `SettingsPage`) со скрытыми системными панелями.
+- Композиционный корень DI — `App.BuildServiceProvider()` в [`App.xaml.cs`](../SpaceInvaders/App.xaml.cs); Android-платформа дополнительно регистрирует `IAppPackageInstaller` (`AndroidAppPackageInstaller`).
+- В `App.OnStart()` очищаются старые скачанные `.apk` и запускается потокобезопасная инициализация SQLite `IDatabaseService.InitAsync()` (`SemaphoreSlim`).
+- Все переходы между страницами идут через `INavigationService` (`NavigationService`) поверх [`AppShell`](../SpaceInvaders/AppShell.xaml.cs) со скрытыми системными панелями (`NavBarIsVisible="False"`, `TabBarIsVisible="False"`, `FlyoutBehavior="Disabled"`):
+  - Игровые экраны (`intro`, `game`) открываются через `Shell.Current.GoToAsync(...)` с параметрами (`IQueryAttributable`).
+  - Все **7 вторичных экранов** (`ResultsPage`, `ScoresPage`, `SettingsPage`, `AboutPage`, `UpdatePromptPage`, `DebugMenuPage`, `DebugTutorialPage`) открываются единым модальным стеком (`PushModalAsync` / `PopModalAsync`).
+
+<!-- AUTO-DOCS:START arch-di-routes -->
+| Реестр | Элементы из кода |
+|---|---|
+| **DI Singletons (`App.xaml.cs`)** | `IBalanceService` (`BalanceService.Current`), `IDatabaseService` → `DatabaseService`, `IScoreService` → `ScoreService`, `IThemeService` → `ThemeService`, `ILocalizationService` → `LocalizationService`, `IKeyboardService` → `KeyboardService`, `INavigationService` → `NavigationService`, `IPlayerProfileService` → `PlayerProfileService`, `IOnlineLeaderboardService` → `LootLockerLeaderboardService`, `IAppPackageInstaller` → `DefaultAppPackageInstaller`, `IUpdateService` → `GitHubUpdateService` |
+| **DI Transients (`App.xaml.cs`)** | `MenuViewModel`, `SettingsViewModel`, `DebugMenuViewModel`, `DebugTutorialViewModel`, `AboutViewModel`, `ScoresViewModel`, `ResultsViewModel` |
+| **Маршруты `AppShell`** | `intro` → `IntroPage`, `game` → `GamePage`, `results` → `ResultsPage`, `scores` → `ScoresPage`, `settings` → `SettingsPage`, `about` → `AboutPage`, `debug` → `DebugMenuPage`, `debugTutorial` → `DebugTutorialPage` |
+<!-- AUTO-DOCS:END -->
 
 ---
 
-## Игровой цикл
+## Игровой цикл и координаторы
 
-```
-Device.StartTimer (60 FPS, dt)
+```text
+FrameLoop (Device.StartTimer ~60 FPS, dt с клампом maxDelta)
   └─ GameViewModel.StepFrame(dt)
-       ├─ PlayerFlightController  — прилёт и физика движения с инерцией
-       ├─ DialogController        — посимвольная печать реплик Ареса-2
-       ├─ TutorialDirector        — шаги обучения / переключение в ArcadeWaveDirector
-       │    └─ BattleWorld        — обновление врагов (EnemyBase.Update), пуль, коллизий, взрывов, очков
-       └─ GameRenderer.Draw       — фон, искры, пули, EnemyRendererRegistry, корабль, HUD
+       ├─ GameInputCoordinator     — свайп/перетаскивание, экранные кнопки и клавиатура
+       ├─ PlayerFlightController   — прилёт на поле и физика полёта с инерцией
+       ├─ DialogController         — посимвольная печать реплик Ареса-2
+       ├─ TutorialDirector         — сценарий обучения (TutorialWaveSpawner / TutorialBossCoordinator / TutorialCheckpointSeeder)
+       │    ├─ ArcadeWaveDirector  — бесконечные волны, 5 формаций, баннер волны, воспроизводимый DeterministicRng
+       │    ├─ EnemyAiCoordinator  — тактический ИИ по тирам (слоты пикировщиков, уворот, упреждение, Last-Stand)
+       │    └─ BattleWorld         — враги (EnemyBase), пули, коллизии, взрывы, очки и GameFeelController (shake, hit-stop, искры, hit-kick)
+       ├─ GameSessionPersistence   — раздельные GameDraft (Id=1 аркада / Id=2 обучение, миграция v1→v2) и запись рекордов
+       ├─ ScoreHudAnimator         — плавное добегание и пульс счётчика очков (ScoreBadge)
+       └─ GameRenderer (: IDisposable) — фон, искры, пули, EnemyRendererRegistry, корабль, эффекты и HUD
 ```
+
+---
+
+## Скрытое меню разработчика (`DEV`)
+
+- **Активация:** `7` быстрых тапов по номеру версии внизу [`MenuPage.xaml`](../SpaceInvaders/Views/MenuPage.xaml) переключают `DebugSettings.Enabled` (состояние сохраняется в `Preferences`, появляется суффикс `DEV` и кнопка «Меню разработчика» на `MenuPage` и в `PauseOverlay`).
+- **Разделы [`DebugMenuPage`](../SpaceInvaders/Views/DebugMenuPage.xaml):**
+  - вход в [`DebugTutorialPage`](../SpaceInvaders/Views/DebugTutorialPage.xaml) (**17 чекпоинтов** обучения из `DebugMoment.cs` + предпросмотр 6 сюжетных слайдов);
+  - тестер бесконечного режима (выбор номера волны, формации `WaveFormationType` и `seed` для `DeterministicRng`);
+  - переключатель канала обновлений (`Стабильные` / `Сборки (0.60x)`);
+  - управление позывным и сброс лимита смен для `LootLockerLeaderboardService`.
+- Историческая ранняя спецификация первой версии DEV-меню сохранена в [`AGENTS/specs/archive/dev-menu.md`](../AGENTS/specs/archive/dev-menu.md).

@@ -1,6 +1,8 @@
 # Чек-лист требований задания (честный аудит)
 
-Исходный текст задания — [`assignment.md`](assignment.md). Здесь требования сопоставлены с фактическим состоянием кода на **`v0.6019`** (после закрытия вехи `v0.65`, сетевых функций и чистки по аудиту).
+<!-- AUTO-DOCS:START checklist-version -->
+Исходный текст задания — [`assignment.md`](assignment.md). Здесь требования сопоставлены с фактическим состоянием кода на **`v0.6020`** (после закрытия вехи `v0.65`, сетевых функций, цикла полировки `v0.6x` и чистки по аудиту).
+<!-- AUTO-DOCS:END -->
 
 Статусы: ✅ работает · 🟡 частично · ⬜ не реализовано / сознательно изменено.
 
@@ -34,7 +36,7 @@
 | Светлая / тёмная / системная тема (расписание убрано по решению пользователя) | `IThemeService`, `AppThemeBinding` на `SettingsPage`, `ResultsPage`, `ScoresPage`, `AboutPage`, `DebugMenuPage`, `DebugTutorialPage`, `UpdatePromptPage` | ✅ работает |
 | Локализация (RU + EN, баннеры, `CultureInfo`) | `ILocalizationService`, `AppResources.resx` / `AppResources.en.resx`, `banner_ru/en.png`, форматирование чисел и дат через `CultureInfo` | ✅ работает |
 | SQLite: инициализация при старте и рекорды | `DatabaseService.InitAsync()` в `App.OnStart()`, `ScoreRecord`, `ScoreService`, честный `EmptyView` на `ScoresPage` + онлайн-рейтинг LootLocker | ✅ работает |
-| SQLite: автосохранение черновика партии (`GameDraft`) | `GameDraft` (`Id=1` бесконечный / `Id=2` обучение, `SchemaVersion` + `PayloadJson`), `GameDraftSerializer`, автосохранение в `OnDisappearing` и `App.OnSleep()`, автоочистка несовместимых схем, автовосстановление при входе | ✅ работает |
+| SQLite: автосохранение черновика партии (`GameDraft`) | `GameDraft` (`Id=1` бесконечный / `Id=2` обучение, `SchemaVersion` + `PayloadJson`, мягкая миграция `v1 → v2`), `GameDraftSerializer`, автосохранение в `OnDisappearing` и `App.OnSleep()`, автоочистка несовместимых схем, автовосстановление при входе | ✅ работает |
 
 ---
 
@@ -43,7 +45,7 @@
 | Пункт | Где в коде | Статус |
 |---|---|---|
 | Сюжетное вступление и 3-шаговое обучение с боссом | `IntroPage`, `IntroSceneRenderer` (с микроанимациями), `TutorialDirector` | ✅ работает |
-| Скрытое меню разработчика (17 чекпоинтов) | `DebugMenuPage`, `DebugTutorialPage`, `DebugSettings`, `DebugCatalog` | ✅ работает |
+| Скрытое меню разработчика (17 чекпоинтов + тестер волн/формаций/seed) | `DebugMenuPage`, `DebugTutorialPage`, `DebugSettings`, `DebugCatalog` | ✅ работает |
 | Онлайн-лидерборд и автообновление APK | `LootLockerLeaderboardService` (`game_highscores`), `GitHubUpdateService` (ETag + 30с кулдаун), `UpdatePromptPage`, счётчик очков HUD (`ScoreBadge`) | ✅ работает |
 | Свои спрайты и слайды без чужой графики | `Resources/Images/`, `SpriteCache` | ✅ работает |
 | Звуковые эффекты и виброотклик | Перенесены в `v0.8` по решению пользователя | ⬜ в планах (`v0.8`) |

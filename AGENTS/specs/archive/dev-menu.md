@@ -1,8 +1,10 @@
 # Меню разработчика и дебаг-режим
 
-**Статус:** реализовано в `0.602` на ветке `feature/debug-menu`.
+> **Архивный документ:** первоначальная спецификация меню разработчика времён `v0.602` (часть описаний ниже устарела: сейчас используется `AppShell`, `DI`, `DebugMenuPage` + `DebugTutorialPage`, а обучение не блокирует основное меню). Актуальная архитектура DEV-меню описана в [`docs/architecture.md`](../../../docs/architecture.md), а статус — в [`AGENTS/STAGES.md`](../../STAGES.md).
+
+**Статус:** реализовано в `0.602` на ветке `feature/debug-menu` и расширено в `v0.605–v0.6020`.
 **Цель:** быстро проверять слайды и любой момент обучения, не проходя игру заново, и сохранить эту возможность для будущих этапов (Ангар, новые волны, новые слайды).
-**Связанные документы:** [`../../docs/architecture.md`](../../docs/architecture.md), [`../../docs/decisions.md`](../../docs/decisions.md), [`../GIT_WORKFLOW.md`](../GIT_WORKFLOW.md).
+**Связанные документы:** [`../../../docs/architecture.md`](../../../docs/architecture.md), [`../../../docs/decisions.md`](../../../docs/decisions.md), [`../../GIT_WORKFLOW.md`](../../GIT_WORKFLOW.md).
 
 ---
 

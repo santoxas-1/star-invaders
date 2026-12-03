@@ -1,8 +1,10 @@
 # Статус проекта
 
-**Дата среза:** 2026-12-02  
-**Текущая версия:** **v0.6020** (`version.json`: `chat=6, build=20`)  
-**Текущий этап:** Завершена веха **`v0.65`** и цикл глубокой полировки **`v0.6x`** (`v0.605`–`v0.6020`): боевой `game-feel`, воспроизводимые корабельные формации и тактический ИИ бесконечного режима, потокобезопасный `DatabaseService`, мягкая миграция `GameDraft` `v1 → v2`, `IDisposable` для SkiaSharp-ресурсов, декомпозиция `TutorialDirector` и `GameViewModel`, тестер волн/формаций/seed в меню разработчика и 75 модульных тестов.
+<!-- AUTO-DOCS:START status-meta -->
+**Текущая версия:** **v0.6020** (`version.json`: `chat=6, build=20`, `versionCode=60020`)  
+**Схема `GameDraft`:** `v2` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **75** (15 файлов)
+<!-- AUTO-DOCS:END -->
+**Текущий этап:** Завершена веха **`v0.65`** и цикл глубокой полировки **`v0.6x`** (`v0.605`–`v0.6020`): боевой `game-feel`, воспроизводимые корабельные формации и тактический ИИ бесконечного режима, потокобезопасный `DatabaseService`, мягкая миграция `GameDraft` `v1 → v2`, `IDisposable` для SkiaSharp-ресурсов, декомпозиция `TutorialDirector` и `GameViewModel`, тестер волн/формаций/seed в меню разработчика и полный контур автосинхронизации документации.
 
 ---
 
@@ -15,7 +17,9 @@
 | Рендеринг 60 FPS | ✅ готово | Общий `SpriteCache`, слои `GameRenderer : IDisposable` (`PlayerShipRenderer`, `EnemyRendererRegistry`, `BattleEffectsRenderer`, `GameHudRenderer`, `RenderPalette : IDisposable` с кэшем пунктира телеграфа, `SpaceBackgroundRenderer : IDisposable`), `IntroSceneRenderer` |
 | Управление и черновик `GameDraft` | ✅ готово | Потокобезопасный `DatabaseService` (`SemaphoreSlim`), выбор «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; `GameDraft` (`Id=1/2`) с мягкой миграцией `v1 → v2` и автоочисткой битых схем + кнопка «Начать заново» в паузе |
 | Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (LootLocker), `SettingsPage`, `AboutPage`, `DebugMenuPage` (включая тестер волн/формаций/seed), `DebugTutorialPage` (17 чекпоинтов), `UpdatePromptPage`, `AppThemeBinding` + `CultureInfo` |
+<!-- AUTO-DOCS:START status-tests -->
 | Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 75 MSTest-тестов (`net8.0`, 15 файлов): `ArcadeWaveAndAiTests` (7), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (5), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `TzClosureTests` (9), `UpdateServiceTests` (13) |
+<!-- AUTO-DOCS:END -->
 | Звук и виброотклик | ⬜ перенесено в `v0.8` | По согласованию с пользователем на этапе `v0.65` игра остаётся без звука; озвучка, эмбиент и опциональный виброотклик 15–30 мс запланированы на `v0.8` |
 
 ---
@@ -25,7 +29,7 @@
 Полная согласованная дорожная карта до `v1.0` — [`roadmap.md`](roadmap.md), пошаговый план и Ассет-лист — [`implementation-plan.md`](implementation-plan.md):
 
 1. **`v0.7` — Ангар и модульный «Стриж»:** кредиты/лом, Магнит, `HangarPage`, 5 систем корабля с визуальным обвесом.
-2. **`v0.8` — Арсенал, Конструктор врагов (`625+` моделей) и полный Звук:** 5 сменных орудий на «Стриже», процедурный конструктор деталей (`5×5×5×5`) для Снайпера/Щитовика/Минёра/Ремонтника + элитные надстройки, `IAudioService`.
+2. **`v0.8` — Арсенал, Конструктор врагов (`625+` моделей) и полный Звук:** 5 сменных орудий на «Стриже», процедурный конструктор деталей (`5×5×5×5`) для Снайпера/Щитовика/Минёра/Ремонтника + элитные надстройки, `IAudioService` и виброотклик.
 3. **`v0.9` — Космическая карта секторов и боевые модули:** сложность по дистанции (без таймера), «Ангар-передышка», 16 накапливаемых модулей, 4 босса с новыми моделями, Эвакуация / Новый круг.
 4. **`v1.0` — Нарратив Ареса-2, Достижения и Кодекс:** реплики, 2 слайда победы, 15 достижений (с открытием редких модулей), энциклопедия и финальная полировка.
 
@@ -36,4 +40,6 @@
 - Установка APK на телефон: [`../APK/README.md`](../APK/README.md) и [GitHub Releases](https://github.com/santoxas-1/star-invaders/releases).
 - Архитектура проекта: [`architecture.md`](architecture.md).
 - Чек-лист требований задания: [`assignment-checklist.md`](assignment-checklist.md).
+- Исследование архитектуры, алгоритмов и баланса (`v0.7–v1.0`): [`research/README.md`](research/README.md).
+- Архив ранних документов: [`archive/README.md`](archive/README.md).
 - Служебная папка для ИИ-ассистентов: [`../AGENTS/AGENTS.md`](../AGENTS/AGENTS.md).

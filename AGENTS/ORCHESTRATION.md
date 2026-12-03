@@ -9,7 +9,7 @@
 Если внешний скилл или эксперт противоречит правилам проекта, всегда побеждает более высокий уровень:
 
 1. **Текущее указание пользователя**
-2. **`AGENTS/AGENTS.md` (`R1–R11`)** и **`AGENTS/GIT_WORKFLOW.md`**
+2. **`AGENTS/AGENTS.md` (`R1–R12`)** и **`AGENTS/GIT_WORKFLOW.md`**
 3. **`AGENTS/TROUBLESHOOTING.md` (`A–G`)** и **`AGENTS/SETUP.md`**
 4. **Спецификации вех (`AGENTS/specs/*.md`)** и **`balance/*.md`**
 5. **Установленные скиллы** *(процедуры «КАК делать шаг»)*
@@ -56,7 +56,7 @@
 | **Веха `v0.9` (Карта секторов, 16 модулей, 4 босса)** | `procedural-gen` + `save-systems` | `Level Designer` + `Game Designer` | Карта дистанции, передышка, 16 модулей, 4 босса |
 | **Веха `v1.0` (Нарратив Ареса-2, Достижения, Кодекс)** | `save-systems` + `game-feel` | `Narrative Designer` + `UI Finish-Gate Reviewer` | Реплики, 2 слайда победы, 15 достижений, Кодекс |
 | **Ревью перед мержем в `master`** | `code-review` *(для малых/средних правок)* | `Code Reviewer` *(для вех и рефакторинга)* + `Git Workflow Master` *(если менялись ветки/секреты/скрипты)* | Вердикт `PASS` / исправленные замечания |
-| **Финал любой задачи (обязательно!)** | **`verification-before-completion`** | — | Свежий лог `dotnet test` + `MSBuild` + 4-файловый DoD + `R10` (APK + эмулятор) |
+| **Финал любой задачи (обязательно!)** | **`verification-before-completion`** | — | Свежий лог `dotnet test` + `MSBuild` + `sync-docs.ps1 -Check` + 4-файловый DoD + `R10` (APK + эмулятор) |
 | **Поиск новых инструментов / скиллов** | `find-skills` | — | Проверенные скиллы (`≥1K` уст., `≥100 ★` на GitHub) |
 
 ---
@@ -76,6 +76,6 @@
 [4. Ревью]           code-review (или Agency Code Reviewer на git diff)
        │  Gate 4: вердикт PASS, нет MAUI-утечек, секретов и per-frame аллокаций
        ▼
-[5. Верификация/R10] verification-before-completion → merge --no-ff → bump-version → 4 дока + CHANGELOG → publish-release -Build → install-emulator
+[5. Верификация/R10] verification-before-completion → sync-docs -Check → merge --no-ff → bump-version → 4 дока + CHANGELOG → publish-release -Build → install-emulator
           Gate 5: свежие доказательства каждого шага в финальном ответе
 ```

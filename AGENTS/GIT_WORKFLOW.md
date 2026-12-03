@@ -59,29 +59,29 @@ git push -u origin feature/<имя-ветки>
 Чтобы два человека и два ИИ не мешали друг другу, проект архитектурно разделён на две зоны ответственности:
 
 ```
-┌───────────────────────────────────────────────┐
-│              РАЗРАБОТЧИК 1 (ИИ-1)             │
-│        «Геймплей, Физика, Графика, Звук»      │
-├───────────────────────────────────────────────┤
-│ • SpaceInvaders/Models/ (игровые объекты)     │
-│ • SpaceInvaders/GameEngine/ (логика игры)     │
-│ • SpaceInvaders/Rendering/ (SkiaSharp холст)  │
-│ • SpaceInvaders/Services/Audio/ (звуки)       │
-│ • SpaceInvaders.Android/Services/MediaPlayer  │
-│ • Resources/Images/ (спрайты кораблей/врагов) │
-└───────────────────────┬───────────────────────┘
+┌───────────────────────────────────────────────────┐
+│              РАЗРАБОТЧИК 1 (ИИ-1)                 │
+│        «Геймплей, Физика, Графика, Звук»          │
+├───────────────────────────────────────────────────┤
+│ • SpaceInvaders/Models/ (игровые объекты, враги)  │
+│ • SpaceInvaders/Services/BattleWorld*, *Director, │
+│   EnemyAiCoordinator, GameFeelController          │
+│ • SpaceInvaders/Rendering/ (SkiaSharp, Game/)     │
+│ • SpaceInvaders.Android/Services/ (платформа)     │
+│ • SpaceInvaders/Resources/Images/ (спрайты)       │
+└───────────────────────┬───────────────────────────┘
                         │ Связь через DI и Интерфейсы
-┌───────────────────────┴───────────────────────┐
-│              РАЗРАБОТЧИК 2 (ИИ-2)             │
-│          «UI, MVVM, БД, Темы, Локализация»     │
-├───────────────────────────────────────────────┤
-│ • SpaceInvaders/Views/ (XAML страниц)         │
-│ • SpaceInvaders/ViewModels/ (VM экранов)      │
-│ • SpaceInvaders/Services/Database/ (SQLite)   │
-│ • SpaceInvaders/Services/Theme/ (темы)        │
-│ • SpaceInvaders/Services/Localization/ (RESX) │
-│ • AppShell.xaml (маршруты и навигация)        │
-└───────────────────────────────────────────────┘
+┌───────────────────────┴───────────────────────────┐
+│              РАЗРАБОТЧИК 2 (ИИ-2)                 │
+│          «UI, MVVM, БД, Темы, Локализация»         │
+├───────────────────────────────────────────────────┤
+│ • SpaceInvaders/Views/ и Controls/ (XAML)         │
+│ • SpaceInvaders/ViewModels/ (VM экранов)          │
+│ • SpaceInvaders/Services/DatabaseService,         │
+│   GameSessionPersistence, ThemeService,           │
+│   LocalizationService, NavigationService          │
+│ • AppShell.xaml(.cs) (маршруты и навигация)       │
+└───────────────────────────────────────────────────┘
 ```
 
 > [!IMPORTANT]
@@ -113,15 +113,16 @@ git push -u origin feature/<имя-ветки>
    ```
    *Если возникли конфликты — аккуратно разрешить их, не удаляя код коллеги.*
 
-4. **Проверить сборку решения на своей машине:**
+4. **Проверить сборку решения и документацию на своей машине:**
    ```powershell
-   & "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\amd64\MSBuild.exe" "SpaceInvaders.sln" /t:Build /p:Configuration=Debug /v:m
+   & "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\amd64\MSBuild.exe" "SpaceInvaders.sln" -restore -nr:false /t:Build /p:Configuration=Debug /v:m
+   powershell -ExecutionPolicy Bypass -File scripts\sync-docs.ps1 -Check
    ```
-   Должно быть строго **0 ошибок**.
+   Должно быть строго **0 ошибок** (и в сборке, и в проверке доков).
 
 5. **Поднять версию (если менялись код/UI/ресурсы приложения) и влить в `master`:**
    ```powershell
-   powershell -File scripts\bump-version.ps1 -Next
+   powershell -File scripts\bump-version.ps1 -Next   # автоматически запускает scripts\sync-docs.ps1
    git add -A
    git commit -m "chore(release): bump version"
    git checkout master
@@ -151,6 +152,7 @@ git push -u origin feature/<имя-ветки>
 2. Уточнить или определить имя активной ветки задачи.
 3. После каждого шага формировать атомарный коммит и делать `git push`.
 4. Никогда не пушить в `master` нескомпилированный или непроверенный код.
+5. Перед финальным коммитом/слиянием убедиться, что `scripts/sync-docs.ps1 -Check` проходит с `0` ошибок (при необходимости выполнить `scripts/sync-docs.ps1` и подключить локальный хук через `scripts/install-git-hooks.ps1`).
 
 ---
 

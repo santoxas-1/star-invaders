@@ -36,19 +36,26 @@
 | R9 | **Git-протокол и непрерывный push.** Работать в ветках `feature/...` (см. `AGENTS/GIT_WORKFLOW.md`), вливание в `master` — только при 0 ошибок сборки. Никогда не пушить в `master` сломанный код. | Проект могут параллельно разрабатывать два человека через ИИ. |
 | R10 | **Обязательная авто-публикация нового APK без раздувания Git.** После **любого** завершённого изменения кода/UI/ресурсов приложения и слияния в `master` агент **обязан самостоятельно** (не дожидаясь отдельной просьбы) поднять версию (`scripts/bump-version.ps1 -Next`), закоммитить/запушить версию, собрать подписанный `Release` APK и опубликовать подрелиз на GitHub Releases через `scripts/publish-release.ps1 -Build` (исключение: правки только в `.md`/тестах/скриптах), а также обновить сборку на запущенном эмуляторе `pixel_5_-_api_28` через `scripts/install-emulator.ps1` (`x86_64`). `*.apk` остаются в `.gitignore`. Хранятся все основные релизы `0.<chat>` и максимум 5 последних подрелизов `0.<chat>0<build>`. | Пользователь всегда сразу проверяет свежую сборку на Huawei Pura 70 из GitHub Releases/`APK/` и на эмуляторе `pixel_5_-_api_28`. |
 | R11 | **Строго стек Xamarin.Forms 5 + сборка через `.sln -restore` + `AndroidLinkMode=None`.** 1) Писать только на API **Xamarin.Forms `5.0.0.2196`** (`Xamarin.Forms`, `Frame`, `BoxView`, `Device.BeginInvokeOnMainThread`, `Device.StartTimer`). Запрещены API `.NET MAUI` (`Microsoft.Maui.*`, `Border`, `StrokeShape`, `Shadow`, `MaximumHeightRequest`, `Element.ParentProperty`, `GraphicsView`, `IDispatcher`). 2) CLI-сборку всегда запускать на решении `SpaceInvaders.sln` с `-restore` (не собирать одиночный `.csproj` без restore). 3) В `Release` оставлять `<AndroidLinkMode>None</AndroidLinkMode>` — не включать `SdkOnly`/`Full`. | Смешение MAUI-API ломает XAML/C#; сборка одного `.csproj` без `-restore` даёт `APT2260`/`CS0012` (`TROUBLESHOOTING.md` G1–G2); линкер `SdkOnly` роняет Release-сборку в рантайме (`TROUBLESHOOTING.md` G5). |
+| R12 | **Автосинхронизация и валидация документации (`sync-docs`).** После любых изменений в коде, тестах, `version.json`, балансе или `.md` запускать `powershell -ExecutionPolicy Bypass -File scripts\sync-docs.ps1` и проверять `scripts\sync-docs.ps1 -Check` (`0` ошибок). Не редактировать содержимое внутри маркеров `<!-- AUTO-DOCS:START ... -->` вручную. | Исключает рассинхрон версий, счётчиков тестов, списков классов, таблиц `balance/` и битых ссылок (проверяется также в `.githooks/pre-commit` и CI). |
 
 ---
 
-## 3. Текущий статус (срез 2026-12-02)
+## 3. Текущий статус (срез проекта)
+
+<!-- AUTO-DOCS:START agents-status-meta -->
+| Пункт | Состояние |
+|---|---|
+| Текущая версия | **v0.6020** (`version.json`: `chat=6, build=20`, `versionCode=60020`) |
+| Тесты и схема `GameDraft` | **75** MSTest-тестов (`15` файлов, `SpaceInvaders.Tests`), `GameDraft.CurrentSchemaVersion = 2`, DEV-чекпоинтов: **17** |
+| Стек | Xamarin.Forms `5.0.0.2196`, SkiaSharp `2.88.8`, Visual Studio 2022 Community `17.14.45` |
+<!-- AUTO-DOCS:END -->
 
 | Пункт | Состояние |
 |-------|-----------|
-| Текущая версия | **v0.6020** (`version.json`: `chat=6, build=20`) |
 | Решение | `SpaceInvaders.sln` (`SpaceInvaders` `netstandard2.0` + `SpaceInvaders.Android` `v13.0` + `SpaceInvaders.Tests` `net8.0`) |
-| Что работает | Веха `v0.65` закрыта (`AppShell` со скрытыми панелями + 7 модальных экранов) + глубокая полировка `v0.6x`; меню без блокировки обучением, 6 слайдов с микроанимациями, 3-шаговое обучение + босс (3 стадии), бесконечный режим с 5 корабельными формациями, тактическим ИИ и баннером волны, визуальным `game-feel` (trauma-shake, hit-stop, искры, отдача, hit-kick, всплывающие очки), счётчиком HUD (`ScoreBadge`), потокобезопасным SQLite, мягкой миграцией `GameDraft` (`v1 → v2`), `IDisposable` в SkiaSharp, меню разработчика (17 чекпоинтов + тестер волн/формаций/seed), автообновление APK, онлайн-лидерборд LootLocker, темы, RU/EN, 75 модульных тестов MSTest |
+| Что работает | Веха `v0.65` закрыта (`AppShell` со скрытыми панелями + 7 модальных экранов) + глубокая полировка `v0.6x`; меню без блокировки обучением, 6 слайдов с микроанимациями, 3-шаговое обучение + босс (3 стадии), бесконечный режим с 5 корабельными формациями, тактическим ИИ и баннером волны, визуальным `game-feel` (trauma-shake, hit-stop, искры, отдача, hit-kick, всплывающие очки), счётчиком HUD (`ScoreBadge`), потокобезопасным SQLite, мягкой миграцией `GameDraft` (`v1 → v2`), `IDisposable` в SkiaSharp, меню разработчика (17 чекпоинтов + тестер волн/формаций/seed), автообновление APK, онлайн-лидерборд LootLocker, темы, RU/EN и автосинхронизация доков (`sync_docs`) |
 | Следующий этап | **Этап 11 — Ангар, экономика и модульный «Стриж» (`v0.7`)** → далее Арсенал/Конструктор врагов/Звук (`v0.8`), Карта секторов (`v0.9`), Нарратив и Кодекс (`v1.0`, см. `docs/roadmap.md` и `AGENTS/STAGES.md`) |
 | Эмулятор / Устройство | `pixel_5_-_api_28` (1080×2340, API 28, `x86_64`); реальный телефон — Huawei Pura 70 (`arm64-v8a`) |
-| Стек | Xamarin.Forms `5.0.0.2196`, SkiaSharp `2.88.8`, Visual Studio 2022 Community `17.14.45` |
 
 Подробный журнал — `AGENTS/STAGES.md`, статус для людей — `docs/00-status.md`.
 
@@ -56,52 +63,55 @@
 
 ## 4. Карта репозитория
 
-```
+<!-- AUTO-DOCS:START repo-map -->
+```text
 . (корень git-репозитория star-invaders)
 ├── README.md                    вход для человека: описание, запуск, ссылки на релизы
 ├── CHANGELOG.md                 история версий и подрелизов (для человека)
 ├── AGENTS.md                    вход для ИИ
 ├── .gitignore                   bin/, obj/, .vs/, out/, *.mSYM/, *.apk, *.keystore, Signing.local.props
+├── .gitattributes               LF-переносы для .githooks/* и *.sh
+├── .githooks/pre-commit         автосинхронизация и проверка доков перед коммитом
+├── .github/workflows/docs-check.yml  CI-проверка документации на GitHub Actions
 ├── version.json                 источник правды для версии (chat / build)
 ├── SpaceInvaders.sln            решение Visual Studio
 ├── SpaceInvaders\               общий проект netstandard2.0
-│   ├── Controls\                переиспользуемые XAML-контролы (`GlassButton`, `BackArrowButton`)
-│   ├── Models\                  игровые модели, конфиг, таблицы БД, Enemies\ (EnemyBase и подклассы)
+│   ├── Controls\                GlassButton, BackArrowButton, OverlayAnimator, TapAnimation
+│   ├── Models\                  игровые модели, конфиг, БД, Enemies\ (EnemyBase и подклассы)
 │   ├── ViewModels\              MVVM ViewModel-и экранов
-│   ├── Views\                   XAML-страницы
-│   ├── Rendering\               SpriteCache, GameRenderer (слои Game\), IntroSceneRenderer (сцены Intro\), PixelFontRenderer, SpaceBackgroundRenderer
-│   ├── Services\                BalanceService, BattleWorld, TutorialDirector, ArcadeWaveDirector, NavigationService, PlayerFlightController, DialogController, FrameLoop, DatabaseService, ThemeService, Localization, DebugSettings, GitHubUpdateService, LootLockerLeaderboardService
-│   └── Resources\               Balance\ (*.json конфиги баланса), Images\ (хайрез-спрайты NanoBanana и слайды), Strings\ (RESX ru/en)
-├── SpaceInvaders.Android\       Android-хед v13.0 (API 33)
-│   ├── MainActivity.cs
-│   ├── Signing.local.props.example  шаблон локальных паролей подписи (Signing.local.props в .gitignore)
-│   ├── Properties\              AndroidManifest.xml
-│   └── Resources\               иконки, стили, цвета
-├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0) ядра, баланса и сервисов
+│   ├── Views\                   XAML-страницы (игровые + 7 модальных экранов)
+│   ├── Rendering\               SpriteCache, GameRenderer, IntroSceneRenderer, Game\, Intro\
+│   ├── Services\                BalanceService, BattleWorld, директоры, ИИ, GameFeel, БД, сеть, темы, локализация, навигация
+│   └── Resources\               Balance\ (*.json), Images\ (спрайты и слайды), Strings\ (RESX ru/en)
+├── SpaceInvaders.Android\       Android-хед v13.0 (API 33), Signing.local.props.example
+├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0): 75 тестов в 15 файлах
 ├── APK\                         локальный релизный APK (в .gitignore, кроме README.md)
-│   └── README.md                инструкция по установке APK на телефон
-├── balance\                     таблицы баланса для человека (.md) и Excel (csv/*.csv), синхронизируются с Resources/Balance/*.json
-├── scripts\                     bump-version.ps1, clean-build.ps1, publish-release.ps1, install-emulator.ps1, sync-balance.ps1, generate_assets.py (legacy 24×24, под расширение в v0.7–v0.8)
-├── scenario\                    сюжет и реплики обучения (`intro-and-tutorial.md`)
+├── balance\                     README.md, economy-and-upgrades.md, enemies-and-bosses.md, ships-and-weapons.md, timings.md, waves-and-drops.md + csv\*.csv (синхронизируются с Resources/Balance/*.json)
+├── scripts\                     bump-version.ps1, clean-build.ps1, generate_assets.py, install-emulator.ps1, install-git-hooks.ps1, publish-release.ps1, sync-balance.ps1, sync-docs.ps1, sync_balance.py, sync_docs.py
+├── scenario\                    intro-and-tutorial.md
 ├── docs\                        документация для человека
-│   ├── 00-status.md             актуальный срез проекта
-│   ├── architecture.md          архитектура и реальная структура кода
-│   ├── assignment.md            дословный текст задания
-│   ├── assignment-checklist.md  честный чек-лист требований
-│   ├── changelog-v0.1.md        итоги полировки v0.1
-│   ├── decisions.md             принятые архитектурные решения (ADR)
-│   ├── future-design.md         дизайн-документ (Ангар, карта секторов)
-│   ├── plan.md                  план работ по этапам
-│   └── setup.md                 сборка и запуск для человека
+│   ├── 00-status.md
+│   ├── architecture.md
+│   ├── assignment-checklist.md
+│   ├── assignment.md
+│   ├── decisions.md
+│   ├── implementation-plan.md
+│   ├── roadmap.md
+│   ├── setup.md
+│   ├── wiki.md
+│   ├── research\                (01-xamarin-skiasharp-mobile.md, 02-roguelite-shooters-and-weapons.md, 03-procgen-map-enemies-and-audio.md, 04-bullet-hell-collisions-and-bosses.md, 05-roguelite-math-economy-and-procgen.md, 06-skiasharp-performance-and-mobile-ux.md, README.md)
+│   └── archive\                 (README.md, changelog-v0.1.md, future-design.md, plan.md)
 └── AGENTS\                      служебная документация для ИИ
-    ├── AGENTS.md                этот файл
-    ├── GIT_WORKFLOW.md          регламент веток, версий и релизов
-    ├── ORCHESTRATION.md         оркестрирование скиллов и экспертов Agency (guardrails и маршрутизация)
-    ├── SETUP.md                 машина, SDK, JDK, команды MSBuild/adb
-    ├── STAGES.md                журнал этапов и техдолг
-    ├── TROUBLESHOOTING.md       симптом → причина → лечение
-    └── specs\                   технические спецификации фич (dev-menu.md и др.)
+    ├── AGENTS.md
+    ├── GIT_WORKFLOW.md
+    ├── ORCHESTRATION.md
+    ├── SETUP.md
+    ├── STAGES.md
+    ├── TROUBLESHOOTING.md
+    └── specs\                   (README.md, v0.7-hangar-swift.md, v0.8-arsenal-bestiary-audio.md, v0.9-sector-map-modules.md, v1.0-narrative-achievements-codex.md)
+        └── archive\             (dev-menu.md, v0.65-tz-closure.md)
 ```
+<!-- AUTO-DOCS:END -->
 
 ---
 
@@ -111,7 +121,7 @@
 
 **Правила:**
 - **Единая ответственность и полиморфизм:** новые типы врагов наследуются от `EnemyBase` и регистрируются в `EnemyRendererRegistry` (без длинных `switch` по типу).
-- **Общее ядро боя:** `BattleWorld` отвечает за врагов, пули, коллизии, взрывы и очки; режимы (`TutorialDirector`, `ArcadeWaveDirector`, будущая кампания) работают поверх `BattleWorld`.
+- **Общее ядро боя:** `BattleWorld` отвечает за врагов, пули, коллизии, взрывы и очки; режимы (`TutorialDirector`, `ArcadeWaveDirector`, будущая Экспедиция) работают поверх `BattleWorld`.
 - **Производительность 60 FPS:** переиспользовать `SKPaint`, `SKPath`, `SKColorFilter` через палитры и `SpriteCache`, избегать лишних аллокаций на каждый кадр.
 - **DI и навигация:** зависимости регистрируются в `App.xaml.cs`, переходы идут через `INavigationService` поверх `AppShell` (маршруты `intro`/`game` + модальные вторичные экраны).
 - **Комментарии и читаемость:** короткие осмысленные методы; шапки классов и короткие русские комментарии объясняют *зачем* (без комментариев к очевидным строкам, без `#region` и закомментированного мусора).
@@ -127,15 +137,16 @@
    - `dotnet test SpaceInvaders.Tests` (при `AccessDenied` на `testhost` в песочнице `workspace-write` — см. `AGENTS/TROUBLESHOOTING.md` G6);
    - CLI-сборка только через `MSBuild.exe SpaceInvaders.sln -restore -nr:false ...` (см. `AGENTS/SETUP.md` §7, `R11`).
 5. **Проверка на эмуляторе `pixel_5_-_api_28`:** для задач с изменениями UI/игры поставить свежую `x86_64`-сборку (`scripts/install-emulator.ps1`) и проверить вручную (скриншот, `uiautomator dump`, тапы/свайпы).
-6. **Синхронизация 4 проектных документов + `CHANGELOG.md`:** до финального коммита/релиза проверить и обновить (если менялись статус, этап, версия или нашлась новая ошибка):
+6. **Синхронизация 4 проектных документов + `CHANGELOG.md` + `sync-docs` (`R12`):** до финального коммита/релиза проверить и обновить (если менялись статус, этап, версия или нашлась новая ошибка):
    - `AGENTS/AGENTS.md` (§3: текущая версия, что работает, следующий этап);
    - `AGENTS/STAGES.md` (прогресс этапа, закрытые пункты, техдолг);
    - `AGENTS/TROUBLESHOOTING.md` (добавить новую запись «Симптом / Причина / Лечение», если в ходе задачи решалась нетиповая ошибка сборки, эмулятора, подписи или рантайма);
    - `docs/00-status.md` (актуальный срез для человека, включая точное число `[TestMethod]`);
-   - `CHANGELOG.md` (запись о релизе/подрелизе).
+   - `CHANGELOG.md` (запись о релизе/подрелизе);
+   - затем обязательно выполнить `powershell -ExecutionPolicy Bypass -File scripts\sync-docs.ps1` и убедиться, что `scripts\sync-docs.ps1 -Check` проходит с 0 ошибок.
 7. **Коммит и push:** формат `<type>(<scope>): <по-русски>` (см. `AGENTS/GIT_WORKFLOW.md`), без `*.apk`, `*.keystore`, `Signing.local.props`, `out/`, `bin/`, `obj/`.
 8. **Слияние и обязательная публикация (R10):** влить ветку в `master` (в merge-коммите кратко описать суть по-русски) и удалить ветку. Для **любого** изменения кода/UI/ресурсов приложения (кроме правок только в `.md`/тестах/скриптах) **обязательно выполнить все 4 действия подряд**:
-   - поднять версию (`scripts/bump-version.ps1 -Next`), обновить `CHANGELOG.md` и 4 документа из п. 6, закоммитить и запушить `master`;
+   - поднять версию (`scripts/bump-version.ps1 -Next` — он автоматически вызовет `sync-docs.ps1`), обновить `CHANGELOG.md` и 4 документа из п. 6, закоммитить и запушить `master`;
    - собрать и опубликовать подписанный `Release` APK (`arm64-v8a`) на GitHub Releases через `scripts/publish-release.ps1 -Build` (`-Notes` 1–2 строки для подрелиза или `-NotesFile` для вехи);
    - обновить `x86_64`-сборку на запущенном эмуляторе `pixel_5_-_api_28` через `scripts/install-emulator.ps1` (если эмулятор не запущен — явно сообщить об этом в ответе, а не пропускать молча);
    - указать в финальном ответе новую версию, ссылку на релиз и статус обновления эмулятора.
@@ -145,6 +156,7 @@
 - [ ] `MSBuild.exe SpaceInvaders.sln -restore` — 0 ошибок; `AndroidLinkMode=None` не изменён.
 - [ ] Если менялись код/UI/ресурсы: версия поднята, `master` запушен, `publish-release.ps1 -Build` опубликован, `install-emulator.ps1` выполнен на `pixel_5_-_api_28` (R10).
 - [ ] Синхронизированы все 4 документа (`AGENTS/AGENTS.md` §3, `AGENTS/STAGES.md`, `AGENTS/TROUBLESHOOTING.md`, `docs/00-status.md`) + `CHANGELOG.md`.
+- [ ] Выполнен `scripts/sync-docs.ps1` и `scripts/sync-docs.ps1 -Check` (0 ошибок, `R12`).
 - [ ] Все новые ошибки, встреченные в задаче, занесены в `AGENTS/TROUBLESHOOTING.md`.
 
 ---
@@ -161,5 +173,5 @@
 ## 8. Оркестрирование скиллов и экспертов Agency
 
 - В начале любой нетривиальной задачи подключай локальный скилл **`star-invaders-orchestrator`** или сверяйся с [`AGENTS/ORCHESTRATION.md`](ORCHESTRATION.md).
-- **Иерархия конфликтов:** `Запрос пользователя` > `AGENTS.md (R1–R11)` > `TROUBLESHOOTING.md` > `AGENTS/specs/` > `Внешние скиллы` > `Эксперты Agency`.
+- **Иерархия конфликтов:** `Запрос пользователя` > `AGENTS.md (R1–R12)` > `TROUBLESHOOTING.md` > `AGENTS/specs/` > `Внешние скиллы` > `Эксперты Agency`.
 - **Бюджет:** загружать **не более 2–3 скиллов** на этап (Progressive Disclosure) и **2–4 экспертов Agency** узкими заданиями (< 2 мин); в конце каждой задачи обязательно применять `verification-before-completion`.

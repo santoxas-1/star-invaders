@@ -20,13 +20,15 @@
 
 ## 2. Матрица 15 атомарных шагов
 
-### Веха `v0.65` — Закрытие всех обязательных требований ТЗ
+### Веха `v0.65` — Закрытие всех обязательных требований ТЗ *(✅ завершено в `v0.604–v0.6020`)*
 
-| Шаг | Ветка | Что делаем | Зависит от | Ключевые файлы / модули | Критерий готовности (DoD) |
+| Шаг | Ветка | Что делаем | Зависит от | Ключевые файлы / модули | Критерий готовности (DoD) / факт |
 |---|---|---|---|---|---|
-| **`0.65.1`** | `feature/tz-shell-screens` | Перевод навигации под капотом на `AppShell` (`Routing.RegisterRoute`, скрытые `NavBar`/`TabBar`/`Flyout`), кнопки `Рекорды`, `Настройки` (модально), `О программе` в колонке `MenuPage`, локализация + темы + `CultureInfo` на `ResultsPage`/`ScoresPage`, переход на `ResultsPage` при Game Over в Аркаде | `v0.603` | `App.xaml.cs`, `AppShell.xaml(.cs)`, `NavigationService.cs`, `MenuPage.xaml`, `ResultsPage/VM`, `ScoresPage/VM` | Все разделы ТЗ доступны с главного экрана без изменения стиля; Game Over открывает `ResultsPage`; смена языка и темы работает везде; `Back` не возвращает в середину боя |
-| **`0.65.2`** | `feature/tz-draft-landscape` | Версионированный `GameDraft` (`SchemaVersion` + `PayloadJson`): автосохранение состояния боя в `OnDisappearing` и `App.OnSleep()`, восстановление при входе в Аркаду, удаление после финала; проверка и доводка альбомной ориентации на всех экранах | `0.65.1` | `Models/GameDraft.cs`, `DatabaseService.cs`, `GameViewModel.cs`, `GamePage.xaml(.cs)`, `MenuPage.xaml` | Тесты сериализации/версии `GameDraft`; сворачивание посреди волны и перезапуск APK восстанавливают бой; поворот в альбом не обрезает кнопки и HUD |
-| **`0.65.3`** | `feature/tz-audio-controls` | Интерфейс `IAudioService` + Android `SoundPool`/`MediaPlayer` (автоподхват WAV с тихим фолбэком), раздельные ползунки «Громкость эффектов» и «Громкость музыки» (`Preferences`) и переключатель «Прямой палец / Экранные кнопки» в `SettingsPage` + экранные стрелки/огонь в `GamePage` | `0.65.2` | `Services/IAudioService.cs`, `SpaceInvaders.Android/Services/AndroidAudioService.cs`, `SettingsPage/VM`, `GamePage/VM` | Тесты настроек звука/управления; переключение на «Экранные кнопки» рисует удобные полупрозрачные кнопки; звуки играют при наличии WAV и не падают при их отсутствии |
+| **`0.65.1`** | `feature/tz-shell-screens` *(✅ готово)* | Перевод навигации под капотом на `AppShell` (`Routing.RegisterRoute`, скрытые `NavBar`/`TabBar`/`Flyout`), кнопки `Рекорды`, `Настройки`, `О программе` в колонке `MenuPage`, локализация + темы + `CultureInfo` на `ResultsPage`/`ScoresPage`, переход на `ResultsPage` при Game Over в Аркаде | `v0.603` | `App.xaml.cs`, `AppShell.xaml(.cs)`, `NavigationService.cs`, `MenuPage.xaml`, `ResultsPage/VM`, `ScoresPage/VM` | Все разделы ТЗ доступны с главного экрана; все 7 вторичных экранов открываются модально; смена языка и темы работает везде; `Back` не возвращает в середину боя |
+| **`0.65.2`** | `feature/tz-draft-landscape` *(✅ готово, портрет)* | Версионированный `GameDraft` (`SchemaVersion` + `PayloadJson`, слоты `Id=1/2`): автосохранение в `OnDisappearing` и `App.OnSleep()`, восстановление при входе, удаление после финала. *По решению пользователя приложение зафиксировано в портрете (`MainActivity.cs`), альбом отключён.* | `0.65.1` | `Models/GameDraft.cs`, `DatabaseService.cs`, `GameSessionPersistence.cs`, `GameViewModel.cs`, `MainActivity.cs` | Тесты сериализации/миграции `GameDraft` (`v1 → v2` + автоочистка); сворачивание посреди волны восстанавливает бой |
+| **`0.65.3`** | `feature/tz-audio-controls` *(✅ кнопки; звук → `0.8.4`)* | Переключатель «Пальцем по экрану / Экранные кнопки (`◀ ▶ Огонь`)» в `SettingsPage` + мультитач-кнопки в `GamePage`. *Подсистема `IAudioService` и Haptic Feedback по решению пользователя перенесены в веху `v0.8` (шаг `0.8.4`).* | `0.65.2` | `Services/OnScreenControlsLayout.cs`, `Services/GameInputCoordinator.cs`, `SettingsPage/VM`, `GamePage/VM` | Тесты настроек управления и геометрии; переключение на «Экранные кнопки» рисует полупрозрачные кнопки |
+
+> **Свершено сверх `v0.65` в цикле `v0.605–v0.6020`:** встроенный автоапдейтер `GitHubUpdateService` (`ETag`, каналы обновлений, `UpdatePromptPage`), онлайн-лидерборд `LootLockerLeaderboardService` (`PlayerProfileService`, лимит смены позывного), независимость основного режима от обучения, `RestartConfirmOverlay`, счётчик `ScoreBadge`, боевой `game-feel` (`GameFeelController`), `DeterministicRng`, 5 формаций и тактический ИИ (`ArcadeWaveDirector`, `EnemyAiCoordinator`), `IDisposable` для SkiaSharp и 75 MSTest-тестов.
 
 ---
 
@@ -34,9 +36,9 @@
 
 | Шаг | Ветка | Что делаем | Зависит от | Ключевые файлы / модули | Критерий готовности (DoD) |
 |---|---|---|---|---|---|
-| **`0.7.1`** | `feature/hangar-economy` | Включение `Resources\Images\**\*.png` в `.csproj`, таблицы `PlayerProfile` (кредиты) и `HangarUpgrade` в SQLite, `IHangarService` поверх `IBalanceService`, модель `LootDrop` (падающий лом/кредиты) и притяжение Магнитом в `BattleWorld`, начисление награды за обучение и волны | `0.65.3` | `SpaceInvaders.csproj`, `DatabaseService.cs`, `Services/HangarService.cs`, `Models/LootDrop.cs`, `BattleWorld.cs`, `BattleEffectsRenderer.cs` | Тесты `HangarService` (списание кредитов, потолок ур. 5) и притяжения лута Магнитом; из сбитых врагов/астероидов падают и собираются кредиты |
-| **`0.7.2`** | `feature/swift-visual-layers` | Послойный рендер обвеса «Стрижа» в `PlayerShipRenderer` (3 ступени на каждую ветку: броня, щит, сопла, охлаждение стволов, кольцо Магнита — автоподхват PNG из `Images/Swift/` + векторный фолбэк) и применение всех 5 характеристик из `HangarService` к игроку в бою | `0.7.1` | `Rendering/Game/PlayerShipRenderer.cs`, `Models/Player.cs`, `GameViewModel.cs` | Тесты расчёта итоговых статов «Стрижа» по уровням 1–5; повышение уровня в профиле реально меняет HP/щит/скорость/темп/магнит и внешний вид корабля |
-| **`0.7.3`** | `feature/hangar-ui` | Экран `HangarPage` + `HangarViewModel` в стеклянном стиле с живым SkiaSharp-превью «Стрижа», кнопка «Ангар» в `MenuPage` (после обучения), сброс прогресса Ангара с подтверждением в `SettingsPage`, DEV-кнопка `+1000 кр.` в `DebugMenuPage` | `0.7.2` | `Views/HangarPage.xaml`, `ViewModels/HangarViewModel.cs`, `MenuPage.xaml`, `SettingsPage/VM`, `DebugMenuPage/VM` | Скриншот-проверка `HangarPage` в портрете/альбоме и RU/EN; покупка апгрейда сразу обновляет превью «Стрижа» и переживает перезапуск APK |
+| **`0.7.1`** | `feature/hangar-economy` | Синхронизация `balance/economy-and-upgrades.md` + `Resources/Balance/*.json` с каноном `v0.7` (4 шага цены без «Огневой мощи»), включение `Resources\Images\**\*.png` в `.csproj`, таблицы `PlayerProfile` (кредиты) и `HangarUpgrade` в SQLite, `IHangarService` поверх `IBalanceService`, zero-allocation пул `LootDropData[96]` в `BattleWorld`, начисление награды за обучение и волны | `v0.6020` | `SpaceInvaders.csproj`, `DatabaseService.cs`, `Services/HangarService.cs`, `Models/LootDrop.cs`, `BattleWorld.cs`, `BattleEffectsRenderer.cs` | Тесты `HangarService` (списание кредитов, потолок ур. 5) и притяжения лута Магнитом; из сбитых врагов/астероидов падают и собираются кредиты |
+| **`0.7.2`** | `feature/swift-visual-layers` | Послойный рендер обвеса «Стрижа» с offscreen-запеканием в `SKImage` и таблицей hardpoints в `PlayerShipRenderer` (3 ступени на каждую ветку: броня, щит, сопла, охлаждение стволов, кольцо Магнита), разделение Z-order пуль (`DrawEnemyBullets` поверх врагов) и применение всех 5 характеристик из `HangarService` к игроку | `0.7.1` | `Rendering/Game/PlayerShipRenderer.cs`, `Rendering/GameRenderer.cs`, `Models/Player.cs`, `GameViewModel.cs` | Тесты расчёта итоговых статов «Стрижа» по уровням 1–5; повышение уровня реально меняет характеристики и внешний вид корабля при 60 FPS |
+| **`0.7.3`** | `feature/hangar-ui` | Экран `HangarPage` + `HangarViewModel` в стеклянном стиле (4 состояния карточек + живое SkiaSharp-превью «Стрижа»), кнопка «Ангар» в `MenuPage` (доступна сразу без блокировки обучением), сброс прогресса Ангара с подтверждением в `SettingsPage`, DEV-кнопка `+1000 кр.` в `DebugMenuPage` | `0.7.2` | `Views/HangarPage.xaml`, `ViewModels/HangarViewModel.cs`, `MenuPage.xaml`, `SettingsPage/VM`, `DebugMenuPage/VM` | Скриншот-проверка `HangarPage` в портрете и RU/EN; покупка апгрейда сразу обновляет превью «Стрижа» и переживает перезапуск APK |
 
 ---
 
@@ -74,15 +76,15 @@
 
 Все файлы графики кладутся в `SpaceInvaders/Resources/Images/<Подпапка>/` (PNG с прозрачным фоном RGBA), а звуки — в `SpaceInvaders.Android/Assets/Sounds/` (WAV `44.1 kHz, 16-bit PCM`). Пока файл ещё не положен в папку, код использует встроенную заглушку `SkiaSharp` / тишину и автоматически подхватывает ассет сразу после добавления.
 
-### 3.1. Звуки (`SpaceInvaders.Android/Assets/Sounds/` — шаги `0.65.3` и `0.8.4`)
+### 3.1. Звуки (`SpaceInvaders.Android/Assets/Sounds/` — шаг `0.8.4`)
 
 | Шаг | Файл | Назначение | Длительность / формат |
 |---|---|---|---|
-| `0.65.3` | `sfx_ui_click.wav` | Нажатие стеклянных кнопок меню | `0.05–0.10 с`, моно WAV |
-| `0.65.3` | `sfx_shoot_blaster.wav` | Выстрел базового плазменного бластера | `0.10–0.15 с`, моно WAV |
-| `0.65.3` | `sfx_explosion_small.wav` | Взрыв обычного врага / осколка | `0.25–0.35 с`, моно WAV |
-| `0.65.3` | `sfx_game_over.wav` | Разрушение корпуса игрока | `0.70–1.00 с`, моно WAV |
-| `0.65.3` | `bgm_menu.wav` | Бесшовный космический эмбиент меню и Ангара | `20–40 с` (луп), стерео WAV |
+| `0.8.4` | `sfx_ui_click.wav` | Нажатие стеклянных кнопок меню | `0.05–0.10 с`, моно WAV |
+| `0.8.4` | `sfx_shoot_blaster.wav` | Выстрел базового плазменного бластера | `0.10–0.15 с`, моно WAV |
+| `0.8.4` | `sfx_explosion_small.wav` | Взрыв обычного врага / осколка | `0.25–0.35 с`, моно WAV |
+| `0.8.4` | `sfx_game_over.wav` | Разрушение корпуса игрока | `0.70–1.00 с`, моно WAV |
+| `0.8.4` | `bgm_menu.wav` | Бесшовный космический эмбиент меню и Ангара | `20–40 с` (луп), стерео WAV |
 | `0.8.4` | `sfx_shoot_laser.wav` | Выстрел скорострельного лазера | `0.08–0.12 с`, моно WAV |
 | `0.8.4` | `sfx_shoot_shotgun.wav` | Залп импульсного дробовика | `0.15–0.22 с`, моно WAV |
 | `0.8.4` | `sfx_shoot_missile.wav` | Пуск самонаводящейся ракеты | `0.20–0.30 с`, моно WAV |
@@ -141,6 +143,6 @@
 
 ## 4. Как запускать разработку по этому плану
 
-1. Перед каждым шагом открывать соответствующую веху в [`AGENTS/specs/README.md`](../AGENTS/specs/README.md) и брать блок только текущего шага (например, **`0.65.1`**).
+1. Перед каждым шагом открывать соответствующую веху в [`AGENTS/specs/README.md`](../AGENTS/specs/README.md) и брать блок только текущего шага (например, **`0.7.1`**).
 2. После слияния шага в `master` автоматически собирается и публикуется новый `Release` APK для проверки на **Huawei Pura 70** (правило `R10`).
 3. Готовые PNG/WAV из Ассет-листа можно добавлять в репозиторий по мере готовности — как до, так и после реализации соответствующего шага кода.

@@ -27,14 +27,19 @@
 | Целевой фреймворк | `MonoAndroid,Version=v13.0` → API 33 |
 | Шаблоны | лежат расширением (`Extensions\Xamarin\Templates\...`), а не в `Common7\IDE\ProjectTemplates` |
 
-Версии пакетов, как в работающих лабораторных (не обновлять):
+Актуальные пакеты проекта (`SpaceInvaders.csproj`, не обновлять `Xamarin.Forms` и `Xamarin.Essentials`):
 
+<!-- AUTO-DOCS:START agents-setup-packages -->
 | Пакет | Версия |
-|-------|--------|
+|---|---|
 | `Xamarin.Forms` | `5.0.0.2196` |
 | `Xamarin.Essentials` | `1.7.0` |
-
-Новые пакеты проекта (этап 1): `SkiaSharp.Views.Forms`, `CommunityToolkit.Mvvm`, `Microsoft.Extensions.DependencyInjection`, `sqlite-net-pcl` + `SQLitePCLRaw.bundle_green`.
+| `SkiaSharp.Views.Forms` | `2.88.8` |
+| `CommunityToolkit.Mvvm` | `8.2.2` |
+| `Microsoft.Extensions.DependencyInjection` | `8.0.0` |
+| `sqlite-net-pcl` | `1.9.172` |
+| `SQLitePCLRaw.bundle_green` | `2.1.8` |
+<!-- AUTO-DOCS:END -->
 
 ---
 
@@ -121,10 +126,23 @@ $root = "C:\Users\20051\Desktop\РМП\Project"
 # прогон модульных тестов
 dotnet test "$root\SpaceInvaders.Tests\SpaceInvaders.Tests.csproj"
 
-# проверка компиляции Android-хеда (Debug)
-& $msb "$root\SpaceInvaders.Android\SpaceInvaders.Android.csproj" `
+# проверка компиляции решения (обязательно .sln с -restore -nr:false по R11)
+& $msb "$root\SpaceInvaders.sln" -restore -nr:false `
   -t:Build -p:Configuration=Debug `
   -p:JavaSdkDirectory="C:\Program Files (x86)\Android\openjdk\jdk-17.0.14" -v:m
+```
+
+### 7.1 Автосинхронизация документации и Git-хуки (`R12`)
+
+```powershell
+# обновить авто-секции (версия, классы, пакеты, тесты, wiki) в docs/ и AGENTS/
+powershell -ExecutionPolicy Bypass -File "$root\scripts\sync-docs.ps1"
+
+# проверить актуальность документации, версий, balance/*.md и всех ссылок
+powershell -ExecutionPolicy Bypass -File "$root\scripts\sync-docs.ps1 -Check"
+
+# подключить локальный git pre-commit хук (.githooks/pre-commit)
+powershell -ExecutionPolicy Bypass -File "$root\scripts\install-git-hooks.ps1"
 ```
 
 Очистка пересобираемого кэша (`out/`, `bin/`, `obj/`):
@@ -289,7 +307,7 @@ git -C $repo push -u origin feature/<имя-ветки>
 
 ### 11.4 Проверка сборки перед слиянием
 ```powershell
-& "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\amd64\MSBuild.exe" "$repo\SpaceInvaders.sln" /t:Build /p:Configuration=Debug /v:m
+& "C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\amd64\MSBuild.exe" "$repo\SpaceInvaders.sln" -restore -nr:false /t:Build /p:Configuration=Debug /v:m
 ```
 
 ### 11.5 Слияние в master после завершения и проверки задачи

@@ -12,5 +12,5 @@
 5. [`AGENTS/GIT_WORKFLOW.md`](AGENTS/GIT_WORKFLOW.md) — регламент веток, схемы версий и публикации релизов.
 6. [`AGENTS/ORCHESTRATION.md`](AGENTS/ORCHESTRATION.md) — оркестрирование установленных скиллов и экспертов Agency (приоритеты, лимиты, guardrails, маршрутизация).
 
-Спецификации задач для ИИ лежат в `AGENTS/specs/` (например, [`AGENTS/specs/dev-menu.md`](AGENTS/specs/dev-menu.md)).
+Спецификации задач для ИИ лежат в `AGENTS/specs/` (см. оглавление [`AGENTS/specs/README.md`](AGENTS/specs/README.md)).
 Пользователь — студент, пишет по-русски, файлы в `AGENTS\` не читает: они для следующего ИИ.

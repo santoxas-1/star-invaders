@@ -1,6 +1,6 @@
 # STAGES.md — этапы проекта и техдолг (для ИИ)
 
-Документация по этапам для человека — [`docs/roadmap.md`](../docs/roadmap.md), [`docs/implementation-plan.md`](../docs/implementation-plan.md), [`docs/plan.md`](../docs/plan.md) и [`docs/00-status.md`](../docs/00-status.md).
+Документация по этапам для человека — [`docs/roadmap.md`](../docs/roadmap.md), [`docs/implementation-plan.md`](../docs/implementation-plan.md), [`docs/research/README.md`](../docs/research/README.md) и [`docs/00-status.md`](../docs/00-status.md).
 
 ---
 
@@ -14,7 +14,7 @@
 | 7 | Темы, локализация RU/EN, звук | **✅ темы и локализация завершены** (`AppThemeBinding` + `CultureInfo` на всех UI-экранах; звук перенесён в `v0.8` по решению пользователя) |
 | 8–9 (`v0.1`–`v0.603`) | Интро-слайды, 3-шаговое обучение + босс (3 стадии), бесконечный режим, скрытое меню разработчика | **✅ завершён** |
 | 9.5 (рефакторинг и тесты) | Модульная ООП-архитектура: DI, `INavigationService`, `EnemyBase`, `BattleWorld`, `FrameLoop`, `Controls/GlassButton`, ввод с клавиатуры и `SpaceInvaders.Tests` (MSTest) | **✅ завершён** |
-| **10 (`v0.65` / `v0.604`)** | **Закрытие обязательных требований ТЗ (`AppShell` со скрытыми системными панелями, кнопки на `MenuPage`, локализация + темы на `ResultsPage`/`ScoresPage`/`AboutPage`, `GameDraft` автосейв/восстановление, выбор «Пальцем / Экранные кнопки», портретная фиксация)** — [`specs/v0.65-tz-closure.md`](specs/v0.65-tz-closure.md) | **✅ завершён** |
+| **10 (`v0.65` / `v0.604`)** | **Закрытие обязательных требований ТЗ (`AppShell` со скрытыми системными панелями, кнопки на `MenuPage`, локализация + темы на `ResultsPage`/`ScoresPage`/`AboutPage`, `GameDraft` автосейв/восстановление, выбор «Пальцем / Экранные кнопки», портретная фиксация)** — [`specs/archive/v0.65-tz-closure.md`](specs/archive/v0.65-tz-closure.md) | **✅ завершён** |
 | **11 (`v0.7`)** | **Ангар, экономика (кредиты/лом + Магнит) и послойный визуальный обвес «Стрижа»** — [`specs/v0.7-hangar-swift.md`](specs/v0.7-hangar-swift.md) | **⬜ следующий** |
 | **12 (`v0.8`)** | **Арсенал (5 пушек на корпусе), Конструктор врагов (`5×5×5×5 = 625+` сборок с ролями и элитными надстройками) и полный звук (`IAudioService`)** — [`specs/v0.8-arsenal-bestiary-audio.md`](specs/v0.8-arsenal-bestiary-audio.md) | **⬜ в планах** |
 | **13 (`v0.9`)** | **Космическая карта секторов + накапливаемые модули (без таймера, 16 модулей, передышка, 4 босса с новыми моделями, Новый круг)** — [`specs/v0.9-sector-map-modules.md`](specs/v0.9-sector-map-modules.md) | **⬜ в планах** |
@@ -27,13 +27,13 @@
 1. Корень Git в `Project\`, `*.apk`, `*.keystore`, `SpaceInvaders.Android/Signing.local.props` и кэши сборки в `.gitignore`.
 2. Подрелизы `0.<chat>0<build>` публикуются через `scripts/publish-release.ps1` (хранятся все основные релизы `v0.1`..`v0.6` и до 5 последних подрелизов); эмулятор `pixel_5_-_api_28` синхронизируется через `scripts/install-emulator.ps1`.
 3. Чистка кэшей — `scripts/clean-build.ps1` и MSBuild-цель `CleanStaleMsym`; валидация подписи — цель `ValidateReleaseSigning`.
-4. **Сетевые функции, полировка UX и чистка техдолга (`v0.605`–`v0.6019`):**
+4. **Сетевые функции, полировка UX и чистка техдолга (`v0.605`–`v0.6020`):**
    - `v0.605`–`v0.607`: удаление настройки сложности и авто-темы, добавление `DebugTutorialPage`, редизайн `AboutPage`.
    - `v0.608`–`v0.6015`: встроенный апдейтер из GitHub Releases (`GitHubUpdateService`, `ETag` + 30с кулдаун), онлайн-таблица `game_highscores` (`LootLockerLeaderboardService` с лимитом 1 смены позывного и сбросом в `DebugMenuPage`), независимость основного режима от обучения, раздельные слоты `GameDraft` (`Id=1` бесконечный / `Id=2` обучение), единые модальные окна со стеклянными диалогами (`OverlayAnimator`, `TapAnimation`, `BackArrowButton`).
    - `v0.6016`–`v0.6018`: подтверждение рестарта в паузе (`RestartConfirmOverlay`), фикс 1px блика `GlassButton`, стеклянный счётчик очков в боевом HUD (`ScoreBadge` + `HudScoreCounterTests`).
    - `v0.6019`: закрыт техдолг по итогам аудита всех 34 чатов — автоудаление несовместимого `GameDraft` при провале `TryDeserialize`, убраны per-frame аллокации в `GameHudRenderer` и `GetPixel`/`SetPixel` в `MenuViewModel.RemoveBannerStars`, константы босса в `TutorialDirector` переведены на `BalanceService`, полностью удалён мёртвый `Difficulty`, пароли подписи вынесены в локальный `SpaceInvaders.Android/Signing.local.props`, синхронизированы `AGENTS/` и `docs/`.
    - `v0.6020`: глубокая полировка `v0.6x` — полный визуальный `game-feel` (`GameFeelController`: trauma-shake, hit-stop с антиспамом, пул искр, микро-отдача, hit-kick, всплывающие очки), `DeterministicRng` и 5 корабельных формаций + баннер волны в `ArcadeWaveDirector`, тактический ИИ (`EnemyAiCoordinator`: слоты пикировщиков, стрейф-уворот разведчиков, прицельный доворот/упреждение с фиксацией за 0.35 с, Last-Stand), потокобезопасный `DatabaseService` (`SemaphoreSlim`), мягкая миграция `GameDraft` `v1 → v2` + `ThreadLocal` сериализатор, `IDisposable` для `GameRenderer`/`RenderPalette`/`SpaceBackgroundRenderer`, кэш пунктира телеграфа в `RenderPalette`, декомпозиция `TutorialDirector` и `GameViewModel`, тестер волн/формаций/seed в `DebugMenuPage`, 75 тестов MSTest.
-   - На этапах `v0.7`–`v1.0` поверх того же подключения LootLocker можно добавить `Player Storage` (облачный бэкап «Стрижа»), второй лидерборд Экспедиции, `Progressions`, `Triggers` (ежедневный бонус/промокоды) и `Feedback` — см. [`docs/future-design.md`](../docs/future-design.md).
+   - На этапах `v0.7`–`v1.0` поверх того же подключения LootLocker можно добавить `Player Storage` (облачный бэкап «Стрижа»), второй лидерборд Экспедиции, `Progressions`, `Triggers` (ежедневный бонус/промокоды) и `Feedback` — см. [`docs/roadmap.md` (§9)](../docs/roadmap.md#9-онлайн-сервисы-и-развитие-lootlocker).
 
 ---
 
