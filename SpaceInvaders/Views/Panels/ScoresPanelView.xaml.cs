@@ -30,22 +30,32 @@ namespace SpaceInvaders.Views.Panels
 
         private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (_viewModel == null || e.PropertyName != nameof(ScoresViewModel.IsCallsignPromptVisible))
+            if (_viewModel == null)
             {
                 return;
             }
 
-            Device.BeginInvokeOnMainThread(async () =>
+            if (e.PropertyName == nameof(ScoresViewModel.IsCallsignPromptVisible))
             {
-                if (_viewModel.IsCallsignPromptVisible)
+                Device.BeginInvokeOnMainThread(async () =>
                 {
-                    await OverlayAnimator.ShowAsync(CallsignOverlay, CallsignCard);
-                }
-                else
+                    if (_viewModel.IsCallsignPromptVisible)
+                    {
+                        await OverlayAnimator.ShowAsync(CallsignOverlay, CallsignCard);
+                    }
+                    else
+                    {
+                        await OverlayAnimator.HideAsync(CallsignOverlay, CallsignCard);
+                    }
+                });
+            }
+            else if (e.PropertyName == nameof(ScoresViewModel.SelectedTabKey) && ScoresListArea != null)
+            {
+                Device.BeginInvokeOnMainThread(async () =>
                 {
-                    await OverlayAnimator.HideAsync(CallsignOverlay, CallsignCard);
-                }
-            });
+                    await OverlayAnimator.FadeInAsync(ScoresListArea, 220);
+                });
+            }
         }
 
         private void OnRequestCallsignErrorShake()
@@ -55,10 +65,10 @@ namespace SpaceInvaders.Views.Panels
                 if (CallsignCard == null) return;
                 ViewExtensions.CancelAnimations(CallsignCard);
                 CallsignCard.TranslationX = 0;
-                await CallsignCard.TranslateTo(-6, 0, 40, Easing.CubicOut);
-                await CallsignCard.TranslateTo(6, 0, 40, Easing.CubicOut);
-                await CallsignCard.TranslateTo(-4, 0, 40, Easing.CubicOut);
-                await CallsignCard.TranslateTo(0, 0, 40, Easing.CubicOut);
+                await CallsignCard.TranslateTo(-6, 0, 55, Easing.CubicOut);
+                await CallsignCard.TranslateTo(6, 0, 55, Easing.CubicOut);
+                await CallsignCard.TranslateTo(-4, 0, 55, Easing.CubicOut);
+                await CallsignCard.TranslateTo(0, 0, 55, Easing.CubicOut);
             });
         }
 
@@ -69,7 +79,7 @@ namespace SpaceInvaders.Views.Panels
             {
                 ViewExtensions.CancelAnimations(RefreshIcon);
                 RefreshIcon.Rotation = 0;
-                await RefreshIcon.RotateTo(360, 320, Easing.CubicOut);
+                await RefreshIcon.RotateTo(360, 450, Easing.CubicOut);
                 RefreshIcon.Rotation = 0;
             }
         }

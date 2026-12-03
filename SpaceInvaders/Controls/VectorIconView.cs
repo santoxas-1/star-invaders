@@ -12,7 +12,9 @@ namespace SpaceInvaders.Controls
         Star,
         ChevronRight,
         Pause,
-        Back
+        Back,
+        Profile,
+        Offline
     }
 
     // Единый векторный рендерер иконок на SkiaSharp без внешних шрифтов и ассетов (R8)
@@ -168,6 +170,12 @@ namespace SpaceInvaders.Controls
                 case VectorIconKind.Back:
                     DrawBack(canvas, cx, cy, minSide);
                     break;
+                case VectorIconKind.Profile:
+                    DrawProfile(canvas, cx, cy, minSide);
+                    break;
+                case VectorIconKind.Offline:
+                    DrawOffline(canvas, cx, cy, minSide);
+                    break;
             }
         }
 
@@ -251,6 +259,46 @@ namespace SpaceInvaders.Controls
             _path.LineTo(tipX + head, cy + head);
             _path.MoveTo(tipX + 1f, cy);
             _path.LineTo(tailX, cy);
+            canvas.DrawPath(_path, _strokePaint);
+        }
+
+        private void DrawProfile(SKCanvas canvas, float cx, float cy, float minSide)
+        {
+            // Голова и дуга плеч в единой толщине контура с иконкой обновления
+            float headRadius = minSide * 0.155f;
+            float headCenterY = cy - minSide * 0.15f;
+            canvas.DrawCircle(cx, headCenterY, headRadius, _strokePaint);
+
+            float shoulderHalfW = minSide * 0.29f;
+            var archRect = new SKRect(
+                cx - shoulderHalfW,
+                cy + minSide * 0.05f,
+                cx + shoulderHalfW,
+                cy + minSide * 0.53f);
+
+            _path.Reset();
+            _path.AddArc(archRect, 180f, 180f);
+            canvas.DrawPath(_path, _strokePaint);
+        }
+
+        private void DrawOffline(SKCanvas canvas, float cx, float cy, float minSide)
+        {
+            // Перечёркнутый сигнал сети
+            float baseY = cy + minSide * 0.22f;
+            float rOuter = minSide * 0.42f;
+            float rInner = minSide * 0.24f;
+
+            _path.Reset();
+            _path.AddArc(new SKRect(cx - rOuter, baseY - rOuter, cx + rOuter, baseY + rOuter), -135f, 90f);
+            _path.AddArc(new SKRect(cx - rInner, baseY - rInner, cx + rInner, baseY + rInner), -135f, 90f);
+            canvas.DrawPath(_path, _strokePaint);
+
+            canvas.DrawCircle(cx, baseY - minSide * 0.03f, Math.Max(2f, minSide * 0.055f), _fillPaint);
+
+            float slash = minSide * 0.27f;
+            _path.Reset();
+            _path.MoveTo(cx - slash, cy - slash);
+            _path.LineTo(cx + slash, cy + slash);
             canvas.DrawPath(_path, _strokePaint);
         }
     }

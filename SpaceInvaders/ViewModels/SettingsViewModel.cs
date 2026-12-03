@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using System.Windows.Input;
 using SpaceInvaders.Controls;
 using SpaceInvaders.Models;
@@ -109,6 +110,9 @@ namespace SpaceInvaders.ViewModels
 
         public event Action RequestClose;
 
+        public Func<Action, Task> AnimateThemeTransitionAsync { get; set; }
+        public Func<Action, Task> AnimateLanguageTransitionAsync { get; set; }
+
         public ICommand SelectThemeCommand { get; }
         public ICommand SelectLanguageCommand { get; }
         public ICommand SelectControlSchemeCommand { get; }
@@ -169,8 +173,19 @@ namespace SpaceInvaders.ViewModels
             }
 
             _currentTheme = themeKey;
-            _themeService?.SetTheme(themeKey);
-            NotifyThemeFlags();
+            if (AnimateThemeTransitionAsync != null)
+            {
+                _ = AnimateThemeTransitionAsync.Invoke(() =>
+                {
+                    _themeService?.SetTheme(themeKey);
+                    NotifyThemeFlags();
+                });
+            }
+            else
+            {
+                _themeService?.SetTheme(themeKey);
+                NotifyThemeFlags();
+            }
         }
 
         private void SelectLanguage(string langKey)
@@ -181,8 +196,19 @@ namespace SpaceInvaders.ViewModels
             }
 
             _currentLanguage = langKey;
-            _localizationService?.SetLanguage(langKey);
-            NotifyLanguageFlags();
+            if (AnimateLanguageTransitionAsync != null)
+            {
+                _ = AnimateLanguageTransitionAsync.Invoke(() =>
+                {
+                    _localizationService?.SetLanguage(langKey);
+                    NotifyLanguageFlags();
+                });
+            }
+            else
+            {
+                _localizationService?.SetLanguage(langKey);
+                NotifyLanguageFlags();
+            }
         }
 
         private void SelectControlScheme(string scheme)

@@ -6,11 +6,11 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.Controls
 {
-    // Единый контроллер вертикального перехода экранов: базовое меню уезжает вверх, новая панель выезжает снизу (~260 мс)
+    // Единый контроллер вертикального перехода экранов: базовое меню уезжает вверх, новая панель выезжает снизу (~400 мс)
     public sealed class SlidePanelHost
     {
-        private const uint OutDurationMs = 220;
-        private const uint InDurationMs = 260;
+        private const uint OutDurationMs = 350;
+        private const uint InDurationMs = 400;
 
         private readonly View _baseContent;
         private readonly Layout<View> _hostContainer;
@@ -62,10 +62,10 @@ namespace SpaceInvaders.Controls
                     await Task.Yield();
 
                     await Task.WhenAll(
-                        _baseContent.TranslateTo(0, -140, OutDurationMs, Easing.CubicOut),
-                        _baseContent.FadeTo(0, 200, Easing.CubicOut),
+                        _baseContent.TranslateTo(0, -140, OutDurationMs, Easing.CubicInOut),
+                        _baseContent.FadeTo(0, 310, Easing.CubicInOut),
                         panel.TranslateTo(0, 0, InDurationMs, Easing.CubicOut),
-                        panel.FadeTo(1, 220, Easing.CubicOut));
+                        panel.FadeTo(1, 340, Easing.CubicOut));
 
                     _baseContent.IsVisible = false;
                 }
@@ -77,10 +77,10 @@ namespace SpaceInvaders.Controls
                     await Task.Yield();
 
                     await Task.WhenAll(
-                        previous.TranslateTo(0, -120, 200, Easing.CubicOut),
-                        previous.FadeTo(0, 180, Easing.CubicOut),
+                        previous.TranslateTo(0, -120, OutDurationMs, Easing.CubicInOut),
+                        previous.FadeTo(0, 300, Easing.CubicInOut),
                         panel.TranslateTo(0, 0, InDurationMs, Easing.CubicOut),
-                        panel.FadeTo(1, 220, Easing.CubicOut));
+                        panel.FadeTo(1, 340, Easing.CubicOut));
 
                     previous.IsVisible = false;
                 }
@@ -121,9 +121,9 @@ namespace SpaceInvaders.Controls
 
                     await Task.WhenAll(
                         top.TranslateTo(0, 220, OutDurationMs, Easing.CubicIn),
-                        top.FadeTo(0, 180, Easing.CubicIn),
+                        top.FadeTo(0, 290, Easing.CubicIn),
                         _baseContent.TranslateTo(0, 0, InDurationMs, Easing.CubicOut),
-                        _baseContent.FadeTo(1, 220, Easing.CubicOut));
+                        _baseContent.FadeTo(1, 340, Easing.CubicOut));
 
                     _hostContainer.Children.Remove(top);
                     _hostContainer.InputTransparent = true;
@@ -141,9 +141,9 @@ namespace SpaceInvaders.Controls
 
                     await Task.WhenAll(
                         top.TranslateTo(0, 220, OutDurationMs, Easing.CubicIn),
-                        top.FadeTo(0, 180, Easing.CubicIn),
-                        under.TranslateTo(0, 0, 240, Easing.CubicOut),
-                        under.FadeTo(1, 200, Easing.CubicOut));
+                        top.FadeTo(0, 290, Easing.CubicIn),
+                        under.TranslateTo(0, 0, InDurationMs, Easing.CubicOut),
+                        under.FadeTo(1, 330, Easing.CubicOut));
 
                     _hostContainer.Children.Remove(top);
                     under.TranslationY = 0;

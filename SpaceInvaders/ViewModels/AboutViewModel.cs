@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using SpaceInvaders.Models;
@@ -28,7 +29,10 @@ namespace SpaceInvaders.ViewModels
         private bool _isCheckingUpdates;
         private bool _isClosing;
         private string _updateStatusText;
+        private string _updateButtonOverrideText;
+        private string _updateButtonTone = "none";
         private Color _updateStatusColor = Color.FromHex("#8B9BB0");
+        private CancellationTokenSource _statusResetCts;
         private readonly Action<string> _languageChangedHandler;
 
         public ImageSource AppIconSource { get; }
@@ -72,9 +76,27 @@ namespace SpaceInvaders.ViewModels
 
         public bool CanCheckUpdates => !IsCheckingUpdates;
 
-        public string CheckUpdatesButtonText => IsCheckingUpdates
-            ? Loc("About_UpdateChecking", "ПРОВЕРКА...")
-            : Loc("About_CheckUpdates", "ПРОВЕРИТЬ ОБНОВЛЕНИЯ");
+        public string CheckUpdatesButtonText
+        {
+            get
+            {
+                if (IsCheckingUpdates)
+                {
+                    return Loc("About_UpdateChecking", "ПРОВЕРКА...");
+                }
+                if (!string.IsNullOrWhiteSpace(_updateButtonOverrideText))
+                {
+                    return _updateButtonOverrideText;
+                }
+                return Loc("About_CheckUpdates", "ПРОВЕРИТЬ ОБНОВЛЕНИЯ");
+            }
+        }
+
+        public string UpdateButtonTone
+        {
+            get => _updateButtonTone;
+            private set => SetProperty(ref _updateButtonTone, value);
+        }
 
         public string UpdateStatusText
         {
@@ -148,8 +170,11 @@ namespace SpaceInvaders.ViewModels
             CheckUpdatesCommand = new Command(async () => await CheckUpdatesAsync());
         }
 
+        public int UpdateButtonResetDelayMs { get; set; } = 3500;
+
         public void Cleanup()
         {
+            CancelStatusReset();
             if (_localization != null && _languageChangedHandler != null)
             {
                 _localization.LanguageChanged -= _languageChangedHandler;
@@ -159,6 +184,7 @@ namespace SpaceInvaders.ViewModels
         public void ResetCloseGuard()
         {
             _isClosing = false;
+            ResetButtonStatus();
         }
 
         public async Task CheckUpdatesAsync()
@@ -168,6 +194,9 @@ namespace SpaceInvaders.ViewModels
                 return;
             }
 
+            CancelStatusReset();
+            _updateButtonOverrideText = null;
+            UpdateButtonTone = "none";
             IsCheckingUpdates = true;
             UpdateStatusText = string.Empty;
 
@@ -196,6 +225,9 @@ namespace SpaceInvaders.ViewModels
                 {
                     UpdateStatusColor = GetStatusColor(isSuccess: false);
                     UpdateStatusText = Loc("About_UpdateError", "Не удалось проверить обновления. Проверьте интернет.");
+                    ShowButtonFeedback(
+                        Loc("About_BtnUpdateError", "ОШИБКА СЕТИ • ПОВТОРИТЬ"),
+                        "error");
                     return;
                 }
 
@@ -207,11 +239,77 @@ namespace SpaceInvaders.ViewModels
                     ? "У вас актуальная сборка разработчика (v{0})"
                     : "У вас актуальная версия (v{0})";
                 UpdateStatusText = string.Format(Loc(channelKey, fallback), _updateService.CurrentVersionName);
+
+                string btnKey = DebugSettings.EffectiveUpdateChannel == UpdateChannel.Developer
+                    ? "About_BtnUpToDateDev"
+                    : "About_BtnUpToDate";
+                string btnFallback = DebugSettings.EffectiveUpdateChannel == UpdateChannel.Developer
+                    ? "СБОРКА АКТУАЛЬНА ✓"
+                    : "АКТУАЛЬНАЯ ВЕРСИЯ ✓";
+                ShowButtonFeedback(Loc(btnKey, btnFallback), "success");
             }
             finally
             {
                 IsCheckingUpdates = false;
+                OnPropertyChanged(nameof(CheckUpdatesButtonText));
             }
+        }
+
+        private void ShowButtonFeedback(string text, string tone)
+        {
+            CancelStatusReset();
+            _updateButtonOverrideText = text;
+            UpdateButtonTone = tone;
+            OnPropertyChanged(nameof(CheckUpdatesButtonText));
+
+            if (UpdateButtonResetDelayMs <= 0)
+            {
+                return;
+            }
+
+            var cts = new CancellationTokenSource();
+            _statusResetCts = cts;
+            _ = ResetButtonAfterDelayAsync(UpdateButtonResetDelayMs, cts, cts.Token);
+        }
+
+        private async Task ResetButtonAfterDelayAsync(int delayMs, CancellationTokenSource cts, CancellationToken token)
+        {
+            try
+            {
+                await Task.Delay(delayMs, token);
+                if (!token.IsCancellationRequested && ReferenceEquals(_statusResetCts, cts))
+                {
+                    ResetButtonStatus();
+                }
+            }
+            catch (TaskCanceledException)
+            {
+            }
+        }
+
+        private void CancelStatusReset()
+        {
+            var cts = _statusResetCts;
+            _statusResetCts = null;
+            if (cts != null)
+            {
+                try
+                {
+                    cts.Cancel();
+                    cts.Dispose();
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+            }
+        }
+
+        private void ResetButtonStatus()
+        {
+            CancelStatusReset();
+            _updateButtonOverrideText = null;
+            UpdateButtonTone = "none";
+            OnPropertyChanged(nameof(CheckUpdatesButtonText));
         }
 
         private void RefreshLocalizedContent()

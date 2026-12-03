@@ -134,8 +134,8 @@ namespace SpaceInvaders.Views
                         {
                             ViewExtensions.CancelAnimations(NewRecordBadge);
                             NewRecordBadge.Scale = 0.8;
-                            await NewRecordBadge.ScaleTo(1.08, 160, Easing.CubicOut);
-                            await NewRecordBadge.ScaleTo(1.0, 100, Easing.CubicIn);
+                            await NewRecordBadge.ScaleTo(1.08, 220, Easing.CubicOut);
+                            await NewRecordBadge.ScaleTo(1.0, 140, Easing.CubicIn);
                         }
                     }
                     else
@@ -309,8 +309,8 @@ namespace SpaceInvaders.Views
                 }
 
                 ViewExtensions.CancelAnimations(ScoreBadge);
-                await ScoreBadge.ScaleTo(1.09, 75, Easing.CubicOut);
-                await ScoreBadge.ScaleTo(1.0, 110, Easing.CubicIn);
+                await ScoreBadge.ScaleTo(1.09, 100, Easing.CubicOut);
+                await ScoreBadge.ScaleTo(1.0, 140, Easing.CubicIn);
             });
         }
 
@@ -380,7 +380,7 @@ namespace SpaceInvaders.Views
             if (_isTransitioning) return;
             _isTransitioning = true;
 
-            await RootGrid.FadeTo(0, 180, Easing.CubicOut);
+            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
             await _navigation.ReplaceTopWithIntroAsync(true);
             _viewModel?.Dispose();
         }
@@ -391,7 +391,7 @@ namespace SpaceInvaders.Views
             if (_isTransitioning) return;
             _isTransitioning = true;
 
-            await RootGrid.FadeTo(0, 150, Easing.CubicOut);
+            await RootGrid.FadeTo(0, 240, Easing.CubicOut);
             await _navigation.ReplaceTopWithIntroAsync(false);
             _viewModel?.Dispose();
         }
@@ -407,7 +407,7 @@ namespace SpaceInvaders.Views
                 await _viewModel.SaveDraftAsync();
                 _viewModel.StopGameLoop();
             }
-            await RootGrid.FadeTo(0, 150, Easing.CubicOut);
+            await RootGrid.FadeTo(0, 240, Easing.CubicOut);
             await _navigation.PopToRootAsync(false);
             _viewModel?.Dispose();
         }

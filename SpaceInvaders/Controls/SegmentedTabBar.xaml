@@ -9,9 +9,7 @@
            CornerRadius="12"
            Padding="4"
            HasShadow="False"
-           MinimumHeightRequest="48"
-           BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
-           BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}">
+           MinimumHeightRequest="48">
         <Grid x:Name="ContentGrid" ColumnSpacing="4">
             <Frame x:Name="ThumbFrame"
                    Grid.Row="0"

@@ -773,7 +773,7 @@
     <value>Сменить позывной</value>
   </data>
   <data name="Scores_OfflineStatus" xml:space="preserve">
-    <value>Нет сети — показаны локальные рекорды</value>
+    <value>Нет сети — мировой топ недоступен</value>
   </data>
   <data name="Scores_OnlineStatusFormat" xml:space="preserve">
     <value>Позывной: {0}</value>
@@ -949,5 +949,36 @@
   </data>
   <data name="A11y_Refresh" xml:space="preserve">
     <value>Обновить таблицу</value>
+  </data>
+  <data name="About_BtnUpToDate" xml:space="preserve">
+    <value>АКТУАЛЬНАЯ ВЕРСИЯ ✓</value>
+  </data>
+  <data name="About_BtnUpToDateDev" xml:space="preserve">
+    <value>СБОРКА АКТУАЛЬНА ✓</value>
+  </data>
+  <data name="About_BtnUpdateError" xml:space="preserve">
+    <value>ОШИБКА СЕТИ • ПОВТОРИТЬ</value>
+  </data>
+  <data name="Scores_OfflineTitle" xml:space="preserve">
+    <value>Нет подключения к сети</value>
+  </data>
+  <data name="Scores_OfflineHint" xml:space="preserve">
+    <value>Мировой топ временно недоступен.
+Ваши личные рекорды хранятся во вкладке «Мои рекорды».</value>
+  </data>
+  <data name="Scores_BtnRetry" xml:space="preserve">
+    <value>ПОВТОРИТЬ</value>
+  </data>
+  <data name="Scores_BtnOpenLocal" xml:space="preserve">
+    <value>МОИ РЕКОРДЫ</value>
+  </data>
+  <data name="Scores_CallsignA11yFormat" xml:space="preserve">
+    <value>Позывной: {0}. Изменить позывной</value>
+  </data>
+  <data name="Scores_CallsignUnsetA11y" xml:space="preserve">
+    <value>Позывной не задан. Задать позывной</value>
+  </data>
+  <data name="Scores_CallsignLockedA11yFormat" xml:space="preserve">
+    <value>Позывной: {0}. Лимит смены исчерпан</value>
   </data>
 </root>

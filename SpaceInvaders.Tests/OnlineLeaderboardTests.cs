@@ -310,10 +310,9 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public async Task ScoresViewModel_Offline_FallsBackToLocalScores()
+        public async Task ScoresViewModel_Offline_DoesNotShowLocalScoresInWorldTop()
         {
             var profile = new FakePlayerProfile();
-            profile.SetCallsign("Пилот");
             var localScores = new FakeScoreService();
             localScores.Records.Add(new ScoreRecord { Score = 1800, Wave = 4, DateUtc = DateTime.UtcNow.ToString("o") });
 
@@ -326,10 +325,22 @@ namespace SpaceInvaders.Tests
             await vm.LoadScoresAsync();
 
             Assert.IsFalse(vm.IsOnlineMode);
+            Assert.IsTrue(vm.IsOnlineTabSelected);
+            Assert.IsFalse(vm.IsCallsignPromptVisible);
             Assert.AreEqual("—", vm.MyRankText);
+            Assert.AreEqual("—", vm.BestScoreText);
+            Assert.AreEqual("—", vm.TotalRunsText);
+            Assert.AreEqual(0, vm.Scores.Count);
+            Assert.IsTrue(vm.ShowOfflineEmptyState);
+            Assert.IsFalse(vm.ShowRegularEmptyState);
+            Assert.IsFalse(vm.HasPinnedMyEntry);
+
+            vm.OpenLocalTabCommand.Execute(null);
+            await Task.Delay(50);
+            Assert.IsFalse(vm.IsOnlineTabSelected);
+            Assert.IsFalse(vm.ShowOfflineEmptyState);
             Assert.AreEqual(1, vm.Scores.Count);
             Assert.AreEqual("Волна 4", vm.Scores[0].WaveText);
-            Assert.IsFalse(vm.HasPinnedMyEntry);
         }
 
         [TestMethod]

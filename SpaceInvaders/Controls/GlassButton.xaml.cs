@@ -215,7 +215,7 @@ namespace SpaceInvaders.Controls
             try
             {
                 // Запускаем команду сразу до завершения обратного отскока, чтобы исключить гонку двойного тапа
-                await this.ScaleTo(0.95, 55, Easing.CubicOut);
+                await this.ScaleTo(0.95, 75, Easing.CubicOut);
 
                 if (IsEnabled)
                 {
@@ -226,7 +226,7 @@ namespace SpaceInvaders.Controls
                     }
                 }
 
-                await this.ScaleTo(1.0, 65, Easing.CubicOut);
+                await this.ScaleTo(1.0, 85, Easing.CubicOut);
             }
             catch
             {

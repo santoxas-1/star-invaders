@@ -14,7 +14,7 @@
                              Subtitle="{Binding [Settings_SubtitleClean], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                              TitleColor="{StaticResource SpaceGoldTitleColor}" />
 
-        <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Never">
+        <ScrollView x:Name="CardsScroll" Grid.Row="1" VerticalScrollBarVisibility="Never">
             <StackLayout Spacing="14" Padding="0,2,0,8">
 
                 <!-- Тема оформления -->
@@ -59,7 +59,8 @@
             </StackLayout>
         </ScrollView>
 
-        <controls:GlassButton Grid.Row="2"
+        <controls:GlassButton x:Name="BtnClose"
+                              Grid.Row="2"
                               MinimumHeightRequest="48"
                               MinHeight="48"
                               Margin="0,12,0,6"

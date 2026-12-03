@@ -33,14 +33,10 @@
     </ContentView.Resources>
 
     <!-- Экран «О программе» поверх живого космоса -->
-    <Grid RowDefinitions="Auto,*,Auto" Padding="20,16">
+    <Grid RowDefinitions="*,Auto" Padding="20,16">
 
-        <controls:PageHeader Grid.Row="0"
-                             Title="{Binding [About_PageTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                             TitleColor="{StaticResource SpaceGoldTitleColor}" />
-
-        <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Never">
-            <StackLayout Spacing="10" Padding="0,2,0,6">
+        <ScrollView Grid.Row="0" VerticalScrollBarVisibility="Never">
+            <StackLayout Spacing="10" Padding="0,8,0,6">
 
                 <!-- Иконка, название игры и версия -->
                 <Frame Style="{StaticResource CardFrameStyle}"
@@ -143,15 +139,7 @@
             </StackLayout>
         </ScrollView>
 
-        <StackLayout Grid.Row="2" Spacing="10" Margin="0,12,0,6">
-            <Label IsVisible="{Binding HasUpdateStatus}"
-                   Text="{Binding UpdateStatusText}"
-                   TextColor="{Binding UpdateStatusColor}"
-                   FontSize="12.5"
-                   FontAttributes="Bold"
-                   LineBreakMode="WordWrap"
-                   HorizontalTextAlignment="Center" />
-
+        <StackLayout Grid.Row="1" Spacing="10" Margin="0,12,0,6">
             <controls:GlassButton MinimumHeightRequest="48"
                                   MinHeight="48"
                                   Text="{Binding CheckUpdatesButtonText}"
@@ -160,8 +148,21 @@
                                   FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
                                   BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
                                   TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
-                                  FontSize="15"
-                                  CharacterSpacing="1.0" />
+                                  FontSize="14.5"
+                                  CharacterSpacing="0.9">
+                <controls:GlassButton.Triggers>
+                    <DataTrigger TargetType="controls:GlassButton" Binding="{Binding UpdateButtonTone}" Value="success">
+                        <Setter Property="FillColor" Value="#2E3FB950" />
+                        <Setter Property="BorderColor" Value="#993FB950" />
+                        <Setter Property="TextColor" Value="#E6FFED" />
+                    </DataTrigger>
+                    <DataTrigger TargetType="controls:GlassButton" Binding="{Binding UpdateButtonTone}" Value="error">
+                        <Setter Property="FillColor" Value="#2EF85149" />
+                        <Setter Property="BorderColor" Value="#99F85149" />
+                        <Setter Property="TextColor" Value="#FFEAEA" />
+                    </DataTrigger>
+                </controls:GlassButton.Triggers>
+            </controls:GlassButton>
 
             <controls:GlassButton MinimumHeightRequest="48"
                                   MinHeight="48"

@@ -28,6 +28,10 @@ namespace SpaceInvaders.Controls
             nameof(FontSize), typeof(double), typeof(SegmentedTabBar), 13d,
             propertyChanged: OnItemsSourceChanged);
 
+        public static readonly BindableProperty IsOnSpaceProperty = BindableProperty.Create(
+            nameof(IsOnSpace), typeof(bool), typeof(SegmentedTabBar), false,
+            propertyChanged: OnIsOnSpaceChanged);
+
         private readonly List<Label> _labels = new List<Label>();
         private readonly List<View> _hitBoxes = new List<View>();
         private IThemeService _themeService;
@@ -58,6 +62,12 @@ namespace SpaceInvaders.Controls
         {
             get => (double)GetValue(FontSizeProperty);
             set => SetValue(FontSizeProperty, value);
+        }
+
+        public bool IsOnSpace
+        {
+            get => (bool)GetValue(IsOnSpaceProperty);
+            set => SetValue(IsOnSpaceProperty, value);
         }
 
         public SegmentedTabBar()
@@ -123,6 +133,14 @@ namespace SpaceInvaders.Controls
             if (bindable is SegmentedTabBar bar)
             {
                 bar.SyncSelectedIndexFromKey(animate: true);
+            }
+        }
+
+        private static void OnIsOnSpaceChanged(BindableObject bindable, object oldValue, object newValue)
+        {
+            if (bindable is SegmentedTabBar bar)
+            {
+                bar.ApplyThemeColors();
             }
         }
 
@@ -270,7 +288,7 @@ namespace SpaceInvaders.Controls
             ViewExtensions.CancelAnimations(ThumbFrame);
             if (animate)
             {
-                _ = ThumbFrame.TranslateTo(targetX, 0, 160, Easing.CubicOut);
+                _ = ThumbFrame.TranslateTo(targetX, 0, 280, Easing.CubicInOut);
             }
             else
             {
@@ -289,19 +307,56 @@ namespace SpaceInvaders.Controls
         private void ApplyThemeColors()
         {
             bool isLight = IsLightEffective();
+            bool onSpace = IsOnSpace;
+
+            if (TrackFrame != null)
+            {
+                if (onSpace)
+                {
+                    TrackFrame.BackgroundColor = isLight
+                        ? Color.FromHex("#24E2E8F0")
+                        : Color.FromHex("#CC0A101A");
+                    TrackFrame.BorderColor = isLight
+                        ? Color.FromHex("#66CBD5E1")
+                        : Color.FromHex("#447DD3FC");
+                }
+                else
+                {
+                    TrackFrame.BackgroundColor = isLight
+                        ? Color.FromHex("#8AE2ECF7")
+                        : Color.FromHex("#CC0A101A");
+                    TrackFrame.BorderColor = isLight
+                        ? Color.FromHex("#8CAEC4DF")
+                        : Color.FromHex("#447DD3FC");
+                }
+            }
 
             if (ThumbFrame != null)
             {
-                ThumbFrame.BackgroundColor = isLight
-                    ? Color.FromHex("#1F6FEB")
-                    : Color.FromHex("#2E7DD3FC");
-                ThumbFrame.BorderColor = isLight
-                    ? Color.FromHex("#1557C0")
-                    : Color.FromHex("#88BAE6FD");
+                if (isLight && onSpace)
+                {
+                    ThumbFrame.BackgroundColor = Color.FromHex("#42F0F6FC");
+                    ThumbFrame.BorderColor = Color.FromHex("#A8FFFFFF");
+                }
+                else if (isLight)
+                {
+                    // Внутри белых карточек — лёгкое полупрозрачное ледяное стекло без сплошного синего
+                    ThumbFrame.BackgroundColor = Color.FromHex("#55BAE6FD");
+                    ThumbFrame.BorderColor = Color.FromHex("#B82563EB");
+                }
+                else
+                {
+                    ThumbFrame.BackgroundColor = Color.FromHex("#2E7DD3FC");
+                    ThumbFrame.BorderColor = Color.FromHex("#88BAE6FD");
+                }
             }
 
-            Color activeText = isLight ? Color.White : Color.FromHex("#F0F6FC");
-            Color inactiveText = isLight ? Color.FromHex("#1E293B") : Color.FromHex("#94A3B8");
+            Color activeText = isLight
+                ? (onSpace ? Color.FromHex("#F8FAFC") : Color.FromHex("#0B4399"))
+                : Color.FromHex("#F0F6FC");
+            Color inactiveText = isLight
+                ? (onSpace ? Color.FromHex("#CBD5E1") : Color.FromHex("#26323F"))
+                : Color.FromHex("#94A3B8");
             string selectedSuffix = _localizationService?.CurrentLanguage == "en" ? "selected" : "выбрано";
 
             for (int i = 0; i < _labels.Count; i++)
