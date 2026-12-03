@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Xamarin.Forms;
 
@@ -16,6 +17,7 @@ namespace SpaceInvaders.Controls
         {
             public int Token;
             public bool IsAnimating;
+            public CancellationTokenSource Cts;
         }
 
         private static readonly ConditionalWeakTable<VisualElement, GenerationState> States =
@@ -26,10 +28,14 @@ namespace SpaceInvaders.Controls
             return element != null && States.TryGetValue(element, out var state) && state.IsAnimating;
         }
 
-        private static int BeginGeneration(VisualElement element)
+        private static int BeginGeneration(VisualElement element, out CancellationToken ct)
         {
             var state = States.GetOrCreateValue(element);
+            state.Cts?.Cancel();
+            state.Cts?.Dispose();
+            state.Cts = new CancellationTokenSource();
             state.IsAnimating = true;
+            ct = state.Cts.Token;
             return ++state.Token;
         }
 
@@ -43,7 +49,37 @@ namespace SpaceInvaders.Controls
             if (element != null && States.TryGetValue(element, out var state) && state.Token == token)
             {
                 state.IsAnimating = false;
+                state.Cts?.Dispose();
+                state.Cts = null;
             }
+        }
+
+        private static async Task DelayedFadeInAsync(
+            VisualElement guardTarget,
+            VisualElement target,
+            uint delayMs,
+            uint fadeMs,
+            int token,
+            CancellationToken ct)
+        {
+            if (delayMs > 0)
+            {
+                try
+                {
+                    await Task.Delay((int)delayMs, ct);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+            }
+
+            if (ct.IsCancellationRequested || !IsCurrent(guardTarget, token))
+            {
+                return;
+            }
+
+            await target.FadeTo(1.0, fadeMs, EaseOutCubic);
         }
 
         public static async Task WaitForMeasuredAsync(VisualElement element, int timeoutMs = 100)
@@ -97,7 +133,7 @@ namespace SpaceInvaders.Controls
                 content.TranslationY = 0;
             }
 
-            int gen = BeginGeneration(backdrop);
+            int gen = BeginGeneration(backdrop, out _);
             backdrop.Opacity = 0;
             backdrop.IsVisible = true;
 
@@ -152,7 +188,7 @@ namespace SpaceInvaders.Controls
                 ViewExtensions.CancelAnimations(content);
             }
 
-            int gen = BeginGeneration(backdrop);
+            int gen = BeginGeneration(backdrop, out _);
 
             try
             {
@@ -193,7 +229,7 @@ namespace SpaceInvaders.Controls
             if (element == null) return;
 
             ViewExtensions.CancelAnimations(element);
-            int gen = BeginGeneration(element);
+            int gen = BeginGeneration(element, out _);
             element.Opacity = 0.0;
             try
             {
@@ -212,14 +248,14 @@ namespace SpaceInvaders.Controls
             }
         }
 
-        // Полноценный двусторонний кросс-слайд между двумя контейнерами вкладок
+        // Двусторонний кросс-слайд вкладок с разнесённой прозрачностью: старый текст гаснет до появления нового
         public static async Task CrossSlideSwapAsync(
             VisualElement viewport,
             VisualElement outgoing,
             VisualElement incoming,
             int direction,
-            uint durationMs = 260,
-            double maxDistance = 56)
+            uint durationMs = 400,
+            double maxDistance = 64)
         {
             if (incoming == null) return;
             var guardTarget = viewport ?? incoming;
@@ -232,7 +268,7 @@ namespace SpaceInvaders.Controls
             }
             ViewExtensions.CancelAnimations(incoming);
 
-            int gen = BeginGeneration(guardTarget);
+            int gen = BeginGeneration(guardTarget, out var ct);
             int dir = direction >= 0 ? 1 : -1;
 
             incoming.Opacity = 0.0;
@@ -246,26 +282,27 @@ namespace SpaceInvaders.Controls
                 if (!IsCurrent(guardTarget, gen)) return;
 
                 double width = viewport != null && viewport.Width > 0 ? viewport.Width : incoming.Width;
-                double dx = width > 0 ? Math.Min(maxDistance, Math.Max(32, width * 0.16)) : maxDistance;
+                double dx = width > 0 ? Math.Min(maxDistance, Math.Max(36, width * 0.18)) : maxDistance;
                 incoming.TranslationX = dir * dx;
-
-                uint fadeInMs = Math.Max(140, (uint)(durationMs * 0.85));
-                uint slideOutMs = Math.Max(140, (uint)(durationMs * 0.92));
-                uint fadeOutMs = Math.Max(110, (uint)(durationMs * 0.72));
 
                 if (outgoing != null && outgoing != incoming)
                 {
+                    uint outFadeMs = Math.Max(120, (uint)(durationMs * 0.43));
+                    uint delayInMs = Math.Max(130, (uint)(durationMs * 0.47));
+                    uint inFadeMs = Math.Max(140, durationMs - delayInMs);
+                    uint outSlideMs = Math.Max(160, (uint)(durationMs * 0.94));
+
                     await Task.WhenAll(
+                        outgoing.TranslateTo(-dir * dx, 0, outSlideMs, EaseInOutCubic),
+                        outgoing.FadeTo(0.0, outFadeMs, EaseOutCubic),
                         incoming.TranslateTo(0, 0, durationMs, EaseOutQuart),
-                        incoming.FadeTo(1.0, fadeInMs, EaseOutCubic),
-                        outgoing.TranslateTo(-dir * dx, 0, slideOutMs, EaseInOutCubic),
-                        outgoing.FadeTo(0.0, fadeOutMs, EaseOutCubic));
+                        DelayedFadeInAsync(guardTarget, incoming, delayInMs, inFadeMs, gen, ct));
                 }
                 else
                 {
                     await Task.WhenAll(
                         incoming.TranslateTo(0, 0, durationMs, EaseOutQuart),
-                        incoming.FadeTo(1.0, fadeInMs, EaseOutCubic));
+                        incoming.FadeTo(1.0, (uint)(durationMs * 0.8), EaseOutCubic));
                 }
             }
             catch
@@ -297,19 +334,19 @@ namespace SpaceInvaders.Controls
             VisualElement element,
             int direction,
             Action onMidpointSwitch = null,
-            uint outMs = 120,
-            uint inMs = 220,
-            double maxDistance = 36)
+            uint outMs = 170,
+            uint inMs = 250,
+            double maxDistance = 42)
         {
             if (element == null) return;
 
             ViewExtensions.CancelAnimations(element);
-            int gen = BeginGeneration(element);
+            int gen = BeginGeneration(element, out _);
             int dir = direction >= 0 ? 1 : -1;
 
             try
             {
-                double dx = element.Width > 0 ? Math.Min(maxDistance, Math.Max(22, element.Width * 0.10)) : maxDistance;
+                double dx = element.Width > 0 ? Math.Min(maxDistance, Math.Max(26, element.Width * 0.12)) : maxDistance;
 
                 await Task.WhenAll(
                     element.TranslateTo(-dir * dx, 0, outMs, EaseOutCubic),

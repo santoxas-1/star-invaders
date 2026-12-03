@@ -37,8 +37,8 @@ namespace SpaceInvaders.ViewModels
 
         private readonly FrameLoop _loop;
 
-        private const float BannerTransitionSeconds = 0.36f;
-        private const float StarImpulseDurationSeconds = 0.56f;
+        private const float BannerTransitionSeconds = 0.48f;
+        private const float StarImpulseDurationSeconds = 0.60f;
 
         private bool _canContinue;
         private bool _hasTutorialDraft;
@@ -517,7 +517,7 @@ namespace SpaceInvaders.ViewModels
             {
                 float pos = EaseInOutCubic(p);
                 offsetY = -140f * pos;
-                float fadeT = Math.Min(1f, p / 0.70f);
+                float fadeT = Math.Min(1f, p / 0.36f);
                 alphaRatio = 1f - EaseOutCubic(fadeT);
             }
             else
@@ -525,7 +525,7 @@ namespace SpaceInvaders.ViewModels
                 float r = 1f - p;
                 float posReturn = EaseOutQuart(r);
                 offsetY = -140f * (1f - posReturn);
-                float fadeInT = Math.Min(1f, r / 0.89f);
+                float fadeInT = r <= 0.40f ? 0f : Math.Min(1f, (r - 0.40f) / 0.60f);
                 alphaRatio = EaseOutCubic(fadeInT);
             }
         }

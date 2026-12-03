@@ -50,7 +50,7 @@
             </Grid>
         </Frame>
 
-        <!-- Меню паузы: затемнение и единые стеклянные кнопки (включая «Настройки» с шестерёнкой) -->
+        <!-- Меню паузы: затемнение и единые стеклянные кнопки -->
         <Grid x:Name="PauseOverlay"
               IsVisible="False"
               BackgroundColor="#B8050811"
@@ -89,17 +89,7 @@
                                           Text="{Binding SettingsText}"
                                           Command="{Binding OpenSettingsCommand}"
                                           FontSize="14"
-                                          CharacterSpacing="1.0"
-                                          LeadingSpacing="8">
-                        <controls:GlassButton.LeadingContent>
-                            <skia:SKCanvasView x:Name="SettingsGearCanvas"
-                                               WidthRequest="20"
-                                               HeightRequest="20"
-                                               PaintSurface="OnPaintSettingsGearIcon"
-                                               InputTransparent="True"
-                                               VerticalOptions="Center" />
-                        </controls:GlassButton.LeadingContent>
-                    </controls:GlassButton>
+                                          CharacterSpacing="1.0" />
 
                     <controls:GlassButton FillColor="#208B949E"
                                           BorderColor="#558B949E"

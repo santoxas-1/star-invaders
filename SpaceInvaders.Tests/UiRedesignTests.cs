@@ -305,19 +305,37 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void MenuViewModel_BannerTransition_HasSmoothSymmetricEndpointsAndReturnEaseOut()
+        public void MenuViewModel_BannerTransition_HasNonOverlappingFadeAndReturnEaseOut()
         {
             MenuViewModel.EvaluateBannerTransition(0f, isHiding: true, out float hideStartY, out float hideStartAlpha);
+            MenuViewModel.EvaluateBannerTransition(0.40f, isHiding: true, out _, out float hideMidAlpha);
             MenuViewModel.EvaluateBannerTransition(1f, isHiding: true, out float hideEndY, out float hideEndAlpha);
             Assert.AreEqual(0f, hideStartY, 0.01f);
             Assert.AreEqual(1f, hideStartAlpha, 0.01f);
+            Assert.AreEqual(0f, hideMidAlpha, 0.001f);
             Assert.AreEqual(-140f, hideEndY, 0.01f);
             Assert.AreEqual(0f, hideEndAlpha, 0.01f);
 
-            MenuViewModel.EvaluateBannerTransition(0.5f, isHiding: false, out float midReturnY, out float midReturnAlpha);
-            // При возврате (1 -> 0) EaseOutQuart к середине пути уже ближе к 0, чем к -140
-            Assert.IsTrue(midReturnY > -30f && midReturnY < 0f, $"Unexpected midReturnY: {midReturnY}");
-            Assert.IsTrue(midReturnAlpha > 0.5f && midReturnAlpha <= 1f, $"Unexpected midReturnAlpha: {midReturnAlpha}");
+            // При возврате (1 -> 0) первые 40% пути баннер остаётся скрытым, чтобы не накладываться на уезжающую панель
+            MenuViewModel.EvaluateBannerTransition(0.70f, isHiding: false, out _, out float earlyReturnAlpha);
+            Assert.AreEqual(0f, earlyReturnAlpha, 0.001f);
+
+            MenuViewModel.EvaluateBannerTransition(0.25f, isHiding: false, out float lateReturnY, out float lateReturnAlpha);
+            Assert.IsTrue(lateReturnY > -10f && lateReturnY < 0f, $"Unexpected lateReturnY: {lateReturnY}");
+            Assert.IsTrue(lateReturnAlpha > 0.7f && lateReturnAlpha <= 1f, $"Unexpected lateReturnAlpha: {lateReturnAlpha}");
+        }
+
+        [TestMethod]
+        public void UpdatePromptStrings_ButtonAndDownloadHintAreLocalizedWithoutGitHub()
+        {
+            var loc = new SwitchableLocService();
+            loc.SetLanguage("ru");
+            Assert.AreEqual("ОБНОВИТЬ", loc.GetString("Update_BtnUpdate"));
+            Assert.AreEqual("Загружаем установочный файл", loc.GetString("Update_DownloadingHint"));
+
+            loc.SetLanguage("en");
+            Assert.AreEqual("UPDATE", loc.GetString("Update_BtnUpdate"));
+            Assert.AreEqual("Downloading installer", loc.GetString("Update_DownloadingHint"));
         }
 
         [TestMethod]

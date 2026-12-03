@@ -247,7 +247,7 @@ namespace SpaceInvaders.Controls
             ViewExtensions.CancelAnimations(IndicatorBar);
             if (animate)
             {
-                _ = IndicatorBar.TranslateTo(targetX, 0, 260, OverlayAnimator.EaseOutQuart);
+                _ = IndicatorBar.TranslateTo(targetX, 0, 400, OverlayAnimator.EaseOutQuart);
             }
             else
             {

@@ -113,9 +113,9 @@ namespace SpaceInvaders.Views.Panels
                                 OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
                             }
                         },
-                        outMs: 120,
-                        inMs: 220,
-                        maxDistance: 36);
+                        outMs: 170,
+                        inMs: 250,
+                        maxDistance: 42);
 
                     if (version == _tabTransitionVersion && OnlineToolbarGrid != null)
                     {

@@ -143,7 +143,7 @@ namespace SpaceInvaders.Views.Panels
                     return;
                 }
 
-                await OverlayAnimator.CrossSlideSwapAsync(TabsViewportGrid, outgoing, incoming, direction, 260, 56);
+                await OverlayAnimator.CrossSlideSwapAsync(TabsViewportGrid, outgoing, incoming, direction, 400, 64);
 
                 if (version == _tabSwapVersion)
                 {
