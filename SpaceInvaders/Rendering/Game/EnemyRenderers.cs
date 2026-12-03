@@ -61,14 +61,6 @@ namespace SpaceInvaders.Rendering.Game
                 canvas.Translate(-cx, -cy);
             }
 
-            if (scout != null && scout.DisruptTimer > 0)
-            {
-                float blink = 0.45f + 0.55f * (float)Math.Abs(Math.Sin(animTime * 22f));
-                palette.StrokePaint.Color = new SKColor(255, 195, 70, (byte)(170 * blink));
-                palette.StrokePaint.StrokeWidth = 1.4f;
-                canvas.DrawCircle(cx, cy, w * 0.58f, palette.StrokePaint);
-            }
-
             if (_bitmap != null)
             {
                 palette.ShipPaint.ColorFilter = enemy.HitFlashTimer > 0 ? palette.HitFlashFilter : null;
@@ -113,13 +105,22 @@ namespace SpaceInvaders.Rendering.Game
                 return;
             }
 
-            float pulse = 0.78f + 0.22f * (float)Math.Sin(animTime * 6f);
-            byte glowAlpha = (byte)(215 * pulse);
+            float pulse = 0.80f + 0.20f * (float)Math.Sin(animTime * 5.5f);
+            byte haloAlpha = (byte)(85 * pulse);
+            byte coreAlpha = (byte)(235 * pulse);
 
-            // Золотые маячки на крыльях и шеврон командира звена
-            palette.GlowPaint.Color = new SKColor(255, 195, 55, glowAlpha);
-            canvas.DrawCircle(x + w * 0.14f, y + h * 0.34f, 3.4f, palette.GlowPaint);
-            canvas.DrawCircle(x + w * 0.86f, y + h * 0.34f, 3.4f, palette.GlowPaint);
+            // Золотые маячки на крыльях (без тяжёлого blur GlowPaint) и шеврон Командира звена
+            float leftBeaconX = x + w * 0.14f;
+            float rightBeaconX = x + w * 0.86f;
+            float beaconY = y + h * 0.34f;
+
+            palette.FxPaint.Color = new SKColor(255, 195, 55, haloAlpha);
+            canvas.DrawCircle(leftBeaconX, beaconY, 3.2f, palette.FxPaint);
+            canvas.DrawCircle(rightBeaconX, beaconY, 3.2f, palette.FxPaint);
+
+            palette.FxPaint.Color = new SKColor(255, 226, 120, coreAlpha);
+            canvas.DrawCircle(leftBeaconX, beaconY, 1.5f, palette.FxPaint);
+            canvas.DrawCircle(rightBeaconX, beaconY, 1.5f, palette.FxPaint);
 
             var chevron = palette.ShapePath;
             chevron.Reset();

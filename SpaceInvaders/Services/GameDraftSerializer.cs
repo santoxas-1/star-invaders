@@ -56,6 +56,22 @@ namespace SpaceInvaders.Services
         [DataMember] public double SquadPatrolElapsed { get; set; }
         [DataMember] public int InitialWaveScoutCount { get; set; }
 
+        // Поля схемы v6: автономный рой Разведчиков (Командир, ритм, перестроения и единый планировщик вылазок)
+        [DataMember] public bool WaveHasLeader { get; set; }
+        [DataMember] public double LeaderDisruptRemaining { get; set; }
+        [DataMember] public double WaveFireSequencePhase { get; set; }
+        [DataMember] public int CurrentFormation { get; set; }
+        [DataMember] public bool IsReforming { get; set; }
+        [DataMember] public double ReformTimer { get; set; }
+        [DataMember] public double ReformTelegraphTimer { get; set; }
+        [DataMember] public int ReformUsedCount { get; set; }
+        [DataMember] public int ReformTargetFormation { get; set; }
+        [DataMember] public bool PendingReinforcementReform { get; set; }
+        [DataMember] public double LastReformCompletedElapsed { get; set; } = -100.0;
+        [DataMember] public double SwoopPauseRemaining { get; set; }
+        [DataMember] public int LastSwoopKind { get; set; }
+        [DataMember] public int NextSwoopPairId { get; set; }
+
         [DataMember] public PlayerDraftDto Player { get; set; }
         [DataMember] public List<EnemyDraftDto> Enemies { get; set; } = new List<EnemyDraftDto>();
         [DataMember] public List<BulletDraftDto> Bullets { get; set; } = new List<BulletDraftDto>();
@@ -126,6 +142,25 @@ namespace SpaceInvaders.Services
         [DataMember] public double SwoopStartX { get; set; }
         [DataMember] public double SwoopStartY { get; set; }
         [DataMember] public bool SwoopShotFired { get; set; }
+
+        // Поля ИИ схемы v6 (дуги влёта, перестроение, 3 вида вылазок, разворот носа на цель)
+        [DataMember] public double EntryProgress { get; set; }
+        [DataMember] public double EntryDuration { get; set; }
+        [DataMember] public double EntryStartX { get; set; }
+        [DataMember] public double EntryStartY { get; set; }
+        [DataMember] public double EntryControlX { get; set; }
+        [DataMember] public double EntryControlY { get; set; }
+        [DataMember] public bool IsParticipatingInReform { get; set; }
+        [DataMember] public double ReformStartX { get; set; }
+        [DataMember] public double ReformStartY { get; set; }
+        [DataMember] public double ReformTargetX { get; set; }
+        [DataMember] public double ReformTargetY { get; set; }
+        [DataMember] public int SwoopKind { get; set; }
+        [DataMember] public int SwoopShotCount { get; set; }
+        [DataMember] public double ReturnHomeX { get; set; }
+        [DataMember] public double ReturnHomeY { get; set; }
+        [DataMember] public int SwoopPairId { get; set; }
+        [DataMember] public double AimAngleDegrees { get; set; }
 
         // Поля астероида
         [DataMember] public int AsteroidKind { get; set; }
@@ -241,6 +276,11 @@ namespace SpaceInvaders.Services
                     MigrateV4ToV5(payload);
                 }
 
+                if (payload.SchemaVersion == 5)
+                {
+                    MigrateV5ToV6(payload);
+                }
+
                 if (!ValidatePayload(payload))
                 {
                     payload = null;
@@ -314,6 +354,100 @@ namespace SpaceInvaders.Services
 
         private static void MigrateV4ToV5(GameDraftPayload payload)
         {
+            payload.SchemaVersion = 5;
+        }
+
+        private static void MigrateV5ToV6(GameDraftPayload payload)
+        {
+            payload.CurrentFormation = payload.LastFormation;
+            payload.ReformTargetFormation = payload.LastFormation;
+            payload.IsReforming = false;
+            payload.ReformTimer = 0.0;
+            payload.ReformTelegraphTimer = 0.0;
+            payload.ReformUsedCount = 0;
+            payload.PendingReinforcementReform = false;
+            payload.LastReformCompletedElapsed = -100.0;
+            payload.SwoopPauseRemaining = EnemyAiCoordinator.InitialSwoopPauseSeconds;
+            payload.LastSwoopKind = (int)ScoutSwoopKind.None;
+            payload.NextSwoopPairId = 1;
+            payload.WaveFireSequencePhase = 0.0;
+
+            bool foundLeader = false;
+            double maxDisrupt = 0.0;
+
+            if (payload.Enemies != null)
+            {
+                for (int i = 0; i < payload.Enemies.Count; i++)
+                {
+                    var e = payload.Enemies[i];
+                    if (e == null || (EnemyType)e.EnemyType != EnemyType.Scout)
+                    {
+                        continue;
+                    }
+
+                    if (e.IsSquadLeader)
+                    {
+                        if (!foundLeader)
+                        {
+                            foundLeader = true;
+                        }
+                        else
+                        {
+                            // В v6 на волне максимум 1 Командир
+                            e.IsSquadLeader = false;
+                        }
+                    }
+
+                    if (e.DisruptTimer > maxDisrupt)
+                    {
+                        maxDisrupt = e.DisruptTimer;
+                    }
+
+                    if (e.IsLoopFlyer)
+                    {
+                        // Устаревших постоянных LoopFlyer безопасно возвращаем в обычный патруль
+                        e.IsLoopFlyer = false;
+                        e.IsSwooping = false;
+                        e.SwoopKind = (int)ScoutSwoopKind.None;
+                        if (e.HomeX <= 0) e.HomeX = e.X;
+                        if (e.HomeY <= 0) e.HomeY = e.TargetY > 0 ? e.TargetY : 160.0;
+                    }
+                    else if (e.IsSwooping && e.SwoopKind == (int)ScoutSwoopKind.None)
+                    {
+                        e.SwoopKind = (int)ScoutSwoopKind.SingleArc;
+                        e.SwoopShotCount = e.SwoopShotFired ? 1 : 0;
+                        e.ReturnHomeX = e.HomeX > 0 ? e.HomeX : e.TargetX;
+                        e.ReturnHomeY = e.HomeY > 0 ? e.HomeY : e.TargetY;
+                    }
+
+                    if ((EnemyBehaviorState)e.BehaviorState == EnemyBehaviorState.Entering && e.EntryDuration <= 0.0)
+                    {
+                        e.EntryStartX = e.X;
+                        e.EntryStartY = e.Y;
+                        e.EntryControlX = (e.X + e.TargetX) * 0.5;
+                        e.EntryControlY = (e.Y + e.TargetY) * 0.5;
+                        e.EntryDuration = EnemyAiCoordinator.ScoutDefaultEntryDurationSeconds;
+                        e.EntryProgress = 0.0;
+                    }
+                }
+            }
+
+            if (payload.Enemies != null)
+            {
+                // Нормализуем SquadId для всех Разведчиков мигрированного v5-черновика под единого Командира v6
+                int normalizedSquadId = foundLeader ? 1 : 0;
+                for (int i = 0; i < payload.Enemies.Count; i++)
+                {
+                    var e = payload.Enemies[i];
+                    if (e != null && (EnemyType)e.EnemyType == EnemyType.Scout)
+                    {
+                        e.SquadId = normalizedSquadId;
+                    }
+                }
+            }
+
+            payload.WaveHasLeader = foundLeader;
+            payload.LeaderDisruptRemaining = maxDisrupt;
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
         }
 
@@ -380,6 +514,23 @@ namespace SpaceInvaders.Services
                     dto.SwoopStartX = scout.SwoopStartX;
                     dto.SwoopStartY = scout.SwoopStartY;
                     dto.SwoopShotFired = scout.SwoopShotFired;
+                    dto.EntryProgress = scout.EntryProgress;
+                    dto.EntryDuration = scout.EntryDuration;
+                    dto.EntryStartX = scout.EntryStartX;
+                    dto.EntryStartY = scout.EntryStartY;
+                    dto.EntryControlX = scout.EntryControlX;
+                    dto.EntryControlY = scout.EntryControlY;
+                    dto.IsParticipatingInReform = scout.IsParticipatingInReform;
+                    dto.ReformStartX = scout.ReformStartX;
+                    dto.ReformStartY = scout.ReformStartY;
+                    dto.ReformTargetX = scout.ReformTargetX;
+                    dto.ReformTargetY = scout.ReformTargetY;
+                    dto.SwoopKind = (int)scout.SwoopKind;
+                    dto.SwoopShotCount = scout.SwoopShotCount;
+                    dto.ReturnHomeX = scout.ReturnHomeX;
+                    dto.ReturnHomeY = scout.ReturnHomeY;
+                    dto.SwoopPairId = scout.SwoopPairId;
+                    dto.AimAngleDegrees = scout.AimAngleDegrees;
                     break;
 
                 case DiverEnemy diver:
@@ -433,7 +584,16 @@ namespace SpaceInvaders.Services
             switch ((EnemyType)dto.EnemyType)
             {
                 case EnemyType.Scout:
-                    enemy = new ScoutEnemy(dto.Row, dto.Column, dto.X, dto.Y, dto.Width, dto.Height, dto.Points, dto.MaxHp)
+                {
+                    ScoutSwoopKind swoopKind = Enum.IsDefined(typeof(ScoutSwoopKind), dto.SwoopKind)
+                        ? (ScoutSwoopKind)dto.SwoopKind
+                        : ScoutSwoopKind.None;
+                    if (swoopKind == ScoutSwoopKind.None && dto.IsSwooping)
+                    {
+                        swoopKind = ScoutSwoopKind.SingleArc;
+                    }
+
+                    var restoredScout = new ScoutEnemy(dto.Row, dto.Column, dto.X, dto.Y, dto.Width, dto.Height, dto.Points, dto.MaxHp)
                     {
                         MoveDir = dto.MoveDir,
                         SwayTimer = dto.SwayTimer,
@@ -449,16 +609,33 @@ namespace SpaceInvaders.Services
                         DisruptVx = dto.DisruptVx,
                         IsLoopFlyer = dto.IsLoopFlyer,
                         LoopPhase = dto.LoopPhase,
-                        IsSwooping = dto.IsSwooping,
+                        EntryProgress = dto.EntryProgress,
+                        EntryDuration = dto.EntryDuration,
+                        EntryStartX = dto.EntryStartX,
+                        EntryStartY = dto.EntryStartY,
+                        EntryControlX = dto.EntryControlX,
+                        EntryControlY = dto.EntryControlY,
+                        IsParticipatingInReform = dto.IsParticipatingInReform,
+                        ReformStartX = dto.ReformStartX,
+                        ReformStartY = dto.ReformStartY,
+                        ReformTargetX = dto.ReformTargetX,
+                        ReformTargetY = dto.ReformTargetY,
+                        SwoopKind = swoopKind,
                         SwoopTimer = dto.SwoopTimer,
-                        SwoopDuration = dto.SwoopDuration > 0 ? dto.SwoopDuration : EnemyAiCoordinator.ScoutSwoopDurationSeconds,
+                        SwoopDuration = dto.SwoopDuration > 0 ? dto.SwoopDuration : EnemyAiCoordinator.ScoutSingleArcDurationSeconds,
                         SwoopCooldown = dto.SwoopCooldown,
                         SwoopSide = dto.SwoopSide != 0 ? dto.SwoopSide : 1.0,
                         SwoopStartX = dto.SwoopStartX,
                         SwoopStartY = dto.SwoopStartY,
-                        SwoopShotFired = dto.SwoopShotFired
+                        ReturnHomeX = dto.ReturnHomeX > 0 ? dto.ReturnHomeX : (dto.HomeX > 0 ? dto.HomeX : dto.TargetX),
+                        ReturnHomeY = dto.ReturnHomeY > 0 ? dto.ReturnHomeY : (dto.HomeY > 0 ? dto.HomeY : dto.TargetY),
+                        SwoopShotCount = dto.SwoopShotCount > 0 ? dto.SwoopShotCount : (dto.SwoopShotFired ? 1 : 0),
+                        SwoopPairId = dto.SwoopPairId
                     };
+                    restoredScout.RestoreLatchedAim(dto.AimAngleDegrees, dto.PreFireTimer > 0);
+                    enemy = restoredScout;
                     break;
+                }
 
                 case EnemyType.Diver:
                     enemy = new DiverEnemy(dto.Column, dto.X, dto.Y, dto.Width, dto.Height, dto.Points, dto.MaxHp)

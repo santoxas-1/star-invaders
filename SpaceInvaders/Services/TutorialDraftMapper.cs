@@ -1,5 +1,6 @@
 using System;
 using SpaceInvaders.Models;
+using SpaceInvaders.Models.Enemies;
 
 namespace SpaceInvaders.Services
 {
@@ -62,6 +63,20 @@ namespace SpaceInvaders.Services
                 SquadSwayPhase = director.World.EnemyAi.SquadSwayPhase,
                 SquadPatrolElapsed = director.World.EnemyAi.SquadPatrolElapsed,
                 InitialWaveScoutCount = director.World.EnemyAi.InitialWaveScoutCount,
+                WaveHasLeader = director.World.EnemyAi.WaveHasLeader,
+                LeaderDisruptRemaining = director.World.EnemyAi.LeaderDisruptRemaining,
+                WaveFireSequencePhase = director.World.EnemyAi.WaveFireSequencePhase,
+                CurrentFormation = (int)director.World.EnemyAi.CurrentFormation,
+                IsReforming = director.World.EnemyAi.IsReforming,
+                ReformTimer = director.World.EnemyAi.ReformTimer,
+                ReformTelegraphTimer = director.World.EnemyAi.ReformTelegraphTimer,
+                ReformUsedCount = director.World.EnemyAi.ReformUsedCount,
+                ReformTargetFormation = (int)director.World.EnemyAi.ReformTargetFormation,
+                PendingReinforcementReform = director.World.EnemyAi.PendingReinforcementReform,
+                LastReformCompletedElapsed = director.World.EnemyAi.LastReformCompletedElapsed,
+                SwoopPauseRemaining = director.World.EnemyAi.SwoopPauseRemaining,
+                LastSwoopKind = (int)director.World.EnemyAi.LastSwoopKind,
+                NextSwoopPairId = director.World.EnemyAi.NextSwoopPairId,
                 Player = new PlayerDraftDto
                 {
                     X = player.X,
@@ -132,7 +147,21 @@ namespace SpaceInvaders.Services
             world.EnemyAi.RestoreState(
                 payload.SquadSwayPhase,
                 payload.SquadPatrolElapsed,
-                payload.InitialWaveScoutCount);
+                payload.InitialWaveScoutCount,
+                payload.WaveHasLeader,
+                payload.LeaderDisruptRemaining,
+                payload.WaveFireSequencePhase,
+                (WaveFormationType)payload.CurrentFormation,
+                payload.IsReforming,
+                payload.ReformTimer,
+                payload.ReformTelegraphTimer,
+                payload.ReformUsedCount,
+                (WaveFormationType)payload.ReformTargetFormation,
+                payload.PendingReinforcementReform,
+                payload.SwoopPauseRemaining,
+                (ScoutSwoopKind)payload.LastSwoopKind,
+                payload.NextSwoopPairId,
+                payload.LastReformCompletedElapsed);
             world.CurrentWaveNumber = director.ArcadeDirector.WaveNumber;
 
             var p = payload.Player;
