@@ -209,6 +209,13 @@ namespace SpaceInvaders.Services
             for (int i = 0; i < FallbackBuffs.Length; i++) FallbackBuffs[i] = 0;
         }
 
+        // Полное имя встроенного ресурса: сокращённое имя SpriteCache не находит и корабль исчезает
+        public static string GetShipSpriteResource(DevShipBase baseShip)
+        {
+            var ships = BalanceService.Current.Config.ShipsAndWeapons;
+            return baseShip == DevShipBase.Vanguard ? ships.Vanguard.Sprite : ships.Swift1.Sprite;
+        }
+
         private static bool ReadBool(string key, bool fallback)
         {
             try { return Preferences.Get(key, fallback); }

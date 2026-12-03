@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SpaceInvaders.Models;
+using SpaceInvaders.Rendering;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
@@ -51,6 +52,18 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(DevShipSettings.DefaultMaxShield, DevShipSettings.MaxShield, 0.01);
             Assert.AreEqual(DevShipSettings.DefaultBarrels, DevShipSettings.Barrels);
             Assert.AreEqual(0, DevShipSettings.GetBuffStacks(0));
+        }
+
+        [TestMethod]
+        public void DevShipSettings_ShipSpritesResolveToEmbeddedResources()
+        {
+            string swift = DevShipSettings.GetShipSpriteResource(DevShipBase.Swift1);
+            string vanguard = DevShipSettings.GetShipSpriteResource(DevShipBase.Vanguard);
+            var assembly = typeof(SpriteCache).Assembly;
+
+            Assert.AreNotEqual(swift, vanguard);
+            Assert.IsNotNull(assembly.GetManifestResourceInfo(swift), $"Нет ресурса {swift}");
+            Assert.IsNotNull(assembly.GetManifestResourceInfo(vanguard), $"Нет ресурса {vanguard}");
         }
 
         [TestMethod]

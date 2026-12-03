@@ -1383,7 +1383,7 @@ namespace SpaceInvaders.ViewModels
             _flight.SetMaxSpeed(Player, speed);
 
             string sprite = custom
-                ? (DevShipSettings.BaseShip == DevShipBase.Vanguard ? "player_ship_2.png" : "player_ship_1.png")
+                ? DevShipSettings.GetShipSpriteResource(DevShipSettings.BaseShip)
                 : profile.Sprite;
             Renderer.SetShipSprite(sprite);
 
