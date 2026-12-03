@@ -127,9 +127,8 @@ namespace SpaceInvaders.Tests
             world.EnemyAi.Step(0.06, world);
             scout.Update(world, player, 0.06);
 
-            // Assert: enters pre-fire telegraph before spawning bullet, and stays synchronized with SquadSwayPhase (no abrupt dodge jump)
-            double expectedX = BattleWorld.ClampX(160 + Math.Sin(world.EnemyAi.SquadSwayPhase) * EnemyAiCoordinator.ScoutSwayAmplitudePx, scout.Width, 20);
-            Assert.AreEqual(expectedX, scout.X, 0.25, "Scout should follow smooth squad sway without abrupt bullet-dodge jump.");
+            // Assert: enters pre-fire telegraph before spawning bullet, and stays near anchor without abrupt dodge jump
+            Assert.IsTrue(Math.Abs(scout.X - 160.0) < 1.5, $"Scout should follow smooth sway without abrupt bullet-dodge jump, got X={scout.X}.");
             Assert.IsTrue(scout.PreFireTimer > 0, "Scout must enter pre-fire telegraph flash before shooting.");
             Assert.AreEqual(1, world.Bullets.Count, "Bullet must not spawn until pre-fire flash completes.");
 
@@ -344,13 +343,13 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(2, director.RemainingReinforcementWaves, "Wave 8+ should queue 2 independent reinforcement waves.");
             Assert.IsFalse(director.TrySpawnSecondEchelon(world), "Reinforcement must wait until mid-wave threshold.");
 
-            // Check no overlapping initial scouts
+            // Check no overlapping initial formation scouts
             for (int i = 0; i < world.Enemies.Count; i++)
             {
-                if (!(world.Enemies[i] is ScoutEnemy a)) continue;
+                if (!(world.Enemies[i] is ScoutEnemy a) || a.IsLoopFlyer) continue;
                 for (int j = i + 1; j < world.Enemies.Count; j++)
                 {
-                    if (!(world.Enemies[j] is ScoutEnemy b)) continue;
+                    if (!(world.Enemies[j] is ScoutEnemy b) || b.IsLoopFlyer) continue;
                     bool sameX = Math.Abs(a.TargetX - b.TargetX) < 38.0;
                     bool sameY = Math.Abs(a.TargetY - b.TargetY) < 32.0;
                     Assert.IsFalse(sameX && sameY, $"Initial scouts overlapped at ({a.TargetX},{a.TargetY}) and ({b.TargetX},{b.TargetY}).");
@@ -391,6 +390,146 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
+        public void DiverEnemy_PatrolArrivalAndBusySlot_NeverJumps()
+        {
+            // Arrange: an active diver holds the only Tier 1 slot so waiting diver gets rejected at StateTimer=0
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 2 };
+            var player = new Player(149, 480, 62, 44, 195);
+            var active = new DiverEnemy(0, 50, 180, 28, 42, 40, 25)
+            {
+                BehaviorState = EnemyBehaviorState.Telegraphing,
+                StateTimer = 5.0,
+                AiTier = 1
+            };
+            var waiting = new DiverEnemy(1, 260, 178, 28, 42, 40, 25)
+            {
+                BehaviorState = EnemyBehaviorState.Entering,
+                HomeX = 260,
+                HomeY = 180,
+                TargetX = 260,
+                TargetY = 180,
+                StateTimer = 0.25,
+                AiTier = 1
+            };
+            world.AddEnemy(active);
+            world.AddEnemy(waiting);
+
+            double prevX = waiting.X;
+            double maxJump = 0.0;
+
+            // Act: step across Entering -> Patrol and through repeated 0.35s slot rejections
+            for (int i = 0; i < 60; i++)
+            {
+                waiting.Update(world, player, 0.02);
+                double stepJump = Math.Abs(waiting.X - prevX);
+                if (stepJump > maxJump) maxJump = stepJump;
+                prevX = waiting.X;
+            }
+
+            // Assert: zero abrupt jumps (>= 4px in 20ms)
+            Assert.IsTrue(maxJump < 4.0, $"Diver patrol movement must be smooth without jumps, max single-step delta was {maxJump:F2}px.");
+        }
+
+        [TestMethod]
+        public void ScoutEnemy_LeaderKilled_DisruptsWingmenAndResetsPreFire()
+        {
+            // Arrange
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 3 };
+            var leader = new ScoutEnemy(0, 0, 160, 140, 36, 34, 25, 40)
+            {
+                SquadId = 1,
+                IsSquadLeader = true,
+                BehaviorState = EnemyBehaviorState.Patrol
+            };
+            var wingman = new ScoutEnemy(0, 1, 110, 140, 36, 34, 25, 40)
+            {
+                SquadId = 1,
+                IsSquadLeader = false,
+                BehaviorState = EnemyBehaviorState.Patrol,
+                PreFireTimer = 0.15,
+                ShootTimer = 0.10
+            };
+            world.AddEnemy(leader);
+            world.AddEnemy(wingman);
+
+            // Act
+            leader.IsAlive = false;
+            leader.OnKilled(world);
+
+            // Assert
+            Assert.IsTrue(wingman.DisruptTimer > 1.0, "Killing squad leader must disrupt same-squad wingmen.");
+            Assert.AreEqual(0.0, wingman.PreFireTimer, 0.001, "Disrupted wingman must cancel active pre-fire charge.");
+            Assert.IsTrue(wingman.DisruptVx < 0, "Left-side wingman should scatter away from fallen leader.");
+        }
+
+        [TestMethod]
+        public void ScoutEnemy_Wave3Plus_PerformsFlankSwoopAndReturnsHome()
+        {
+            // Arrange
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 3 };
+            var player = new Player(149, 480, 62, 44, 195);
+            var scout = new ScoutEnemy(0, 0, 60, 140, 36, 34, 25, 40)
+            {
+                BehaviorState = EnemyBehaviorState.Patrol,
+                HomeX = 60,
+                HomeY = 140,
+                TargetX = 60,
+                TargetY = 140,
+                ShootTimer = 10.0,
+                SwoopCooldown = 0.0,
+                AiTier = 2
+            };
+            world.AddEnemy(scout);
+
+            // Act: start swoop
+            world.EnemyAi.Step(0.05, world);
+            scout.Update(world, player, 0.05);
+            Assert.IsTrue(scout.IsSwooping, "Scout should initiate flank swoop when cooldown ready and slot free.");
+
+            double maxYSeen = scout.Y;
+            for (int i = 0; i < 60 && scout.IsSwooping; i++)
+            {
+                world.EnemyAi.Step(0.05, world);
+                scout.Update(world, player, 0.05);
+                if (scout.Y > maxYSeen) maxYSeen = scout.Y;
+            }
+
+            // Assert
+            Assert.IsFalse(scout.IsSwooping, "Swoop should finish cleanly and return to patrol.");
+            Assert.IsTrue(maxYSeen > 190.0 && maxYSeen + scout.Height <= EnemyAiCoordinator.ScoutMaxSwoopBottomY + 0.5,
+                $"Swoop arc must dip noticeably while staying safely above player (peak Y={maxYSeen}).");
+            Assert.IsTrue(world.Bullets.Count >= 1 || scout.PreFireTimer > 0, "Swooping scout should fire mid-arc.");
+        }
+
+        [TestMethod]
+        public void ArcadeWaveDirector_Wave5Plus_SpawnsSquadLeadersAndLoopFlyers()
+        {
+            // Arrange
+            var world = new BattleWorld();
+            world.SetSeed(321UL);
+            var director = new ArcadeWaveDirector();
+            director.SetWaveNumber(4);
+
+            // Act: spawn wave 5
+            director.SpawnNextWave(world);
+
+            // Assert
+            int leaders = 0;
+            int loopFlyers = 0;
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                if (world.Enemies[i] is ScoutEnemy s)
+                {
+                    if (s.IsSquadLeader) leaders++;
+                    if (s.IsLoopFlyer) loopFlyers++;
+                }
+            }
+
+            Assert.IsTrue(leaders >= 2, $"Wave 5 should have at least 2 squad leaders, got {leaders}.");
+            Assert.AreEqual(2, loopFlyers, "Wave 5+ should include 2 dedicated flank loop flyers.");
+        }
+
+        [TestMethod]
         public void SpawnNextWave_AllFormationsAtWave10_HaveZeroOverlappingScouts()
         {
             var formations = (WaveFormationType[])Enum.GetValues(typeof(WaveFormationType));
@@ -406,10 +545,10 @@ namespace SpaceInvaders.Tests
 
                 for (int i = 0; i < world.Enemies.Count; i++)
                 {
-                    if (!(world.Enemies[i] is ScoutEnemy a)) continue;
+                    if (!(world.Enemies[i] is ScoutEnemy a) || a.IsLoopFlyer) continue;
                     for (int j = i + 1; j < world.Enemies.Count; j++)
                     {
-                        if (!(world.Enemies[j] is ScoutEnemy b)) continue;
+                        if (!(world.Enemies[j] is ScoutEnemy b) || b.IsLoopFlyer) continue;
                         bool closeX = Math.Abs(a.TargetX - b.TargetX) < 38.0;
                         bool closeY = Math.Abs(a.TargetY - b.TargetY) < 32.0;
                         Assert.IsFalse(closeX && closeY,

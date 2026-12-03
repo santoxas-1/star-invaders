@@ -3,7 +3,7 @@ using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Models.Enemies
 {
-    // Дрон-разведчик: держит синхронный строй без слипания, подаёт сигнал перед выстрелом и меняет ритм огня по волнам
+    // Дрон-разведчик: звено «лидер + ведомые», пролёты с виража с флангов, дыхание строя и сигнал перед выстрелом
     public class ScoutEnemy : EnemyBase
     {
         private const double MinHorizontalSpacing = 44.0;
@@ -16,10 +16,27 @@ namespace SpaceInvaders.Models.Enemies
         public double ShootTimer { get; set; }
         public double PreFireTimer { get; set; }
 
-        // Исходная позиция в строю и ступень ИИ бесконечного режима
+        // Исходная позиция в строю, ступень ИИ и роль живой эскадрильи
         public double HomeX { get; set; }
         public double HomeY { get; set; }
         public int AiTier { get; set; }
+        public int SquadId { get; set; }
+        public bool IsSquadLeader { get; set; }
+        public double DisruptTimer { get; set; }
+        public double DisruptVx { get; set; }
+
+        // Отдельные пролётные виражи по восьмёрке (волны 5+) и периодические вылеты из строя по дуге (волны 3+)
+        public bool IsLoopFlyer { get; set; }
+        public double LoopPhase { get; set; }
+        public double RotationAngle { get; set; }
+        public bool IsSwooping { get; set; }
+        public double SwoopTimer { get; set; }
+        public double SwoopDuration { get; set; } = EnemyAiCoordinator.ScoutSwoopDurationSeconds;
+        public double SwoopCooldown { get; set; } = 3.5;
+        public double SwoopSide { get; set; } = 1.0;
+        public double SwoopStartX { get; set; }
+        public double SwoopStartY { get; set; }
+        public bool SwoopShotFired { get; set; }
 
         public ScoutEnemy(int row, int column, double x, double y, double width, double height, int points, double maxHp)
             : base(EnemyType.Scout, x, y, width, height, points, maxHp)
@@ -55,18 +72,24 @@ namespace SpaceInvaders.Models.Enemies
                 if (HomeX <= 0) HomeX = TargetX;
                 if (HomeY <= 0) HomeY = TargetY;
 
-                // Мягкое взаимное отталкивание, если подкрепление или маневр сблизили двух разведчиков
-                ResolveOverlap(world, dt);
+                if (DisruptTimer > 0)
+                {
+                    UpdateDisruptedFlight(world, dt);
+                    return;
+                }
 
-                TargetX += (HomeX - TargetX) * Math.Min(1.0, dt * 3.0);
-
-                double descent = world.EnemyAi.GetScoutDescentOffset(true);
-                double maxAllowedY = EnemyAiCoordinator.ScoutMaxSafeBottomY - Height;
-                double desiredY = Math.Min(maxAllowedY, HomeY + descent);
-                Y += (desiredY - Y) * Math.Min(1.0, dt * 2.2);
-
-                double sway = Math.Sin(world.EnemyAi.SquadSwayPhase) * EnemyAiCoordinator.ScoutSwayAmplitudePx;
-                X = BattleWorld.ClampX(TargetX + sway, Width, 20);
+                if (IsLoopFlyer)
+                {
+                    UpdateLoopFlyerFlight(dt);
+                }
+                else if (IsSwooping)
+                {
+                    UpdateSwoopFlight(world, player, dt);
+                }
+                else
+                {
+                    UpdateFormationPatrol(world, dt, tier);
+                }
             }
             else
             {
@@ -74,8 +97,146 @@ namespace SpaceInvaders.Models.Enemies
                 double swaySpeed = 1.35 + (Column % 3) * 0.28;
                 double swayAmp = (18 + (Column % 2) * 10) * MoveDir;
                 X = BattleWorld.ClampX(TargetX + Math.Sin(SwayTimer * swaySpeed) * swayAmp, Width, 24);
+                RotationAngle = 0;
             }
 
+            UpdateFiring(world, player, dt, aiActive, tier);
+        }
+
+        public override void OnKilled(BattleWorld world)
+        {
+            if (!IsSquadLeader || SquadId <= 0 || world == null)
+            {
+                return;
+            }
+
+            double leaderCenterX = X + Width * 0.5;
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                if (world.Enemies[i].IsAlive &&
+                    world.Enemies[i] is ScoutEnemy wingman &&
+                    wingman != this &&
+                    wingman.SquadId == SquadId &&
+                    !wingman.IsSquadLeader)
+                {
+                    wingman.TriggerLeaderDisruption(leaderCenterX);
+                }
+            }
+        }
+
+        // При гибели командира ведомые теряют прицел и на 1.3 с разлетаются в стороны
+        public void TriggerLeaderDisruption(double fallenLeaderCenterX)
+        {
+            DisruptTimer = EnemyAiCoordinator.ScoutDisruptSeconds;
+            PreFireTimer = 0.0;
+            ShootTimer = Math.Max(ShootTimer, 0.75);
+            IsSwooping = false;
+
+            double myCenterX = X + Width * 0.5;
+            double dir = Math.Abs(myCenterX - fallenLeaderCenterX) > 2.0
+                ? Math.Sign(myCenterX - fallenLeaderCenterX)
+                : (Column % 2 == 0 ? -1.0 : 1.0);
+            DisruptVx = dir * 56.0;
+        }
+
+        private void UpdateDisruptedFlight(BattleWorld world, double dt)
+        {
+            DisruptTimer = Math.Max(0.0, DisruptTimer - dt);
+            double prevX = X;
+            X = BattleWorld.ClampX(X + DisruptVx * dt, Width, 20);
+            DisruptVx *= Math.Exp(-dt * 2.1);
+            ResolveOverlap(world, dt);
+
+            double vx = (X - prevX) / Math.Max(0.001, dt);
+            double desiredRot = Math.Max(-18.0, Math.Min(18.0, -vx * 0.22));
+            RotationAngle += (desiredRot - RotationAngle) * Math.Min(1.0, dt * 10.0);
+        }
+
+        private void UpdateLoopFlyerFlight(double dt)
+        {
+            double prevX = X;
+            LoopPhase += dt * 1.15;
+
+            double centerX = GameConfig.VirtualWidth * 0.5 - Width * 0.5;
+            double targetLoopX = BattleWorld.ClampX(centerX + Math.Sin(LoopPhase) * 124.0, Width, 20);
+            double targetLoopY = 184.0 + Math.Sin(LoopPhase * 2.0) * 46.0;
+
+            X += (targetLoopX - X) * Math.Min(1.0, dt * 6.0);
+            Y += (targetLoopY - Y) * Math.Min(1.0, dt * 6.0);
+
+            double vx = (X - prevX) / Math.Max(0.001, dt);
+            double desiredRot = Math.Max(-22.0, Math.Min(22.0, -vx * 0.14));
+            RotationAngle += (desiredRot - RotationAngle) * Math.Min(1.0, dt * 8.0);
+        }
+
+        private void UpdateSwoopFlight(BattleWorld world, Player player, double dt)
+        {
+            SwoopTimer += dt;
+            double duration = SwoopDuration > 0.5 ? SwoopDuration : EnemyAiCoordinator.ScoutSwoopDurationSeconds;
+            double u = Math.Min(1.0, SwoopTimer / duration);
+            double arc = Math.Sin(u * Math.PI);
+
+            double prevX = X;
+            double nextX = BattleWorld.ClampX(HomeX + arc * SwoopSide * 84.0, Width, 20);
+            double nextY = Math.Min(EnemyAiCoordinator.ScoutMaxSwoopBottomY - Height, HomeY + Math.Pow(arc, 1.25) * 82.0);
+
+            X = nextX;
+            Y = nextY;
+
+            double vx = (X - prevX) / Math.Max(0.001, dt);
+            double desiredRot = Math.Max(-22.0, Math.Min(22.0, -vx * 0.14));
+            RotationAngle += (desiredRot - RotationAngle) * Math.Min(1.0, dt * 10.0);
+
+            if (u >= 0.42 && !SwoopShotFired && PreFireTimer <= 0.0 && player != null && player.IsAlive)
+            {
+                SwoopShotFired = true;
+                PreFireTimer = EnemyAiCoordinator.ScoutPreFireSeconds;
+            }
+
+            if (u >= 1.0)
+            {
+                IsSwooping = false;
+                double rand = world.Rng != null ? world.Rng.NextDouble() : 0.5;
+                SwoopCooldown = EnemyAiCoordinator.ScoutSwoopMinIntervalSeconds + rand * 2.5;
+                RotationAngle = 0.0;
+            }
+        }
+
+        private void UpdateFormationPatrol(BattleWorld world, double dt, int tier)
+        {
+            ResolveOverlap(world, dt);
+
+            TargetX += (HomeX - TargetX) * Math.Min(1.0, dt * 3.0);
+
+            double descent = world.EnemyAi.GetScoutDescentOffset(true);
+            double waveBreath = Math.Sin(world.EnemyAi.SquadSwayPhase * 1.15 + Row * 0.85 + Column * 0.25) * 3.5;
+            double maxAllowedY = EnemyAiCoordinator.ScoutMaxSafeBottomY - Height;
+            double desiredY = Math.Min(maxAllowedY, HomeY + descent) + waveBreath;
+            Y += (desiredY - Y) * Math.Min(1.0, dt * 3.2);
+
+            double sway = Math.Sin(world.EnemyAi.SquadSwayPhase) * EnemyAiCoordinator.ScoutSwayAmplitudePx;
+            double desiredX = BattleWorld.ClampX(TargetX + sway, Width, 20);
+            X += (desiredX - X) * Math.Min(1.0, dt * 10.0);
+            RotationAngle += (0.0 - RotationAngle) * Math.Min(1.0, dt * 8.0);
+
+            if (SwoopCooldown > 0)
+            {
+                SwoopCooldown = Math.Max(0.0, SwoopCooldown - dt);
+            }
+            else if (tier >= 2 && world.EnemyAi.TryAcquireSwoopSlot(this, world))
+            {
+                IsSwooping = true;
+                SwoopTimer = 0.0;
+                SwoopDuration = EnemyAiCoordinator.ScoutSwoopDurationSeconds;
+                SwoopStartX = X;
+                SwoopStartY = Y;
+                SwoopSide = (X + Width * 0.5 < GameConfig.VirtualWidth * 0.5) ? 1.0 : -1.0;
+                SwoopShotFired = false;
+            }
+        }
+
+        private void UpdateFiring(BattleWorld world, Player player, double dt, bool aiActive, int tier)
+        {
             if (PreFireTimer > 0)
             {
                 PreFireTimer = Math.Max(0.0, PreFireTimer - dt);
@@ -112,7 +273,7 @@ namespace SpaceInvaders.Models.Enemies
                     continue;
                 }
 
-                if (other.BehaviorState != EnemyBehaviorState.Patrol)
+                if (other.BehaviorState != EnemyBehaviorState.Patrol || other.IsLoopFlyer || other.IsSwooping)
                 {
                     continue;
                 }

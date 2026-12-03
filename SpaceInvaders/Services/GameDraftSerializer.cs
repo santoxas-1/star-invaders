@@ -103,13 +103,29 @@ namespace SpaceInvaders.Services
         [DataMember] public double Vy { get; set; }
         [DataMember] public double RotationAngle { get; set; }
 
-        // Поля ИИ схемы v2/v3
+        // Поля ИИ схемы v2/v3/v5
         [DataMember] public int AiTier { get; set; }
         [DataMember] public double PreFireTimer { get; set; }
         [DataMember] public double HomeX { get; set; }
         [DataMember] public double HomeY { get; set; }
         [DataMember] public bool LeadLocked { get; set; }
         [DataMember] public int CrossPairSide { get; set; }
+        [DataMember] public double SwayPhase { get; set; }
+        [DataMember] public double PatrolRampTimer { get; set; }
+        [DataMember] public int SquadId { get; set; }
+        [DataMember] public bool IsSquadLeader { get; set; }
+        [DataMember] public double DisruptTimer { get; set; }
+        [DataMember] public double DisruptVx { get; set; }
+        [DataMember] public bool IsLoopFlyer { get; set; }
+        [DataMember] public double LoopPhase { get; set; }
+        [DataMember] public bool IsSwooping { get; set; }
+        [DataMember] public double SwoopTimer { get; set; }
+        [DataMember] public double SwoopDuration { get; set; }
+        [DataMember] public double SwoopCooldown { get; set; }
+        [DataMember] public double SwoopSide { get; set; }
+        [DataMember] public double SwoopStartX { get; set; }
+        [DataMember] public double SwoopStartY { get; set; }
+        [DataMember] public bool SwoopShotFired { get; set; }
 
         // Поля астероида
         [DataMember] public int AsteroidKind { get; set; }
@@ -220,6 +236,11 @@ namespace SpaceInvaders.Services
                     MigrateV3ToV4(payload);
                 }
 
+                if (payload.SchemaVersion == 4)
+                {
+                    MigrateV4ToV5(payload);
+                }
+
                 if (!ValidatePayload(payload))
                 {
                     payload = null;
@@ -288,6 +309,11 @@ namespace SpaceInvaders.Services
             payload.NextReinforcementTriggerAliveCount = payload.InitialEchelonEnemyCount > 0
                 ? Math.Max(2, (int)Math.Floor(payload.InitialEchelonEnemyCount * 0.45))
                 : 0;
+            payload.SchemaVersion = 4;
+        }
+
+        private static void MigrateV4ToV5(GameDraftPayload payload)
+        {
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
         }
 
@@ -339,11 +365,28 @@ namespace SpaceInvaders.Services
                     dto.HomeX = scout.HomeX;
                     dto.HomeY = scout.HomeY;
                     dto.AiTier = scout.AiTier;
+                    dto.RotationAngle = scout.RotationAngle;
+                    dto.SquadId = scout.SquadId;
+                    dto.IsSquadLeader = scout.IsSquadLeader;
+                    dto.DisruptTimer = scout.DisruptTimer;
+                    dto.DisruptVx = scout.DisruptVx;
+                    dto.IsLoopFlyer = scout.IsLoopFlyer;
+                    dto.LoopPhase = scout.LoopPhase;
+                    dto.IsSwooping = scout.IsSwooping;
+                    dto.SwoopTimer = scout.SwoopTimer;
+                    dto.SwoopDuration = scout.SwoopDuration;
+                    dto.SwoopCooldown = scout.SwoopCooldown;
+                    dto.SwoopSide = scout.SwoopSide;
+                    dto.SwoopStartX = scout.SwoopStartX;
+                    dto.SwoopStartY = scout.SwoopStartY;
+                    dto.SwoopShotFired = scout.SwoopShotFired;
                     break;
 
                 case DiverEnemy diver:
                     dto.Column = diver.Column;
                     dto.StateTimer = diver.StateTimer;
+                    dto.SwayPhase = diver.SwayPhase;
+                    dto.PatrolRampTimer = diver.PatrolRampTimer;
                     dto.Vx = diver.Vx;
                     dto.Vy = diver.Vy;
                     dto.RotationAngle = diver.RotationAngle;
@@ -398,7 +441,22 @@ namespace SpaceInvaders.Services
                         PreFireTimer = dto.PreFireTimer,
                         HomeX = dto.HomeX > 0 ? dto.HomeX : dto.TargetX,
                         HomeY = dto.HomeY > 0 ? dto.HomeY : dto.TargetY,
-                        AiTier = dto.AiTier
+                        AiTier = dto.AiTier,
+                        RotationAngle = dto.RotationAngle,
+                        SquadId = dto.SquadId,
+                        IsSquadLeader = dto.IsSquadLeader,
+                        DisruptTimer = dto.DisruptTimer,
+                        DisruptVx = dto.DisruptVx,
+                        IsLoopFlyer = dto.IsLoopFlyer,
+                        LoopPhase = dto.LoopPhase,
+                        IsSwooping = dto.IsSwooping,
+                        SwoopTimer = dto.SwoopTimer,
+                        SwoopDuration = dto.SwoopDuration > 0 ? dto.SwoopDuration : EnemyAiCoordinator.ScoutSwoopDurationSeconds,
+                        SwoopCooldown = dto.SwoopCooldown,
+                        SwoopSide = dto.SwoopSide != 0 ? dto.SwoopSide : 1.0,
+                        SwoopStartX = dto.SwoopStartX,
+                        SwoopStartY = dto.SwoopStartY,
+                        SwoopShotFired = dto.SwoopShotFired
                     };
                     break;
 
@@ -406,6 +464,8 @@ namespace SpaceInvaders.Services
                     enemy = new DiverEnemy(dto.Column, dto.X, dto.Y, dto.Width, dto.Height, dto.Points, dto.MaxHp)
                     {
                         StateTimer = dto.StateTimer,
+                        SwayPhase = dto.SwayPhase,
+                        PatrolRampTimer = dto.PatrolRampTimer,
                         Vx = dto.Vx,
                         Vy = dto.Vy,
                         RotationAngle = dto.RotationAngle,
