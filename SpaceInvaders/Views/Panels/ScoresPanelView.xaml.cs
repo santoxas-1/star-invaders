@@ -12,6 +12,8 @@ namespace SpaceInvaders.Views.Panels
     {
         private readonly ScoresViewModel _viewModel;
         private readonly Action _onClose;
+        private int _activeTabIndex;
+        private int _tabTransitionVersion;
 
         public ScoresPanelView() : this(null)
         {
@@ -26,6 +28,31 @@ namespace SpaceInvaders.Views.Panels
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             _viewModel.RequestCallsignErrorShake += OnRequestCallsignErrorShake;
             BindingContext = _viewModel;
+
+            _activeTabIndex = Math.Max(0, IndexOfTabKey(_viewModel.SelectedTabKey));
+            if (OnlineToolbarGrid != null)
+            {
+                OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
+            }
+        }
+
+        private int IndexOfTabKey(string key)
+        {
+            var tabs = _viewModel?.ModeTabs;
+            if (tabs == null || string.IsNullOrEmpty(key))
+            {
+                return -1;
+            }
+
+            for (int i = 0; i < tabs.Count; i++)
+            {
+                if (string.Equals(tabs[i]?.Key, key, StringComparison.Ordinal))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -49,11 +76,51 @@ namespace SpaceInvaders.Views.Panels
                     }
                 });
             }
-            else if (e.PropertyName == nameof(ScoresViewModel.SelectedTabKey) && ScoresListArea != null)
+            else if (e.PropertyName == nameof(ScoresViewModel.SelectedTabKey) && ScoresTabContent != null)
             {
+                int newIndex = IndexOfTabKey(_viewModel.SelectedTabKey);
+                if (newIndex < 0 || newIndex == _activeTabIndex)
+                {
+                    Device.BeginInvokeOnMainThread(() =>
+                    {
+                        if (OnlineToolbarGrid != null)
+                        {
+                            OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
+                        }
+                    });
+                    return;
+                }
+
+                int oldIndex = _activeTabIndex;
+                _activeTabIndex = newIndex;
+                int direction = newIndex > oldIndex ? 1 : -1;
+                int version = ++_tabTransitionVersion;
+
                 Device.BeginInvokeOnMainThread(async () =>
                 {
-                    await OverlayAnimator.FadeInAsync(ScoresListArea, 220);
+                    if (version != _tabTransitionVersion)
+                    {
+                        return;
+                    }
+
+                    await OverlayAnimator.DirectionalReplaceAsync(
+                        ScoresTabContent,
+                        direction,
+                        onMidpointSwitch: () =>
+                        {
+                            if (version == _tabTransitionVersion && OnlineToolbarGrid != null)
+                            {
+                                OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
+                            }
+                        },
+                        outMs: 120,
+                        inMs: 220,
+                        maxDistance: 36);
+
+                    if (version == _tabTransitionVersion && OnlineToolbarGrid != null)
+                    {
+                        OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
+                    }
                 });
             }
         }
@@ -89,12 +156,17 @@ namespace SpaceInvaders.Views.Panels
             if (_viewModel != null)
             {
                 _viewModel.ResetCloseGuard();
+                if (OnlineToolbarGrid != null)
+                {
+                    OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
+                }
                 await _viewModel.LoadScoresAsync();
             }
         }
 
         public void OnPanelDisappearing()
         {
+            _tabTransitionVersion++;
             if (_viewModel != null)
             {
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
@@ -108,6 +180,11 @@ namespace SpaceInvaders.Views.Panels
             if (_viewModel != null && _viewModel.IsCallsignPromptVisible)
             {
                 _viewModel.SkipCallsignCommand?.Execute(null);
+                return true;
+            }
+
+            if (CallsignOverlay != null && CallsignOverlay.IsVisible)
+            {
                 return true;
             }
 

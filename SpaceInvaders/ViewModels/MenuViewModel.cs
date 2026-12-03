@@ -22,6 +22,7 @@ namespace SpaceInvaders.ViewModels
         private readonly SpaceBackgroundRenderer _background = new SpaceBackgroundRenderer();
 
         private SKBitmap _bannerBitmap;
+        private SKBitmap _bannerGlowBitmap;
         private string _loadedLang;
         private readonly SKPaint _bannerPaint = new SKPaint
         {
@@ -31,10 +32,13 @@ namespace SpaceInvaders.ViewModels
         private readonly SKPaint _bannerGlowPaint = new SKPaint
         {
             IsAntialias = true,
-            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 14f)
+            FilterQuality = SKFilterQuality.Low
         };
 
         private readonly FrameLoop _loop;
+
+        private const float BannerTransitionSeconds = 0.36f;
+        private const float StarImpulseDurationSeconds = 0.56f;
 
         private bool _canContinue;
         private bool _hasTutorialDraft;
@@ -42,8 +46,10 @@ namespace SpaceInvaders.ViewModels
         private int _savedEndlessScore;
         private string _debugAlertMessage = string.Empty;
         private bool _targetBannerHidden;
+        private bool _bannerTransitionHiding;
         private float _bannerHideProgress;
-        private float _starImpulseRemaining;
+        private bool _starImpulseActive;
+        private float _starImpulseElapsed;
 
         public event Action RequestInvalidateBackground;
         public event Action RequestContinueEndless;
@@ -402,7 +408,7 @@ namespace SpaceInvaders.ViewModels
         private void EnsureBannerLoaded()
         {
             string lang = _localization?.CurrentLanguage ?? _loc.Service?.CurrentLanguage ?? "ru";
-            if (_bannerBitmap != null && _loadedLang == lang)
+            if (_bannerBitmap != null && _bannerGlowBitmap != null && _loadedLang == lang)
             {
                 return;
             }
@@ -410,6 +416,8 @@ namespace SpaceInvaders.ViewModels
             _loadedLang = lang;
             _bannerBitmap?.Dispose();
             _bannerBitmap = null;
+            _bannerGlowBitmap?.Dispose();
+            _bannerGlowBitmap = CreateBannerGlowBitmap(lang);
 
             string resName = lang == "en"
                 ? "SpaceInvaders.Resources.Images.banner_en.png"
@@ -430,6 +438,28 @@ namespace SpaceInvaders.ViewModels
             catch
             {
             }
+        }
+
+        // Одноразовое запекание мягкого свечения заголовка, чтобы не запускать CPU blur каждый кадр
+        private static SKBitmap CreateBannerGlowBitmap(string lang)
+        {
+            const int w = 240;
+            const int h = 100;
+            var bitmap = new SKBitmap(w, h, SKColorType.Rgba8888, SKAlphaType.Premul);
+            using (var canvas = new SKCanvas(bitmap))
+            using (var paint = new SKPaint
+            {
+                IsAntialias = true,
+                Color = lang == "en"
+                    ? new SKColor(0, 210, 255, 255)
+                    : new SKColor(255, 140, 30, 255),
+                MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 14f)
+            })
+            {
+                canvas.Clear(SKColors.Transparent);
+                canvas.DrawOval(w * 0.5f, h * 0.5f, w * 0.34f, h * 0.28f, paint);
+            }
+            return bitmap;
         }
 
         // Убирает декоративные пиксельные звёздочки из баннера, чтобы при увеличении не было лишних точек
@@ -467,10 +497,77 @@ namespace SpaceInvaders.ViewModels
         public void SetPanelOverlayActive(bool active, bool pulseStars = true)
         {
             _targetBannerHidden = active;
+            _bannerTransitionHiding = active;
             if (pulseStars)
             {
-                _starImpulseRemaining = 0.48f;
+                TriggerLaunchStarImpulse();
             }
+        }
+
+        public void TriggerLaunchStarImpulse()
+        {
+            _starImpulseActive = true;
+            _starImpulseElapsed = 0f;
+        }
+
+        public static void EvaluateBannerTransition(float progress, bool isHiding, out float offsetY, out float alphaRatio)
+        {
+            float p = Math.Max(0f, Math.Min(1f, progress));
+            if (isHiding)
+            {
+                float pos = EaseInOutCubic(p);
+                offsetY = -140f * pos;
+                float fadeT = Math.Min(1f, p / 0.70f);
+                alphaRatio = 1f - EaseOutCubic(fadeT);
+            }
+            else
+            {
+                float r = 1f - p;
+                float posReturn = EaseOutQuart(r);
+                offsetY = -140f * (1f - posReturn);
+                float fadeInT = Math.Min(1f, r / 0.89f);
+                alphaRatio = EaseOutCubic(fadeInT);
+            }
+        }
+
+        public static float EvaluateStarImpulseMultiplier(float elapsed, float duration)
+        {
+            if (duration <= 0f || elapsed <= 0f || elapsed >= duration)
+            {
+                return 1f;
+            }
+
+            float u = elapsed / duration;
+            float ramp = SmoothStep(0f, 0.22f, u);
+            float decay = (float)Math.Pow(1f - u, 1.75);
+            return 1f + 2.0f * ramp * decay;
+        }
+
+        private static float EaseOutCubic(float t)
+        {
+            float inv = 1f - t;
+            return 1f - inv * inv * inv;
+        }
+
+        private static float EaseOutQuart(float t)
+        {
+            float inv = 1f - t;
+            float inv2 = inv * inv;
+            return 1f - inv2 * inv2;
+        }
+
+        private static float EaseInOutCubic(float t)
+        {
+            return t < 0.5f
+                ? 4f * t * t * t
+                : 1f - (float)Math.Pow(-2f * t + 2f, 3) * 0.5f;
+        }
+
+        private static float SmoothStep(float edge0, float edge1, float x)
+        {
+            if (edge1 <= edge0) return x >= edge1 ? 1f : 0f;
+            float t = Math.Max(0f, Math.Min(1f, (x - edge0) / (edge1 - edge0)));
+            return t * t * (3f - 2f * t);
         }
 
         private void StepBackground(double dt)
@@ -482,7 +579,7 @@ namespace SpaceInvaders.ViewModels
             float target = _targetBannerHidden ? 1f : 0f;
             if (Math.Abs(_bannerHideProgress - target) > 0.001f)
             {
-                float step = fdt / 0.35f;
+                float step = fdt / BannerTransitionSeconds;
                 if (_bannerHideProgress < target)
                 {
                     _bannerHideProgress = Math.Min(1f, _bannerHideProgress + step);
@@ -497,11 +594,19 @@ namespace SpaceInvaders.ViewModels
                 _bannerHideProgress = target;
             }
 
-            if (_starImpulseRemaining > 0f)
+            if (_starImpulseActive)
             {
-                _starImpulseRemaining = Math.Max(0f, _starImpulseRemaining - fdt);
-                float ratio = _starImpulseRemaining / 0.48f;
-                _background.SpeedMultiplier = 1f + 2.8f * ratio * ratio;
+                _starImpulseElapsed += fdt;
+                if (_starImpulseElapsed >= StarImpulseDurationSeconds)
+                {
+                    _starImpulseActive = false;
+                    _starImpulseElapsed = 0f;
+                    _background.SpeedMultiplier = 1f;
+                }
+                else
+                {
+                    _background.SpeedMultiplier = EvaluateStarImpulseMultiplier(_starImpulseElapsed, StarImpulseDurationSeconds);
+                }
             }
             else
             {
@@ -532,24 +637,25 @@ namespace SpaceInvaders.ViewModels
             float vw = (float)GameConfig.VirtualWidth;
             _background.Draw(canvas, vw, virtualHeight);
 
-            byte bannerAlpha = (byte)Math.Round(255f * (1f - _bannerHideProgress));
+            EvaluateBannerTransition(_bannerHideProgress, _bannerTransitionHiding, out float bannerOffsetY, out float alphaRatio);
+            byte bannerAlpha = (byte)Math.Round(255f * alphaRatio);
             if (_bannerBitmap != null && bannerAlpha > 2)
             {
                 var srcRect = new SKRect(44, 10, _bannerBitmap.Width - 44, _bannerBitmap.Height - 8);
                 float dstW = vw * 0.92f;
                 float dstH = 140f;
                 float floatY = (float)Math.Sin(_background.AnimTime * 1.7f) * 3.0f;
-                float easedHide = _bannerHideProgress * (2f - _bannerHideProgress);
-                float bannerOffsetY = -170f * easedHide;
                 float cx = vw * 0.5f;
                 float cy = virtualHeight * 0.205f + floatY + bannerOffsetY;
 
-                float glowPulse = 0.75f + 0.25f * (float)Math.Sin(_background.AnimTime * 2.4f);
-                byte glowAlpha = (byte)(36 * glowPulse * (1f - _bannerHideProgress));
-                _bannerGlowPaint.Color = _loadedLang == "en"
-                    ? new SKColor(0, 210, 255, glowAlpha)
-                    : new SKColor(255, 140, 30, glowAlpha);
-                canvas.DrawOval(cx, cy, dstW * 0.46f, dstH * 0.48f, _bannerGlowPaint);
+                if (_bannerGlowBitmap != null)
+                {
+                    float glowPulse = 0.75f + 0.25f * (float)Math.Sin(_background.AnimTime * 2.4f);
+                    byte glowAlpha = (byte)(36 * glowPulse * alphaRatio);
+                    _bannerGlowPaint.Color = new SKColor(255, 255, 255, glowAlpha);
+                    var glowRect = new SKRect(cx - dstW * 0.56f, cy - dstH * 0.68f, cx + dstW * 0.56f, cy + dstH * 0.68f);
+                    canvas.DrawBitmap(_bannerGlowBitmap, glowRect, _bannerGlowPaint);
+                }
 
                 _bannerPaint.Color = new SKColor(255, 255, 255, bannerAlpha);
                 var dstRect = new SKRect(cx - dstW * 0.5f, cy - dstH * 0.5f, cx + dstW * 0.5f, cy + dstH * 0.5f);

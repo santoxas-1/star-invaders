@@ -151,10 +151,6 @@ namespace SpaceInvaders.Controls
             if (propertyName == IsEnabledProperty.PropertyName)
             {
                 UpdateEnabledVisualState();
-                if (!IsEnabled)
-                {
-                    ResetScaleState();
-                }
             }
             else if (propertyName == IsVisibleProperty.PropertyName && !IsVisible)
             {
@@ -214,10 +210,10 @@ namespace SpaceInvaders.Controls
             _isAnimatingTap = true;
             try
             {
-                // Запускаем команду сразу до завершения обратного отскока, чтобы исключить гонку двойного тапа
-                await this.ScaleTo(0.95, 75, Easing.CubicOut);
+                // Короткое нажатие (~70 мс) -> запуск команды -> полный плавный отскок без обрыва
+                await this.ScaleTo(0.95, 70, OverlayAnimator.EaseOutCubic);
 
-                if (IsEnabled)
+                if (IsEnabled && IsVisible && Parent != null)
                 {
                     Clicked?.Invoke(this, EventArgs.Empty);
                     if (command != null && command.CanExecute(parameter))
@@ -226,7 +222,10 @@ namespace SpaceInvaders.Controls
                     }
                 }
 
-                await this.ScaleTo(1.0, 85, Easing.CubicOut);
+                if (IsVisible && Parent != null)
+                {
+                    await this.ScaleTo(1.0, 95, OverlayAnimator.EaseOutQuart);
+                }
             }
             catch
             {

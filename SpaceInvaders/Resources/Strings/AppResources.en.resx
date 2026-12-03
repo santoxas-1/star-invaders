@@ -951,10 +951,10 @@ Play endless mode!</value>
     <value>Refresh leaderboard</value>
   </data>
   <data name="About_BtnUpToDate" xml:space="preserve">
-    <value>UP TO DATE ✓</value>
+    <value>UP TO DATE</value>
   </data>
   <data name="About_BtnUpToDateDev" xml:space="preserve">
-    <value>DEV BUILD UP TO DATE ✓</value>
+    <value>DEV BUILD UP TO DATE</value>
   </data>
   <data name="About_BtnUpdateError" xml:space="preserve">
     <value>NETWORK ERROR • RETRY</value>

@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using SkiaSharp.Views.Forms;
 using SpaceInvaders.Controls;
 using SpaceInvaders.Models;
@@ -21,6 +22,8 @@ namespace SpaceInvaders.Views
         private readonly IUpdateService _updateService;
         private readonly SlidePanelHost _panelHost;
         private bool _isNavigating;
+        private bool _isConfirmActionBusy;
+        private bool _isPreviewOpening;
         private bool _isCheckingUpdates;
         private int _versionTapCount;
         private DateTime _lastVersionTap;
@@ -64,6 +67,8 @@ namespace SpaceInvaders.Views
         {
             base.OnAppearing();
             _isNavigating = false;
+            _isConfirmActionBusy = false;
+            _isPreviewOpening = false;
             RootGrid.Opacity = 1;
             _viewModel.StartBackgroundLoop();
             await _viewModel.RefreshStateAsync();
@@ -76,7 +81,7 @@ namespace SpaceInvaders.Views
             {
                 foreach (var child in PanelHostGrid.Children)
                 {
-                    if (child is UpdatePromptPanelView updatePanel && child.IsVisible)
+                    if (child is UpdatePromptPanelView updatePanel && child.IsVisible && child.Opacity > 0.5)
                     {
                         updatePanel.HandleAppResumed();
                     }
@@ -93,6 +98,11 @@ namespace SpaceInvaders.Views
         // Аппаратная кнопка «Назад» плавно закрывает активную выдвинутую панель или диалог
         protected override bool OnBackButtonPressed()
         {
+            if (_isNavigating || _isConfirmActionBusy)
+            {
+                return true;
+            }
+
             if (DebugAlertOverlay.IsVisible)
             {
                 _ = OverlayAnimator.HideAsync(DebugAlertOverlay, DebugAlertCard);
@@ -162,10 +172,14 @@ namespace SpaceInvaders.Views
 
         private void OnRequestInvalidateBackground()
         {
-            Device.BeginInvokeOnMainThread(() =>
+            if (Device.IsInvokeRequired)
+            {
+                Device.BeginInvokeOnMainThread(() => MenuBgCanvas?.InvalidateSurface());
+            }
+            else
             {
                 MenuBgCanvas?.InvalidateSurface();
-            });
+            }
         }
 
         private void OnPaintBackground(object sender, SKPaintSurfaceEventArgs e)
@@ -173,12 +187,18 @@ namespace SpaceInvaders.Views
             _viewModel.DrawBackground(e.Surface.Canvas, e.Info.Width, e.Info.Height);
         }
 
+        private async Task FadeOutToLaunchAsync()
+        {
+            _viewModel.TriggerLaunchStarImpulse();
+            await RootGrid.FadeTo(0, 260, OverlayAnimator.EaseOutCubic);
+        }
+
         private async void OnRequestContinueEndless()
         {
             if (_isNavigating || HasActiveOverlay) return;
             _isNavigating = true;
 
-            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
+            await FadeOutToLaunchAsync();
             await _navigation.PushGameAsync(isTutorial: false, showCompletionModal: false);
         }
 
@@ -187,8 +207,8 @@ namespace SpaceInvaders.Views
             if (_isNavigating) return;
             _isNavigating = true;
 
+            await FadeOutToLaunchAsync();
             NewGameConfirmOverlay.IsVisible = false;
-            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
             await _navigation.PushGameAsync(isTutorial: false, showCompletionModal: false);
         }
 
@@ -200,12 +220,24 @@ namespace SpaceInvaders.Views
 
         private async void OnConfirmNewGameClicked(object sender, EventArgs e)
         {
-            if (_isNavigating) return;
-            await _viewModel.ConfirmStartFreshEndlessAsync();
+            if (_isNavigating || _isConfirmActionBusy || OverlayAnimator.IsAnimating(NewGameConfirmOverlay)) return;
+            _isConfirmActionBusy = true;
+            try
+            {
+                await _viewModel.ConfirmStartFreshEndlessAsync();
+            }
+            finally
+            {
+                if (!_isNavigating)
+                {
+                    _isConfirmActionBusy = false;
+                }
+            }
         }
 
         private async void OnCancelNewGameClicked(object sender, EventArgs e)
         {
+            if (_isNavigating || _isConfirmActionBusy) return;
             await OverlayAnimator.HideAsync(NewGameConfirmOverlay, NewGameConfirmCard);
         }
 
@@ -214,8 +246,8 @@ namespace SpaceInvaders.Views
             if (_isNavigating) return;
             _isNavigating = true;
 
+            await FadeOutToLaunchAsync();
             TutorialPromptOverlay.IsVisible = false;
-            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
             await _navigation.PushIntroAsync();
         }
 
@@ -224,8 +256,8 @@ namespace SpaceInvaders.Views
             if (_isNavigating) return;
             _isNavigating = true;
 
+            await FadeOutToLaunchAsync();
             TutorialPromptOverlay.IsVisible = false;
-            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
             await _navigation.PushGameAsync(isTutorial: true, showCompletionModal: false);
         }
 
@@ -237,18 +269,30 @@ namespace SpaceInvaders.Views
 
         private void OnTutorialContinueClicked(object sender, EventArgs e)
         {
-            if (_isNavigating) return;
+            if (_isNavigating || _isConfirmActionBusy || OverlayAnimator.IsAnimating(TutorialPromptOverlay)) return;
             _viewModel.ConfirmContinueTutorial();
         }
 
         private async void OnTutorialRestartClicked(object sender, EventArgs e)
         {
-            if (_isNavigating) return;
-            await _viewModel.ConfirmRestartTutorialFromPrologueAsync();
+            if (_isNavigating || _isConfirmActionBusy || OverlayAnimator.IsAnimating(TutorialPromptOverlay)) return;
+            _isConfirmActionBusy = true;
+            try
+            {
+                await _viewModel.ConfirmRestartTutorialFromPrologueAsync();
+            }
+            finally
+            {
+                if (!_isNavigating)
+                {
+                    _isConfirmActionBusy = false;
+                }
+            }
         }
 
         private async void OnTutorialCancelClicked(object sender, EventArgs e)
         {
+            if (_isNavigating || _isConfirmActionBusy) return;
             await OverlayAnimator.HideAsync(TutorialPromptOverlay, TutorialPromptCard);
         }
 
@@ -289,28 +333,39 @@ namespace SpaceInvaders.Views
                 onBack: () => _ = _panelHost.PopAsync(),
                 onOpenTutorial: () =>
                 {
-                    _ = _panelHost.PushAsync(new DebugTutorialPanelView(
-                        onBack: () => _ = _panelHost.PopAsync(),
-                        onJump: async moment =>
-                        {
-                            if (_isNavigating) return;
-                            _isNavigating = true;
-                            _panelHost.ResetImmediate();
-                            await RootGrid.FadeTo(0, 260, Easing.CubicOut);
-                            await _navigation.PushGameAsync(true, false, moment);
-                        },
-                        onPreviewSlide: async (isEpilogue, slideIndex) =>
-                        {
-                            await _navigation.PushIntroAsync(isEpilogue, slideIndex, isPreview: true);
-                        }));
+                    _ = _panelHost.PushAsync(
+                        new DebugTutorialPanelView(
+                            onBack: () => _ = _panelHost.PopAsync(),
+                            onJump: async moment =>
+                            {
+                                if (_isNavigating) return;
+                                _isNavigating = true;
+                                await FadeOutToLaunchAsync();
+                                _panelHost.ResetImmediate();
+                                await _navigation.PushGameAsync(true, false, moment);
+                            },
+                            onPreviewSlide: async (isEpilogue, slideIndex) =>
+                            {
+                                if (_isNavigating || _isPreviewOpening) return;
+                                _isPreviewOpening = true;
+                                try
+                                {
+                                    await _navigation.PushIntroAsync(isEpilogue, slideIndex, isPreview: true);
+                                }
+                                finally
+                                {
+                                    _isPreviewOpening = false;
+                                }
+                            }),
+                        SlidePanelTransition.Horizontal);
                 },
                 onLaunchEndless: async (wave, seed, formation) =>
                 {
                     if (_isNavigating) return;
                     _isNavigating = true;
                     DebugSettings.SetPendingEndlessLaunch(wave, seed, formation);
+                    await FadeOutToLaunchAsync();
                     _panelHost.ResetImmediate();
-                    await RootGrid.FadeTo(0, 260, Easing.CubicOut);
                     await _navigation.PushGameAsync(false, false, null);
                 }));
         }
