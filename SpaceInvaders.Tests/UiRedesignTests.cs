@@ -290,6 +290,7 @@ namespace SpaceInvaders.Tests
             await vm.CheckUpdatesAsync();
             Assert.AreEqual("success", vm.UpdateButtonTone);
             StringAssert.Contains(vm.CheckUpdatesButtonText, "АКТУАЛЬНАЯ");
+            Assert.IsFalse(vm.CheckUpdatesButtonText.Contains("✓"));
 
             await Task.Delay(180);
             Assert.AreEqual("none", vm.UpdateButtonTone);
@@ -301,6 +302,34 @@ namespace SpaceInvaders.Tests
             StringAssert.Contains(vm.CheckUpdatesButtonText, "ОШИБКА");
 
             vm.Cleanup();
+        }
+
+        [TestMethod]
+        public void MenuViewModel_BannerTransition_HasSmoothSymmetricEndpointsAndReturnEaseOut()
+        {
+            MenuViewModel.EvaluateBannerTransition(0f, isHiding: true, out float hideStartY, out float hideStartAlpha);
+            MenuViewModel.EvaluateBannerTransition(1f, isHiding: true, out float hideEndY, out float hideEndAlpha);
+            Assert.AreEqual(0f, hideStartY, 0.01f);
+            Assert.AreEqual(1f, hideStartAlpha, 0.01f);
+            Assert.AreEqual(-140f, hideEndY, 0.01f);
+            Assert.AreEqual(0f, hideEndAlpha, 0.01f);
+
+            MenuViewModel.EvaluateBannerTransition(0.5f, isHiding: false, out float midReturnY, out float midReturnAlpha);
+            // При возврате (1 -> 0) EaseOutQuart к середине пути уже ближе к 0, чем к -140
+            Assert.IsTrue(midReturnY > -30f && midReturnY < 0f, $"Unexpected midReturnY: {midReturnY}");
+            Assert.IsTrue(midReturnAlpha > 0.5f && midReturnAlpha <= 1f, $"Unexpected midReturnAlpha: {midReturnAlpha}");
+        }
+
+        [TestMethod]
+        public void MenuViewModel_StarImpulse_RampsUpFromOneWithoutInstantSpike()
+        {
+            float atZero = MenuViewModel.EvaluateStarImpulseMultiplier(0f, 0.56f);
+            float atPeak = MenuViewModel.EvaluateStarImpulseMultiplier(0.12f, 0.56f);
+            float atEnd = MenuViewModel.EvaluateStarImpulseMultiplier(0.56f, 0.56f);
+
+            Assert.AreEqual(1f, atZero, 0.001f);
+            Assert.IsTrue(atPeak > 1.8f && atPeak < 3.0f, $"Unexpected peak multiplier: {atPeak}");
+            Assert.AreEqual(1f, atEnd, 0.001f);
         }
     }
 }

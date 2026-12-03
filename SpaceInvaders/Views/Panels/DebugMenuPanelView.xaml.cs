@@ -15,6 +15,9 @@ namespace SpaceInvaders.Views.Panels
         private readonly Action _onBack;
         private readonly Action _onOpenTutorial;
         private readonly Action<int, ulong, WaveFormationType?> _onLaunchEndless;
+        private readonly ScrollView[] _tabContainers;
+        private int _activeTabIndex;
+        private int _tabSwapVersion;
 
         public DebugMenuPanelView() : this(null, null, null)
         {
@@ -30,24 +33,122 @@ namespace SpaceInvaders.Views.Panels
             _onOpenTutorial = onOpenTutorial;
             _onLaunchEndless = onLaunchEndless;
 
+            _tabContainers = new[]
+            {
+                TabTutorialScroll,
+                TabEndlessScroll,
+                TabUpdatesScroll,
+                TabProfileScroll
+            };
+
             _viewModel = App.GetService<DebugMenuViewModel>() ?? new DebugMenuViewModel();
             _viewModel.RequestBack += HandleBack;
             _viewModel.RequestOpenTutorial += HandleOpenTutorial;
             _viewModel.RequestLaunchEndlessWave += HandleLaunchEndlessWave;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             BindingContext = _viewModel;
+
+            _activeTabIndex = Math.Max(0, IndexOfTabKey(_viewModel.SelectedTabKey));
+            SyncTabContainersImmediate();
+        }
+
+        private int IndexOfTabKey(string key)
+        {
+            var tabs = _viewModel?.DebugTabs;
+            if (tabs == null || string.IsNullOrEmpty(key))
+            {
+                return -1;
+            }
+
+            for (int i = 0; i < tabs.Count; i++)
+            {
+                if (string.Equals(tabs[i]?.Key, key, StringComparison.Ordinal))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private void SyncTabContainersImmediate()
+        {
+            for (int i = 0; i < _tabContainers.Length; i++)
+            {
+                var scroll = _tabContainers[i];
+                if (scroll == null) continue;
+
+                ViewExtensions.CancelAnimations(scroll);
+                bool active = i == _activeTabIndex;
+                scroll.IsVisible = active;
+                scroll.Opacity = 1.0;
+                scroll.TranslationX = 0;
+                scroll.InputTransparent = !active;
+            }
         }
 
         private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName != nameof(DebugMenuViewModel.SelectedTabKey) || DebugContentScroll == null)
+            if (e.PropertyName != nameof(DebugMenuViewModel.SelectedTabKey) || TabsViewportGrid == null)
             {
                 return;
             }
 
+            int newIndex = IndexOfTabKey(_viewModel.SelectedTabKey);
+            if (newIndex < 0 || newIndex >= _tabContainers.Length || newIndex == _activeTabIndex)
+            {
+                return;
+            }
+
+            int oldIndex = _activeTabIndex;
+            _activeTabIndex = newIndex;
+            int direction = newIndex > oldIndex ? 1 : -1;
+            int version = ++_tabSwapVersion;
+
+            var outgoing = (oldIndex >= 0 && oldIndex < _tabContainers.Length) ? _tabContainers[oldIndex] : null;
+            var incoming = _tabContainers[newIndex];
+
             Device.BeginInvokeOnMainThread(async () =>
             {
-                await OverlayAnimator.FadeInAsync(DebugContentScroll, 220);
+                if (incoming == null || version != _tabSwapVersion)
+                {
+                    return;
+                }
+
+                // Скрываем промежуточные вкладки, оставшиеся видимыми от прерванного быстрого клика
+                for (int i = 0; i < _tabContainers.Length; i++)
+                {
+                    var container = _tabContainers[i];
+                    if (container != null && container != outgoing && container != incoming && container.IsVisible)
+                    {
+                        ViewExtensions.CancelAnimations(container);
+                        container.IsVisible = false;
+                        container.TranslationX = 0;
+                        container.Opacity = 1.0;
+                    }
+                }
+
+                incoming.Opacity = 0.0;
+                incoming.IsVisible = true;
+                try
+                {
+                    await incoming.ScrollToAsync(0, 0, false);
+                }
+                catch
+                {
+                }
+
+                if (version != _tabSwapVersion)
+                {
+                    return;
+                }
+
+                await OverlayAnimator.CrossSlideSwapAsync(TabsViewportGrid, outgoing, incoming, direction, 260, 56);
+
+                if (version == _tabSwapVersion)
+                {
+                    SyncTabContainersImmediate();
+                }
             });
         }
 
@@ -63,6 +164,7 @@ namespace SpaceInvaders.Views.Panels
 
         public void OnPanelDisappearing()
         {
+            _tabSwapVersion++;
             if (_viewModel != null)
             {
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;

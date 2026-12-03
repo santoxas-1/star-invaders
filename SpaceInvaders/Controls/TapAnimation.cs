@@ -91,8 +91,17 @@ namespace SpaceInvaders.Controls
             double scale = GetPressedScale(view);
             try
             {
-                await view.ScaleTo(scale, 75, Easing.CubicOut);
-                await view.ScaleTo(1.0, 80, Easing.CubicOut);
+                await view.ScaleTo(scale, 70, OverlayAnimator.EaseOutCubic);
+
+                if (view.IsEnabled && view.IsVisible && view.Parent != null && command.CanExecute(parameter))
+                {
+                    command.Execute(parameter);
+                }
+
+                if (view.IsVisible && view.Parent != null)
+                {
+                    await view.ScaleTo(1.0, 95, OverlayAnimator.EaseOutQuart);
+                }
             }
             catch
             {
@@ -101,11 +110,6 @@ namespace SpaceInvaders.Controls
             {
                 view.Scale = 1.0;
                 view.SetValue(IsBusyProperty, false);
-            }
-
-            if (view.IsEnabled && command.CanExecute(parameter))
-            {
-                command.Execute(parameter);
             }
         }
     }

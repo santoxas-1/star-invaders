@@ -37,6 +37,7 @@ namespace SpaceInvaders.Controls
         private IThemeService _themeService;
         private ILocalizationService _localizationService;
         private int _selectedIndex = -1;
+        private double _lastLayoutWidth = -1;
 
         public event EventHandler<string> SelectedKeyChanged;
 
@@ -146,11 +147,19 @@ namespace SpaceInvaders.Controls
 
         private void OnContentGridSizeChanged(object sender, EventArgs e)
         {
+            double w = ContentGrid.Width;
+            if (w <= 0 || Math.Abs(w - _lastLayoutWidth) <= 0.5)
+            {
+                return;
+            }
+
+            _lastLayoutWidth = w;
             UpdateThumbPosition(animate: false);
         }
 
         private void RebuildTabs()
         {
+            _lastLayoutWidth = -1;
             _labels.Clear();
             _hitBoxes.Clear();
 
@@ -188,6 +197,7 @@ namespace SpaceInvaders.Controls
                 {
                     Text = item?.Title ?? string.Empty,
                     FontSize = FontSize,
+                    FontAttributes = FontAttributes.Bold,
                     HorizontalTextAlignment = TextAlignment.Center,
                     VerticalTextAlignment = TextAlignment.Center,
                     HorizontalOptions = LayoutOptions.Center,
@@ -288,7 +298,7 @@ namespace SpaceInvaders.Controls
             ViewExtensions.CancelAnimations(ThumbFrame);
             if (animate)
             {
-                _ = ThumbFrame.TranslateTo(targetX, 0, 280, Easing.CubicInOut);
+                _ = ThumbFrame.TranslateTo(targetX, 0, 260, OverlayAnimator.EaseOutQuart);
             }
             else
             {
@@ -364,7 +374,6 @@ namespace SpaceInvaders.Controls
                 bool active = i == _selectedIndex;
                 var label = _labels[i];
                 label.TextColor = active ? activeText : inactiveText;
-                label.FontAttributes = active ? FontAttributes.Bold : FontAttributes.None;
 
                 if (i < _hitBoxes.Count)
                 {

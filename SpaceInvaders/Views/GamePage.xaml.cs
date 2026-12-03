@@ -446,18 +446,20 @@ namespace SpaceInvaders.Views
                 onBack: () => _ = _pausePanelHost.PopAsync(),
                 onOpenTutorial: () =>
                 {
-                    _ = _pausePanelHost.PushAsync(new DebugTutorialPanelView(
-                        onBack: () => _ = _pausePanelHost.PopAsync(),
-                        onJump: moment =>
-                        {
-                            _pausePanelHost.ResetImmediate();
-                            _viewModel?.JumpToMoment(moment);
-                            SyncOverlayStatesImmediate();
-                        },
-                        onPreviewSlide: async (isEpilogue, slideIndex) =>
-                        {
-                            await _navigation.PushIntroAsync(isEpilogue, slideIndex, isPreview: true);
-                        }));
+                    _ = _pausePanelHost.PushAsync(
+                        new DebugTutorialPanelView(
+                            onBack: () => _ = _pausePanelHost.PopAsync(),
+                            onJump: moment =>
+                            {
+                                _pausePanelHost.ResetImmediate();
+                                _viewModel?.JumpToMoment(moment);
+                                SyncOverlayStatesImmediate();
+                            },
+                            onPreviewSlide: async (isEpilogue, slideIndex) =>
+                            {
+                                await _navigation.PushIntroAsync(isEpilogue, slideIndex, isPreview: true);
+                            }),
+                        SlidePanelTransition.Horizontal);
                 },
                 onLaunchEndless: async (wave, seed, formation) =>
                 {

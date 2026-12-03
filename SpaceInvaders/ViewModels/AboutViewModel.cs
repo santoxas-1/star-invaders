@@ -244,8 +244,8 @@ namespace SpaceInvaders.ViewModels
                     ? "About_BtnUpToDateDev"
                     : "About_BtnUpToDate";
                 string btnFallback = DebugSettings.EffectiveUpdateChannel == UpdateChannel.Developer
-                    ? "СБОРКА АКТУАЛЬНА ✓"
-                    : "АКТУАЛЬНАЯ ВЕРСИЯ ✓";
+                    ? "СБОРКА АКТУАЛЬНА"
+                    : "АКТУАЛЬНАЯ ВЕРСИЯ";
                 ShowButtonFeedback(Loc(btnKey, btnFallback), "success");
             }
             finally

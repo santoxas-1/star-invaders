@@ -6,19 +6,38 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.Controls
 {
-    // Единый контроллер вертикального перехода экранов: базовое меню уезжает вверх, новая панель выезжает снизу (~400 мс)
+    public enum SlidePanelTransition
+    {
+        Vertical,
+        Horizontal
+    }
+
+    // Единый контроллер плавного перехода экранов: синхронные вертикальные панели и горизонтальное углубление в подэкраны
     public sealed class SlidePanelHost
     {
-        private const uint OutDurationMs = 350;
-        private const uint InDurationMs = 400;
+        private sealed class PanelEntry
+        {
+            public View Panel { get; }
+            public SlidePanelTransition Transition { get; }
+
+            public PanelEntry(View panel, SlidePanelTransition transition)
+            {
+                Panel = panel;
+                Transition = transition;
+            }
+        }
 
         private readonly View _baseContent;
         private readonly Layout<View> _hostContainer;
         private readonly Action<bool> _onOverlayStateChanged;
-        private readonly Stack<View> _stack = new Stack<View>();
-        private bool _isAnimating;
+        private readonly Stack<PanelEntry> _stack = new Stack<PanelEntry>();
+
+        private int _transitionGeneration;
+        private bool _isOpening;
+        private bool _isClosing;
 
         public bool IsOpen => _stack.Count > 0;
+        public bool IsAnimating => _isOpening || _isClosing;
 
         public SlidePanelHost(View baseContent, Layout<View> hostContainer, Action<bool> onOverlayStateChanged = null)
         {
@@ -33,139 +52,248 @@ namespace SpaceInvaders.Controls
             }
         }
 
-        public async Task PushAsync(View panel)
+        public async Task PushAsync(View panel, SlidePanelTransition transition = SlidePanelTransition.Vertical)
         {
-            if (_isAnimating || panel == null || _baseContent == null || _hostContainer == null)
+            if (_isOpening || _isClosing || panel == null || _baseContent == null || _hostContainer == null)
             {
                 return;
             }
 
-            _isAnimating = true;
+            int gen = ++_transitionGeneration;
+            _isOpening = true;
+
+            bool isFromBase = _stack.Count == 0;
+            PanelEntry previousEntry = isFromBase ? null : _stack.Peek();
+            _stack.Push(new PanelEntry(panel, transition));
+
             try
             {
-                _onOverlayStateChanged?.Invoke(true);
-
                 panel.HorizontalOptions = LayoutOptions.FillAndExpand;
                 panel.VerticalOptions = LayoutOptions.FillAndExpand;
-                panel.TranslationY = 220;
                 panel.Opacity = 0;
+                panel.TranslationX = 0;
+                panel.TranslationY = 0;
                 panel.IsVisible = true;
-                panel.InputTransparent = false;
+                panel.InputTransparent = true;
 
-                if (_stack.Count == 0)
+                if (isFromBase)
                 {
+                    ViewExtensions.CancelAnimations(_baseContent);
                     _baseContent.InputTransparent = true;
+                    _baseContent.IsVisible = true;
                     _hostContainer.Children.Clear();
                     _hostContainer.Children.Add(panel);
                     _hostContainer.IsVisible = true;
                     _hostContainer.InputTransparent = false;
-                    await Task.Yield();
-
-                    await Task.WhenAll(
-                        _baseContent.TranslateTo(0, -140, OutDurationMs, Easing.CubicInOut),
-                        _baseContent.FadeTo(0, 310, Easing.CubicInOut),
-                        panel.TranslateTo(0, 0, InDurationMs, Easing.CubicOut),
-                        panel.FadeTo(1, 340, Easing.CubicOut));
-
-                    _baseContent.IsVisible = false;
                 }
                 else
                 {
-                    var previous = _stack.Peek();
-                    previous.InputTransparent = true;
+                    ViewExtensions.CancelAnimations(previousEntry.Panel);
+                    previousEntry.Panel.InputTransparent = true;
                     _hostContainer.Children.Add(panel);
-                    await Task.Yield();
-
-                    await Task.WhenAll(
-                        previous.TranslateTo(0, -120, OutDurationMs, Easing.CubicInOut),
-                        previous.FadeTo(0, 300, Easing.CubicInOut),
-                        panel.TranslateTo(0, 0, InDurationMs, Easing.CubicOut),
-                        panel.FadeTo(1, 340, Easing.CubicOut));
-
-                    previous.IsVisible = false;
                 }
 
+                await OverlayAnimator.WaitForMeasuredAsync(panel, 100);
+                if (gen != _transitionGeneration)
+                {
+                    return;
+                }
+
+                double slideY = _hostContainer.Height > 0
+                    ? Math.Min(190, Math.Max(120, _hostContainer.Height * 0.24))
+                    : 160;
+                double baseShiftY = Math.Min(130, slideY * 0.72);
+                double slideX = _hostContainer.Width > 0
+                    ? Math.Min(240, Math.Max(150, _hostContainer.Width * 0.55))
+                    : 200;
+
+                if (isFromBase)
+                {
+                    _onOverlayStateChanged?.Invoke(true);
+                    panel.TranslationY = slideY;
+
+                    await Task.WhenAll(
+                        _baseContent.TranslateTo(0, -baseShiftY, 340, OverlayAnimator.EaseInOutCubic),
+                        _baseContent.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
+                        panel.TranslateTo(0, 0, 360, OverlayAnimator.EaseOutQuart),
+                        panel.FadeTo(1, 300, OverlayAnimator.EaseOutCubic));
+                }
+                else if (transition == SlidePanelTransition.Horizontal)
+                {
+                    panel.TranslationX = slideX;
+
+                    await Task.WhenAll(
+                        previousEntry.Panel.TranslateTo(-slideX * 0.35, 0, 320, OverlayAnimator.EaseInOutCubic),
+                        previousEntry.Panel.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
+                        panel.TranslateTo(0, 0, 340, OverlayAnimator.EaseOutQuart),
+                        panel.FadeTo(1, 280, OverlayAnimator.EaseOutCubic));
+                }
+                else
+                {
+                    panel.TranslationY = slideY;
+
+                    await Task.WhenAll(
+                        previousEntry.Panel.TranslateTo(0, -baseShiftY, 340, OverlayAnimator.EaseInOutCubic),
+                        previousEntry.Panel.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
+                        panel.TranslateTo(0, 0, 360, OverlayAnimator.EaseOutQuart),
+                        panel.FadeTo(1, 300, OverlayAnimator.EaseOutCubic));
+                }
+
+                if (gen != _transitionGeneration)
+                {
+                    return;
+                }
+
+                panel.TranslationX = 0;
                 panel.TranslationY = 0;
                 panel.Opacity = 1;
-                _stack.Push(panel);
+                panel.InputTransparent = false;
                 (panel as IHostedPanel)?.OnPanelAppearing();
+            }
+            catch
+            {
             }
             finally
             {
-                _isAnimating = false;
+                if (gen == _transitionGeneration)
+                {
+                    _isOpening = false;
+                }
             }
         }
 
         public async Task PopAsync()
         {
-            if (_isAnimating || _stack.Count == 0 || _baseContent == null || _hostContainer == null)
+            if (_isClosing || _stack.Count == 0 || _baseContent == null || _hostContainer == null)
             {
                 return;
             }
 
-            _isAnimating = true;
+            int gen = ++_transitionGeneration;
+            _isOpening = false;
+            _isClosing = true;
+
             try
             {
-                var top = _stack.Pop();
+                var topEntry = _stack.Pop();
+                var top = topEntry.Panel;
+                ViewExtensions.CancelAnimations(top);
                 top.InputTransparent = true;
                 (top as IHostedPanel)?.OnPanelDisappearing();
 
-                _onOverlayStateChanged?.Invoke(_stack.Count > 0);
-
-                if (_stack.Count == 0)
+                bool isBackToBase = _stack.Count == 0;
+                if (isBackToBase)
                 {
+                    _onOverlayStateChanged?.Invoke(false);
+                }
+
+                double slideY = _hostContainer.Height > 0
+                    ? Math.Min(190, Math.Max(120, _hostContainer.Height * 0.24))
+                    : 160;
+                double baseShiftY = Math.Min(130, slideY * 0.72);
+                double slideX = _hostContainer.Width > 0
+                    ? Math.Min(240, Math.Max(150, _hostContainer.Width * 0.55))
+                    : 200;
+
+                if (isBackToBase)
+                {
+                    ViewExtensions.CancelAnimations(_baseContent);
                     _baseContent.IsVisible = true;
-                    _baseContent.TranslationY = -140;
-                    _baseContent.Opacity = 0;
-                    await Task.Yield();
+                    _baseContent.InputTransparent = true;
 
                     await Task.WhenAll(
-                        top.TranslateTo(0, 220, OutDurationMs, Easing.CubicIn),
-                        top.FadeTo(0, 290, Easing.CubicIn),
-                        _baseContent.TranslateTo(0, 0, InDurationMs, Easing.CubicOut),
-                        _baseContent.FadeTo(1, 340, Easing.CubicOut));
+                        top.TranslateTo(0, slideY, 320, OverlayAnimator.EaseInOutCubic),
+                        top.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
+                        _baseContent.TranslateTo(0, 0, 360, OverlayAnimator.EaseOutQuart),
+                        _baseContent.FadeTo(1, 320, OverlayAnimator.EaseOutCubic));
+
+                    if (gen != _transitionGeneration)
+                    {
+                        return;
+                    }
 
                     _hostContainer.Children.Remove(top);
                     _hostContainer.InputTransparent = true;
+                    _baseContent.TranslationX = 0;
                     _baseContent.TranslationY = 0;
                     _baseContent.Opacity = 1;
                     _baseContent.InputTransparent = false;
                 }
                 else
                 {
-                    var under = _stack.Peek();
+                    var underEntry = _stack.Peek();
+                    var under = underEntry.Panel;
+                    ViewExtensions.CancelAnimations(under);
                     under.IsVisible = true;
-                    under.TranslationY = -120;
-                    under.Opacity = 0;
-                    await Task.Yield();
+                    under.InputTransparent = true;
 
-                    await Task.WhenAll(
-                        top.TranslateTo(0, 220, OutDurationMs, Easing.CubicIn),
-                        top.FadeTo(0, 290, Easing.CubicIn),
-                        under.TranslateTo(0, 0, InDurationMs, Easing.CubicOut),
-                        under.FadeTo(1, 330, Easing.CubicOut));
+                    if (topEntry.Transition == SlidePanelTransition.Horizontal)
+                    {
+                        if (under.Opacity <= 0.01)
+                        {
+                            under.TranslationX = -slideX * 0.35;
+                            under.TranslationY = 0;
+                        }
+
+                        await Task.WhenAll(
+                            top.TranslateTo(slideX, 0, 320, OverlayAnimator.EaseInOutCubic),
+                            top.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
+                            under.TranslateTo(0, 0, 340, OverlayAnimator.EaseOutQuart),
+                            under.FadeTo(1, 280, OverlayAnimator.EaseOutCubic));
+                    }
+                    else
+                    {
+                        if (under.Opacity <= 0.01)
+                        {
+                            under.TranslationY = -baseShiftY;
+                            under.TranslationX = 0;
+                        }
+
+                        await Task.WhenAll(
+                            top.TranslateTo(0, slideY, 320, OverlayAnimator.EaseInOutCubic),
+                            top.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
+                            under.TranslateTo(0, 0, 360, OverlayAnimator.EaseOutQuart),
+                            under.FadeTo(1, 320, OverlayAnimator.EaseOutCubic));
+                    }
+
+                    if (gen != _transitionGeneration)
+                    {
+                        return;
+                    }
 
                     _hostContainer.Children.Remove(top);
+                    under.TranslationX = 0;
                     under.TranslationY = 0;
                     under.Opacity = 1;
                     under.InputTransparent = false;
                     (under as IHostedPanel)?.OnPanelAppearing();
                 }
             }
+            catch
+            {
+            }
             finally
             {
-                _isAnimating = false;
+                if (gen == _transitionGeneration)
+                {
+                    _isClosing = false;
+                }
             }
         }
 
         public bool HandleBackPressed()
         {
+            if (_isClosing)
+            {
+                return true;
+            }
+
             if (_stack.Count == 0)
             {
                 return false;
             }
 
-            if (_stack.Peek() is IHostedPanel hosted && hosted.OnBackButtonPressed())
+            if (_stack.Peek().Panel is IHostedPanel hosted && hosted.OnBackButtonPressed())
             {
                 return true;
             }
@@ -176,9 +304,14 @@ namespace SpaceInvaders.Controls
 
         public void ResetImmediate()
         {
+            ++_transitionGeneration;
+            _isOpening = false;
+            _isClosing = false;
+
             if (_baseContent != null)
             {
                 ViewExtensions.CancelAnimations(_baseContent);
+                _baseContent.TranslationX = 0;
                 _baseContent.TranslationY = 0;
                 _baseContent.Opacity = 1;
                 _baseContent.InputTransparent = false;
@@ -187,9 +320,9 @@ namespace SpaceInvaders.Controls
 
             while (_stack.Count > 0)
             {
-                var panel = _stack.Pop();
-                ViewExtensions.CancelAnimations(panel);
-                (panel as IHostedPanel)?.OnPanelDisappearing();
+                var entry = _stack.Pop();
+                ViewExtensions.CancelAnimations(entry.Panel);
+                (entry.Panel as IHostedPanel)?.OnPanelDisappearing();
             }
 
             if (_hostContainer != null)
@@ -199,7 +332,6 @@ namespace SpaceInvaders.Controls
                 _hostContainer.IsVisible = true;
             }
 
-            _isAnimating = false;
             _onOverlayStateChanged?.Invoke(false);
         }
     }

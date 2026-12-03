@@ -8,7 +8,7 @@
 
     <!-- Таблица рекордов поверх живого космоса с 2 вкладками и оверлеем позывного -->
     <Grid Padding="0">
-        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" Padding="20,16">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" Padding="20,16">
 
             <controls:PageHeader Grid.Row="0"
                                  Title="{Binding [Scores_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
@@ -80,12 +80,14 @@
                                       SelectedKey="{Binding SelectedTabKey, Mode=TwoWay}"
                                       Margin="0,0,0,10" />
 
-            <!-- Компактная строка статуса сети, бейджа режима и пары кнопок [Позывной] [Обновить] -->
-            <Grid Grid.Row="3"
-                  IsVisible="{Binding ShowOnlineToolbar}"
-                  ColumnDefinitions="Auto,*,Auto,Auto"
-                  ColumnSpacing="8"
-                  Margin="0,0,0,10">
+            <!-- Область вкладок: строка статуса сети + список карточек (анимируется как единый слайд) -->
+            <Grid x:Name="ScoresTabViewport" Grid.Row="3" IsClippedToBounds="True">
+                <Grid x:Name="ScoresTabContent" RowDefinitions="Auto,*">
+                    <Grid x:Name="OnlineToolbarGrid"
+                          Grid.Row="0"
+                          ColumnDefinitions="Auto,*,Auto,Auto"
+                          ColumnSpacing="8"
+                          Margin="0,0,0,10">
                 <Frame Grid.Column="0"
                        CornerRadius="8"
                        Padding="8,3"
@@ -171,7 +173,7 @@
             </Grid>
 
             <!-- Список карточек рекордов, офлайн-состояние и пустое состояние -->
-            <Grid x:Name="ScoresListArea" Grid.Row="4">
+            <Grid x:Name="ScoresListArea" Grid.Row="1">
                 <CollectionView ItemsSource="{Binding Scores}"
                                 SelectionMode="None"
                                 IsVisible="{Binding HasScores}">
@@ -303,9 +305,11 @@
                     </StackLayout>
                 </Frame>
             </Grid>
+                </Grid>
+            </Grid>
 
             <!-- Закреплённая строка текущего игрока, если он за пределами топ-50 -->
-            <Frame Grid.Row="5"
+            <Frame Grid.Row="4"
                    IsVisible="{Binding HasPinnedMyEntry}"
                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
                    BorderColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
@@ -353,7 +357,7 @@
                 </Grid>
             </Frame>
 
-            <controls:GlassButton Grid.Row="6"
+            <controls:GlassButton Grid.Row="5"
                                   MinimumHeightRequest="48"
                                   MinHeight="48"
                                   Margin="0,12,0,6"

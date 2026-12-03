@@ -951,10 +951,10 @@
     <value>Обновить таблицу</value>
   </data>
   <data name="About_BtnUpToDate" xml:space="preserve">
-    <value>АКТУАЛЬНАЯ ВЕРСИЯ ✓</value>
+    <value>АКТУАЛЬНАЯ ВЕРСИЯ</value>
   </data>
   <data name="About_BtnUpToDateDev" xml:space="preserve">
-    <value>СБОРКА АКТУАЛЬНА ✓</value>
+    <value>СБОРКА АКТУАЛЬНА</value>
   </data>
   <data name="About_BtnUpdateError" xml:space="preserve">
     <value>ОШИБКА СЕТИ • ПОВТОРИТЬ</value>

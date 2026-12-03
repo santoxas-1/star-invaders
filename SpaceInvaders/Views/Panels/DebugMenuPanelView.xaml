@@ -62,11 +62,11 @@
                    HorizontalTextAlignment="Center" />
         </StackLayout>
 
-        <ScrollView x:Name="DebugContentScroll" Grid.Row="2" IsVisible="{Binding IsDebugEnabled}" VerticalScrollBarVisibility="Never">
-            <StackLayout Spacing="12" Padding="0,2,0,8">
+        <Grid x:Name="TabsViewportGrid" Grid.Row="2" IsVisible="{Binding IsDebugEnabled}" IsClippedToBounds="True">
 
-                <!-- Вкладка 1: Обучение и сюжет -->
-                <StackLayout IsVisible="{Binding IsTutorialTabSelected}" Spacing="6">
+            <!-- Вкладка 1: Обучение и сюжет -->
+            <ScrollView x:Name="TabTutorialScroll" VerticalScrollBarVisibility="Never" Padding="0,2,0,8">
+                <StackLayout Spacing="6">
                     <Label Text="{Binding [Debug_SectionCategories], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                            Style="{StaticResource SectionHeaderLabelStyle}"
                            Margin="4,2,0,4" />
@@ -75,9 +75,11 @@
                                  BindableLayout.ItemTemplate="{StaticResource DebugCategoryTemplate}"
                                  Spacing="0" />
                 </StackLayout>
+            </ScrollView>
 
-                <!-- Вкладка 2: Волны, формации и seed -->
-                <StackLayout IsVisible="{Binding IsEndlessTabSelected}" Spacing="6">
+            <!-- Вкладка 2: Волны, формации и seed -->
+            <ScrollView x:Name="TabEndlessScroll" IsVisible="False" VerticalScrollBarVisibility="Never" Padding="0,2,0,8">
+                <StackLayout Spacing="6">
                     <Label Text="{Binding [Debug_SectionEndless], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                            Style="{StaticResource SectionHeaderLabelStyle}"
                            Margin="4,2,0,4" />
@@ -355,9 +357,11 @@
                         </StackLayout>
                     </Frame>
                 </StackLayout>
+            </ScrollView>
 
-                <!-- Вкладка 3: Канал обновлений -->
-                <StackLayout IsVisible="{Binding IsUpdatesTabSelected}" Spacing="6">
+            <!-- Вкладка 3: Канал обновлений -->
+            <ScrollView x:Name="TabUpdatesScroll" IsVisible="False" VerticalScrollBarVisibility="Never" Padding="0,2,0,8">
+                <StackLayout Spacing="6">
                     <Label Text="{Binding [Debug_SectionUpdates], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                            Style="{StaticResource SectionHeaderLabelStyle}"
                            Margin="4,2,0,4" />
@@ -379,9 +383,11 @@
                         </StackLayout>
                     </Frame>
                 </StackLayout>
+            </ScrollView>
 
-                <!-- Вкладка 4: Профиль и позывной (DEV) -->
-                <StackLayout IsVisible="{Binding IsProfileTabSelected}" Spacing="6">
+            <!-- Вкладка 4: Профиль и позывной (DEV) -->
+            <ScrollView x:Name="TabProfileScroll" IsVisible="False" VerticalScrollBarVisibility="Never" Padding="0,2,0,8">
+                <StackLayout Spacing="6">
                     <Label Text="{Binding [Debug_SectionProfile], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                            Style="{StaticResource SectionHeaderLabelStyle}"
                            Margin="4,2,0,4" />
@@ -435,9 +441,9 @@
                         </StackLayout>
                     </Frame>
                 </StackLayout>
+            </ScrollView>
 
-            </StackLayout>
-        </ScrollView>
+        </Grid>
 
         <controls:GlassButton Grid.Row="3"
                               MinimumHeightRequest="48"
