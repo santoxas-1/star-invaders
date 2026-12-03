@@ -1,10 +1,10 @@
 # Статус проекта
 
 <!-- AUTO-DOCS:START status-meta -->
-**Текущая версия:** **v0.6030** (`version.json`: `chat=6, build=30`, `versionCode=60030`)  
+**Текущая версия:** **v0.6031** (`version.json`: `chat=6, build=31`, `versionCode=60031`)  
 **Схема `GameDraft`:** `v8` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **127** (18 файлов)
 <!-- AUTO-DOCS:END -->
-**Текущий этап:** Завершена веха **`v0.65`**, цикл полировки **`v0.6x`** и ранний рабочий каркас **Галактической карты секторов** (`v0.6030`): бесконечный режим переведён на экспедиции по 20-слойной прокручиваемой карте с 4 цветовыми зонами, 5 типами секторов (Патруль, Пояс астероидов, Элитный, Станция передышки, 2-фазный Сектор-Босс с выбором эвакуации `+25%` или Нового круга `21+`), 3 условиями среды, 5 накапливаемыми усилениями и схемой автосейва `GameDraft v7`.
+**Текущий этап:** Завершена веха **`v0.65`**, цикл полировки **`v0.6x`** и ранний рабочий каркас **Галактической карты секторов** (`v0.6031`): бесконечный режим переведён на экспедиции по 20-слойной прокручиваемой карте с 4 цветовыми зонами, 5 типами секторов (Патруль, Пояс астероидов, Элитный, Станция передышки, 2-фазный Сектор-Босс с выбором эвакуации `+25%` или Нового круга `21+`), 3 условиями среды, 5 накапливаемыми усилениями и схемой автосейва `GameDraft v8`. В Меню разработчика добавлены вкладки «Корабль» и «Читы» с живым применением, свободным телепортом по карте и DEV-защитой рекордов.
 
 ---
 
@@ -15,8 +15,8 @@
 | Архитектура, DI и навигация | ✅ готово | `Microsoft.Extensions.DependencyInjection` в `App.xaml.cs`, `AppShell` (`Routing.RegisterRoute`, `IQueryAttributable`, единая модальная навигация для всех 7 вторичных экранов), `INavigationService`, декомпозиция `TutorialDirector` и `GameViewModel` |
 | Модульное боевое ядро и враги | ✅ готово | `BattleWorld` + `DeterministicRng`, `SectorMapGenerator` + `SectorExpeditionDirector` (20-слойная карта с 5 типами секторов, 4 зонами, 3 условиями среды, 5 усилениями и Новым кругом `21+`), `ArcadeWaveDirector` (5 формаций + 2 эшелона + волны секторов и Пояс астероидов), `EnemyAiCoordinator` (плавный строй Разведчиков и Камикадзе), `GameFeelController`, `TutorialDirector` |
 | Рендеринг 60 FPS | ✅ готово | Общий `SpriteCache`, слои `GameRenderer : IDisposable` (`PlayerShipRenderer`, `EnemyRendererRegistry`, `BattleEffectsRenderer`, `GameHudRenderer` с капсулой сектора, `SectorMapRenderer`, `RenderPalette : IDisposable`, `SpaceBackgroundRenderer : IDisposable` со сменой оттенка зон), `IntroSceneRenderer` |
-| Управление и черновик `GameDraft` | ✅ готово | Потокобезопасный `DatabaseService` (`SemaphoreSlim`), выбор «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура + скролл/тап карты `SectorMapController`; `GameDraft` (`Id=1/2`) с мягкой миграцией `v1..v6 → v7` и автоочисткой битых схем + кнопка «Начать заново» в паузе |
-| Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (LootLocker), `SettingsPage`, `AboutPage`, `DebugMenuPage` (включая тестер волн/формаций/seed), `DebugTutorialPage` (17 чекпоинтов), `UpdatePromptPage`, `AppThemeBinding` + `CultureInfo` |
+| Управление и черновик `GameDraft` | ✅ готово | Потокобезопасный `DatabaseService` (`SemaphoreSlim`), выбор «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура + скролл/тап карты `SectorMapController`; `GameDraft` (`Id=1/2`) с мягкой миграцией `v1..v7 → v8` и автоочисткой битых схем + кнопка «Начать заново» в паузе |
+| Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (LootLocker), `SettingsPage`, `AboutPage`, `DebugMenuPage` (6 вкладок: «Корабль», «Читы», «Обучение», «Волны», «Обновления», «Профиль»; тестер волн/формаций/seed, редактор корабля и читы), `DebugTutorialPage` (17 чекпоинтов), `UpdatePromptPage`, `AppThemeBinding` + `CultureInfo` |
 <!-- AUTO-DOCS:START status-tests -->
 | Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 127 MSTest-тестов (`net8.0`, 18 файлов): `ArcadeWaveAndAiTests` (28), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DevShipAndCheatsTests` (10), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (8), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `SectorMapAndExpeditionTests` (6), `TzClosureTests` (9), `UiRedesignTests` (12), `UpdateServiceTests` (13) |
 <!-- AUTO-DOCS:END -->
