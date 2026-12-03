@@ -152,12 +152,18 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void DebugMenuViewModel_ManagesFourTabsExclusively()
+        public void DebugMenuViewModel_ManagesSixTabsExclusively()
         {
             var vm = new DebugMenuViewModel(new SwitchableLocService(), new FakeThemeService());
-            Assert.AreEqual(4, vm.DebugTabs.Count);
-            Assert.IsTrue(vm.IsTutorialTabSelected);
-            Assert.IsFalse(vm.IsEndlessTabSelected);
+            Assert.AreEqual(6, vm.DebugTabs.Count);
+            Assert.IsTrue(vm.IsShipTabSelected);
+            Assert.IsFalse(vm.IsTutorialTabSelected);
+            Assert.AreEqual("ship", vm.DebugTabs[0].Key);
+            Assert.AreEqual("cheats", vm.DebugTabs[1].Key);
+
+            vm.SelectedTabKey = "cheats";
+            Assert.IsTrue(vm.IsCheatsTabSelected);
+            Assert.IsFalse(vm.IsShipTabSelected);
 
             vm.SelectedTabKey = "endless";
             Assert.IsFalse(vm.IsTutorialTabSelected);

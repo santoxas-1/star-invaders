@@ -486,7 +486,7 @@ namespace SpaceInvaders.Views
         private async void OnRequestOpenDebugMenu()
         {
             if (_isTransitioning || _pausePanelHost == null || _pausePanelHost.IsOpen) return;
-            await _pausePanelHost.PushAsync(new DebugMenuPanelView(
+            var debugPanel = new DebugMenuPanelView(
                 onBack: () => _ = _pausePanelHost.PopAsync(),
                 onOpenTutorial: () =>
                 {
@@ -519,7 +519,17 @@ namespace SpaceInvaders.Views
                     _pausePanelHost.ResetImmediate();
                     _viewModel?.StopGameLoop();
                     await _navigation.ReplaceTopWithGameAsync(false, false, null);
-                }));
+                },
+                onCloseRequested: resume =>
+                {
+                    _ = _pausePanelHost.PopAsync();
+                    if (resume)
+                    {
+                        _viewModel?.ResumeCommand.Execute(null);
+                    }
+                });
+            debugPanel.AttachGameContext(_viewModel);
+            await _pausePanelHost.PushAsync(debugPanel);
         }
 
         // Сенсорное управление: либо прямой палец (свайп), либо экранные кнопки ◀ ▶ ОГОНЬ (мультитач)

@@ -18,7 +18,7 @@ namespace SpaceInvaders.ViewModels
     }
 
     // Модель представления главного экрана меню разработчика (выбор категории отладки и канала обновлений)
-    public class DebugMenuViewModel : BaseViewModel
+    public partial class DebugMenuViewModel : BaseViewModel
     {
         private readonly ILocalizationService _localization;
         private readonly IThemeService _themeService;
@@ -32,7 +32,7 @@ namespace SpaceInvaders.ViewModels
         private string _endlessSeedInput = "42";
         private string _endlessStatus = string.Empty;
         private WaveFormationType? _selectedFormation;
-        private string _selectedTabKey = "tutorial";
+        private string _selectedTabKey = "ship";
 
         public IList<SegmentedTabItem> DebugTabs { get; private set; }
         public IList<SegmentedTabItem> UpdateChannelTabs { get; private set; }
@@ -49,6 +49,8 @@ namespace SpaceInvaders.ViewModels
 
                 _selectedTabKey = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(IsShipTabSelected));
+                OnPropertyChanged(nameof(IsCheatsTabSelected));
                 OnPropertyChanged(nameof(IsTutorialTabSelected));
                 OnPropertyChanged(nameof(IsEndlessTabSelected));
                 OnPropertyChanged(nameof(IsUpdatesTabSelected));
@@ -56,6 +58,8 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
+        public bool IsShipTabSelected => string.Equals(_selectedTabKey, "ship", StringComparison.Ordinal);
+        public bool IsCheatsTabSelected => string.Equals(_selectedTabKey, "cheats", StringComparison.Ordinal);
         public bool IsTutorialTabSelected => string.Equals(_selectedTabKey, "tutorial", StringComparison.Ordinal);
         public bool IsEndlessTabSelected => string.Equals(_selectedTabKey, "endless", StringComparison.Ordinal);
         public bool IsUpdatesTabSelected => string.Equals(_selectedTabKey, "updates", StringComparison.Ordinal);
@@ -236,6 +240,7 @@ namespace SpaceInvaders.ViewModels
             _callsignDraft = _profile?.PlayerCallsign ?? string.Empty;
             RebuildTabs();
             RebuildCategories();
+            InitializeDevSettings();
         }
 
         public void Unsubscribe()
@@ -261,6 +266,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(IsDebugEnabled));
             OnPropertyChanged(nameof(IsDebugDisabled));
             NotifyChannelChanged();
+            RefreshDevSettings();
         }
 
         // Принудительно меняет позывной в режиме разработчика (в обход лимита) и синхронизирует с сетью
@@ -318,12 +324,15 @@ namespace SpaceInvaders.ViewModels
             NotifyChannelChanged();
             OnPropertyChanged(nameof(CallsignLimitInfo));
             OnPropertyChanged(nameof(EndlessAiTierInfo));
+            RefreshDevLocalization();
         }
 
         private void RebuildTabs()
         {
             DebugTabs = new List<SegmentedTabItem>
             {
+                new SegmentedTabItem("ship", Loc("Debug_TabShip", "Корабль")),
+                new SegmentedTabItem("cheats", Loc("Debug_TabCheats", "Читы")),
                 new SegmentedTabItem("tutorial", Loc("Debug_TabTutorial", "Обучение")),
                 new SegmentedTabItem("endless", Loc("Debug_TabWaves", "Волны")),
                 new SegmentedTabItem("updates", Loc("Debug_TabUpdates", "Обновления")),
@@ -345,6 +354,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(StableChannelPill));
             OnPropertyChanged(nameof(DeveloperChannelPill));
             NotifyFormationChanged();
+            NotifyShipVisuals();
         }
 
         private void StepEndlessWave(string deltaText)

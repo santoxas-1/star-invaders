@@ -29,6 +29,9 @@ namespace SpaceInvaders.Controls
         private ILocalizationService _localizationService;
         private int _selectedIndex = -1;
         private double _lastLayoutWidth = -1;
+        private bool _isScrollable;
+        private const double ScrollableTabWidth = 96;
+        private const double TabSpacing = 4;
 
         public event EventHandler<string> SelectedKeyChanged;
 
@@ -54,6 +57,7 @@ namespace SpaceInvaders.Controls
         {
             InitializeComponent();
             IndicatorGrid.SizeChanged += OnGridSizeChanged;
+            TabScroll.SizeChanged += OnGridSizeChanged;
             ApplyThemeColors();
         }
 
@@ -118,19 +122,34 @@ namespace SpaceInvaders.Controls
 
         private void OnGridSizeChanged(object sender, EventArgs e)
         {
-            double w = IndicatorGrid.Width;
-            if (w <= 0 || Math.Abs(w - _lastLayoutWidth) <= 0.5)
+            double viewport = TabScroll.Width;
+            if (viewport <= 0 || Math.Abs(viewport - _lastLayoutWidth) <= 0.5)
             {
                 return;
             }
 
-            _lastLayoutWidth = w;
+            _lastLayoutWidth = viewport;
+            ApplyContentWidth(viewport);
             UpdateIndicatorPosition(animate: false);
+        }
+
+        // До 4 вкладок делим ширину поровну, свыше 4 — фиксированная ширина и горизонтальная прокрутка
+        private void ApplyContentWidth(double viewport)
+        {
+            int count = ItemsSource?.Count ?? 0;
+            if (viewport <= 0 || count <= 0) return;
+
+            _isScrollable = count > 4;
+            TabContentGrid.WidthRequest = _isScrollable
+                ? count * ScrollableTabWidth + TabSpacing * (count - 1)
+                : viewport;
         }
 
         private void RebuildTabs()
         {
             _lastLayoutWidth = -1;
+            _isScrollable = false;
+            _ = TabScroll.ScrollToAsync(0, 0, false);
             _labels.Clear();
             _hitBoxes.Clear();
             TabsGrid.Children.Clear();
@@ -145,10 +164,14 @@ namespace SpaceInvaders.Controls
             }
 
             IndicatorBar.IsVisible = true;
+            _isScrollable = items.Count > 4;
             for (int i = 0; i < items.Count; i++)
             {
-                TabsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Star });
-                IndicatorGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Star });
+                var width = _isScrollable
+                    ? new GridLength(ScrollableTabWidth)
+                    : GridLength.Star;
+                TabsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+                IndicatorGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
 
                 var item = items[i];
                 var container = new Grid
@@ -167,7 +190,7 @@ namespace SpaceInvaders.Controls
                     VerticalTextAlignment = TextAlignment.Center,
                     HorizontalOptions = LayoutOptions.Center,
                     VerticalOptions = LayoutOptions.Center,
-                    LineBreakMode = LineBreakMode.TailTruncation,
+                    LineBreakMode = _isScrollable ? LineBreakMode.NoWrap : LineBreakMode.TailTruncation,
                     MaxLines = 1,
                     InputTransparent = true
                 };
@@ -187,6 +210,7 @@ namespace SpaceInvaders.Controls
                 _hitBoxes.Add(container);
             }
 
+            ApplyContentWidth(TabScroll.Width);
             SyncSelectedIndexFromKey(animate: false);
         }
 
@@ -234,13 +258,19 @@ namespace SpaceInvaders.Controls
         private void UpdateIndicatorPosition(bool animate)
         {
             int count = ItemsSource?.Count ?? 0;
-            if (IndicatorBar == null || count <= 0 || _selectedIndex < 0 || IndicatorGrid.Width <= 0)
+            if (IndicatorBar == null || count <= 0 || _selectedIndex < 0)
             {
                 return;
             }
 
-            double spacing = IndicatorGrid.ColumnSpacing;
-            double colWidth = (IndicatorGrid.Width - spacing * (count - 1)) / count;
+            double spacing = TabSpacing;
+            double viewport = TabScroll.Width;
+            double contentWidth = _isScrollable
+                ? count * ScrollableTabWidth + spacing * (count - 1)
+                : Math.Max(0, viewport);
+            if (contentWidth <= 0) return;
+
+            double colWidth = (contentWidth - spacing * (count - 1)) / count;
             if (colWidth <= 0) return;
 
             double targetX = _selectedIndex * (colWidth + spacing);
@@ -252,6 +282,20 @@ namespace SpaceInvaders.Controls
             else
             {
                 IndicatorBar.TranslationX = targetX;
+            }
+
+            if (_isScrollable && _selectedIndex < _hitBoxes.Count)
+            {
+                // Даём раскладке завершиться и мягко центрируем выбранную вкладку
+                var target = _hitBoxes[_selectedIndex];
+                Device.StartTimer(TimeSpan.FromMilliseconds(30), () =>
+                {
+                    if (TabScroll.Width > 0)
+                    {
+                        _ = TabScroll.ScrollToAsync(target, ScrollToPosition.Center, animate);
+                    }
+                    return false;
+                });
             }
         }
 

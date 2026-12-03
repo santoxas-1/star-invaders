@@ -31,13 +31,14 @@ namespace SpaceInvaders.Services
             }
         }
 
-        public async Task SaveDraftAsync(IDatabaseService database, TutorialDirector director, Player player)
+        public async Task SaveDraftAsync(IDatabaseService database, TutorialDirector director, Player player, bool isDevModifiedRun)
         {
             if (database == null || director == null || player == null) return;
 
             try
             {
                 var payload = director.ExportDraftPayload(player);
+                payload.IsDevModifiedRun = isDevModifiedRun;
                 var draft = GameDraftSerializer.Serialize(payload);
                 if (draft != null)
                 {

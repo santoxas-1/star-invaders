@@ -2,7 +2,7 @@
 
 <!-- AUTO-DOCS:START status-meta -->
 **Текущая версия:** **v0.6030** (`version.json`: `chat=6, build=30`, `versionCode=60030`)  
-**Схема `GameDraft`:** `v7` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **117** (17 файлов)
+**Схема `GameDraft`:** `v8` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **127** (18 файлов)
 <!-- AUTO-DOCS:END -->
 **Текущий этап:** Завершена веха **`v0.65`**, цикл полировки **`v0.6x`** и ранний рабочий каркас **Галактической карты секторов** (`v0.6030`): бесконечный режим переведён на экспедиции по 20-слойной прокручиваемой карте с 4 цветовыми зонами, 5 типами секторов (Патруль, Пояс астероидов, Элитный, Станция передышки, 2-фазный Сектор-Босс с выбором эвакуации `+25%` или Нового круга `21+`), 3 условиями среды, 5 накапливаемыми усилениями и схемой автосейва `GameDraft v7`.
 
@@ -18,7 +18,7 @@
 | Управление и черновик `GameDraft` | ✅ готово | Потокобезопасный `DatabaseService` (`SemaphoreSlim`), выбор «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура + скролл/тап карты `SectorMapController`; `GameDraft` (`Id=1/2`) с мягкой миграцией `v1..v6 → v7` и автоочисткой битых схем + кнопка «Начать заново» в паузе |
 | Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (LootLocker), `SettingsPage`, `AboutPage`, `DebugMenuPage` (включая тестер волн/формаций/seed), `DebugTutorialPage` (17 чекпоинтов), `UpdatePromptPage`, `AppThemeBinding` + `CultureInfo` |
 <!-- AUTO-DOCS:START status-tests -->
-| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 117 MSTest-тестов (`net8.0`, 17 файлов): `ArcadeWaveAndAiTests` (28), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (8), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `SectorMapAndExpeditionTests` (6), `TzClosureTests` (9), `UiRedesignTests` (12), `UpdateServiceTests` (13) |
+| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 127 MSTest-тестов (`net8.0`, 18 файлов): `ArcadeWaveAndAiTests` (28), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DevShipAndCheatsTests` (10), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (8), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `SectorMapAndExpeditionTests` (6), `TzClosureTests` (9), `UiRedesignTests` (12), `UpdateServiceTests` (13) |
 <!-- AUTO-DOCS:END -->
 | Звук и виброотклик | ⬜ перенесено в `v0.8` | По согласованию с пользователем на этапе `v0.65` игра остаётся без звука; озвучка, эмбиент и опциональный виброотклик 15–30 мс запланированы на `v0.8` |
 

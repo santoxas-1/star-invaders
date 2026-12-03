@@ -4,27 +4,37 @@
              x:Class="SpaceInvaders.Controls.UnderlineTabBar"
              x:Name="Root">
 
-    <!-- Полоса вкладок для 4+ разделов с плавно скользящим нижним акцентом (без бликов) -->
-    <Grid RowDefinitions="Auto,3" RowSpacing="0" MinimumHeightRequest="48">
-        <Grid x:Name="TabsGrid" Grid.Row="0" ColumnSpacing="4" />
+    <!-- Полоса вкладок: до 4 разделов растягиваются по ширине, больше 4 — плавно прокручиваются -->
+    <Grid>
+        <ScrollView x:Name="TabScroll"
+                    Orientation="Horizontal"
+                    HorizontalScrollBarVisibility="Never"
+                    VerticalScrollBarVisibility="Never">
+            <Grid x:Name="TabContentGrid"
+                  RowDefinitions="Auto,3"
+                  RowSpacing="0"
+                  MinimumHeightRequest="48">
+                <Grid x:Name="TabsGrid" Grid.Row="0" ColumnSpacing="4" />
 
-        <BoxView Grid.Row="1"
-                 HeightRequest="1"
-                 VerticalOptions="End"
-                 BackgroundColor="#337DD3FC"
-                 InputTransparent="True"
-                 AutomationProperties.IsInAccessibleTree="False" />
+                <BoxView Grid.Row="1"
+                         HeightRequest="1"
+                         VerticalOptions="End"
+                         BackgroundColor="#337DD3FC"
+                         InputTransparent="True"
+                         AutomationProperties.IsInAccessibleTree="False" />
 
-        <Grid x:Name="IndicatorGrid" Grid.Row="1" ColumnSpacing="4" InputTransparent="True">
-            <BoxView x:Name="IndicatorBar"
-                     Grid.Column="0"
-                     HeightRequest="3"
-                     CornerRadius="1.5"
-                     VerticalOptions="Fill"
-                     HorizontalOptions="FillAndExpand"
-                     InputTransparent="True"
-                     AutomationProperties.IsInAccessibleTree="False" />
-        </Grid>
+                <Grid x:Name="IndicatorGrid" Grid.Row="1" ColumnSpacing="4" InputTransparent="True">
+                    <BoxView x:Name="IndicatorBar"
+                             Grid.Column="0"
+                             HeightRequest="3"
+                             CornerRadius="1.5"
+                             VerticalOptions="Fill"
+                             HorizontalOptions="FillAndExpand"
+                             InputTransparent="True"
+                             AutomationProperties.IsInAccessibleTree="False" />
+                </Grid>
+            </Grid>
+        </ScrollView>
     </Grid>
 
 </ContentView>

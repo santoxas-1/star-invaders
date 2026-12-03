@@ -10,6 +10,9 @@ namespace SpaceInvaders.Models
         public double Speed { get; set; }
         public bool IsAlive { get; set; }
 
+        // Чит бессмертия из меню разработчика: отключает любой урон
+        public bool IsGodMode { get; set; }
+
         // Здоровье корпуса и силовой щит
         public double Hp { get; set; }
         public double MaxHp { get; set; }
@@ -78,7 +81,7 @@ namespace SpaceInvaders.Models
         // Получение урона: пока щит > 0, он гасит попадание целиком; затем урон идёт в корпус
         public bool TakeDamage(double damage)
         {
-            if (!IsAlive || InvulnTimer > 0 || damage <= 0)
+            if (!IsAlive || IsGodMode || InvulnTimer > 0 || damage <= 0)
             {
                 return false;
             }

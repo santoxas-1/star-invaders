@@ -508,6 +508,125 @@ namespace SpaceInvaders.Services
                 enemyCadence);
         }
 
+        // Ручные характеристики корабля становятся новой базой для перелётов и усилений
+        public void SetPlayerBaseline(double maxHp, double maxShield, double speed, double shieldRegenDelay)
+        {
+            if (maxHp > 0) BaseMaxHp = maxHp;
+            if (maxShield >= 0) BaseMaxShield = maxShield;
+            if (speed > 20) BaseSpeed = speed;
+            if (shieldRegenDelay > 0.5) BaseShieldRegenDelay = shieldRegenDelay;
+        }
+
+        // Двусторонняя синхронизация стеков усилений с меню разработчика
+        public void ApplyCustomBuffStacks(int[] stacks, Player player, BattleWorld world)
+        {
+            Buffs.RestoreStacks(stacks);
+            ApplyActiveSectorAndBuffs(player, world);
+        }
+
+        // Свободный телепорт в любой узел карты без проверки стрелок
+        public bool TryDebugTeleportToNode(int targetNodeId, BattleWorld world, Player player)
+        {
+            if (!IsActive || !DebugSettings.Enabled || !DebugSettings.FreeMapTeleport || Phase != ExpeditionPhase.SectorMap)
+            {
+                return false;
+            }
+
+            var target = Map?.GetNode(targetNodeId);
+            if (target == null)
+            {
+                return false;
+            }
+
+            if (target.Type == SectorType.Respite)
+            {
+                CurrentNodeId = target.Id;
+                if (!VisitedNodeIds.Contains(target.Id))
+                {
+                    VisitedNodeIds.Add(target.Id);
+                }
+                PendingJumpTargetNodeId = 0;
+                PendingBuffOffers.Clear();
+                Phase = ExpeditionPhase.RespiteOverlay;
+                PhaseTimer = 0;
+                ApplyActiveSectorAndBuffs(player, world);
+                OnZoneThemeChanged?.Invoke(CurrentZone);
+                OnStateChanged?.Invoke();
+                return true;
+            }
+
+            int fromId = CurrentNodeId;
+            PendingJumpTargetNodeId = target.Id;
+            Phase = ExpeditionPhase.WarpPulseToSector;
+            PhaseTimer = 0;
+            OnRequestWarpPulse?.Invoke(fromId, target.Id);
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
+        // Мгновенно убирает текущую волну: следующая волна или итог сектора
+        public void DebugSkipCurrentWave(BattleWorld world, ArcadeWaveDirector arcade, Player player)
+        {
+            if (!IsActive || Phase != ExpeditionPhase.Combat || world == null || arcade == null || player == null)
+            {
+                return;
+            }
+
+            world.Enemies.Clear();
+            world.ClearEnemyBullets();
+            PhaseTimer = 0;
+            if (SectorWaveIndex < SectorWaveCount)
+            {
+                SectorWaveIndex++;
+                arcade.SpawnSectorWave(world, CurrentNode, LoopIndex, SectorWaveIndex, SectorWaveCount);
+            }
+            else
+            {
+                CompleteCurrentSector(world, player);
+            }
+            OnStateChanged?.Invoke();
+        }
+
+        // Выход из боя на карту секторов без потери забега
+        public bool DebugExitToSectorMap(BattleWorld world)
+        {
+            if (!IsActive || world == null)
+            {
+                return false;
+            }
+
+            world.Enemies.Clear();
+            world.ClearEnemyBullets();
+            PendingBuffOffers.Clear();
+            PendingJumpTargetNodeId = 0;
+            Phase = ExpeditionPhase.SectorMap;
+            PhaseTimer = 0;
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
+        // Вызов выбора усилений прямо из паузы
+        public bool DebugGrantBuffChoice(Player player, BattleWorld world)
+        {
+            if (!IsActive || Phase != ExpeditionPhase.Combat || player == null || world == null)
+            {
+                return false;
+            }
+
+            PendingBuffOffers.Clear();
+            GenerateBuffOffers(3);
+            if (PendingBuffOffers.Count == 0)
+            {
+                return false;
+            }
+
+            Phase = ExpeditionPhase.BuffChoiceOverlay;
+            PhaseTimer = 0;
+            ApplyActiveSectorAndBuffs(player, world);
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
         // Методы быстрого перехода для Меню разработчика
         public void DebugOpenMapAtLayer(BattleWorld world, ArcadeWaveDirector arcade, Player player, int targetLayer, int loopIndex = 0, ulong? seed = null)
         {

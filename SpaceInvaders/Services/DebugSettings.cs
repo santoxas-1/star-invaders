@@ -28,9 +28,17 @@ namespace SpaceInvaders.Services
     {
         private const string EnabledKey = "debug.enabled";
         private const string UpdateChannelKey = "debug.update_channel";
+        private const string GodModeKey = "debug.cheat.god_mode";
+        private const string OneShotModeKey = "debug.cheat.one_shot";
+        private const string FreeMapTeleportKey = "debug.cheat.free_map_teleport";
+        private const string TutorialDevKey = "debug.cheat.tutorial";
 
         private static bool _fallbackEnabled;
         private static int _fallbackChannel;
+        private static bool _fallbackGodMode;
+        private static bool _fallbackOneShot;
+        private static bool _fallbackFreeMapTeleport;
+        private static bool _fallbackTutorialDev;
         private static EndlessDebugLaunchOptions _pendingEndlessLaunch;
 
         public static int ChannelRevision { get; private set; }
@@ -109,6 +117,55 @@ namespace SpaceInvaders.Services
         // Обычный пользователь всегда получает только стабильные вехи; канал разработчика активен только при Enabled = true
         public static UpdateChannel EffectiveUpdateChannel =>
             Enabled ? UpdateChannel : UpdateChannel.Stable;
+
+        // Бессмертие: урон по корпусу и щиту не проходит
+        public static bool GodMode
+        {
+            get => ReadCheat(GodModeKey, _fallbackGodMode);
+            set { _fallbackGodMode = value; WriteCheat(GodModeKey, value); }
+        }
+
+        // Ваншот-режим: урон пуль игрока умножается на 10
+        public static bool OneShotMode
+        {
+            get => ReadCheat(OneShotModeKey, _fallbackOneShot);
+            set { _fallbackOneShot = value; WriteCheat(OneShotModeKey, value); }
+        }
+
+        // Свободный телепорт по карте секторов без проверки стрелок
+        public static bool FreeMapTeleport
+        {
+            get => ReadCheat(FreeMapTeleportKey, _fallbackFreeMapTeleport);
+            set { _fallbackFreeMapTeleport = value; WriteCheat(FreeMapTeleportKey, value); }
+        }
+
+        // Применять настройки корабля и читы в обучении; по умолчанию выключено
+        public static bool ApplyDevSettingsInTutorial
+        {
+            get => ReadCheat(TutorialDevKey, _fallbackTutorialDev);
+            set { _fallbackTutorialDev = value; WriteCheat(TutorialDevKey, value); }
+        }
+
+        // Полный сброс читов; настройки корабля сбрасывает DevShipSettings.ResetAll
+        public static void ResetCheats()
+        {
+            GodMode = false;
+            OneShotMode = false;
+            FreeMapTeleport = false;
+            ApplyDevSettingsInTutorial = false;
+        }
+
+        private static bool ReadCheat(string key, bool fallback)
+        {
+            try { return Preferences.Get(key, fallback); }
+            catch { return fallback; }
+        }
+
+        private static void WriteCheat(string key, bool value)
+        {
+            try { Preferences.Set(key, value); }
+            catch { /* тестовое окружение без Preferences */ }
+        }
 
         public static void SetPendingEndlessLaunch(int waveNumber, ulong seed, WaveFormationType? forcedFormation)
         {

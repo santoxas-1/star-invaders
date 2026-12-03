@@ -54,6 +54,7 @@ namespace SpaceInvaders.ViewModels
         private readonly GameSessionPersistence _persistence = new GameSessionPersistence();
         private readonly ScoreHudAnimator _scoreHud = new ScoreHudAnimator();
         private readonly FrameLoop _loop;
+        private readonly ShipProfileBalance _activeShipProfile;
 
         public Player Player { get; }
         public GameRenderer Renderer { get; }
@@ -86,6 +87,7 @@ namespace SpaceInvaders.ViewModels
         private double _sectorToastTimer;
         private bool _startedFromDebug;
         private bool _lastRunIsNewRecord;
+        private bool _isDevModifiedRun;
         private bool _disposed;
         private double _countdownRemaining;
         private string _currentDialogKey;
@@ -319,7 +321,20 @@ namespace SpaceInvaders.ViewModels
         public string SelectedSectorModifierDesc => SelectedMapNode != null ? GetModifierDescription(SelectedMapNode.Modifier) : string.Empty;
         public bool CanJumpToSelectedSector =>
             HasSelectedSectorNode && Director.Expedition.CanJumpToNode(SelectedMapNode.Id);
-        public bool CannotJumpSelectedSector => HasSelectedSectorNode && !CanJumpToSelectedSector;
+        public bool CannotJumpSelectedSector => HasSelectedSectorNode && !CanJumpToSelectedSector && !CanTeleportToSelectedSector;
+
+        // Свободный телепорт доступен только при включённом режиме разработчика и чите
+        public bool IsFreeMapTeleportActive => DebugSettings.Enabled && DebugSettings.FreeMapTeleport;
+        public bool CanTeleportToSelectedSector =>
+            HasSelectedSectorNode && IsFreeMapTeleportActive && !Director.Expedition.CanJumpToNode(SelectedMapNode.Id);
+        public string DevTeleportButtonText => Loc("Dev_TeleportButton", "DEV: ТЕЛЕПОРТ В СЕКТОР");
+
+        // Забег с правками корабля или читами не попадает в таблицу рекордов
+        public bool IsDevModifiedRun => _isDevModifiedRun;
+        public bool IsDevRunBadgeVisible => _isDevModifiedRun;
+        public bool ShowDevHudBadge => _isDevModifiedRun && !IsMapScreenVisible;
+        public string DevRunBadgeText => Loc("Dev_Badge", "DEV");
+        public string PauseDevBadgeText => Loc("Dev_PauseBadge", "РЕЖИМ РАЗРАБОТЧИКА: РЕКОРД НЕ ЗАПИСЫВАЕТСЯ");
         public string SelectedSectorScoutStatusText
         {
             get
@@ -504,6 +519,7 @@ namespace SpaceInvaders.ViewModels
         public ICommand OpenResultsCommand { get; }
         public ICommand ReturnToShipCommand { get; }
         public ICommand JumpToSelectedSectorCommand { get; }
+        public ICommand TeleportToSelectedSectorCommand { get; }
         public ICommand SelectBuffOfferCommand { get; }
         public ICommand ChooseRespiteRepairCommand { get; }
         public ICommand ChooseRespiteCalibrateCommand { get; }
@@ -549,6 +565,7 @@ namespace SpaceInvaders.ViewModels
 
             var ships = BalanceService.Current.Config.ShipsAndWeapons;
             var profile = (isTutorial || GameConfig.UseVanguardInEndlessForTests) ? ships.Vanguard : ships.Swift1;
+            _activeShipProfile = profile;
 
             double startX = (GameConfig.VirtualWidth - GameConfig.PlayerWidth) / 2;
             double startY = GameConfig.PlayerStartY;
@@ -604,6 +621,19 @@ namespace SpaceInvaders.ViewModels
                 if (!CanJumpToSelectedSector || SelectedMapNode == null) return;
                 Director.Expedition.TryStartJumpToNode(SelectedMapNode.Id, Director.World, Player);
             });
+            TeleportToSelectedSectorCommand = new Command(() =>
+            {
+                if (!CanTeleportToSelectedSector || SelectedMapNode == null) return;
+                if (Director.Expedition.TryDebugTeleportToNode(SelectedMapNode.Id, Director.World, Player))
+                {
+                    MarkDevModified();
+                    MapController.ClearSelection();
+                    OnPropertyChanged(nameof(HasSelectedSectorNode));
+                    OnPropertyChanged(nameof(CanJumpToSelectedSector));
+                    OnPropertyChanged(nameof(CannotJumpSelectedSector));
+                    OnPropertyChanged(nameof(CanTeleportToSelectedSector));
+                }
+            });
             SelectBuffOfferCommand = new Command<BuffOfferItem>(item =>
             {
                 if (item == null || !IsBuffChoiceVisible) return;
@@ -652,6 +682,8 @@ namespace SpaceInvaders.ViewModels
 
             _pendingTutorialCompletedModal = !isTutorial && showCompletionModal;
             Director.Reset(Player, isTutorial, deferArcadeStart: _pendingTutorialCompletedModal);
+            ApplyDevShipSettings(live: false);
+            ApplyDevCheatsToRuntime();
             if (!isTutorial && Director.Expedition.IsActive)
             {
                 Renderer.SetZoneTheme(Director.Expedition.CurrentZone, immediate: true);
@@ -687,6 +719,7 @@ namespace SpaceInvaders.ViewModels
             if (payload == null) return false;
 
             _startedFromDebug = false;
+            _isDevModifiedRun = payload.IsDevModifiedRun;
             _isRunExtracted = false;
             _isMapLegendVisible = false;
             _isBuffListVisible = false;
@@ -746,7 +779,7 @@ namespace SpaceInvaders.ViewModels
                 return Task.CompletedTask;
             }
 
-            return _persistence.SaveDraftAsync(_database, Director, Player);
+            return _persistence.SaveDraftAsync(_database, Director, Player, _isDevModifiedRun);
         }
 
         public Task DeleteDraftAsync() => _persistence.DeleteDraftAsync(_database, IsTutorial);
@@ -862,6 +895,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(SelectedSectorModifierName));
             OnPropertyChanged(nameof(SelectedSectorModifierDesc));
             OnPropertyChanged(nameof(CanJumpToSelectedSector));
+            OnPropertyChanged(nameof(CanTeleportToSelectedSector));
             OnPropertyChanged(nameof(CannotJumpSelectedSector));
             OnPropertyChanged(nameof(SelectedSectorScoutStatusText));
             OnPropertyChanged(nameof(ShowMapFirstTimeHint));
@@ -1041,7 +1075,7 @@ namespace SpaceInvaders.ViewModels
             SyncScoreImmediate();
             _lastRunIsNewRecord = false;
 
-            if (!IsTutorial && !_startedFromDebug && Director.Score > 0)
+            if (!IsTutorial && !_startedFromDebug && !_isDevModifiedRun && Director.Score > 0)
             {
                 _lastRunIsNewRecord = await _persistence.RecordRunScoreAsync(
                     _scoreService,
@@ -1056,6 +1090,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(GameOverTitleColorHex));
             IsGameOver = true;
             NotifyExpeditionProperties();
+            NotifyDevProperties();
         }
 
         private void HandleDialogChanged(string key, SlideMood mood)
@@ -1094,7 +1129,7 @@ namespace SpaceInvaders.ViewModels
             SyncScoreImmediate();
             _lastRunIsNewRecord = false;
 
-            if (!IsTutorial && !_startedFromDebug && Director.Score > 0)
+            if (!IsTutorial && !_startedFromDebug && !_isDevModifiedRun && Director.Score > 0)
             {
                 _lastRunIsNewRecord = await _persistence.RecordRunScoreAsync(
                     _scoreService,
@@ -1108,6 +1143,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(GameOverTitleColorHex));
             IsGameOver = true;
             NotifyExpeditionProperties();
+            NotifyDevProperties();
         }
 
         private void OnPausePressed()
@@ -1167,6 +1203,7 @@ namespace SpaceInvaders.ViewModels
             ResetUiStateForLaunch(startedFromDebug: false);
 
             Director.Reset(Player, IsTutorial);
+            ApplyDevShipSettings(live: false);
             if (!IsTutorial && Director.Expedition.IsActive)
             {
                 Renderer.SetZoneTheme(Director.Expedition.CurrentZone, immediate: true);
@@ -1190,6 +1227,7 @@ namespace SpaceInvaders.ViewModels
             ResetUiStateForLaunch(startedFromDebug: true);
 
             Director.DebugJumpTo(moment, Player);
+            ApplyDevShipSettings(live: false);
 
             if (moment == DebugMoment.TutorialCompleted)
             {
@@ -1212,6 +1250,7 @@ namespace SpaceInvaders.ViewModels
             ResetUiStateForLaunch(startedFromDebug: true);
 
             Director.StartEndlessWaveForDebug(Player, waveNumber, seed, forcedFormation);
+            ApplyDevShipSettings(live: false);
             SyncScoreImmediate();
             NotifyTopHudProperties();
             NotifyExpeditionProperties();
@@ -1238,6 +1277,7 @@ namespace SpaceInvaders.ViewModels
                 EnsureMapOpenedIfNeeded(force: true);
             }
 
+            ApplyDevShipSettings(live: false);
             Renderer.SetZoneTheme(Director.Expedition.CurrentZone, immediate: true);
             SyncScoreImmediate();
             NotifyExpeditionProperties();
@@ -1250,6 +1290,7 @@ namespace SpaceInvaders.ViewModels
         {
             _startedFromDebug = startedFromDebug;
             _lastRunIsNewRecord = false;
+            _isDevModifiedRun = false;
             _isRunExtracted = false;
             _isMapLegendVisible = false;
             _isBuffListVisible = false;
@@ -1294,6 +1335,177 @@ namespace SpaceInvaders.ViewModels
 
         public void SetEngineUpgradeLevel(int level) => _flight.SetEngineUpgradeLevel(Player, level);
         public void SetPlayerMaxSpeed(double speed) => _flight.SetMaxSpeed(Player, speed);
+
+        // Настройки разработчика действуют только при включённом режиме и (в обучении) явном разрешении
+        public bool IsDevSettingsActive =>
+            DebugSettings.Enabled && (!IsTutorial || DebugSettings.ApplyDevSettingsInTutorial);
+
+        public void MarkDevModified()
+        {
+            if (_isDevModifiedRun) return;
+            _isDevModifiedRun = true;
+            OnPropertyChanged(nameof(IsDevModifiedRun));
+            OnPropertyChanged(nameof(IsDevRunBadgeVisible));
+            OnPropertyChanged(nameof(ShowDevHudBadge));
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        // Применяет ручной корабль, усиления и спрайт: при старте забега и «на лету» из паузы
+        public void ApplyDevShipSettings(bool live, bool markModified = true)
+        {
+            bool active = IsDevSettingsActive;
+            bool custom = active && DevShipSettings.IsCustomShipEnabled;
+            var profile = _activeShipProfile;
+            double oldMaxHp = Math.Max(1, Player.MaxHp);
+            double oldMaxShield = Math.Max(1, Player.MaxShield);
+            double hpRatio = Math.Max(0, Math.Min(1, Player.Hp / oldMaxHp));
+            double shieldRatio = Math.Max(0, Math.Min(1, Player.Shield / oldMaxShield));
+            bool hpFull = Player.Hp >= oldMaxHp - 0.01;
+            bool shieldFull = Player.Shield >= oldMaxShield - 0.01;
+
+            double maxHp = custom ? Math.Max(50, DevShipSettings.MaxHp) : profile.MaxHp;
+            double maxShield = custom ? Math.Max(0, DevShipSettings.MaxShield) : profile.MaxShield;
+            double regenDelay = custom
+                ? Math.Max(0, DevShipSettings.ShieldRegenDelay)
+                : BalanceService.Current.Config.Timings.ShieldRegenDelaySeconds;
+            double regenRate = custom ? Math.Max(1, DevShipSettings.ShieldRegenRate) : Player.ShieldRegenRate;
+            double speed = custom ? Math.Max(20, DevShipSettings.Speed) : profile.BaseSpeed;
+            int engineLevel = custom ? DevShipSettings.EngineLevel : profile.EngineUpgradeLevel;
+
+            Player.MaxHp = maxHp;
+            Player.MaxShield = maxShield;
+            Player.ShieldRegenDelay = regenDelay > 0 ? regenDelay : 2.5;
+            Player.ShieldRegenRate = regenRate;
+            Player.Hp = live && !hpFull ? Math.Min(maxHp, Math.Max(1, maxHp * hpRatio)) : maxHp;
+            Player.Shield = live && !shieldFull ? Math.Min(maxShield, maxShield * shieldRatio) : maxShield;
+
+            _flight.SetEngineUpgradeLevel(Player, engineLevel);
+            _flight.SetMaxSpeed(Player, speed);
+
+            string sprite = custom
+                ? (DevShipSettings.BaseShip == DevShipBase.Vanguard ? "player_ship_2.png" : "player_ship_1.png")
+                : profile.Sprite;
+            Renderer.SetShipSprite(sprite);
+
+            var world = Director.World;
+            world.ResetPlayerWeaponOverrides();
+            if (custom)
+            {
+                world.PlayerBarrels = DevShipSettings.Barrels;
+                world.PlayerFireCooldownSeconds = DevShipSettings.FireCooldownSeconds;
+                world.PlayerBaseBulletDamage = DevShipSettings.BulletDamage;
+                world.PlayerBulletSpeed = -Math.Abs(DevShipSettings.BulletSpeed);
+                world.PlayerBulletWidth = profile.BulletWidth;
+                world.PlayerBulletHeight = profile.BulletHeight;
+            }
+
+            Director.Expedition.SetPlayerBaseline(maxHp, maxShield, speed, Player.ShieldRegenDelay);
+            int[] stacks = new int[RunBuffInventory.BuffTypeCount];
+            if (active)
+            {
+                for (int i = 0; i < stacks.Length; i++) stacks[i] = DevShipSettings.GetBuffStacks(i);
+            }
+            Director.Expedition.ApplyCustomBuffStacks(stacks, Player, world);
+
+            if (!live)
+            {
+                Player.Hp = Player.MaxHp;
+                Player.Shield = Player.MaxShield;
+            }
+
+            ApplyDevCheatsToRuntime();
+            if (active && markModified && (custom || HasAnyBuffStacks(stacks) || DebugSettings.GodMode || DebugSettings.OneShotMode))
+            {
+                MarkDevModified();
+            }
+
+            NotifyDevProperties();
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        private static bool HasAnyBuffStacks(int[] stacks)
+        {
+            if (stacks == null) return false;
+            for (int i = 0; i < stacks.Length; i++)
+            {
+                if (stacks[i] > 0) return true;
+            }
+            return false;
+        }
+
+        // Бессмертие и ваншот-режим, а также снятие читов при выключении режима разработчика
+        public void ApplyDevCheatsToRuntime()
+        {
+            bool active = IsDevSettingsActive;
+            Player.IsGodMode = active && DebugSettings.GodMode;
+            Director.World.PlayerCheatDamageMultiplier = active && DebugSettings.OneShotMode ? 10.0 : 1.0;
+            if (active && (DebugSettings.GodMode || DebugSettings.OneShotMode)) MarkDevModified();
+            OnPropertyChanged(nameof(IsFreeMapTeleportActive));
+            OnPropertyChanged(nameof(CanTeleportToSelectedSector));
+            OnPropertyChanged(nameof(CannotJumpSelectedSector));
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        public void NotifyDevProperties()
+        {
+            OnPropertyChanged(nameof(IsDevModifiedRun));
+            OnPropertyChanged(nameof(IsDevRunBadgeVisible));
+            OnPropertyChanged(nameof(ShowDevHudBadge));
+            OnPropertyChanged(nameof(IsFreeMapTeleportActive));
+            OnPropertyChanged(nameof(CanTeleportToSelectedSector));
+            OnPropertyChanged(nameof(CannotJumpSelectedSector));
+        }
+
+        // Мгновенные действия из паузы
+        public void DebugRepairPlayer()
+        {
+            Player.Hp = Player.MaxHp;
+            Player.Shield = Player.MaxShield;
+            Player.ShieldsFried = false;
+            Player.WeaponsFried = false;
+            Player.TimeSinceLastHit = 999;
+            ApplyDevCheatsToRuntime();
+            MarkDevModified();
+            NotifyDevProperties();
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        public bool DebugSkipWave()
+        {
+            if (!IsDevSettingsActive || !IsExpeditionActive || Director.Expedition.Phase != ExpeditionPhase.Combat) return false;
+            Director.Expedition.DebugSkipCurrentWave(Director.World, Director.ArcadeDirector, Player);
+            MarkDevModified();
+            SyncScoreImmediate();
+            NotifyExpeditionProperties();
+            return true;
+        }
+
+        public bool DebugExitToSectorMap()
+        {
+            if (!IsDevSettingsActive || !IsExpeditionActive) return false;
+            bool ok = Director.Expedition.DebugExitToSectorMap(Director.World);
+            if (ok)
+            {
+                MarkDevModified();
+                IsPaused = false;
+                SyncScoreImmediate();
+                NotifyExpeditionProperties();
+            }
+            return ok;
+        }
+
+        public bool DebugSummonBuffChoice()
+        {
+            if (!IsDevSettingsActive || !IsExpeditionActive || Director.Expedition.Phase != ExpeditionPhase.Combat) return false;
+            bool ok = Director.Expedition.DebugGrantBuffChoice(Player, Director.World);
+            if (ok)
+            {
+                MarkDevModified();
+                IsPaused = false;
+                NotifyExpeditionProperties();
+            }
+            return ok;
+        }
 
         public void StartArrivalAnimation()
         {

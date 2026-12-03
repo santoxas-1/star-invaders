@@ -932,6 +932,12 @@
     <value>No local scores yet.
 Play endless mode!</value>
   </data>
+  <data name="Debug_TabShip" xml:space="preserve">
+    <value>Ship</value>
+  </data>
+  <data name="Debug_TabCheats" xml:space="preserve">
+    <value>Cheats</value>
+  </data>
   <data name="Debug_TabTutorial" xml:space="preserve">
     <value>Tutorial</value>
   </data>
@@ -1262,5 +1268,173 @@ Your personal scores are saved in My Records.</value>
   </data>
   <data name="Debug_OpenLoop2" xml:space="preserve">
     <value>NEW LOOP (21+)</value>
+  </data>
+  <data name="Debug_ShipSection" xml:space="preserve">
+    <value>SHIP</value>
+  </data>
+  <data name="Debug_ShipBase" xml:space="preserve">
+    <value>Base ship</value>
+  </data>
+  <data name="Debug_ShipSwift" xml:space="preserve">
+    <value>Swift-1</value>
+  </data>
+  <data name="Debug_ShipVanguard" xml:space="preserve">
+    <value>Vanguard</value>
+  </data>
+  <data name="Debug_ShipPresets" xml:space="preserve">
+    <value>Quick presets</value>
+  </data>
+  <data name="Debug_ShipPresetSwift" xml:space="preserve">
+    <value>Swift-1 stock</value>
+  </data>
+  <data name="Debug_ShipPresetVanguard" xml:space="preserve">
+    <value>Vanguard stock</value>
+  </data>
+  <data name="Debug_ShipPresetMax" xml:space="preserve">
+    <value>Max upgrade lvl 5</value>
+  </data>
+  <data name="Debug_ShipPresetReset" xml:space="preserve">
+    <value>Reset to stock</value>
+  </data>
+  <data name="Debug_ShipBarrels" xml:space="preserve">
+    <value>Barrel count</value>
+  </data>
+  <data name="Debug_ShipReset" xml:space="preserve">
+    <value>Reset ship</value>
+  </data>
+  <data name="Debug_ResetAll" xml:space="preserve">
+    <value>Full settings reset</value>
+  </data>
+  <data name="Debug_CheatsSection" xml:space="preserve">
+    <value>CHEATS</value>
+  </data>
+  <data name="Debug_CheatGod" xml:space="preserve">
+    <value>God mode</value>
+  </data>
+  <data name="Debug_CheatGodNote" xml:space="preserve">
+    <value>The ship takes no damage.</value>
+  </data>
+  <data name="Debug_CheatOneShot" xml:space="preserve">
+    <value>One-shot mode (damage ×10)</value>
+  </data>
+  <data name="Debug_CheatOneShotNote" xml:space="preserve">
+    <value>Bullet damage is multiplied by 10.</value>
+  </data>
+  <data name="Debug_CheatTeleport" xml:space="preserve">
+    <value>Free teleport across the sector map</value>
+  </data>
+  <data name="Debug_CheatTeleportNote" xml:space="preserve">
+    <value>Adds a button to jump to any sector from the map.</value>
+  </data>
+  <data name="Debug_CheatTutorial" xml:space="preserve">
+    <value>Apply ship settings and cheats in the tutorial</value>
+  </data>
+  <data name="Debug_CheatTutorialNote" xml:space="preserve">
+    <value>Off by default: the tutorial uses the stock ship.</value>
+  </data>
+  <data name="Debug_CheatsDevWarning" xml:space="preserve">
+    <value>Ship edits and cheats mark the run as DEV: scores are not submitted.</value>
+  </data>
+  <data name="Debug_QuickActionsSection" xml:space="preserve">
+    <value>QUICK ACTIONS</value>
+  </data>
+  <data name="Debug_QuickActionsMainMenu" xml:space="preserve">
+    <value>Quick actions are available only from the in-battle pause menu.</value>
+  </data>
+  <data name="Debug_QuickActionsPause" xml:space="preserve">
+    <value>Actions apply immediately without restarting the battle.</value>
+  </data>
+  <data name="Debug_QuickRepair" xml:space="preserve">
+    <value>Repair hull and shield to 100%</value>
+  </data>
+  <data name="Debug_QuickSkipWave" xml:space="preserve">
+    <value>Skip wave</value>
+  </data>
+  <data name="Debug_QuickExitMap" xml:space="preserve">
+    <value>Return to sector map</value>
+  </data>
+  <data name="Debug_QuickBuff" xml:space="preserve">
+    <value>Open upgrade choice</value>
+  </data>
+  <data name="Debug_QuickRepaired" xml:space="preserve">
+    <value>Hull and shield restored to 100%.</value>
+  </data>
+  <data name="Debug_QuickUnavailable" xml:space="preserve">
+    <value>This action is not available right now.</value>
+  </data>
+  <data name="Debug_QuickBuffFull" xml:space="preserve">
+    <value>All upgrades are already maxed.</value>
+  </data>
+  <data name="Debug_ResetDone" xml:space="preserve">
+    <value>All developer settings were reset.</value>
+  </data>
+  <data name="Debug_Badge" xml:space="preserve">
+    <value>DEV</value>
+  </data>
+  <data name="Debug_ShipModeCustom" xml:space="preserve">
+    <value>Manual tuning enabled</value>
+  </data>
+  <data name="Debug_ShipModeStock" xml:space="preserve">
+    <value>Stock ship</value>
+  </data>
+  <data name="Debug_ShipMaxHp" xml:space="preserve">
+    <value>Hull strength</value>
+  </data>
+  <data name="Debug_ShipMaxShield" xml:space="preserve">
+    <value>Shield strength</value>
+  </data>
+  <data name="Debug_ShipRegenDelay" xml:space="preserve">
+    <value>Shield regen delay</value>
+  </data>
+  <data name="Debug_ShipRegenRate" xml:space="preserve">
+    <value>Shield regen rate</value>
+  </data>
+  <data name="Debug_ShipEngine" xml:space="preserve">
+    <value>Engine level</value>
+  </data>
+  <data name="Debug_ShipSpeed" xml:space="preserve">
+    <value>Flight speed</value>
+  </data>
+  <data name="Debug_ShipDamage" xml:space="preserve">
+    <value>Bullet damage</value>
+  </data>
+  <data name="Debug_ShipShotsPerSecond" xml:space="preserve">
+    <value>Shots per second</value>
+  </data>
+  <data name="Debug_ShipCooldown" xml:space="preserve">
+    <value>Shot cooldown</value>
+  </data>
+  <data name="Debug_ShipBulletSpeed" xml:space="preserve">
+    <value>Bullet speed</value>
+  </data>
+  <data name="Debug_ShipCooldownFormat" xml:space="preserve">
+    <value>Shot cooldown: {0:0.00} s</value>
+  </data>
+  <data name="Debug_BuffFireRate" xml:space="preserve">
+    <value>Upgrade: fire rate</value>
+  </data>
+  <data name="Debug_BuffDamage" xml:space="preserve">
+    <value>Upgrade: damage</value>
+  </data>
+  <data name="Debug_BuffShield" xml:space="preserve">
+    <value>Upgrade: shield</value>
+  </data>
+  <data name="Debug_BuffSpeed" xml:space="preserve">
+    <value>Upgrade: engine</value>
+  </data>
+  <data name="Debug_BuffHull" xml:space="preserve">
+    <value>Upgrade: hull</value>
+  </data>
+  <data name="Debug_BuffStacks" xml:space="preserve">
+    <value>lvl</value>
+  </data>
+  <data name="Dev_Badge" xml:space="preserve">
+    <value>DEV</value>
+  </data>
+  <data name="Dev_PauseBadge" xml:space="preserve">
+    <value>DEVELOPER MODE: SCORE WILL NOT BE SAVED</value>
+  </data>
+  <data name="Dev_TeleportButton" xml:space="preserve">
+    <value>DEV: TELEPORT TO SECTOR</value>
   </data>
 </root>

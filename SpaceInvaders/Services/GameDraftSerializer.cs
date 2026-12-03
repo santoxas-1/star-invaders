@@ -78,6 +78,9 @@ namespace SpaceInvaders.Services
 
         // Поля схемы v7: Галактическая карта секторов и усиления экспедиции
         [DataMember] public SectorExpeditionDraftDto Expedition { get; set; }
+
+        // Поле схемы v8: забег изменён настройками разработчика, рекорды не отправляются
+        [DataMember] public bool IsDevModifiedRun { get; set; }
     }
 
     [DataContract]
@@ -314,6 +317,11 @@ namespace SpaceInvaders.Services
                     MigrateV6ToV7(payload);
                 }
 
+                if (payload.SchemaVersion == 7)
+                {
+                    MigrateV7ToV8(payload);
+                }
+
                 if (!ValidatePayload(payload))
                 {
                     payload = null;
@@ -482,6 +490,13 @@ namespace SpaceInvaders.Services
 
         private static void MigrateV6ToV7(GameDraftPayload payload)
         {
+            payload.SchemaVersion = 7;
+        }
+
+        // В v8 добавлен только флаг DEV-забега; старые черновики считаются честными
+        private static void MigrateV7ToV8(GameDraftPayload payload)
+        {
+            payload.IsDevModifiedRun = false;
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
         }
 
