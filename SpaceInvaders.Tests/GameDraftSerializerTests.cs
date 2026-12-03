@@ -326,8 +326,8 @@ namespace SpaceInvaders.Tests
             Assert.IsFalse(restored.Enemies[1].IsSquadLeader, "Extra v5 leaders must be cleared to enforce single-leader invariant.");
             Assert.AreEqual(1, restored.Enemies[1].SquadId, "Migrated v5 wingmen must share normalized SquadId with the single Commander.");
             Assert.IsFalse(restored.Enemies[2].IsLoopFlyer, "Legacy IsLoopFlyer must be safely converted back to normal patrol.");
-            Assert.AreEqual((int)ScoutSwoopKind.SingleArc, restored.Enemies[3].SwoopKind, "Legacy IsSwooping must map to SingleArc.");
-            Assert.AreEqual(1, restored.Enemies[3].SwoopShotCount);
+            Assert.AreEqual((int)ScoutSwoopKind.None, restored.Enemies[3].SwoopKind, "Legacy IsSwooping must be cleared back to normal patrol.");
+            Assert.IsFalse(restored.Enemies[3].IsSwooping);
         }
     }
 }

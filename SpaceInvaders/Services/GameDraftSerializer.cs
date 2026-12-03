@@ -403,21 +403,17 @@ namespace SpaceInvaders.Services
                         maxDisrupt = e.DisruptTimer;
                     }
 
-                    if (e.IsLoopFlyer)
+                    if (e.IsLoopFlyer || e.IsSwooping || e.SwoopKind != (int)ScoutSwoopKind.None)
                     {
-                        // Устаревших постоянных LoopFlyer безопасно возвращаем в обычный патруль
+                        // Устаревших пролётчиков и отменённые вылазки безопасно возвращаем в обычный патруль
                         e.IsLoopFlyer = false;
                         e.IsSwooping = false;
                         e.SwoopKind = (int)ScoutSwoopKind.None;
+                        e.SwoopTimer = 0.0;
+                        e.SwoopShotCount = 0;
+                        e.SwoopPairId = 0;
                         if (e.HomeX <= 0) e.HomeX = e.X;
                         if (e.HomeY <= 0) e.HomeY = e.TargetY > 0 ? e.TargetY : 160.0;
-                    }
-                    else if (e.IsSwooping && e.SwoopKind == (int)ScoutSwoopKind.None)
-                    {
-                        e.SwoopKind = (int)ScoutSwoopKind.SingleArc;
-                        e.SwoopShotCount = e.SwoopShotFired ? 1 : 0;
-                        e.ReturnHomeX = e.HomeX > 0 ? e.HomeX : e.TargetX;
-                        e.ReturnHomeY = e.HomeY > 0 ? e.HomeY : e.TargetY;
                     }
 
                     if ((EnemyBehaviorState)e.BehaviorState == EnemyBehaviorState.Entering && e.EntryDuration <= 0.0)

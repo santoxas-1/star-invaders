@@ -309,7 +309,7 @@ namespace SpaceInvaders.Services
         {
             double arenaCenter = GameConfig.VirtualWidth * 0.5 - width * 0.5;
             bool isLeft = homeX < arenaCenter;
-            double duration = 0.95 + (index % 4) * 0.10;
+            double duration = 1.45 + (index % 4) * 0.10;
             double startX;
             double startY;
             double ctrlX;
@@ -318,27 +318,27 @@ namespace SpaceInvaders.Services
             if (entryPattern == 0)
             {
                 // Симметричный веер с левого и правого верхних углов к флангам
-                startX = isLeft ? (-24.0 - row * 10.0) : (GameConfig.VirtualWidth + 24.0 - width + row * 10.0);
-                startY = -36.0 - (index % 7) * 16.0;
-                ctrlX = startX + (homeX - startX) * 0.38;
-                ctrlY = homeY + 24.0;
+                startX = isLeft ? (-18.0 - row * 6.0) : (GameConfig.VirtualWidth + 18.0 - width + row * 6.0);
+                startY = -28.0 - (index % 5) * 10.0;
+                ctrlX = startX + (homeX - startX) * 0.42;
+                ctrlY = homeY + 18.0;
             }
             else if (entryPattern == 1)
             {
                 // Мягкая дуга из верхнего центра к краям
-                startX = arenaCenter + (homeX - arenaCenter) * 0.22;
-                startY = -44.0 - index * 12.0;
-                double outward = isLeft ? -28.0 : 28.0;
-                ctrlX = BattleWorld.ClampX(homeX + outward, width, 14);
+                startX = arenaCenter + (homeX - arenaCenter) * 0.25;
+                startY = -32.0 - (index % 5) * 9.0;
+                double outward = isLeft ? -22.0 : 22.0;
+                ctrlX = BattleWorld.ClampX(homeX + outward, width, 16);
                 ctrlY = (startY + homeY) * 0.55;
             }
             else
             {
                 // Косой заход с одного верхнего фланга
-                startX = obliqueSide < 0 ? (-28.0 - (index % 3) * 10.0) : (GameConfig.VirtualWidth + 28.0 - width + (index % 3) * 10.0);
-                startY = -38.0 - index * 13.0;
-                ctrlX = (startX + homeX) * 0.5;
-                ctrlY = homeY + 18.0;
+                startX = obliqueSide < 0 ? (-20.0 - (index % 3) * 6.0) : (GameConfig.VirtualWidth + 20.0 - width + (index % 3) * 6.0);
+                startY = -28.0 - (index % 5) * 9.0;
+                ctrlX = (startX + homeX) * 0.52;
+                ctrlY = homeY + 14.0;
             }
 
             scout.ConfigureEntryArc(startX, startY, ctrlX, ctrlY, duration);

@@ -2,7 +2,7 @@
 
 <!-- AUTO-DOCS:START status-meta -->
 **Текущая версия:** **v0.6028** (`version.json`: `chat=6, build=28`, `versionCode=60028`)  
-**Схема `GameDraft`:** `v6` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **112** (16 файлов)
+**Схема `GameDraft`:** `v6` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **111** (16 файлов)
 <!-- AUTO-DOCS:END -->
 **Текущий этап:** Завершена веха **`v0.65`** и цикл глубокой полировки **`v0.6x`** (`v0.605`–`v0.6028`): в `v0.6025`–`v0.6028` переработан ИИ существующих врагов (`ScoutEnemy` — «Умный автономный рой»: плавные влёты по дугам/веером, крен корпуса и разворот носа на цель перед угловым выстрелом, единый хрупкий Командир с `3`-й волны со слаженными волнами огня и `3.0 с` двухфазным замешательством при гибели, событийные перестроения строя и единый автономный планировщик 3 видов фланговых вылазок в верхней половине поля — дуга, парные «клещи» с безопасным коридором `>= 76 px` и периодическая «восьмёрка»; `DiverEnemy` — плавный патруль без скачков, 2-цветный луч до низа экрана, безопасный возврат без телепорта; крупные волны до `14` Разведчиков + `4` Камикадзе + `2` подкрепления, без отдачи игрока и с временным 2-пушечным «Авангардом» для тестов).
 
@@ -18,7 +18,7 @@
 | Управление и черновик `GameDraft` | ✅ готово | Потокобезопасный `DatabaseService` (`SemaphoreSlim`), выбор «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; `GameDraft` (`Id=1/2`) с мягкой миграцией `v1..v5 → v6` и автоочисткой битых схем + кнопка «Начать заново» в паузе |
 | Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (LootLocker), `SettingsPage`, `AboutPage`, `DebugMenuPage` (включая тестер волн/формаций/seed), `DebugTutorialPage` (17 чекпоинтов), `UpdatePromptPage`, `AppThemeBinding` + `CultureInfo` |
 <!-- AUTO-DOCS:START status-tests -->
-| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 112 MSTest-тестов (`net8.0`, 16 файлов): `ArcadeWaveAndAiTests` (29), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (8), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `TzClosureTests` (9), `UiRedesignTests` (12), `UpdateServiceTests` (13) |
+| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 111 MSTest-тестов (`net8.0`, 16 файлов): `ArcadeWaveAndAiTests` (28), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (8), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `TzClosureTests` (9), `UiRedesignTests` (12), `UpdateServiceTests` (13) |
 <!-- AUTO-DOCS:END -->
 | Звук и виброотклик | ⬜ перенесено в `v0.8` | По согласованию с пользователем на этапе `v0.65` игра остаётся без звука; озвучка, эмбиент и опциональный виброотклик 15–30 мс запланированы на `v0.8` |
 

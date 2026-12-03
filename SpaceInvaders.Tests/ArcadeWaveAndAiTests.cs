@@ -463,13 +463,13 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void ScoutEnemy_Wave3Plus_PerformsFlankSwoopAndReturnsHome()
+        public void ScoutEnemy_Wave3Plus_DoesNotLaunchSwoopsAndResetsLegacySwoopToPatrol()
         {
-            // Arrange: нужно >= 3 живых Разведчиков (при <= 2 вылазки не запускаются)
-            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 3 };
+            // Arrange: вылазки-облёты отключены по решению пользователя
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 5 };
             world.SetSeed(1234UL);
             var player = new Player(149, 480, 62, 44, 195);
-            world.EnemyAi.OnWaveStarted(4, waveNumber: 3, formation: WaveFormationType.Line, waveHasLeader: false, rng: world.Rng);
+            world.EnemyAi.OnWaveStarted(4, waveNumber: 5, formation: WaveFormationType.Line, waveHasLeader: false, rng: world.Rng);
 
             var left = new ScoutEnemy(0, 0, 56, 140, 36, 34, 25, 40)
             {
@@ -479,27 +479,7 @@ namespace SpaceInvaders.Tests
                 TargetX = 56,
                 TargetY = 140,
                 ShootTimer = 10.0,
-                AiTier = 2
-            };
-            var mid1 = new ScoutEnemy(0, 1, 130, 140, 36, 34, 25, 40)
-            {
-                BehaviorState = EnemyBehaviorState.Patrol,
-                HomeX = 130,
-                HomeY = 140,
-                TargetX = 130,
-                TargetY = 140,
-                ShootTimer = 10.0,
-                AiTier = 2
-            };
-            var mid2 = new ScoutEnemy(0, 2, 200, 140, 36, 34, 25, 40)
-            {
-                BehaviorState = EnemyBehaviorState.Patrol,
-                HomeX = 200,
-                HomeY = 140,
-                TargetX = 200,
-                TargetY = 140,
-                ShootTimer = 10.0,
-                AiTier = 2
+                AiTier = 3
             };
             var right = new ScoutEnemy(0, 3, 272, 140, 36, 34, 25, 40)
             {
@@ -509,34 +489,21 @@ namespace SpaceInvaders.Tests
                 TargetX = 272,
                 TargetY = 140,
                 ShootTimer = 10.0,
-                AiTier = 2
+                AiTier = 3
             };
             world.AddEnemy(left);
-            world.AddEnemy(mid1);
-            world.AddEnemy(mid2);
             world.AddEnemy(right);
 
-            // Act: запускаем одиночную дугу-вылазку
-            bool launched = world.EnemyAi.TryLaunchNextSwoop(world, ScoutSwoopKind.SingleArc);
-            Assert.IsTrue(launched, "SingleArc swoop should launch with >= 3 scouts.");
+            // Act & Assert: ни принудительный запуск, ни долгий бой не переводят Разведчиков в вылазку
+            Assert.IsFalse(world.EnemyAi.TryLaunchNextSwoop(world, ScoutSwoopKind.SingleArc));
+            Assert.IsFalse(world.EnemyAi.TryLaunchNextSwoop(world, ScoutSwoopKind.PairedPincer));
+            Assert.IsFalse(world.EnemyAi.TryLaunchNextSwoop(world, ScoutSwoopKind.FigureEight));
 
-            ScoutEnemy swooper = left.IsSwooping ? left : right;
-            Assert.IsTrue(swooper.IsSwooping, "A flank scout must be selected for SingleArc.");
-            Assert.AreEqual(ScoutSwoopKind.SingleArc, swooper.SwoopKind);
-
-            double maxYSeen = swooper.Y;
-            for (int i = 0; i < 80 && swooper.IsSwooping; i++)
-            {
-                world.EnemyAi.Step(0.05, world);
-                swooper.Update(world, player, 0.05);
-                if (swooper.Y > maxYSeen) maxYSeen = swooper.Y;
-            }
-
-            // Assert
-            Assert.IsFalse(swooper.IsSwooping, "SingleArc swoop should finish cleanly and return to patrol.");
-            Assert.IsTrue(maxYSeen > 190.0 && maxYSeen + swooper.Height <= EnemyAiCoordinator.ScoutMaxSwoopBottomY + 0.5,
-                $"SingleArc must dip noticeably while staying strictly in upper half Y <= 278 (peak bottom={maxYSeen + swooper.Height}).");
-            Assert.IsTrue(world.Bullets.Count >= 1 || swooper.PreFireTimer > 0, "SingleArc swooper should fire 1 aimed shot mid-arc.");
+            // Если дрон оказался со старым флагом IsSwooping (например, из старого сохранения), Update мягко сбрасывает его в строй
+            left.StartSwoop(ScoutSwoopKind.SingleArc, 2.5, 1.0, 56, 140, 0);
+            world.EnemyAi.Step(0.05, world);
+            left.Update(world, player, 0.05);
+            Assert.IsFalse(left.IsSwooping, "Legacy swoop flag must reset smoothly back to patrol.");
         }
 
         [TestMethod]
@@ -607,7 +574,7 @@ namespace SpaceInvaders.Tests
                 Assert.IsFalse(world.EnemyAi.WaveHasLeader, $"Wave {wave} must not have a Commander.");
 
                 bool sawCurvedEntry = false;
-                for (int step = 0; step < 60; step++)
+                for (int step = 0; step < 90; step++)
                 {
                     world.EnemyAi.Step(0.05, world);
                     for (int i = 0; i < world.Enemies.Count; i++)
@@ -624,7 +591,7 @@ namespace SpaceInvaders.Tests
 
                 Assert.IsTrue(sawCurvedEntry, $"Wave {wave} endless scouts should enter along curved arcs.");
 
-                // Проверяем отсутствие waveBreath и вылазок/перестроений в первые 5 секунд патруля
+                // Проверяем отсутствие waveBreath и вылазок/перестроений в первые 4 секунды патруля
                 var firstScout = world.Enemies[0] as ScoutEnemy;
                 Assert.IsNotNull(firstScout);
                 Assert.AreEqual(EnemyBehaviorState.Patrol, firstScout.BehaviorState);
@@ -650,9 +617,9 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void ScoutEnemy_PreFireOnTier2Plus_RotatesNoseTowardAimAngleAndFiresAlongIt()
+        public void ScoutEnemy_PreFireOnTier2Plus_DoesNotRotateShip_WhileDiverStillRotates()
         {
-            // Arrange: игрок справа от разведчика на волне 5 (Tier 3, maxDeg = 14)
+            // Arrange: игрок справа от разведчика на волне 5 (Tier 3) — Разведчик целится пулей, но корпус НЕ крутит
             var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 5 };
             var player = new Player(260, 480, 62, 44, 195);
             var scout = new ScoutEnemy(0, 0, 80, 140, 36, 34, 25, 40)
@@ -665,28 +632,42 @@ namespace SpaceInvaders.Tests
                 ShootTimer = 0.01,
                 AiTier = 3
             };
+            var diver = new DiverEnemy(1, 200, 180, 28, 42, 40, 25)
+            {
+                BehaviorState = EnemyBehaviorState.Patrol,
+                HomeX = 200,
+                HomeY = 180,
+                TargetX = 200,
+                TargetY = 180,
+                StateTimer = 0.01,
+                AiTier = 3
+            };
             world.AddEnemy(scout);
+            world.AddEnemy(diver);
 
-            // Act: запуск предвыстрельной фазы и поворот носа к цели
+            // Act: запуск предвыстрельной фазы у Разведчика и телеграфа у Камикадзе
             for (int i = 0; i < 4; i++)
             {
+                world.EnemyAi.Step(0.04, world);
                 scout.Update(world, player, 0.04);
+                diver.Update(world, player, 0.04);
             }
 
-            Assert.IsTrue(scout.PreFireTimer > 0, "Scout should still be in pre-fire telegraph.");
-            Assert.IsTrue(scout.AimAngleDegrees > 5.0, $"Aim angle toward right-side player should be positive, got {scout.AimAngleDegrees}.");
-            Assert.IsTrue(scout.RotationAngle < -2.0, $"Nose rotation toward right-side player must be negative in screen space, got {scout.RotationAngle}.");
+            Assert.IsTrue(scout.PreFireTimer > 0, "Scout should still show pre-fire muzzle charge.");
+            Assert.AreEqual(0.0, scout.RotationAngle, 0.01, "Scout must NOT rotate ship before firing.");
+            Assert.IsTrue(Math.Abs(diver.RotationAngle) > 2.0, "Kamikaze Diver must still rotate toward target during telegraph.");
 
-            // Завершаем выстрел
+            // Завершаем выстрел Разведчика
             scout.Update(world, player, 0.10);
             Assert.AreEqual(1, world.Bullets.Count);
-            Assert.IsTrue(world.Bullets[0].VelocityX > 0, "Bullet should travel toward right-side player along aimed nose direction.");
+            Assert.IsTrue(world.Bullets[0].VelocityX > 0, "Scout bullet should still travel toward right-side player on Tier 3.");
+            Assert.AreEqual(0.0, scout.RotationAngle, 0.01, "Scout must remain level after firing.");
         }
 
         [TestMethod]
-        public void ScoutSwarm_CommanderDeath_Disrupts3sCancelsReformNoSuccessor_ButNeverInterruptsOrDisablesSwoops()
+        public void ScoutSwarm_CommanderDeath_Disrupts3sSmoothlyCancelsReformNoSuccessor()
         {
-            // Arrange: волна 5 с живым Командиром, активным перестроением и активной вылазкой у отдельного дрона
+            // Arrange: волна 5 с живым Командиром и активным перестроением
             var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 5 };
             world.SetSeed(777UL);
             var player = new Player(149, 480, 62, 44, 195);
@@ -696,24 +677,29 @@ namespace SpaceInvaders.Tests
             var wing1 = new ScoutEnemy(0, 1, 90, 114, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 90, HomeY = 114, TargetX = 90, TargetY = 114, SquadId = 1, AiTier = 3, ShootTimer = 10, PreFireTimer = 0.15 };
             var wing2 = new ScoutEnemy(0, 2, 234, 114, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 234, HomeY = 114, TargetX = 234, TargetY = 114, SquadId = 1, AiTier = 3, ShootTimer = 10 };
             var wing3 = new ScoutEnemy(1, 3, 126, 158, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 126, HomeY = 158, TargetX = 126, TargetY = 158, SquadId = 1, AiTier = 3, ShootTimer = 10 };
-            var swooper = new ScoutEnemy(1, 4, 280, 158, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 280, HomeY = 158, TargetX = 280, TargetY = 158, SquadId = 1, AiTier = 3, ShootTimer = 10 };
+            var wing4 = new ScoutEnemy(1, 4, 280, 158, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 280, HomeY = 158, TargetX = 280, TargetY = 158, SquadId = 1, AiTier = 3, ShootTimer = 10 };
             world.AddEnemy(leader);
             world.AddEnemy(wing1);
             world.AddEnemy(wing2);
             world.AddEnemy(wing3);
-            world.AddEnemy(swooper);
+            world.AddEnemy(wing4);
 
             Assert.IsTrue(world.EnemyAi.TryStartFormationReform(world, WaveFormationType.VeeWedge));
             Assert.IsTrue(world.EnemyAi.IsReforming);
 
-            // Имитируем, что один дрон уже в вылазке (тестируем жёсткий инвариант независимости)
-            swooper.StartSwoop(ScoutSwoopKind.SingleArc, EnemyAiCoordinator.ScoutSingleArcDurationSeconds, -1.0, 280, 158, 0);
+            // Даём перестроению немного продвинуться, затем уничтожаем Командира
+            for (int i = 0; i < 30; i++)
+            {
+                world.EnemyAi.Step(0.02, world);
+                wing1.Update(world, player, 0.02);
+                wing2.Update(world, player, 0.02);
+            }
 
             // Act: уничтожаем Командира
             leader.IsAlive = false;
             leader.OnKilled(world);
 
-            // Assert: замешательство 3.0 с, отмена перестроения, без преемника, но активная вылазка НЕ тронута
+            // Assert: замешательство 3.0 с, отмена перестроения, без преемника и без рывка
             Assert.IsFalse(world.EnemyAi.WaveHasLeader, "Commander death must disable wave leader state with no successor.");
             Assert.AreEqual(EnemyAiCoordinator.ScoutDisruptSeconds, world.EnemyAi.LeaderDisruptRemaining, 0.001);
             Assert.IsFalse(world.EnemyAi.IsReforming, "Active reform must be cancelled when Commander dies.");
@@ -723,17 +709,19 @@ namespace SpaceInvaders.Tests
             Assert.IsFalse(wing2.IsSquadLeader);
             Assert.IsFalse(wing3.IsSquadLeader);
 
-            // Критично: активная вылазка НЕ сброшена и НЕ замешана
-            Assert.IsTrue(swooper.IsSwooping, "Commander death must NEVER cancel an active swoop.");
-            Assert.AreEqual(0.0, swooper.DisruptTimer, 0.001, "Swooping scout must not enter disruption.");
+            double prevX = wing1.X;
+            double maxJump = 0.0;
+            for (int step = 0; step < 160; step++)
+            {
+                world.EnemyAi.Step(0.02, world);
+                wing1.Update(world, player, 0.02);
+                double jump = Math.Abs(wing1.X - prevX);
+                if (jump > maxJump) maxJump = jump;
+                prevX = wing1.X;
+                Assert.AreEqual(0.0, wing1.RotationAngle, 0.01, "Disrupted wingman must stay smooth without jerky tilting.");
+            }
 
-            // После завершения текущей вылазки и окончания замешательства новые вылазки продолжают запускаться без Командира
-            swooper.IsSwooping = false;
-            wing1.DisruptTimer = 0;
-            wing2.DisruptTimer = 0;
-            wing3.DisruptTimer = 0;
-            world.EnemyAi.SwoopPauseRemaining = 0.0;
-            Assert.IsTrue(world.EnemyAi.TryLaunchNextSwoop(world), "New swoops must still launch after Commander dies.");
+            Assert.IsTrue(maxJump < 2.5, $"Commander death disruption must be smooth with zero abrupt shoves, max 20ms delta={maxJump:F2}px.");
             Assert.IsFalse(world.EnemyAi.TryStartFormationReform(world), "Formation reforms must stay disabled without Commander.");
         }
 
@@ -745,7 +733,6 @@ namespace SpaceInvaders.Tests
             world.SetSeed(2026UL);
             var player = new Player(149, 480, 62, 44, 195);
             world.EnemyAi.OnWaveStarted(6, waveNumber: 5, formation: WaveFormationType.Line, waveHasLeader: true, rng: world.Rng);
-            world.EnemyAi.SwoopPauseRemaining = 99.0; // изолируем проверку перестроений
 
             for (int i = 0; i < 6; i++)
             {
@@ -764,10 +751,10 @@ namespace SpaceInvaders.Tests
                 });
             }
 
-            // Act 1: проматываем до триггера затянувшегося боя (~9.5 с)
+            // Act 1: проматываем 8.0 с до срабатывания и завершения 1-го перестроения (~4.8 с + 0.35 с + 2.10 с = 7.25 с)
             bool reformStarted = false;
             bool firedDuringNoFireWindow = false;
-            for (int step = 0; step < 260; step++)
+            for (int step = 0; step < 160; step++)
             {
                 int bulletsBefore = world.Bullets.Count;
                 world.EnemyAi.Step(0.05, world);
@@ -780,6 +767,7 @@ namespace SpaceInvaders.Tests
                     {
                         if (inNoFire) s.ShootTimer = 0.0;
                         s.Update(world, player, 0.05);
+                        Assert.AreEqual(0.0, s.RotationAngle, 0.01, "Scouts must stay level during reform without jerky tilt.");
                     }
                 }
 
@@ -793,7 +781,7 @@ namespace SpaceInvaders.Tests
                 }
             }
 
-            Assert.IsTrue(reformStarted, "Reform should trigger automatically after ~9.5s of patrol with alive Commander.");
+            Assert.IsTrue(reformStarted, "Reform should trigger automatically after ~4.8s of patrol with alive Commander.");
             Assert.IsFalse(firedDuringNoFireWindow, "Scouts must not fire during telegraph and first 0.5s of reform flight.");
             Assert.AreEqual(1, world.EnemyAi.ReformUsedCount);
             Assert.AreNotEqual(WaveFormationType.Line, world.EnemyAi.CurrentFormation);
@@ -823,7 +811,7 @@ namespace SpaceInvaders.Tests
                 AiTier = 3,
                 ShootTimer = 10.0
             };
-            reinf.ConfigureEntryArc(40, -40, 50, 120, 0.5);
+            reinf.ConfigureEntryArc(40, -40, 50, 120, 1.2);
             world.AddEnemy(reinf);
             world.EnemyAi.NotifyReinforcementSpawned();
 
@@ -831,7 +819,7 @@ namespace SpaceInvaders.Tests
             world.EnemyAi.Step(0.05, world);
             Assert.IsFalse(world.EnemyAi.IsReforming, "Reinforcement reform must wait until newcomers finish Entering.");
 
-            for (int step = 0; step < 60; step++)
+            for (int step = 0; step < 90; step++)
             {
                 world.EnemyAi.Step(0.05, world);
                 for (int i = 0; i < world.Enemies.Count; i++)
@@ -844,229 +832,138 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void ScoutSwarm_PairedPincer_SwapsFlanksKeepsSafeCorridorAndStaysAbove278()
+        public void ScoutSwarm_QuinticArcEntry_StartsSlowlyAndTransitionsSeamlesslyToPatrol()
         {
-            // Arrange
-            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 6 };
-            world.SetSeed(333UL);
-            var player = new Player(149, 480, 62, 44, 195); // center 180
-            world.EnemyAi.OnWaveStarted(4, waveNumber: 6, formation: WaveFormationType.Line, waveHasLeader: false, rng: world.Rng);
-
-            var left = new ScoutEnemy(0, 0, 48, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 48, HomeY = 130, TargetX = 48, TargetY = 130, ShootTimer = 10, AiTier = 3 };
-            var mid1 = new ScoutEnemy(0, 1, 130, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 130, HomeY = 130, TargetX = 130, TargetY = 130, ShootTimer = 10, AiTier = 3 };
-            var mid2 = new ScoutEnemy(0, 2, 194, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 194, HomeY = 130, TargetX = 194, TargetY = 130, ShootTimer = 10, AiTier = 3 };
-            var right = new ScoutEnemy(0, 3, 276, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 276, HomeY = 130, TargetX = 276, TargetY = 130, ShootTimer = 10, AiTier = 3 };
-            world.AddEnemy(left);
-            world.AddEnemy(mid1);
-            world.AddEnemy(mid2);
-            world.AddEnemy(right);
-
-            // Act
-            Assert.IsTrue(world.EnemyAi.TryLaunchNextSwoop(world, ScoutSwoopKind.PairedPincer));
-            Assert.AreEqual(ScoutSwoopKind.PairedPincer, left.SwoopKind);
-            Assert.AreEqual(ScoutSwoopKind.PairedPincer, right.SwoopKind);
-            Assert.AreEqual(left.SwoopPairId, right.SwoopPairId);
-            Assert.IsFalse(world.EnemyAi.TryLaunchNextSwoop(world), "No concurrent second swoop may launch during PairedPincer.");
-
-            double maxBottomY = 0;
-            for (int step = 0; step < 90 && (left.IsSwooping || right.IsSwooping); step++)
-            {
-                world.EnemyAi.Step(0.05, world);
-                left.Update(world, player, 0.05);
-                right.Update(world, player, 0.05);
-                maxBottomY = Math.Max(maxBottomY, Math.Max(left.Y + left.Height, right.Y + right.Height));
-            }
-
-            // Assert: обмен флангами, верхняя половина поля, ровно 2 пули и коридор >= 76 px на уровне игрока
-            Assert.IsFalse(left.IsSwooping);
-            Assert.IsFalse(right.IsSwooping);
-            Assert.AreEqual(276.0, left.HomeX, 0.5, "Left pincer scout should swap to right flank slot.");
-            Assert.AreEqual(48.0, right.HomeX, 0.5, "Right pincer scout should swap to left flank slot.");
-            Assert.IsTrue(maxBottomY <= EnemyAiCoordinator.ScoutMaxSwoopBottomY + 0.5, $"PairedPincer must stay <= 278, got {maxBottomY}.");
-            Assert.AreEqual(2, world.Bullets.Count, "PairedPincer pair must fire 1 bullet each.");
-
-            double playerCenterY = player.Y + player.Height * 0.5;
-            double impact0 = ProjectBulletCenterXAtY(world.Bullets[0], playerCenterY);
-            double impact1 = ProjectBulletCenterXAtY(world.Bullets[1], playerCenterY);
-            double clearCorridor = Math.Abs(impact1 - impact0) - world.Bullets[0].Width;
-            Assert.IsTrue(clearCorridor >= 76.0,
-                $"PairedPincer must guarantee >= 76px clear dodge corridor at player Y, got {clearCorridor:F1}px.");
-        }
-
-        [TestMethod]
-        public void ScoutSwarm_PairedPincer_Guarantees76PxCorridorAcrossEdgesHighPlayerAndMinimalFlankGap()
-        {
-            int[] waves = { 3, 5, 8 };
-            double[] playerXs = { 0.0, 149.0, 233.0, 298.0 };
-            double[] playerYs = { 300.0, 480.0 };
-
-            // Минимально допустимый разрыв флангов (150 px между центрами: leftCx = 105, rightCx = 255)
-            double leftX = 105.0 - 18.0;
-            double rightX = 255.0 - 18.0;
-
-            for (int w = 0; w < waves.Length; w++)
-            {
-                int wave = waves[w];
-                int tier = EnemyAiCoordinator.GetAiTier(wave);
-                for (int px = 0; px < playerXs.Length; px++)
-                {
-                    for (int py = 0; py < playerYs.Length; py++)
-                    {
-                        var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = wave };
-                        world.SetSeed(900UL + (ulong)(w * 31 + px * 7 + py));
-                        var player = new Player(playerXs[px], playerYs[py], 62, 44, 195);
-                        world.EnemyAi.OnWaveStarted(3, waveNumber: wave, formation: WaveFormationType.Line, waveHasLeader: false, rng: world.Rng);
-
-                        var left = new ScoutEnemy(0, 0, leftX, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = leftX, HomeY = 130, TargetX = leftX, TargetY = 130, ShootTimer = 10, AiTier = tier };
-                        var mid = new ScoutEnemy(0, 1, 162, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 162, HomeY = 130, TargetX = 162, TargetY = 130, ShootTimer = 10, AiTier = tier };
-                        var right = new ScoutEnemy(0, 2, rightX, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = rightX, HomeY = 130, TargetX = rightX, TargetY = 130, ShootTimer = 10, AiTier = tier };
-                        world.AddEnemy(left);
-                        world.AddEnemy(mid);
-                        world.AddEnemy(right);
-
-                        Assert.IsTrue(world.EnemyAi.TryLaunchNextSwoop(world, ScoutSwoopKind.PairedPincer));
-                        for (int step = 0; step < 90 && (left.IsSwooping || right.IsSwooping); step++)
-                        {
-                            world.EnemyAi.Step(0.05, world);
-                            left.Update(world, player, 0.05);
-                            right.Update(world, player, 0.05);
-                        }
-
-                        Assert.AreEqual(2, world.Bullets.Count, $"Expected 2 bullets on wave {wave}, px={playerXs[px]}, py={playerYs[py]}.");
-                        double targetY = player.Y + player.Height * 0.5;
-                        double x0 = ProjectBulletCenterXAtY(world.Bullets[0], targetY);
-                        double x1 = ProjectBulletCenterXAtY(world.Bullets[1], targetY);
-                        double clearCorridor = Math.Abs(x1 - x0) - world.Bullets[0].Width;
-                        Assert.IsTrue(clearCorridor >= 76.0,
-                            $"PairedPincer corridor violated on wave {wave}, px={playerXs[px]}, py={playerYs[py]}: {clearCorridor:F1}px < 76px.");
-                    }
-                }
-            }
-        }
-
-        [TestMethod]
-        public void ScoutSwarm_FigureEight_FiresTwoShotsStaysInUpperBeltAndReturnsToFormation()
-        {
-            // Arrange
-            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 8 };
-            world.SetSeed(808UL);
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 3 };
+            world.SetSeed(515UL);
             var player = new Player(149, 480, 62, 44, 195);
-            world.EnemyAi.OnWaveStarted(3, waveNumber: 8, formation: WaveFormationType.Line, waveHasLeader: false, rng: world.Rng);
+            world.EnemyAi.OnWaveStarted(1, waveNumber: 3, formation: WaveFormationType.Line, waveHasLeader: false, rng: world.Rng);
 
-            var s0 = new ScoutEnemy(0, 0, 52, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 52, HomeY = 130, TargetX = 52, TargetY = 130, ShootTimer = 10, AiTier = 4 };
-            var s1 = new ScoutEnemy(0, 1, 162, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 162, HomeY = 130, TargetX = 162, TargetY = 130, ShootTimer = 10, AiTier = 4 };
-            var s2 = new ScoutEnemy(0, 2, 272, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 272, HomeY = 130, TargetX = 272, TargetY = 130, ShootTimer = 10, AiTier = 4 };
-            world.AddEnemy(s0);
-            world.AddEnemy(s1);
-            world.AddEnemy(s2);
-
-            // Act
-            Assert.IsTrue(world.EnemyAi.TryLaunchNextSwoop(world, ScoutSwoopKind.FigureEight));
-            ScoutEnemy flyer = s0.IsSwooping ? s0 : s2;
-            Assert.AreEqual(ScoutSwoopKind.FigureEight, flyer.SwoopKind);
-
-            double minX = double.MaxValue;
-            double maxX = double.MinValue;
-            double maxBottomY = 0;
-
-            for (int step = 0; step < 120 && flyer.IsSwooping; step++)
+            var scout = new ScoutEnemy(0, 0, -18, -28, 36, 34, 25, 40)
             {
-                world.EnemyAi.Step(0.05, world);
-                flyer.Update(world, player, 0.05);
-                if (flyer.X < minX) minX = flyer.X;
-                if (flyer.X > maxX) maxX = flyer.X;
-                if (flyer.Y + flyer.Height > maxBottomY) maxBottomY = flyer.Y + flyer.Height;
+                BehaviorState = EnemyBehaviorState.Entering,
+                HomeX = 60,
+                HomeY = 140,
+                TargetX = 60,
+                TargetY = 140,
+                ShootTimer = 10.0,
+                AiTier = 2
+            };
+            scout.ConfigureEntryArc(-18, -28, 15, 158, 1.5);
+            world.AddEnemy(scout);
+
+            double prevX = scout.X;
+            double prevY = scout.Y;
+            double firstStepDist = 0.0;
+            double transitionStepDist = 0.0;
+            bool wasEntering = true;
+
+            for (int step = 0; step < 100; step++)
+            {
+                world.EnemyAi.Step(0.02, world);
+                scout.Update(world, player, 0.02);
+                double dist = Math.Sqrt((scout.X - prevX) * (scout.X - prevX) + (scout.Y - prevY) * (scout.Y - prevY));
+                if (step == 0) firstStepDist = dist;
+
+                if (wasEntering && scout.BehaviorState == EnemyBehaviorState.Patrol)
+                {
+                    transitionStepDist = dist;
+                    wasEntering = false;
+                }
+
+                Assert.IsTrue(Math.Abs(scout.RotationAngle) <= EnemyAiCoordinator.ScoutMaxBankDegrees + 0.1,
+                    $"Entry bank must stay gentle <= {EnemyAiCoordinator.ScoutMaxBankDegrees} deg.");
+                prevX = scout.X;
+                prevY = scout.Y;
             }
-            // Даём дострелять второй PreFire, если попал на самый финал
-            for (int i = 0; i < 6; i++) flyer.Update(world, player, 0.05);
 
-            // Assert
-            Assert.IsFalse(flyer.IsSwooping, "FigureEight swoop must complete and return to formation.");
-            Assert.IsTrue(maxX - minX >= 150.0, $"FigureEight should sweep wide across screen, span was {maxX - minX:F1}px.");
-            Assert.IsTrue(minX >= 19.9 && maxX + flyer.Width <= GameConfig.VirtualWidth - 19.9, "FigureEight must respect 20px side margins.");
-            Assert.IsTrue(maxBottomY <= EnemyAiCoordinator.ScoutMaxSwoopBottomY + 0.5, $"FigureEight must stay <= 278, got {maxBottomY:F1}.");
-            Assert.AreEqual(2, world.Bullets.Count, "FigureEight swoop must fire exactly 2 aimed shots.");
+            Assert.AreEqual(EnemyBehaviorState.Patrol, scout.BehaviorState);
+            Assert.IsTrue(firstStepDist < 0.5, $"Quintic entry must start smoothly from ~0 speed, first 20ms step was {firstStepDist:F2}px.");
+            Assert.IsTrue(transitionStepDist < 1.5, $"Entry->Patrol transition must be seamless, step was {transitionStepDist:F2}px.");
+            Assert.AreEqual(0.0, scout.RotationAngle, 0.1, "Scout must level out to 0 deg upon reaching patrol.");
         }
 
         [TestMethod]
-        public void ScoutSwarm_AtTwoOrFewerAliveScouts_DoesNotLaunchNewSwoops()
+        public void ScoutSwarm_Wave3Plus_DescendsAfter3Point5SecondsAndLeaderProgressionScales()
         {
-            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 8 };
-            world.SetSeed(99UL);
-            world.EnemyAi.OnWaveStarted(2, waveNumber: 8, formation: WaveFormationType.Line, waveHasLeader: false, rng: world.Rng);
-            world.EnemyAi.SwoopPauseRemaining = 0.0;
-
-            world.AddEnemy(new ScoutEnemy(0, 0, 60, 140, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 60, HomeY = 140, TargetX = 60, TargetY = 140, AiTier = 4 });
-            world.AddEnemy(new ScoutEnemy(0, 1, 260, 140, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 260, HomeY = 140, TargetX = 260, TargetY = 140, AiTier = 4 });
-
-            world.EnemyAi.Step(0.1, world);
-            Assert.IsFalse(world.EnemyAi.TryLaunchNextSwoop(world), "Swoops must not start when <= 2 Scouts remain alive.");
-        }
-
-        [TestMethod]
-        public void ScoutSwarm_ProgressionWeightsDeterminismAndAntiRepeat_MeetSpecScaling()
-        {
-            // Монотонный рост шансов Командира и сложных вылазок + сокращение пауз
             Assert.AreEqual(0.0, EnemyAiCoordinator.GetLeaderSpawnChance(2), 0.001);
             Assert.IsTrue(EnemyAiCoordinator.GetLeaderSpawnChance(3) < EnemyAiCoordinator.GetLeaderSpawnChance(5));
             Assert.IsTrue(EnemyAiCoordinator.GetLeaderSpawnChance(5) < EnemyAiCoordinator.GetLeaderSpawnChance(8));
 
             EnemyAiCoordinator.GetSwoopWeights(3, out int s3, out int p3, out int f3);
-            EnemyAiCoordinator.GetSwoopWeights(5, out int s5, out int p5, out int f5);
-            EnemyAiCoordinator.GetSwoopWeights(8, out int s8, out int p8, out int f8);
-            Assert.IsTrue(p3 > 0 && f3 > 0, "All 3 swoop kinds must have positive weights starting at wave 3.");
-            Assert.IsTrue((p3 + f3) < (p5 + f5) && (p5 + f5) < (p8 + f8), "Complex swoop weight share must grow monotonically.");
-            Assert.IsTrue(s3 > s5 && s5 > s8);
+            Assert.AreEqual(0, s3 + p3 + f3, "Swoops must remain disabled.");
 
-            EnemyAiCoordinator.GetSwoopPauseRange(3, out double min3, out double max3);
-            EnemyAiCoordinator.GetSwoopPauseRange(5, out double min5, out double max5);
-            EnemyAiCoordinator.GetSwoopPauseRange(8, out double min8, out double max8);
-            Assert.IsTrue(min3 > min5 && min5 > min8 && max3 > max5 && max5 > max8);
-
-            // Достижимость всех 3 типов вылазок уже с 3-й волны + анти-повтор сложных вылазок подряд + детерминизм
-            bool sawSingle = false, sawPincer = false, sawFigure = false;
-            const int sampleCount = 40;
-            var seqA = new ScoutSwoopKind[sampleCount];
-            var seqB = new ScoutSwoopKind[sampleCount];
-
-            for (int run = 0; run < 2; run++)
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 3 };
+            world.EnemyAi.OnWaveStarted(4, waveNumber: 3, formation: WaveFormationType.Line, waveHasLeader: true, rng: world.Rng);
+            var player = new Player(149, 480, 62, 44, 195);
+            var scout = new ScoutEnemy(0, 0, 60, 140, 36, 34, 25, 40)
             {
-                var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 3 };
-                world.SetSeed(1337UL);
-                world.EnemyAi.OnWaveStarted(4, waveNumber: 3, formation: WaveFormationType.Line, waveHasLeader: false, rng: world.Rng);
+                BehaviorState = EnemyBehaviorState.Patrol,
+                HomeX = 60,
+                HomeY = 140,
+                TargetX = 60,
+                TargetY = 140,
+                ShootTimer = 10.0,
+                AiTier = 2
+            };
+            world.AddEnemy(scout);
 
-                var sc0 = new ScoutEnemy(0, 0, 50, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 50, HomeY = 130, TargetX = 50, TargetY = 130, AiTier = 2 };
-                var sc1 = new ScoutEnemy(0, 1, 130, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 130, HomeY = 130, TargetX = 130, TargetY = 130, AiTier = 2 };
-                var sc2 = new ScoutEnemy(0, 2, 194, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 194, HomeY = 130, TargetX = 194, TargetY = 130, AiTier = 2 };
-                var sc3 = new ScoutEnemy(0, 3, 274, 130, 36, 34, 25, 40) { BehaviorState = EnemyBehaviorState.Patrol, HomeX = 274, HomeY = 130, TargetX = 274, TargetY = 130, AiTier = 2 };
-                world.AddEnemy(sc0); world.AddEnemy(sc1); world.AddEnemy(sc2); world.AddEnemy(sc3);
+            for (int step = 0; step < 60; step++) // 3.0s
+            {
+                world.EnemyAi.Step(0.05, world);
+                scout.Update(world, player, 0.05);
+            }
+            Assert.AreEqual(0.0, world.EnemyAi.GetScoutDescentOffset(true, 3), 0.001, "Descent must not begin before 3.5s.");
 
-                ScoutSwoopKind prev = ScoutSwoopKind.None;
-                for (int k = 0; k < sampleCount; k++)
+            for (int step = 0; step < 40; step++) // +2.0s -> 5.0s total
+            {
+                world.EnemyAi.Step(0.05, world);
+                scout.Update(world, player, 0.05);
+            }
+            Assert.IsTrue(world.EnemyAi.GetScoutDescentOffset(true, 3) > 8.0, "Wave 3+ formation must descend noticeably after 3.5s.");
+            Assert.IsTrue(scout.Y + scout.Height <= EnemyAiCoordinator.ScoutMaxSafeBottomY + 0.5, "Descent must stay above safe bottom limit.");
+        }
+
+        [TestMethod]
+        public void ScoutSwarm_LeaderAlive_TriggersSynchronizedFireWavesAndNeverLaunchesSwoops()
+        {
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 8 };
+            world.SetSeed(1337UL);
+            var player = new Player(149, 480, 62, 44, 195);
+            world.EnemyAi.OnWaveStarted(4, waveNumber: 8, formation: WaveFormationType.Line, waveHasLeader: true, rng: world.Rng);
+
+            for (int i = 0; i < 4; i++)
+            {
+                double x = 50 + i * 74;
+                world.AddEnemy(new ScoutEnemy(0, i, x, 130, 36, 34, 25, 40)
                 {
-                    Assert.IsTrue(world.EnemyAi.TryLaunchNextSwoop(world));
-                    ScoutSwoopKind kind = world.EnemyAi.LastSwoopKind;
-                    if (run == 0) seqA[k] = kind; else seqB[k] = kind;
+                    BehaviorState = EnemyBehaviorState.Patrol,
+                    HomeX = x,
+                    HomeY = 130,
+                    TargetX = x,
+                    TargetY = 130,
+                    ShootTimer = 10.0,
+                    SquadId = 1,
+                    IsSquadLeader = i == 1,
+                    AiTier = 4
+                });
+            }
 
-                    if (kind == ScoutSwoopKind.SingleArc) sawSingle = true;
-                    if (kind == ScoutSwoopKind.PairedPincer) sawPincer = true;
-                    if (kind == ScoutSwoopKind.FigureEight) sawFigure = true;
-
-                    if (prev == ScoutSwoopKind.PairedPincer || prev == ScoutSwoopKind.FigureEight)
+            // Проматываем один полный цикл командной волны огня (2.8 с на волне 8+)
+            for (int step = 0; step < 80; step++)
+            {
+                world.EnemyAi.Step(0.05, world);
+                for (int i = 0; i < world.Enemies.Count; i++)
+                {
+                    if (world.Enemies[i] is ScoutEnemy s)
                     {
-                        Assert.AreNotEqual(prev, kind, $"Complex swoop {kind} must not repeat consecutively.");
+                        s.Update(world, player, 0.05);
+                        Assert.IsFalse(s.IsSwooping, "Scouts must never enter swoop state.");
                     }
-
-                    prev = kind;
-                    sc0.IsSwooping = false; sc1.IsSwooping = false; sc2.IsSwooping = false; sc3.IsSwooping = false;
                 }
             }
 
-            for (int k = 0; k < sampleCount; k++)
-            {
-                Assert.AreEqual(seqA[k], seqB[k], $"Swoop sequence must be deterministic for same seed (index {k}).");
-            }
-            Assert.IsTrue(sawSingle && sawPincer && sawFigure, "All 3 swoop types must be reachable starting at wave 3.");
+            Assert.IsTrue(world.Bullets.Count >= 3, $"Alive Commander fire wave should trigger synchronized shots, got {world.Bullets.Count}.");
         }
 
         [TestMethod]
@@ -1111,12 +1008,56 @@ namespace SpaceInvaders.Tests
             Assert.IsFalse(scout.IsSwooping, "Diver activity must never trigger Scout swoops.");
         }
 
-        private static double ProjectBulletCenterXAtY(Bullet bullet, double targetY)
+        [TestMethod]
+        public void ScoutSwarm_ReformFlight_IsSmoothAcrossFullTransitionWithZeroJumps()
         {
-            double cx = bullet.X + bullet.Width * 0.5;
-            double dy = Math.Max(0.0, targetY - bullet.Y);
-            double t = dy / Math.Max(1.0, bullet.VelocityY);
-            return cx + bullet.VelocityX * t;
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 5 };
+            world.SetSeed(404UL);
+            var player = new Player(149, 480, 62, 44, 195);
+            world.EnemyAi.OnWaveStarted(6, waveNumber: 5, formation: WaveFormationType.Line, waveHasLeader: true, rng: world.Rng);
+
+            var scouts = new ScoutEnemy[6];
+            for (int i = 0; i < 6; i++)
+            {
+                double x = 44 + i * 48;
+                scouts[i] = new ScoutEnemy(0, i, x, 120, 36, 34, 25, 40)
+                {
+                    BehaviorState = EnemyBehaviorState.Patrol,
+                    HomeX = x,
+                    HomeY = 120,
+                    TargetX = x,
+                    TargetY = 120,
+                    ShootTimer = 10.0,
+                    SquadId = 1,
+                    IsSquadLeader = i == 2,
+                    AiTier = 3
+                };
+                world.AddEnemy(scouts[i]);
+            }
+
+            Assert.IsTrue(world.EnemyAi.TryStartFormationReform(world, WaveFormationType.StaggeredEchelon));
+
+            var prevX = new double[6];
+            var prevY = new double[6];
+            for (int i = 0; i < 6; i++) { prevX[i] = scouts[i].X; prevY[i] = scouts[i].Y; }
+
+            double maxStepDist = 0.0;
+            for (int step = 0; step < 150; step++) // 3.0s covers 0.35s pause + 2.10s reform + post-reform patrol
+            {
+                world.EnemyAi.Step(0.02, world);
+                for (int i = 0; i < 6; i++)
+                {
+                    scouts[i].Update(world, player, 0.02);
+                    double dist = Math.Sqrt((scouts[i].X - prevX[i]) * (scouts[i].X - prevX[i]) + (scouts[i].Y - prevY[i]) * (scouts[i].Y - prevY[i]));
+                    if (dist > maxStepDist) maxStepDist = dist;
+                    prevX[i] = scouts[i].X;
+                    prevY[i] = scouts[i].Y;
+                    Assert.AreEqual(0.0, scouts[i].RotationAngle, 0.01, "Scouts must stay level throughout reform.");
+                }
+            }
+
+            Assert.IsFalse(world.EnemyAi.IsReforming);
+            Assert.IsTrue(maxStepDist < 3.5, $"Reform flight must be smooth without jumps, max 20ms step was {maxStepDist:F2}px.");
         }
 
         [TestMethod]

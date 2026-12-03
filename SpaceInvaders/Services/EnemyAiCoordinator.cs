@@ -15,15 +15,16 @@ namespace SpaceInvaders.Services
         public const double ScoutPreFireSeconds = 0.20;
         public const double MaxScoutAimDegrees = 18.0;
         public const double ScoutSwayAmplitudePx = 9.0;
-        public const double ScoutDescentDelaySeconds = 12.0;
-        public const double ScoutDescentSpeedPerSecond = 3.5;
-        public const double MaxScoutDescentOffsetY = 34.0;
+        public const double ScoutDescentDelaySeconds = 3.5;
+        public const double ScoutCalmWaveDescentDelaySeconds = 9.0;
+        public const double ScoutDescentSpeedPerSecond = 7.0;
+        public const double MaxScoutDescentOffsetY = 38.0;
         public const double ScoutMaxSafeBottomY = 285.0;
         public const double ScoutShotWindowSeconds = 0.12;
-        public const double ScoutDefaultEntryDurationSeconds = 1.15;
-        public const double ScoutMaxBankDegrees = 22.0;
+        public const double ScoutDefaultEntryDurationSeconds = 1.60;
+        public const double ScoutMaxBankDegrees = 12.0;
 
-        // Командир звена («хрупкий офицер») и двухфазное замешательство
+        // Командир звена («хрупкий офицер») и плавное замешательство
         public const double LeaderChanceWave3To4 = 0.55;
         public const double LeaderChanceWave5To7 = 0.75;
         public const double LeaderChanceWave8Plus = 0.90;
@@ -39,14 +40,14 @@ namespace SpaceInvaders.Services
         // Перестроения строя по событиям (1–2 раза за волну при живом Командире и >= 4 патрулирующих дронах)
         public const int ScoutReformMinPatrolScouts = 4;
         public const int ScoutReformMaxPerWave = 2;
-        public const double ScoutReformFirstTimeSeconds = 9.50;
-        public const double ScoutReformSecondTimeSeconds = 20.00;
-        public const double ScoutReformMinGapSeconds = 9.50;
+        public const double ScoutReformFirstTimeSeconds = 4.80;
+        public const double ScoutReformSecondTimeSeconds = 11.50;
+        public const double ScoutReformMinGapSeconds = 5.50;
         public const double ScoutReformTelegraphSeconds = 0.35;
-        public const double ScoutReformFlightSeconds = 1.50;
+        public const double ScoutReformFlightSeconds = 2.10;
         public const double ScoutReformNoFireSeconds = 0.50;
 
-        // Единый планировщик 3 видов фланговых вылазок-облётов (автономен от Командира, Y <= 278)
+        // Константы вылазок сохранены для совместимости черновиков (вылазки отключены)
         public const double ScoutMaxSwoopBottomY = 278.0;
         public const double ScoutSwoopWindupSeconds = 0.25;
         public const double ScoutSingleArcDurationSeconds = 2.55;
@@ -55,21 +56,20 @@ namespace SpaceInvaders.Services
         public const double ScoutSwoopDurationSeconds = ScoutSingleArcDurationSeconds;
         public const int ScoutMinAliveForSwoop = 3;
         public const double PairedPincerMinFlankGapPx = 150.0;
-        public const double PairedPincerHalfCorridorPx = 43.0; // 86 px между центрами пуль = 80 px чистого просвета (>= 76 px)
+        public const double PairedPincerHalfCorridorPx = 43.0;
         public const double PairedPincerCorridorEdgeMarginPx = 96.0;
 
-        // Веса случайного выбора вылазок по ступеням волн (через BattleWorld.Rng)
-        public const int SwoopWeightSingleArcW3To4 = 65;
-        public const int SwoopWeightPairedPincerW3To4 = 20;
-        public const int SwoopWeightFigureEightW3To4 = 15;
+        public const int SwoopWeightSingleArcW3To4 = 0;
+        public const int SwoopWeightPairedPincerW3To4 = 0;
+        public const int SwoopWeightFigureEightW3To4 = 0;
 
-        public const int SwoopWeightSingleArcW5To7 = 40;
-        public const int SwoopWeightPairedPincerW5To7 = 35;
-        public const int SwoopWeightFigureEightW5To7 = 25;
+        public const int SwoopWeightSingleArcW5To7 = 0;
+        public const int SwoopWeightPairedPincerW5To7 = 0;
+        public const int SwoopWeightFigureEightW5To7 = 0;
 
-        public const int SwoopWeightSingleArcW8Plus = 30;
-        public const int SwoopWeightPairedPincerW8Plus = 35;
-        public const int SwoopWeightFigureEightW8Plus = 35;
+        public const int SwoopWeightSingleArcW8Plus = 0;
+        public const int SwoopWeightPairedPincerW8Plus = 0;
+        public const int SwoopWeightFigureEightW8Plus = 0;
 
         // Паузы между завершением предыдущей вылазки и стартом следующей
         public const double SwoopPauseMinW3To4 = 3.80;
@@ -95,7 +95,6 @@ namespace SpaceInvaders.Services
         private double _timeSinceLastDiverTelegraph = DiverTelegraphStaggerSeconds;
         private double _scoutShotWindowTimer;
         private int _scoutShotsInWindow;
-        private bool _hadActiveSwoop;
 
         public double SquadSwayPhase { get; private set; }
         public double SquadPatrolElapsed { get; private set; }
@@ -127,7 +126,6 @@ namespace SpaceInvaders.Services
             _scoutShotWindowTimer = 0.0;
             _scoutShotsInWindow = 0;
             LastReformCompletedElapsed = -100.0;
-            _hadActiveSwoop = false;
 
             SquadSwayPhase = 0.0;
             SquadPatrolElapsed = 0.0;
@@ -219,7 +217,6 @@ namespace SpaceInvaders.Services
                 ? lastSwoopKind
                 : ScoutSwoopKind.None;
             NextSwoopPairId = nextSwoopPairId > 0 ? nextSwoopPairId : 1;
-            _hadActiveSwoop = false;
         }
 
         public void NotifyReinforcementSpawned()
@@ -324,38 +321,13 @@ namespace SpaceInvaders.Services
                 }
             }
 
-            CountScoutStates(world, out int aliveScouts, out int patrolScouts, out int activeSwoopers, out bool anyEntering, out bool hasHeavySwoop);
+            CountScoutStates(world, out _, out int patrolScouts, out _, out bool anyEntering, out _);
 
-            // Отслеживаем завершение вылазки для отсчёта честной паузы до следующей
-            if (activeSwoopers > 0)
-            {
-                _hadActiveSwoop = true;
-            }
-            else if (_hadActiveSwoop)
-            {
-                _hadActiveSwoop = false;
-                SwoopPauseRemaining = RollNextSwoopPause(world.CurrentWaveNumber, world.Rng);
-            }
+            // 1. Сопровождаем или запускаем перестроение строя (при живом Командире и без активного влёта)
+            StepFormationReform(dt, world, patrolScouts, activeSwoopers: 0, anyEntering);
 
-            // 1. Сопровождаем или запускаем перестроение строя (только при живом Командире и без активной вылазки)
-            StepFormationReform(dt, world, patrolScouts, activeSwoopers, anyEntering);
-
-            // 2. Согласованный ритм стрельбы строя (только при живом Командире, не во время перестроения/замешательства)
-            StepLeaderFireRhythm(dt, world, hasHeavySwoop);
-
-            // 3. Единый планировщик фланговых вылазок (не зависит от Командира, не перекрывается с перестроением)
-            if (activeSwoopers == 0 && !IsReforming)
-            {
-                if (SwoopPauseRemaining > 0)
-                {
-                    SwoopPauseRemaining = Math.Max(0.0, SwoopPauseRemaining - dt);
-                }
-
-                if (SwoopPauseRemaining <= 0.0 && aliveScouts >= ScoutMinAliveForSwoop)
-                {
-                    TryLaunchNextSwoop(world);
-                }
-            }
+            // 2. Согласованный ритм стрельбы строя (при живом Командире, не во время перестроения/замешательства)
+            StepLeaderFireRhythm(dt, world, hasHeavySwoop: false);
         }
 
         // 4 ступени сложности поведения: волны 1–2, 3–4, 5–7 и 8+
@@ -527,14 +499,20 @@ namespace SpaceInvaders.Services
             return playerCx < 82.0 || playerCx > GameConfig.VirtualWidth - 82.0;
         }
 
-        public double GetScoutDescentOffset(bool aiActive)
+        public double GetScoutDescentOffset(bool aiActive) => GetScoutDescentOffset(aiActive, waveNumber: 3);
+
+        public double GetScoutDescentOffset(bool aiActive, int waveNumber)
         {
-            if (!aiActive || SquadPatrolElapsed <= ScoutDescentDelaySeconds)
+            double delay = waveNumber > 0 && waveNumber < 3
+                ? ScoutCalmWaveDescentDelaySeconds
+                : ScoutDescentDelaySeconds;
+
+            if (!aiActive || SquadPatrolElapsed <= delay)
             {
                 return 0.0;
             }
 
-            return Math.Min(MaxScoutDescentOffsetY, (SquadPatrolElapsed - ScoutDescentDelaySeconds) * ScoutDescentSpeedPerSecond);
+            return Math.Min(MaxScoutDescentOffsetY, (SquadPatrolElapsed - delay) * ScoutDescentSpeedPerSecond);
         }
 
         // Сжатие строя отключено, чтобы выжившие разведчики не стакались друг в друге
@@ -701,108 +679,13 @@ namespace SpaceInvaders.Services
             return true;
         }
 
-        // Единый планировщик запуска следующей вылазки (SingleArc / PairedPincer / FigureEight)
+        // Вылазки-облёты отключены по решению пользователя: Разведчики держат слаженный строй
         public bool TryLaunchNextSwoop(BattleWorld world, ScoutSwoopKind? forcedKind = null)
         {
-            if (world == null || !world.IsEndlessAiEnabled || world.CurrentWaveNumber < 3 || IsReforming)
-            {
-                return false;
-            }
-
-            int aliveScouts = 0;
-            int eligibleCount = 0;
-            for (int i = 0; i < world.Enemies.Count; i++)
-            {
-                if (!(world.Enemies[i] is ScoutEnemy scout) || !scout.IsAlive)
-                {
-                    continue;
-                }
-
-                aliveScouts++;
-                if (scout.IsSwooping)
-                {
-                    return false;
-                }
-
-                if (scout.BehaviorState == EnemyBehaviorState.Patrol &&
-                    !scout.IsSquadLeader &&
-                    !scout.IsLoopFlyer &&
-                    scout.DisruptTimer <= 0 &&
-                    eligibleCount < ScratchCapacity)
-                {
-                    _scratchScouts[eligibleCount++] = scout;
-                }
-            }
-
-            if (aliveScouts < ScoutMinAliveForSwoop || eligibleCount == 0)
-            {
-                return false;
-            }
-
-            bool hasPincerPair = TryFindFlankPair(eligibleCount, out ScoutEnemy leftScout, out ScoutEnemy rightScout);
-
-            ScoutSwoopKind chosen;
-            if (forcedKind.HasValue && forcedKind.Value != ScoutSwoopKind.None)
-            {
-                chosen = forcedKind.Value;
-                if (chosen == ScoutSwoopKind.PairedPincer && !hasPincerPair)
-                {
-                    return false;
-                }
-            }
-            else
-            {
-                chosen = PickSwoopKind(world.CurrentWaveNumber, world.Rng, hasPincerPair);
-                if (chosen == ScoutSwoopKind.None)
-                {
-                    return false;
-                }
-            }
-
-            switch (chosen)
-            {
-                case ScoutSwoopKind.PairedPincer:
-                {
-                    int pairId = NextSwoopPairId++;
-                    double leftReturnX = rightScout.HomeX > 0 ? rightScout.HomeX : rightScout.TargetX;
-                    double leftReturnY = rightScout.HomeY > 0 ? rightScout.HomeY : rightScout.TargetY;
-                    double rightReturnX = leftScout.HomeX > 0 ? leftScout.HomeX : leftScout.TargetX;
-                    double rightReturnY = leftScout.HomeY > 0 ? leftScout.HomeY : leftScout.TargetY;
-
-                    leftScout.StartSwoop(ScoutSwoopKind.PairedPincer, ScoutPairedPincerDurationSeconds, 1.0, leftReturnX, leftReturnY, pairId);
-                    rightScout.StartSwoop(ScoutSwoopKind.PairedPincer, ScoutPairedPincerDurationSeconds, -1.0, rightReturnX, rightReturnY, pairId);
-                    LastSwoopKind = ScoutSwoopKind.PairedPincer;
-                    _hadActiveSwoop = true;
-                    return true;
-                }
-
-                case ScoutSwoopKind.FigureEight:
-                {
-                    ScoutEnemy chosenFlank = PickFlankScout(eligibleCount, world.Rng);
-                    double side = (chosenFlank.X + chosenFlank.Width * 0.5 < GameConfig.VirtualWidth * 0.5) ? 1.0 : -1.0;
-                    double retX = chosenFlank.HomeX > 0 ? chosenFlank.HomeX : chosenFlank.TargetX;
-                    double retY = chosenFlank.HomeY > 0 ? chosenFlank.HomeY : chosenFlank.TargetY;
-                    chosenFlank.StartSwoop(ScoutSwoopKind.FigureEight, ScoutFigureEightDurationSeconds, side, retX, retY, 0);
-                    LastSwoopKind = ScoutSwoopKind.FigureEight;
-                    _hadActiveSwoop = true;
-                    return true;
-                }
-
-                default: // ScoutSwoopKind.SingleArc
-                {
-                    ScoutEnemy chosenFlank = PickFlankScout(eligibleCount, world.Rng);
-                    double side = (chosenFlank.X + chosenFlank.Width * 0.5 < GameConfig.VirtualWidth * 0.5) ? 1.0 : -1.0;
-                    double retX = chosenFlank.HomeX > 0 ? chosenFlank.HomeX : chosenFlank.TargetX;
-                    double retY = chosenFlank.HomeY > 0 ? chosenFlank.HomeY : chosenFlank.TargetY;
-                    chosenFlank.StartSwoop(ScoutSwoopKind.SingleArc, ScoutSingleArcDurationSeconds, side, retX, retY, 0);
-                    LastSwoopKind = ScoutSwoopKind.SingleArc;
-                    _hadActiveSwoop = true;
-                    return true;
-                }
-            }
+            return false;
         }
 
-        // Гарантирует свободный слот возврата после завершения вылазки без наложения на других дронов
+        // Гарантирует свободный слот возврата (оставлено для совместимости публичного API/черновиков)
         public void ResolveReturnSlot(ScoutEnemy scout, BattleWorld world, out double homeX, out double homeY)
         {
             double prefX = scout.ReturnHomeX > 0 ? scout.ReturnHomeX : (scout.HomeX > 0 ? scout.HomeX : scout.TargetX);
@@ -1081,13 +964,11 @@ namespace SpaceInvaders.Services
                     continue;
                 }
 
-                // Фиксируем ближайший к текущей позиции безопасный слот без резкого рывка
+                // Оставляем текущую интерполированную позицию без резкого скачка слота
                 double safeX = BattleWorld.ClampX(scout.HomeX > 0 ? scout.HomeX : scout.X, scout.Width, 24);
                 double safeY = Clamp(scout.HomeY > 0 ? scout.HomeY : scout.Y, 110.0, 246.0);
                 scout.HomeX = safeX;
                 scout.HomeY = safeY;
-                scout.TargetX = safeX;
-                scout.TargetY = safeY;
             }
 
             IsReforming = false;
@@ -1173,113 +1054,6 @@ namespace SpaceInvaders.Services
             }
         }
 
-        private ScoutSwoopKind PickSwoopKind(int waveNumber, DeterministicRng rng, bool hasPincerPair)
-        {
-            GetSwoopWeights(waveNumber, out int wSingle, out int wPincer, out int wFigure);
-            if (!hasPincerPair)
-            {
-                wPincer = 0;
-            }
-
-            // Анти-повтор сложных вылазок (PairedPincer / FigureEight) подряд, если доступен другой вид
-            if (LastSwoopKind == ScoutSwoopKind.PairedPincer && (wSingle + wFigure) > 0)
-            {
-                wPincer = 0;
-            }
-            else if (LastSwoopKind == ScoutSwoopKind.FigureEight && (wSingle + wPincer) > 0)
-            {
-                wFigure = 0;
-            }
-
-            int total = wSingle + wPincer + wFigure;
-            if (total <= 0)
-            {
-                return ScoutSwoopKind.None;
-            }
-
-            int roll = rng != null ? rng.Next(total) : 0;
-            if (roll < wSingle) return ScoutSwoopKind.SingleArc;
-            if (roll < wSingle + wPincer) return ScoutSwoopKind.PairedPincer;
-            return ScoutSwoopKind.FigureEight;
-        }
-
-        private bool TryFindFlankPair(int eligibleCount, out ScoutEnemy leftScout, out ScoutEnemy rightScout)
-        {
-            leftScout = null;
-            rightScout = null;
-            if (eligibleCount < 2)
-            {
-                return false;
-            }
-
-            double minCx = double.MaxValue;
-            double maxCx = double.MinValue;
-            for (int i = 0; i < eligibleCount; i++)
-            {
-                var s = _scratchScouts[i];
-                double cx = s.X + s.Width * 0.5;
-                if (cx < minCx)
-                {
-                    minCx = cx;
-                    leftScout = s;
-                }
-                if (cx > maxCx)
-                {
-                    maxCx = cx;
-                    rightScout = s;
-                }
-            }
-
-            if (leftScout == null || rightScout == null || leftScout == rightScout)
-            {
-                leftScout = null;
-                rightScout = null;
-                return false;
-            }
-
-            double arenaCenter = GameConfig.VirtualWidth * 0.5;
-            if (minCx >= arenaCenter || maxCx <= arenaCenter || (maxCx - minCx) < PairedPincerMinFlankGapPx)
-            {
-                leftScout = null;
-                rightScout = null;
-                return false;
-            }
-
-            return true;
-        }
-
-        private ScoutEnemy PickFlankScout(int eligibleCount, DeterministicRng rng)
-        {
-            ScoutEnemy leftmost = _scratchScouts[0];
-            ScoutEnemy rightmost = _scratchScouts[0];
-            double minCx = leftmost.X + leftmost.Width * 0.5;
-            double maxCx = minCx;
-
-            for (int i = 1; i < eligibleCount; i++)
-            {
-                var s = _scratchScouts[i];
-                double cx = s.X + s.Width * 0.5;
-                if (cx < minCx)
-                {
-                    minCx = cx;
-                    leftmost = s;
-                }
-                if (cx > maxCx)
-                {
-                    maxCx = cx;
-                    rightmost = s;
-                }
-            }
-
-            if (leftmost == rightmost)
-            {
-                return leftmost;
-            }
-
-            bool pickLeft = rng != null ? rng.Next(2) == 0 : true;
-            return pickLeft ? leftmost : rightmost;
-        }
-
         private WaveFormationType PickNextFormation(DeterministicRng rng, int scoutCount)
         {
             // При > 14 дронов фиксированные 14-слотовые таблицы могли бы завернуться по модулю — берём динамические сетки
@@ -1309,17 +1083,10 @@ namespace SpaceInvaders.Services
         {
             scout.CancelPreFire();
             scout.IsParticipatingInReform = true;
-            scout.ReformStartX = scout.HomeX > 0 ? scout.HomeX : scout.X;
-            scout.ReformStartY = scout.HomeY > 0 ? scout.HomeY : scout.Y;
+            scout.ReformStartX = scout.TargetX > 0 ? scout.TargetX : (scout.HomeX > 0 ? scout.HomeX : scout.X);
+            scout.ReformStartY = scout.TargetY > 0 ? scout.TargetY : (scout.HomeY > 0 ? scout.HomeY : scout.Y);
             scout.ReformTargetX = targetX;
             scout.ReformTargetY = targetY;
-        }
-
-        private static double RollNextSwoopPause(int waveNumber, DeterministicRng rng)
-        {
-            GetSwoopPauseRange(waveNumber, out double minPause, out double maxPause);
-            double t = rng != null ? rng.NextDouble() : 0.5;
-            return minPause + t * (maxPause - minPause);
         }
 
         private static double GetLeaderFireWaveInterval(int waveNumber)
