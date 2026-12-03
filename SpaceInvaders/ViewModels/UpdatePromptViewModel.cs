@@ -111,6 +111,8 @@ namespace SpaceInvaders.ViewModels
         public ICommand OpenSettingsCommand { get; }
         public ICommand InstallNowCommand { get; }
 
+        public Action CloseOverride { get; set; }
+
         public UpdatePromptViewModel(
             AppUpdateInfo updateInfo,
             IUpdateService updateService = null,
@@ -241,6 +243,12 @@ namespace SpaceInvaders.ViewModels
             if (_isClosing) return;
             _isClosing = true;
             CancelDownloadInternal();
+
+            if (CloseOverride != null)
+            {
+                CloseOverride.Invoke();
+                return;
+            }
 
             if (_navigation != null)
             {

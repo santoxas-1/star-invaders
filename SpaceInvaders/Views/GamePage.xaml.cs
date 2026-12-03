@@ -8,6 +8,7 @@ using SpaceInvaders.Models;
 using SpaceInvaders.Rendering;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
+using SpaceInvaders.Views.Panels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
@@ -19,6 +20,7 @@ namespace SpaceInvaders.Views
     {
         private GameViewModel _viewModel;
         private readonly INavigationService _navigation;
+        private readonly SlidePanelHost _pausePanelHost;
         private readonly Dictionary<long, SKPoint> _activeTouches = new Dictionary<long, SKPoint>();
         private bool _isTransitioning;
         private bool _wasPauseHighlighted;
@@ -33,6 +35,7 @@ namespace SpaceInvaders.Views
             Shell.SetNavBarIsVisible(this, false);
 
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
+            _pausePanelHost = new SlidePanelHost(PauseScrollView, PausePanelHostGrid);
         }
 
         public GamePage(bool isTutorial, bool showCompletionModal = false, DebugMoment? initialMoment = null) : this()
@@ -95,10 +98,13 @@ namespace SpaceInvaders.Views
                 {
                     if (_viewModel.IsPaused)
                     {
+                        _pausePanelHost?.ResetImmediate();
+                        SettingsGearCanvas?.InvalidateSurface();
                         await OverlayAnimator.ShowAsync(PauseOverlay, PauseContentPanel);
                     }
                     else
                     {
+                        _pausePanelHost?.ResetImmediate();
                         await OverlayAnimator.HideAsync(PauseOverlay, PauseContentPanel);
                     }
                 });
@@ -124,6 +130,13 @@ namespace SpaceInvaders.Views
                     if (_viewModel.IsGameOver)
                     {
                         await OverlayAnimator.ShowAsync(GameOverOverlay, GameOverContentPanel);
+                        if (_viewModel.IsNewRecord && NewRecordBadge != null)
+                        {
+                            ViewExtensions.CancelAnimations(NewRecordBadge);
+                            NewRecordBadge.Scale = 0.8;
+                            await NewRecordBadge.ScaleTo(1.08, 160, Easing.CubicOut);
+                            await NewRecordBadge.ScaleTo(1.0, 100, Easing.CubicIn);
+                        }
                     }
                     else
                     {
@@ -155,6 +168,10 @@ namespace SpaceInvaders.Views
             {
                 ViewExtensions.CancelAnimations(ScoreBadge);
                 ScoreBadge.Scale = 1.0;
+            }
+            if (!_viewModel.IsPaused)
+            {
+                _pausePanelHost?.ResetImmediate();
             }
             SyncSingleOverlay(PauseOverlay, PauseContentPanel, _viewModel.IsPaused);
             SyncSingleOverlay(RestartConfirmOverlay, RestartConfirmCard, _viewModel.IsRestartConfirmVisible);
@@ -250,6 +267,10 @@ namespace SpaceInvaders.Views
 
             if (_viewModel.IsPaused)
             {
+                if (_pausePanelHost != null && _pausePanelHost.HandleBackPressed())
+                {
+                    return true;
+                }
                 _viewModel.ResumeCommand?.Execute(null);
                 return true;
             }
@@ -308,12 +329,12 @@ namespace SpaceInvaders.Views
                 {
                     double blink = 0.35 + 0.65 * Math.Abs(Math.Sin(_viewModel.Renderer.AnimTime * 7.5));
                     BtnPause.BorderColor = Color.FromRgba(255, 200, 35, (int)(blink * 255));
-                    GearIconCanvas?.InvalidateSurface();
+                    PauseIconCanvas?.InvalidateSurface();
                 }
                 else if (_wasPauseHighlighted)
                 {
                     BtnPause.BorderColor = Color.FromHex("#66BAE6FD");
-                    GearIconCanvas?.InvalidateSurface();
+                    PauseIconCanvas?.InvalidateSurface();
                 }
                 _wasPauseHighlighted = highlightPause;
             });
@@ -324,10 +345,11 @@ namespace SpaceInvaders.Views
             _viewModel?.Draw(e.Surface.Canvas, e.Info.Width, e.Info.Height);
         }
 
-        private void OnPaintGearIcon(object sender, SKPaintSurfaceEventArgs e)
+        private void OnPaintPauseIcon(object sender, SKPaintSurfaceEventArgs e)
         {
             bool highlight = _viewModel != null && _viewModel.HighlightPauseButton;
-            DrawGear(e, highlight);
+            float animTime = _viewModel != null ? _viewModel.Renderer.AnimTime : 0f;
+            GameRenderer.DrawPauseIcon(e.Surface.Canvas, e.Info.Width, e.Info.Height, highlight, animTime);
         }
 
         private void OnPaintSettingsGearIcon(object sender, SKPaintSurfaceEventArgs e)
@@ -405,18 +427,53 @@ namespace SpaceInvaders.Views
             }
         }
 
-        // Открытие экрана настроек модально поверх текущей игры на паузе
+        // Открытие экрана настроек поверх паузы через SlidePanelHost
         private async void OnRequestOpenSettings()
         {
-            if (_isTransitioning) return;
-            await _navigation.PushSettingsAsync();
+            if (_isTransitioning || _pausePanelHost == null || _pausePanelHost.IsOpen) return;
+            await _pausePanelHost.PushAsync(new SettingsPanelView(async () =>
+            {
+                await _pausePanelHost.PopAsync();
+                _viewModel?.RefreshDebugState();
+            }));
         }
 
-        // Открытие меню разработчика модально поверх текущей игры на паузе
+        // Открытие меню разработчика поверх паузы через SlidePanelHost
         private async void OnRequestOpenDebugMenu()
         {
-            if (_isTransitioning) return;
-            await _navigation.PushDebugMenuAsync(_viewModel);
+            if (_isTransitioning || _pausePanelHost == null || _pausePanelHost.IsOpen) return;
+            await _pausePanelHost.PushAsync(new DebugMenuPanelView(
+                onBack: () => _ = _pausePanelHost.PopAsync(),
+                onOpenTutorial: () =>
+                {
+                    _ = _pausePanelHost.PushAsync(new DebugTutorialPanelView(
+                        onBack: () => _ = _pausePanelHost.PopAsync(),
+                        onJump: moment =>
+                        {
+                            _pausePanelHost.ResetImmediate();
+                            _viewModel?.JumpToMoment(moment);
+                            SyncOverlayStatesImmediate();
+                        },
+                        onPreviewSlide: async (isEpilogue, slideIndex) =>
+                        {
+                            await _navigation.PushIntroAsync(isEpilogue, slideIndex, isPreview: true);
+                        }));
+                },
+                onLaunchEndless: async (wave, seed, formation) =>
+                {
+                    if (_viewModel != null && !_viewModel.IsTutorial)
+                    {
+                        _pausePanelHost.ResetImmediate();
+                        _viewModel.StartDebugEndlessWave(wave, seed, formation);
+                        SyncOverlayStatesImmediate();
+                        return;
+                    }
+
+                    DebugSettings.SetPendingEndlessLaunch(wave, seed, formation);
+                    _pausePanelHost.ResetImmediate();
+                    _viewModel?.StopGameLoop();
+                    await _navigation.ReplaceTopWithGameAsync(false, false, null);
+                }));
         }
 
         // Сенсорное управление: либо прямой палец (свайп), либо экранные кнопки ◀ ▶ ОГОНЬ (мультитач)

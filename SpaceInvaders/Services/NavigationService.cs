@@ -11,6 +11,7 @@ namespace SpaceInvaders.Services
     public class NavigationService : INavigationService
     {
         private GameViewModel _pendingDebugGame;
+        private bool _isPushingModal;
 
         public GameViewModel ConsumePendingDebugGame()
         {
@@ -155,11 +156,21 @@ namespace SpaceInvaders.Services
         private static INavigation GetNavigation() =>
             Shell.Current?.Navigation ?? Application.Current?.MainPage?.Navigation;
 
-        private static async Task PushModalPageAsync(Page page)
+        private async Task PushModalPageAsync(Page page)
         {
+            if (_isPushingModal) return;
             var nav = GetNavigation();
             if (nav == null || page == null) return;
-            await nav.PushModalAsync(page, true);
+
+            _isPushingModal = true;
+            try
+            {
+                await nav.PushModalAsync(page, true);
+            }
+            finally
+            {
+                _isPushingModal = false;
+            }
         }
 
         private static async Task DismissAllModalsAsync(bool animateFinal)

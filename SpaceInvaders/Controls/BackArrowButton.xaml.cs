@@ -128,7 +128,11 @@ namespace SpaceInvaders.Controls
             _isAnimatingTap = true;
             try
             {
-                await this.ScaleTo(0.92, 60, Easing.CubicOut);
+                await this.ScaleTo(0.92, 55, Easing.CubicOut);
+                if (IsEnabled && command != null && command.CanExecute(null))
+                {
+                    command.Execute(null);
+                }
                 await this.ScaleTo(1.0, 60, Easing.CubicOut);
             }
             catch
@@ -138,11 +142,6 @@ namespace SpaceInvaders.Controls
             {
                 Scale = 1.0;
                 _isAnimatingTap = false;
-            }
-
-            if (IsEnabled && command != null && command.CanExecute(null))
-            {
-                command.Execute(null);
             }
         }
     }

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ContentView xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SpaceInvaders.Controls.SegmentedTabBar"
+             x:Name="Root">
+
+    <!-- Общая дорожка сегментированного переключателя со скользящей капсулой (без бликов) -->
+    <Frame x:Name="TrackFrame"
+           CornerRadius="12"
+           Padding="4"
+           HasShadow="False"
+           MinimumHeightRequest="48"
+           BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+           BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}">
+        <Grid x:Name="ContentGrid" ColumnSpacing="4">
+            <Frame x:Name="ThumbFrame"
+                   Grid.Row="0"
+                   Grid.Column="0"
+                   CornerRadius="9"
+                   Padding="0"
+                   HasShadow="False"
+                   InputTransparent="True"
+                   AutomationProperties.IsInAccessibleTree="False" />
+        </Grid>
+    </Frame>
+
+</ContentView>

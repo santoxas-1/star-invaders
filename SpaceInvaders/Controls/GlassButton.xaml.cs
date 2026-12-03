@@ -5,7 +5,7 @@ using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Controls
 {
-    // Переиспользуемая полупрозрачная «стеклянная» кнопка с верхним бликом, левой иконкой и упругим нажатием
+    // Переиспользуемая полупрозрачная матовая кнопка с опциональной левой иконкой и упругим нажатием (без бликов)
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class GlassButton : ContentView
     {
@@ -28,12 +28,6 @@ namespace SpaceInvaders.Controls
 
         public static readonly BindableProperty TextColorProperty = BindableProperty.Create(
             nameof(TextColor), typeof(Color), typeof(GlassButton), Color.FromHex("#F0F6FC"));
-
-        public static readonly BindableProperty HighlightColorProperty = BindableProperty.Create(
-            nameof(HighlightColor), typeof(Color), typeof(GlassButton), Color.FromHex("#44FFFFFF"));
-
-        public static readonly BindableProperty HighlightMarginProperty = BindableProperty.Create(
-            nameof(HighlightMargin), typeof(Thickness), typeof(GlassButton), new Thickness(14, 0));
 
         public static readonly BindableProperty FontSizeProperty = BindableProperty.Create(
             nameof(FontSize), typeof(double), typeof(GlassButton), 14.5);
@@ -94,18 +88,6 @@ namespace SpaceInvaders.Controls
         {
             get => (Color)GetValue(TextColorProperty);
             set => SetValue(TextColorProperty, value);
-        }
-
-        public Color HighlightColor
-        {
-            get => (Color)GetValue(HighlightColorProperty);
-            set => SetValue(HighlightColorProperty, value);
-        }
-
-        public Thickness HighlightMargin
-        {
-            get => (Thickness)GetValue(HighlightMarginProperty);
-            set => SetValue(HighlightMarginProperty, value);
         }
 
         public double FontSize
@@ -232,7 +214,18 @@ namespace SpaceInvaders.Controls
             _isAnimatingTap = true;
             try
             {
-                await this.ScaleTo(0.95, 65, Easing.CubicOut);
+                // Запускаем команду сразу до завершения обратного отскока, чтобы исключить гонку двойного тапа
+                await this.ScaleTo(0.95, 55, Easing.CubicOut);
+
+                if (IsEnabled)
+                {
+                    Clicked?.Invoke(this, EventArgs.Empty);
+                    if (command != null && command.CanExecute(parameter))
+                    {
+                        command.Execute(parameter);
+                    }
+                }
+
                 await this.ScaleTo(1.0, 65, Easing.CubicOut);
             }
             catch
@@ -242,17 +235,6 @@ namespace SpaceInvaders.Controls
             {
                 Scale = 1.0;
                 _isAnimatingTap = false;
-            }
-
-            if (!IsEnabled)
-            {
-                return;
-            }
-
-            Clicked?.Invoke(this, EventArgs.Empty);
-            if (command != null && command.CanExecute(parameter))
-            {
-                command.Execute(parameter);
             }
         }
     }

@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:SpaceInvaders.Services"
+             xmlns:controls="clr-namespace:SpaceInvaders.Controls"
+             x:Class="SpaceInvaders.Views.Panels.DebugMenuPanelView"
+             BackgroundColor="Transparent">
+
+    <ContentView.Resources>
+        <DataTemplate x:Key="DebugCategoryTemplate">
+            <Frame Style="{StaticResource CardFrameStyle}"
+                   Padding="16,14"
+                   Margin="0,0,0,10"
+                   controls:TapAnimation.Command="{Binding Command}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" InputTransparent="True">
+                    <StackLayout Grid.Column="0" Spacing="4" InputTransparent="True">
+                        <Label Text="{Binding Title}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15.5"
+                               FontAttributes="Bold"
+                               LineBreakMode="WordWrap"
+                               InputTransparent="True" />
+                        <Label Text="{Binding Note}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="12.5"
+                               LineBreakMode="WordWrap"
+                               InputTransparent="True" />
+                    </StackLayout>
+                    <controls:VectorIconView Grid.Column="1"
+                                             Icon="ChevronRight"
+                                             WidthRequest="18"
+                                             HeightRequest="18"
+                                             VerticalOptions="Center"
+                                             TintColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}" />
+                </Grid>
+            </Frame>
+        </DataTemplate>
+    </ContentView.Resources>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="20,16">
+
+        <controls:PageHeader Grid.Row="0"
+                             ShowBackButton="True"
+                             BackCommand="{Binding BackCommand}"
+                             Title="{Binding [Debug_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                             Subtitle="{Binding [Debug_Subtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                             TitleColor="{StaticResource SpaceSkyTitleColor}" />
+
+        <controls:UnderlineTabBar Grid.Row="1"
+                                  IsVisible="{Binding IsDebugEnabled}"
+                                  ItemsSource="{Binding DebugTabs}"
+                                  SelectedKey="{Binding SelectedTabKey, Mode=TwoWay}"
+                                  Margin="0,0,0,12" />
+
+        <StackLayout Grid.Row="2"
+                     IsVisible="{Binding IsDebugDisabled}"
+                     VerticalOptions="Center"
+                     HorizontalOptions="Center"
+                     Spacing="14">
+            <Label Text="{Binding [Debug_Disabled], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                   TextColor="{StaticResource SpaceSubtitleColor}"
+                   FontSize="16"
+                   LineBreakMode="WordWrap"
+                   HorizontalTextAlignment="Center" />
+        </StackLayout>
+
+        <ScrollView Grid.Row="2" IsVisible="{Binding IsDebugEnabled}" VerticalScrollBarVisibility="Never">
+            <StackLayout Spacing="12" Padding="0,2,0,8">
+
+                <!-- Вкладка 1: Обучение и сюжет -->
+                <StackLayout IsVisible="{Binding IsTutorialTabSelected}" Spacing="6">
+                    <Label Text="{Binding [Debug_SectionCategories], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,2,0,4" />
+
+                    <StackLayout BindableLayout.ItemsSource="{Binding Categories}"
+                                 BindableLayout.ItemTemplate="{StaticResource DebugCategoryTemplate}"
+                                 Spacing="0" />
+                </StackLayout>
+
+                <!-- Вкладка 2: Волны, формации и seed -->
+                <StackLayout IsVisible="{Binding IsEndlessTabSelected}" Spacing="6">
+                    <Label Text="{Binding [Debug_SectionEndless], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,2,0,4" />
+
+                    <Frame Style="{StaticResource CardFrameStyle}" Padding="16,14">
+                        <StackLayout Spacing="12">
+                            <Label Text="{Binding [Debug_EndlessTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   FontSize="15.5"
+                                   FontAttributes="Bold" />
+
+                            <Label Text="{Binding EndlessAiTierInfo}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                   FontSize="12.5"
+                                   FontAttributes="Bold" />
+
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <Frame Grid.Column="0"
+                                       CornerRadius="10"
+                                       Padding="18,10"
+                                       MinimumHeightRequest="44"
+                                       MinimumWidthRequest="52"
+                                       HasShadow="False"
+                                       BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                       controls:TapAnimation.Command="{Binding StepEndlessWaveCommand}"
+                                       controls:TapAnimation.CommandParameter="-1">
+                                    <Label Text="−"
+                                           FontSize="17"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                           InputTransparent="True" />
+                                </Frame>
+
+                                <Label Grid.Column="1"
+                                       Text="{Binding EndlessWaveNumber, StringFormat='W{0}'}"
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       HorizontalTextAlignment="Center"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+
+                                <Frame Grid.Column="2"
+                                       CornerRadius="10"
+                                       Padding="18,10"
+                                       MinimumHeightRequest="44"
+                                       MinimumWidthRequest="52"
+                                       HasShadow="False"
+                                       BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                       controls:TapAnimation.Command="{Binding StepEndlessWaveCommand}"
+                                       controls:TapAnimation.CommandParameter="1">
+                                    <Label Text="+"
+                                           FontSize="17"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                           InputTransparent="True" />
+                                </Frame>
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                                <Frame Grid.Column="0"
+                                       CornerRadius="10"
+                                       Padding="10,10"
+                                       MinimumHeightRequest="44"
+                                       HasShadow="False"
+                                       BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                       controls:TapAnimation.Command="{Binding SetEndlessWavePresetCommand}"
+                                       controls:TapAnimation.CommandParameter="1">
+                                    <Label Text="W1"
+                                           FontSize="13"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                           InputTransparent="True" />
+                                </Frame>
+
+                                <Frame Grid.Column="1"
+                                       CornerRadius="10"
+                                       Padding="10,10"
+                                       MinimumHeightRequest="44"
+                                       HasShadow="False"
+                                       BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                       controls:TapAnimation.Command="{Binding SetEndlessWavePresetCommand}"
+                                       controls:TapAnimation.CommandParameter="3">
+                                    <Label Text="W3"
+                                           FontSize="13"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                           InputTransparent="True" />
+                                </Frame>
+
+                                <Frame Grid.Column="2"
+                                       CornerRadius="10"
+                                       Padding="10,10"
+                                       MinimumHeightRequest="44"
+                                       HasShadow="False"
+                                       BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                       controls:TapAnimation.Command="{Binding SetEndlessWavePresetCommand}"
+                                       controls:TapAnimation.CommandParameter="5">
+                                    <Label Text="W5"
+                                           FontSize="13"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                           InputTransparent="True" />
+                                </Frame>
+                            </Grid>
+
+                            <Label Text="{Binding [Debug_EndlessFormationLabel], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   FontSize="12" />
+
+                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,*,*" RowSpacing="8" ColumnSpacing="8">
+                                <Frame Grid.Row="0" Grid.Column="0"
+                                       CornerRadius="10"
+                                       Padding="6,10"
+                                       MinimumHeightRequest="44"
+                                       HasShadow="False"
+                                       BackgroundColor="{Binding AutoFormationPill.Background}"
+                                       BorderColor="{Binding AutoFormationPill.Border}"
+                                       controls:TapAnimation.Command="{Binding SelectFormationCommand}"
+                                       controls:TapAnimation.CommandParameter="auto">
+                                    <Label Text="{Binding [Debug_EndlessFormationAuto], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{Binding AutoFormationPill.Text}"
+                                           InputTransparent="True" />
+                                </Frame>
+
+                                <Frame Grid.Row="0" Grid.Column="1"
+                                       CornerRadius="10"
+                                       Padding="6,10"
+                                       MinimumHeightRequest="44"
+                                       HasShadow="False"
+                                       BackgroundColor="{Binding LineFormationPill.Background}"
+                                       BorderColor="{Binding LineFormationPill.Border}"
+                                       controls:TapAnimation.Command="{Binding SelectFormationCommand}"
+                                       controls:TapAnimation.CommandParameter="line">
+                                    <Label Text="{Binding [Formation_Line], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{Binding LineFormationPill.Text}"
+                                           InputTransparent="True" />
+                                </Frame>
+
+                                <Frame Grid.Row="0" Grid.Column="2"
+                                       CornerRadius="10"
+                                       Padding="6,10"
+                                       MinimumHeightRequest="44"
+                                       HasShadow="False"
+                                       BackgroundColor="{Binding VeeWedgeFormationPill.Background}"
+                                       BorderColor="{Binding VeeWedgeFormationPill.Border}"
+                                       controls:TapAnimation.Command="{Binding SelectFormationCommand}"
+                                       controls:TapAnimation.CommandParameter="vee">
+                                    <Label Text="{Binding [Formation_VeeWedge], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{Binding VeeWedgeFormationPill.Text}"
+                                           InputTransparent="True" />
+                                </Frame>
+
+                                <Frame Grid.Row="1" Grid.Column="0"
+                                       CornerRadius="10"
+                                       Padding="6,10"
+                                       MinimumHeightRequest="44"
+                                       HasShadow="False"
+                                       BackgroundColor="{Binding FlankPincerFormationPill.Background}"
+                                       BorderColor="{Binding FlankPincerFormationPill.Border}"
+                                       controls:TapAnimation.Command="{Binding SelectFormationCommand}"
+                                       controls:TapAnimation.CommandParameter="flank">
+                                    <Label Text="{Binding [Formation_FlankPincer], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{Binding FlankPincerFormationPill.Text}"
+                                           InputTransparent="True" />
+                                </Frame>
+
+                                <Frame Grid.Row="1" Grid.Column="1"
+                                       CornerRadius="10"
+                                       Padding="6,10"
+                                       MinimumHeightRequest="44"
+                                       HasShadow="False"
+                                       BackgroundColor="{Binding EscortDiamondFormationPill.Background}"
+                                       BorderColor="{Binding EscortDiamondFormationPill.Border}"
+                                       controls:TapAnimation.Command="{Binding SelectFormationCommand}"
+                                       controls:TapAnimation.CommandParameter="escort">
+                                    <Label Text="{Binding [Formation_EscortDiamond], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{Binding EscortDiamondFormationPill.Text}"
+                                           InputTransparent="True" />
+                                </Frame>
+
+                                <Frame Grid.Row="1" Grid.Column="2"
+                                       CornerRadius="10"
+                                       Padding="6,10"
+                                       MinimumHeightRequest="44"
+                                       HasShadow="False"
+                                       BackgroundColor="{Binding StaggeredEchelonFormationPill.Background}"
+                                       BorderColor="{Binding StaggeredEchelonFormationPill.Border}"
+                                       controls:TapAnimation.Command="{Binding SelectFormationCommand}"
+                                       controls:TapAnimation.CommandParameter="echelon">
+                                    <Label Text="{Binding [Formation_StaggeredEchelon], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{Binding StaggeredEchelonFormationPill.Text}"
+                                           InputTransparent="True" />
+                                </Frame>
+                            </Grid>
+
+                            <Label Text="{Binding [Debug_EndlessSeedLabel], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   FontSize="12" />
+
+                            <Frame Style="{StaticResource EntryBoxFrameStyle}">
+                                <Entry Text="{Binding EndlessSeedInput}"
+                                       Keyboard="Numeric"
+                                       Placeholder="{Binding [Debug_EndlessSeedPlaceholder], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       PlaceholderColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                       MaxLength="20"
+                                       FontSize="15"
+                                       ReturnType="Done" />
+                            </Frame>
+
+                            <Label IsVisible="{Binding HasEndlessStatus}"
+                                   Text="{Binding EndlessStatus}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightRedTextColor}, Dark={StaticResource DarkRedTextColor}}"
+                                   FontSize="12.5"
+                                   FontAttributes="Bold" />
+
+                            <controls:GlassButton Text="{Binding [Debug_EndlessRandomSeed], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                                  Command="{Binding RandomSeedCommand}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                                  MinimumHeightRequest="46"
+                                                  MinHeight="46"
+                                                  FontSize="13.5"
+                                                  CharacterSpacing="0.8" />
+
+                            <controls:GlassButton Text="{Binding [Debug_EndlessLaunch], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                                  Command="{Binding LaunchEndlessWaveCommand}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                                  MinimumHeightRequest="48"
+                                                  MinHeight="48"
+                                                  FontSize="14.5"
+                                                  CharacterSpacing="1.0" />
+                        </StackLayout>
+                    </Frame>
+                </StackLayout>
+
+                <!-- Вкладка 3: Канал обновлений -->
+                <StackLayout IsVisible="{Binding IsUpdatesTabSelected}" Spacing="6">
+                    <Label Text="{Binding [Debug_SectionUpdates], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,2,0,4" />
+
+                    <Frame Style="{StaticResource CardFrameStyle}" Padding="16,14">
+                        <StackLayout Spacing="12">
+                            <Label Text="{Binding [Debug_UpdateChannelTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   FontSize="15.5"
+                                   FontAttributes="Bold" />
+
+                            <controls:SegmentedTabBar ItemsSource="{Binding UpdateChannelTabs}"
+                                                      SelectedKey="{Binding SelectedUpdateChannelKey, Mode=TwoWay}" />
+
+                            <Label Text="{Binding UpdateChannelNote}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   FontSize="12.5"
+                                   LineBreakMode="WordWrap" />
+                        </StackLayout>
+                    </Frame>
+                </StackLayout>
+
+                <!-- Вкладка 4: Профиль и позывной (DEV) -->
+                <StackLayout IsVisible="{Binding IsProfileTabSelected}" Spacing="6">
+                    <Label Text="{Binding [Debug_SectionProfile], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,2,0,4" />
+
+                    <Frame Style="{StaticResource CardFrameStyle}" Padding="16,14">
+                        <StackLayout Spacing="10">
+                            <Label Text="{Binding [Debug_CallsignTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   FontSize="15.5"
+                                   FontAttributes="Bold" />
+
+                            <Label Text="{Binding CallsignLimitInfo}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   FontSize="12" />
+
+                            <Frame Style="{StaticResource EntryBoxFrameStyle}">
+                                <Entry Text="{Binding CallsignDraft}"
+                                       Placeholder="{Binding [Settings_CallsignPlaceholder], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       PlaceholderColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                       MaxLength="16"
+                                       FontSize="15"
+                                       ReturnType="Done" />
+                            </Frame>
+
+                            <Label IsVisible="{Binding HasCallsignStatus}"
+                                   Text="{Binding CallsignStatus}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                   FontSize="12.5"
+                                   FontAttributes="Bold" />
+
+                            <controls:GlassButton Text="{Binding [Debug_CallsignApply], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                                  Command="{Binding ApplyCallsignCommand}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                                  MinimumHeightRequest="48"
+                                                  MinHeight="48"
+                                                  FontSize="14.5"
+                                                  CharacterSpacing="1.0" />
+
+                            <controls:GlassButton Text="{Binding [Debug_CallsignResetLimit], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                                  Command="{Binding ResetCallsignLimitCommand}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                                  MinimumHeightRequest="48"
+                                                  MinHeight="48"
+                                                  FontSize="14"
+                                                  CharacterSpacing="0.8" />
+                        </StackLayout>
+                    </Frame>
+                </StackLayout>
+
+            </StackLayout>
+        </ScrollView>
+
+        <controls:GlassButton Grid.Row="3"
+                              MinimumHeightRequest="48"
+                              MinHeight="48"
+                              Margin="0,12,0,6"
+                              Text="{Binding [Debug_Back], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                              Command="{Binding BackCommand}"
+                              FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                              BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                              TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                              FontSize="15"
+                              CharacterSpacing="1.0" />
+
+    </Grid>
+
+</ContentView>

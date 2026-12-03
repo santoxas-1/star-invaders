@@ -9,7 +9,9 @@
            Padding="0"
            HasShadow="False"
            BackgroundColor="{Binding FillColor, Source={x:Reference Root}}"
-           BorderColor="{Binding BorderColor, Source={x:Reference Root}}">
+           BorderColor="{Binding BorderColor, Source={x:Reference Root}}"
+           AutomationProperties.IsInAccessibleTree="True"
+           AutomationProperties.Name="{Binding Text, Source={x:Reference Root}}">
         <Frame.GestureRecognizers>
             <TapGestureRecognizer Tapped="OnButtonTapped" />
         </Frame.GestureRecognizers>
@@ -19,13 +21,14 @@
             <BoxView HeightRequest="{Binding MinHeight, Source={x:Reference Root}}"
                      WidthRequest="0"
                      Opacity="0"
-                     InputTransparent="True" />
+                     InputTransparent="True"
+                     AutomationProperties.IsInAccessibleTree="False" />
 
             <!-- Контент кнопки с опциональной левой иконкой (например, шестерёнкой настроек) -->
             <Grid Padding="{Binding ContentPadding, Source={x:Reference Root}}"
-                  ColumnDefinitions="Auto,Auto"
+                  ColumnDefinitions="Auto,*"
                   ColumnSpacing="0"
-                  HorizontalOptions="Center"
+                  HorizontalOptions="FillAndExpand"
                   VerticalOptions="Center"
                   InputTransparent="True">
                 <ContentView x:Name="LeadingHost"
@@ -45,7 +48,8 @@
                        VerticalOptions="Center"
                        HorizontalTextAlignment="Center"
                        VerticalTextAlignment="Center"
-                       InputTransparent="True" />
+                       InputTransparent="True"
+                       AutomationProperties.IsInAccessibleTree="False" />
             </Grid>
         </Grid>
     </Frame>

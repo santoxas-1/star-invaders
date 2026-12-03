@@ -1,0 +1,406 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:SpaceInvaders.Services"
+             xmlns:controls="clr-namespace:SpaceInvaders.Controls"
+             x:Class="SpaceInvaders.Views.Panels.ScoresPanelView"
+             BackgroundColor="Transparent">
+
+    <!-- Таблица рекордов поверх живого космоса с 2 вкладками и оверлеем позывного -->
+    <Grid Padding="0">
+        <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" Padding="20,16">
+
+            <controls:PageHeader Grid.Row="0"
+                                 Title="{Binding [Scores_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                 Subtitle="{Binding [Scores_Subtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                 TitleColor="{StaticResource SpaceGoldTitleColor}" />
+
+            <!-- Сводка: моё место в мире, лучший результат и число вылетов -->
+            <Frame Grid.Row="1"
+                   Style="{StaticResource CardFrameStyle}"
+                   Padding="12,12"
+                   Margin="0,0,0,10">
+                <Grid ColumnDefinitions="*,1,*,1,*">
+                    <StackLayout Grid.Column="0" Spacing="2" HorizontalOptions="Center">
+                        <Label Text="{Binding [Scores_MyRank], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="11.5"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="{Binding MyRankText}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                               FontSize="20"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                    </StackLayout>
+
+                    <BoxView Grid.Column="1"
+                             WidthRequest="1"
+                             BackgroundColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                             VerticalOptions="FillAndExpand" />
+
+                    <StackLayout Grid.Column="2" Spacing="2" HorizontalOptions="Center">
+                        <Label Text="{Binding [Scores_BestScore], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="11.5"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="{Binding BestScoreText}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightGoldTextColor}, Dark={StaticResource DarkGoldTextColor}}"
+                               FontSize="20"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                    </StackLayout>
+
+                    <BoxView Grid.Column="3"
+                             WidthRequest="1"
+                             BackgroundColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                             VerticalOptions="FillAndExpand" />
+
+                    <StackLayout Grid.Column="4" Spacing="2" HorizontalOptions="Center">
+                        <Label Text="{Binding [Scores_RunsLabel], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="11.5"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="{Binding TotalRunsText}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="20"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+                    </StackLayout>
+                </Grid>
+            </Frame>
+
+            <!-- Переключатель вкладок: Мировой топ / Мои рекорды -->
+            <controls:SegmentedTabBar Grid.Row="2"
+                                      IsVisible="{Binding ShowModeTabs}"
+                                      ItemsSource="{Binding ModeTabs}"
+                                      SelectedKey="{Binding SelectedTabKey, Mode=TwoWay}"
+                                      Margin="0,0,0,10" />
+
+            <!-- Панель статуса сети, бейджа режима и кнопок позывного/обновления -->
+            <Grid Grid.Row="3"
+                  IsVisible="{Binding ShowOnlineToolbar}"
+                  RowDefinitions="Auto,Auto"
+                  RowSpacing="8"
+                  Margin="0,0,0,10">
+                <Grid Grid.Row="0" ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <Frame Grid.Column="0"
+                           CornerRadius="8"
+                           Padding="8,3"
+                           HasShadow="False"
+                           VerticalOptions="Center"
+                           BackgroundColor="#243FB950"
+                           BorderColor="#883FB950">
+                        <Frame.Triggers>
+                            <DataTrigger TargetType="Frame" Binding="{Binding IsOnlineMode}" Value="False">
+                                <Setter Property="BackgroundColor" Value="#2AF5B700" />
+                                <Setter Property="BorderColor" Value="#88F5B700" />
+                            </DataTrigger>
+                        </Frame.Triggers>
+                        <Label Text="{Binding ModeBadgeText}"
+                               FontSize="11"
+                               FontAttributes="Bold"
+                               TextColor="#4ADE80">
+                            <Label.Triggers>
+                                <DataTrigger TargetType="Label" Binding="{Binding IsOnlineMode}" Value="False">
+                                    <Setter Property="TextColor" Value="#F5B700" />
+                                </DataTrigger>
+                            </Label.Triggers>
+                        </Label>
+                    </Frame>
+
+                    <Label Grid.Column="1"
+                           Text="{Binding StatusText}"
+                           TextColor="{StaticResource SpaceSubtitleColor}"
+                           FontSize="12.5"
+                           LineBreakMode="WordWrap"
+                           VerticalTextAlignment="Center" />
+                </Grid>
+
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <Frame Grid.Column="0"
+                           BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkPillFill}}"
+                           BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                           CornerRadius="10"
+                           Padding="14,10"
+                           MinimumHeightRequest="44"
+                           HasShadow="False"
+                           AutomationProperties.IsInAccessibleTree="True"
+                           AutomationProperties.Name="{Binding [Scores_CallsignBtn], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           controls:TapAnimation.Command="{Binding OpenCallsignPromptCommand}">
+                        <Frame.Triggers>
+                            <DataTrigger TargetType="Frame" Binding="{Binding CanChangeCallsign}" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </DataTrigger>
+                        </Frame.Triggers>
+                        <Label Text="{Binding [Scores_CallsignBtn], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                               FontSize="13"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center"
+                               InputTransparent="True" />
+                    </Frame>
+
+                    <Frame x:Name="BtnRefresh"
+                           Grid.Column="1"
+                           WidthRequest="44"
+                           HeightRequest="44"
+                           BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkPillFill}}"
+                           BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                           CornerRadius="10"
+                           Padding="0"
+                           HasShadow="False"
+                           AutomationProperties.IsInAccessibleTree="True"
+                           AutomationProperties.Name="{Binding RefreshA11yName}">
+                        <Frame.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnRefreshTapped" />
+                        </Frame.GestureRecognizers>
+                        <controls:VectorIconView x:Name="RefreshIcon"
+                                                 Icon="Refresh"
+                                                 WidthRequest="22"
+                                                 HeightRequest="22"
+                                                 HorizontalOptions="Center"
+                                                 VerticalOptions="Center"
+                                                 TintColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                    </Frame>
+                </Grid>
+            </Grid>
+
+            <!-- Список карточек рекордов и отдельное пустое состояние -->
+            <Grid Grid.Row="4">
+                <CollectionView ItemsSource="{Binding Scores}"
+                                SelectionMode="None"
+                                IsVisible="{Binding HasScores}">
+                    <CollectionView.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Padding="0,0,0,8">
+                                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                       CornerRadius="12"
+                                       HasShadow="False"
+                                       Padding="12,10">
+                                    <Frame.Triggers>
+                                        <DataTrigger TargetType="Frame" Binding="{Binding ShowCurrentHighlight}" Value="True">
+                                            <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}" />
+                                        </DataTrigger>
+                                    </Frame.Triggers>
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                                        <Frame Grid.Column="0"
+                                               MinimumWidthRequest="40"
+                                               MinimumHeightRequest="36"
+                                               CornerRadius="10"
+                                               Padding="8,4"
+                                               HasShadow="False"
+                                               BackgroundColor="{Binding RankColor}"
+                                               BorderColor="{Binding RankColor}"
+                                               VerticalOptions="Center">
+                                            <Label Text="{Binding RankText}"
+                                                   TextColor="{Binding RankTextColor}"
+                                                   FontAttributes="Bold"
+                                                   FontSize="13.5"
+                                                   HorizontalTextAlignment="Center"
+                                                   VerticalTextAlignment="Center" />
+                                        </Frame>
+
+                                        <StackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                                            <Label Text="{Binding PrimaryLabel}"
+                                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                                   FontAttributes="Bold"
+                                                   FontSize="15.5"
+                                                   LineBreakMode="TailTruncation">
+                                                <Label.Triggers>
+                                                    <DataTrigger TargetType="Label" Binding="{Binding ShowCurrentHighlight}" Value="True">
+                                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}" />
+                                                    </DataTrigger>
+                                                </Label.Triggers>
+                                            </Label>
+                                            <Label Text="{Binding SecondaryLabel}"
+                                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                                   FontSize="12"
+                                                   FontAttributes="Bold" />
+                                        </StackLayout>
+
+                                        <Label Grid.Column="2"
+                                               Text="{Binding DateText}"
+                                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                               FontSize="14.5"
+                                               FontAttributes="Bold"
+                                               HorizontalTextAlignment="End"
+                                               VerticalTextAlignment="Center" />
+                                    </Grid>
+                                </Frame>
+                            </Grid>
+                        </DataTemplate>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
+
+                <Frame IsVisible="{Binding ShowEmptyState}"
+                       Style="{StaticResource CardFrameStyle}"
+                       Padding="24"
+                       VerticalOptions="Center"
+                       HorizontalOptions="FillAndExpand">
+                    <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="10">
+                        <controls:VectorIconView Icon="Star"
+                                                 WidthRequest="38"
+                                                 HeightRequest="38"
+                                                 HorizontalOptions="Center"
+                                                 TintColor="{AppThemeBinding Light={StaticResource LightGoldTextColor}, Dark={StaticResource DarkGoldTextColor}}" />
+                        <Label Text="{Binding EmptyMessage}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="14.5"
+                               LineBreakMode="WordWrap"
+                               HorizontalTextAlignment="Center" />
+                    </StackLayout>
+                </Frame>
+            </Grid>
+
+            <!-- Закреплённая строка текущего игрока, если он за пределами топ-50 -->
+            <Frame Grid.Row="5"
+                   IsVisible="{Binding HasPinnedMyEntry}"
+                   BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                   BorderColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                   CornerRadius="12"
+                   HasShadow="False"
+                   Padding="12,10"
+                   Margin="0,8,0,0">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <Frame Grid.Column="0"
+                           MinimumWidthRequest="40"
+                           MinimumHeightRequest="36"
+                           CornerRadius="10"
+                           Padding="8,4"
+                           HasShadow="False"
+                           BackgroundColor="{Binding PinnedMyEntry.RankColor}"
+                           BorderColor="{Binding PinnedMyEntry.RankColor}"
+                           VerticalOptions="Center">
+                        <Label Text="{Binding PinnedMyEntry.RankText}"
+                               TextColor="{Binding PinnedMyEntry.RankTextColor}"
+                               FontAttributes="Bold"
+                               FontSize="13.5"
+                               HorizontalTextAlignment="Center"
+                               VerticalTextAlignment="Center" />
+                    </Frame>
+
+                    <StackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                        <Label Text="{Binding PinnedMyEntry.PrimaryLabel}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                               FontAttributes="Bold"
+                               FontSize="15.5"
+                               LineBreakMode="TailTruncation" />
+                        <Label Text="{Binding PinnedMyEntry.SecondaryLabel}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                               FontSize="12"
+                               FontAttributes="Bold" />
+                    </StackLayout>
+
+                    <Label Grid.Column="2"
+                           Text="{Binding PinnedMyEntry.ScoreText}"
+                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                           FontSize="14.5"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="End"
+                           VerticalTextAlignment="Center" />
+                </Grid>
+            </Frame>
+
+            <controls:GlassButton Grid.Row="6"
+                                  MinimumHeightRequest="48"
+                                  MinHeight="48"
+                                  Margin="0,12,0,6"
+                                  Text="{Binding [Results_BackToMenu], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                  Command="{Binding BackToMenuCommand}"
+                                  FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                  BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                  TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                  FontSize="15"
+                                  CharacterSpacing="1.0" />
+        </Grid>
+
+        <!-- Индикатор загрузки таблицы -->
+        <ActivityIndicator IsRunning="{Binding IsLoading}"
+                           IsVisible="{Binding IsLoading}"
+                           Color="{StaticResource SpaceSkyTitleColor}"
+                           HorizontalOptions="Center"
+                           VerticalOptions="Center" />
+
+        <!-- Встроенное окно ввода позывного (со скроллом для клавиатуры) -->
+        <Grid x:Name="CallsignOverlay"
+              IsVisible="False"
+              BackgroundColor="#CC050811"
+              Padding="24"
+              InputTransparent="False">
+            <ScrollView VerticalOptions="Center" VerticalScrollBarVisibility="Never">
+                <Frame x:Name="CallsignCard"
+                       VerticalOptions="Center"
+                       BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       CornerRadius="18"
+                       HasShadow="False"
+                       Padding="20,22">
+                    <StackLayout Spacing="12">
+                        <Label Text="{Binding [Scores_CallsignPromptTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightGoldTextColor}, Dark={StaticResource DarkGoldTextColor}}"
+                               FontSize="18"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+
+                        <Label Text="{Binding [Scores_CallsignPromptHint], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="13"
+                               LineBreakMode="WordWrap"
+                               HorizontalTextAlignment="Center" />
+
+                        <Frame Style="{StaticResource EntryBoxFrameStyle}">
+                            <Entry Text="{Binding CallsignDraft}"
+                                   Placeholder="{Binding [Settings_CallsignPlaceholder], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   PlaceholderColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   MaxLength="16"
+                                   FontSize="15"
+                                   ReturnType="Done" />
+                        </Frame>
+
+                        <Label IsVisible="{Binding ShowCallsignLimitWarning}"
+                               Text="{Binding [Scores_CallsignLimitWarning], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightGoldTextColor}, Dark={StaticResource DarkGoldTextColor}}"
+                               FontSize="12"
+                               LineBreakMode="WordWrap"
+                               HorizontalTextAlignment="Center" />
+
+                        <Label IsVisible="{Binding HasCallsignError}"
+                               Text="{Binding CallsignError}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightRedTextColor}, Dark={StaticResource DarkRedTextColor}}"
+                               FontSize="12.5"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" />
+
+                        <controls:GlassButton Text="{Binding [Settings_CallsignSave], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding SaveCallsignCommand}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                              MinimumHeightRequest="48"
+                                              MinHeight="48"
+                                              FontSize="15"
+                                              CharacterSpacing="1.0" />
+
+                        <controls:GlassButton Text="{Binding [Update_BtnLater], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                              Command="{Binding SkipCallsignCommand}"
+                                              FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                              BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                              TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                              MinimumHeightRequest="48"
+                                              MinHeight="48"
+                                              FontSize="15"
+                                              CharacterSpacing="1.0" />
+                    </StackLayout>
+                </Frame>
+            </ScrollView>
+        </Grid>
+
+    </Grid>
+
+</ContentView>

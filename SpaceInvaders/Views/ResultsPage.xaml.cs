@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;

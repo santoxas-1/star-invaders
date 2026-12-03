@@ -282,10 +282,6 @@ namespace SpaceInvaders.Rendering.Game
             palette.FxPaint.Color = fill;
             canvas.DrawRoundRect(rect.X, rect.Y, rect.Width, rect.Height, radius, radius, palette.FxPaint);
 
-            // Верхний стеклянный блик
-            palette.FxPaint.Color = new SKColor(255, 255, 255, (byte)(isPressed ? 95 : 55));
-            canvas.DrawRect(rect.X + 12f, rect.Y + 1f, Math.Max(4f, rect.Width - 24f), 1f, palette.FxPaint);
-
             palette.StrokePaint.Color = border;
             palette.StrokePaint.StrokeWidth = isPressed ? 1.8f : 1.2f;
             canvas.DrawRoundRect(rect.X, rect.Y, rect.Width, rect.Height, radius, radius, palette.StrokePaint);
@@ -394,6 +390,45 @@ namespace SpaceInvaders.Rendering.Game
             palette.StrokePaint.Color = color;
             palette.StrokePaint.StrokeWidth = 1.1f;
             canvas.DrawPath(shape, palette.StrokePaint);
+        }
+
+        public static void DrawPauseIcon(SKCanvas canvas, int width, int height, bool isHighlighted = false, float animTime = 0f)
+        {
+            if (canvas == null || width <= 0 || height <= 0) return;
+
+            lock (IconDrawLock)
+            {
+                canvas.Clear(SKColors.Transparent);
+
+                float cx = width * 0.5f;
+                float cy = height * 0.5f;
+                float minSide = Math.Min(width, height);
+                float pulse = isHighlighted ? (0.25f + 0.75f * (0.5f + 0.5f * (float)Math.Sin(animTime * 9.5f))) : 0f;
+
+                if (isHighlighted)
+                {
+                    GearBgGlowPaint.Color = new SKColor(255, 195, 35, (byte)(75 * pulse));
+                    GearRingPaint.StrokeWidth = Math.Max(3f, minSide * 0.08f);
+                    GearRingPaint.Color = new SKColor(255, 205, 45, (byte)(120 + 135 * pulse));
+
+                    float pad = GearRingPaint.StrokeWidth * 0.5f;
+                    float rad = minSide * 0.28f;
+                    canvas.DrawRoundRect(pad, pad, width - pad * 2f, height - pad * 2f, rad, rad, GearBgGlowPaint);
+                    canvas.DrawRoundRect(pad, pad, width - pad * 2f, height - pad * 2f, rad, rad, GearRingPaint);
+                }
+
+                GearFillPaint.Color = isHighlighted
+                    ? new SKColor(255, (byte)(215 + 35 * pulse), (byte)(95 + 110 * pulse), 250)
+                    : new SKColor(240, 246, 252, 235);
+
+                float barW = Math.Max(3f, minSide * 0.135f);
+                float barH = minSide * 0.44f;
+                float gap = minSide * 0.14f;
+                float radius = barW * 0.45f;
+
+                canvas.DrawRoundRect(cx - gap * 0.5f - barW, cy - barH * 0.5f, barW, barH, radius, radius, GearFillPaint);
+                canvas.DrawRoundRect(cx + gap * 0.5f, cy - barH * 0.5f, barW, barH, radius, radius, GearFillPaint);
+            }
         }
 
         public static void DrawGearIcon(SKCanvas canvas, int width, int height, bool isHighlighted = false, float animTime = 0f)

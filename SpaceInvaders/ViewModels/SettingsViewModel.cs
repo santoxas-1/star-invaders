@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Windows.Input;
+using SpaceInvaders.Controls;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using Xamarin.Essentials;
@@ -73,6 +75,30 @@ namespace SpaceInvaders.ViewModels
         public bool IsTouchControl => _currentControlScheme != GameConfig.ControlSchemeButtons;
         public bool IsButtonsControl => _currentControlScheme == GameConfig.ControlSchemeButtons;
 
+        public string SelectedThemeKey
+        {
+            get => _currentTheme;
+            set => SelectTheme(value);
+        }
+
+        public string SelectedLanguageKey
+        {
+            get => _currentLanguage == "en" ? "en" : "ru";
+            set => SelectLanguage(value);
+        }
+
+        public string SelectedControlSchemeKey
+        {
+            get => _currentControlScheme == GameConfig.ControlSchemeButtons
+                ? GameConfig.ControlSchemeButtons
+                : GameConfig.ControlSchemeTouch;
+            set => SelectControlScheme(value);
+        }
+
+        public IList<SegmentedTabItem> ThemeTabs { get; private set; }
+        public IList<SegmentedTabItem> LanguageTabs { get; private set; }
+        public IList<SegmentedTabItem> ControlSchemeTabs { get; private set; }
+
         public PillVisual DarkThemePill => BuildPillVisual(IsDarkTheme);
         public PillVisual LightThemePill => BuildPillVisual(IsLightTheme);
         public PillVisual SystemThemePill => BuildPillVisual(IsSystemTheme);
@@ -100,6 +126,7 @@ namespace SpaceInvaders.ViewModels
             _localizationService = localizationService;
 
             LoadPreferences();
+            RebuildTabLists();
             UpdateLocalizedTitle();
 
             if (_localizationService != null)
@@ -117,16 +144,21 @@ namespace SpaceInvaders.ViewModels
             SelectControlSchemeCommand = new Command<string>(SelectControlScheme);
             CloseCommand = new Command(() =>
             {
-                if (_localizationService != null)
-                {
-                    _localizationService.LanguageChanged -= OnLanguageChanged;
-                }
-                if (_themeService != null)
-                {
-                    _themeService.ThemeChanged -= OnThemeChanged;
-                }
+                Cleanup();
                 RequestClose?.Invoke();
             });
+        }
+
+        public void Cleanup()
+        {
+            if (_localizationService != null)
+            {
+                _localizationService.LanguageChanged -= OnLanguageChanged;
+            }
+            if (_themeService != null)
+            {
+                _themeService.ThemeChanged -= OnThemeChanged;
+            }
         }
 
         private void SelectTheme(string themeKey)
@@ -167,7 +199,40 @@ namespace SpaceInvaders.ViewModels
 
         private void OnLanguageChanged(string _)
         {
+            RebuildTabLists();
             UpdateLocalizedTitle();
+        }
+
+        private void RebuildTabLists()
+        {
+            ThemeTabs = new List<SegmentedTabItem>
+            {
+                new SegmentedTabItem("dark", Loc("Settings_ThemeDark", "Тёмная")),
+                new SegmentedTabItem("light", Loc("Settings_ThemeLight", "Светлая")),
+                new SegmentedTabItem("system", Loc("Settings_ThemeAuto", "Системная"))
+            };
+
+            LanguageTabs = new List<SegmentedTabItem>
+            {
+                new SegmentedTabItem("ru", "Русский"),
+                new SegmentedTabItem("en", "English")
+            };
+
+            ControlSchemeTabs = new List<SegmentedTabItem>
+            {
+                new SegmentedTabItem(GameConfig.ControlSchemeTouch, Loc("Settings_ControlTouch", "Касание")),
+                new SegmentedTabItem(GameConfig.ControlSchemeButtons, Loc("Settings_ControlButtons", "Кнопки"))
+            };
+
+            OnPropertyChanged(nameof(ThemeTabs));
+            OnPropertyChanged(nameof(LanguageTabs));
+            OnPropertyChanged(nameof(ControlSchemeTabs));
+        }
+
+        private string Loc(string key, string fallback)
+        {
+            string value = _localizationService?.GetString(key);
+            return string.IsNullOrEmpty(value) ? fallback : value;
         }
 
         private void OnThemeChanged(string themeKey)
@@ -233,6 +298,7 @@ namespace SpaceInvaders.ViewModels
 
         private void NotifyThemeFlags()
         {
+            OnPropertyChanged(nameof(SelectedThemeKey));
             OnPropertyChanged(nameof(IsDarkTheme));
             OnPropertyChanged(nameof(IsLightTheme));
             OnPropertyChanged(nameof(IsSystemTheme));
@@ -247,6 +313,7 @@ namespace SpaceInvaders.ViewModels
 
         private void NotifyLanguageFlags()
         {
+            OnPropertyChanged(nameof(SelectedLanguageKey));
             OnPropertyChanged(nameof(IsRussianLanguage));
             OnPropertyChanged(nameof(IsEnglishLanguage));
             OnPropertyChanged(nameof(RussianPill));
@@ -255,6 +322,7 @@ namespace SpaceInvaders.ViewModels
 
         private void NotifyControlFlags()
         {
+            OnPropertyChanged(nameof(SelectedControlSchemeKey));
             OnPropertyChanged(nameof(IsTouchControl));
             OnPropertyChanged(nameof(IsButtonsControl));
             OnPropertyChanged(nameof(TouchControlPill));

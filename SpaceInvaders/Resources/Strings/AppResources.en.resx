@@ -273,7 +273,7 @@
     <value>And on the right is your energy shield. It absorbs damage first and recharges shortly after avoiding hits.</value>
   </data>
   <data name="Tut_Step1_ExplainSettings" xml:space="preserve">
-    <value>Top-left is the settings and pause button. Tap it anytime if you need a break or want to return to menu.</value>
+    <value>Top-left is the pause and settings button. Tap it anytime if you need a break or want to return to menu.</value>
   </data>
   <data name="Tut_Step2_Spawn" xml:space="preserve">
     <value>Wait... Who spawned targets here? Scanning... Oh. Not holograms—real Swarm scouts! Tear them apart while shields hold!</value>
@@ -770,13 +770,13 @@
     <value>MY RANK</value>
   </data>
   <data name="Scores_CallsignBtn" xml:space="preserve">
-    <value>CALLSIGN</value>
+    <value>Change callsign</value>
   </data>
   <data name="Scores_OfflineStatus" xml:space="preserve">
     <value>Offline — showing local records</value>
   </data>
   <data name="Scores_OnlineStatusFormat" xml:space="preserve">
-    <value>Global top • Callsign: {0}</value>
+    <value>Callsign: {0}</value>
   </data>
   <data name="Scores_CallsignNotSet" xml:space="preserve">
     <value>not set</value>
@@ -912,5 +912,42 @@
   </data>
   <data name="Debug_EndlessInvalidSeed" xml:space="preserve">
     <value>Enter a non-negative integer seed</value>
+  </data>
+  <data name="Scores_TabOnline" xml:space="preserve">
+    <value>World top</value>
+  </data>
+  <data name="Scores_TabLocal" xml:space="preserve">
+    <value>My records</value>
+  </data>
+  <data name="Scores_RunsLabel" xml:space="preserve">
+    <value>RUNS</value>
+  </data>
+  <data name="Scores_BadgeOnline" xml:space="preserve">
+    <value>ONLINE</value>
+  </data>
+  <data name="Scores_BadgeOffline" xml:space="preserve">
+    <value>OFFLINE</value>
+  </data>
+  <data name="Scores_EmptyLocal" xml:space="preserve">
+    <value>No local scores yet.
+Play endless mode!</value>
+  </data>
+  <data name="Debug_TabTutorial" xml:space="preserve">
+    <value>Tutorial</value>
+  </data>
+  <data name="Debug_TabWaves" xml:space="preserve">
+    <value>Waves</value>
+  </data>
+  <data name="Debug_TabUpdates" xml:space="preserve">
+    <value>Updates</value>
+  </data>
+  <data name="Debug_TabProfile" xml:space="preserve">
+    <value>Profile</value>
+  </data>
+  <data name="A11y_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="A11y_Refresh" xml:space="preserve">
+    <value>Refresh leaderboard</value>
   </data>
 </root>

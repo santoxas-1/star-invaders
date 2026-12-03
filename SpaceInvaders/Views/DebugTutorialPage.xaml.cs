@@ -2,18 +2,19 @@ using System.Collections.Generic;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
+using SpaceInvaders.Views.Panels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Модальный подраздел меню разработчика для прыжков по чекпоинтам обучения и предпросмотра слайдов
+    // Модальный хост подраздела обучения в меню разработчика
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class DebugTutorialPage : ContentPage, IQueryAttributable
     {
         private GameViewModel _game;
-        private readonly DebugTutorialViewModel _viewModel;
         private readonly INavigationService _navigation;
+        private readonly DebugTutorialPanelView _panel;
         private bool _isClosing;
 
         public DebugTutorialPage() : this(null)
@@ -28,11 +29,8 @@ namespace SpaceInvaders.Views
 
             _game = game;
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
-            _viewModel = App.GetService<DebugTutorialViewModel>() ?? new DebugTutorialViewModel();
-            _viewModel.RequestBack += OnRequestBack;
-            _viewModel.RequestJump += OnRequestJump;
-            _viewModel.RequestPreviewSlide += OnRequestPreviewSlide;
-            BindingContext = _viewModel;
+            _panel = new DebugTutorialPanelView(OnRequestBack, OnRequestJump, OnRequestPreviewSlide);
+            HostContainer.Content = _panel;
         }
 
         public void ApplyQueryAttributes(IDictionary<string, string> query)
@@ -49,31 +47,29 @@ namespace SpaceInvaders.Views
         {
             base.OnAppearing();
             _isClosing = false;
-            _viewModel.RefreshDebugState();
+            _panel.OnPanelAppearing();
         }
 
-        protected override bool OnBackButtonPressed()
+        protected override void OnDisappearing()
         {
-            OnRequestBack();
-            return true;
+            base.OnDisappearing();
+            _panel.OnPanelDisappearing();
         }
+
+        protected override bool OnBackButtonPressed() => _panel.OnBackButtonPressed();
 
         private async void OnRequestBack()
         {
             if (_isClosing) return;
             _isClosing = true;
-
-            _viewModel.Unsubscribe();
             await _navigation.PopModalAsync(true);
         }
 
-        // Прыжок в текущий бой или запуск новой игры сразу на выбранном чекпоинте поверх модального стека
         private async void OnRequestJump(DebugMoment moment)
         {
             if (_isClosing) return;
             _isClosing = true;
 
-            _viewModel.Unsubscribe();
             if (_game != null)
             {
                 _game.JumpToMoment(moment);

@@ -4,25 +4,35 @@
              xmlns:skia="clr-namespace:SkiaSharp.Views.Forms;assembly=SkiaSharp.Views.Forms"
              x:Class="SpaceInvaders.Controls.BackArrowButton"
              x:Name="Root"
-             WidthRequest="40"
-             HeightRequest="40">
+             WidthRequest="48"
+             HeightRequest="48">
 
-    <Frame WidthRequest="40"
-           HeightRequest="40"
-           CornerRadius="12"
-           Padding="0"
-           HasShadow="False"
-           BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
-           BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}">
-        <Frame.GestureRecognizers>
+    <Grid WidthRequest="48"
+          HeightRequest="48"
+          BackgroundColor="Transparent"
+          AutomationProperties.IsInAccessibleTree="True"
+          AutomationProperties.Name="Назад">
+        <Grid.GestureRecognizers>
             <TapGestureRecognizer Tapped="OnTapped" />
-        </Frame.GestureRecognizers>
+        </Grid.GestureRecognizers>
 
-        <skia:SKCanvasView x:Name="ArrowCanvas"
-                           PaintSurface="OnPaintSurface"
-                           InputTransparent="True"
-                           HorizontalOptions="FillAndExpand"
-                           VerticalOptions="FillAndExpand" />
-    </Frame>
+        <Frame WidthRequest="42"
+               HeightRequest="42"
+               CornerRadius="12"
+               Padding="0"
+               HasShadow="False"
+               HorizontalOptions="Center"
+               VerticalOptions="Center"
+               InputTransparent="True"
+               BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+               BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}">
+            <skia:SKCanvasView x:Name="ArrowCanvas"
+                               PaintSurface="OnPaintSurface"
+                               InputTransparent="True"
+                               HorizontalOptions="FillAndExpand"
+                               VerticalOptions="FillAndExpand"
+                               AutomationProperties.IsInAccessibleTree="False" />
+        </Frame>
+    </Grid>
 
 </ContentView>

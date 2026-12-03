@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:SpaceInvaders.Services"
+             xmlns:controls="clr-namespace:SpaceInvaders.Controls"
+             x:Class="SpaceInvaders.Views.Panels.DebugTutorialPanelView"
+             BackgroundColor="Transparent">
+
+    <ContentView.Resources>
+        <DataTemplate x:Key="DebugRowTemplate">
+            <Frame Style="{StaticResource CardFrameStyle}"
+                   CornerRadius="12"
+                   Padding="14,10"
+                   Margin="0,0,0,8"
+                   controls:TapAnimation.Command="{Binding Command}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" InputTransparent="True">
+                    <StackLayout Grid.Column="0" Spacing="2" InputTransparent="True">
+                        <Label Text="{Binding Title}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="14.5"
+                               FontAttributes="Bold"
+                               LineBreakMode="WordWrap"
+                               InputTransparent="True" />
+                        <Label Text="{Binding Note}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                               FontSize="12"
+                               LineBreakMode="WordWrap"
+                               InputTransparent="True" />
+                    </StackLayout>
+                    <controls:VectorIconView Grid.Column="1"
+                                             Icon="ChevronRight"
+                                             WidthRequest="18"
+                                             HeightRequest="18"
+                                             VerticalOptions="Center"
+                                             TintColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}" />
+                </Grid>
+            </Frame>
+        </DataTemplate>
+    </ContentView.Resources>
+
+    <Grid RowDefinitions="Auto,*,Auto" Padding="20,16">
+
+        <controls:PageHeader Grid.Row="0"
+                             ShowBackButton="True"
+                             BackCommand="{Binding BackCommand}"
+                             Title="{Binding [Debug_TutTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                             Subtitle="{Binding [Debug_TutSubtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                             TitleColor="{StaticResource SpaceSkyTitleColor}" />
+
+        <StackLayout Grid.Row="1"
+                     IsVisible="{Binding IsDebugDisabled}"
+                     VerticalOptions="Center"
+                     HorizontalOptions="Center"
+                     Spacing="14">
+            <Label Text="{Binding [Debug_Disabled], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                   TextColor="{StaticResource SpaceSubtitleColor}"
+                   FontSize="16"
+                   LineBreakMode="WordWrap"
+                   HorizontalTextAlignment="Center" />
+        </StackLayout>
+
+        <ScrollView Grid.Row="1" IsVisible="{Binding IsDebugEnabled}" VerticalScrollBarVisibility="Never">
+            <StackLayout Spacing="4" Padding="0,0,0,12">
+
+                <Label Text="{Binding [Debug_GroupSlides], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       Style="{StaticResource SectionHeaderLabelStyle}"
+                       Margin="4,4,0,6" />
+                <StackLayout BindableLayout.ItemsSource="{Binding Slides}"
+                             BindableLayout.ItemTemplate="{StaticResource DebugRowTemplate}"
+                             Spacing="0" />
+
+                <Label Text="{Binding [Debug_GroupStep1], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       Style="{StaticResource SectionHeaderLabelStyle}"
+                       Margin="4,12,0,6" />
+                <StackLayout BindableLayout.ItemsSource="{Binding Step1}"
+                             BindableLayout.ItemTemplate="{StaticResource DebugRowTemplate}"
+                             Spacing="0" />
+
+                <Label Text="{Binding [Debug_GroupStep2], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       Style="{StaticResource SectionHeaderLabelStyle}"
+                       Margin="4,12,0,6" />
+                <StackLayout BindableLayout.ItemsSource="{Binding Step2}"
+                             BindableLayout.ItemTemplate="{StaticResource DebugRowTemplate}"
+                             Spacing="0" />
+
+                <Label Text="{Binding [Debug_GroupStep3], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       Style="{StaticResource SectionHeaderLabelStyle}"
+                       Margin="4,12,0,6" />
+                <StackLayout BindableLayout.ItemsSource="{Binding Step3}"
+                             BindableLayout.ItemTemplate="{StaticResource DebugRowTemplate}"
+                             Spacing="0" />
+
+                <Label Text="{Binding [Debug_GroupFinal], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                       Style="{StaticResource SectionHeaderLabelStyle}"
+                       Margin="4,12,0,6" />
+                <StackLayout BindableLayout.ItemsSource="{Binding Final}"
+                             BindableLayout.ItemTemplate="{StaticResource DebugRowTemplate}"
+                             Spacing="0" />
+
+            </StackLayout>
+        </ScrollView>
+
+        <controls:GlassButton Grid.Row="2"
+                              MinimumHeightRequest="48"
+                              MinHeight="48"
+                              Margin="0,12,0,6"
+                              Text="{Binding [Debug_Back], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                              Command="{Binding BackCommand}"
+                              FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                              BorderColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                              TextColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                              FontSize="15"
+                              CharacterSpacing="1.0" />
+
+    </Grid>
+
+</ContentView>

@@ -6,6 +6,16 @@
 
 ## Текущий цикл (`v0.6x`)
 
+### `v0.6021` — 2026-12-03
+- **Единые вкладки, живой космос `#050811` и `SlidePanelHost`:**
+  - Вторичные экраны (`Settings`, `Scores`, `About`, `DebugMenu`, `DebugTutorial`, `UpdatePrompt`) вынесены в переиспользуемые панели `Views/Panels/*` и выезжают снизу (~260 мс `CubicOut`) с уходом меню вверх и импульсом ускорения звёзд поверх непрерывного живого космоса в `MenuPage` и `PauseOverlay`.
+  - Тема (`Тёмная` / `Светлая` / `Системная`) меняет только карточки и контролы — 85% матовое тёмное (`#D8111824`) и 85% морозное светлое (`#D8F4F8FC`) стекло с контрастными акцентами, сохраняя живой космос и яркие заголовки на фоне; полностью убраны 1px белые блики.
+  - Добавлены контролы `SegmentedTabBar`, `UnderlineTabBar`, `PageHeader`, `VectorIconView` (`Refresh`, `ChevronRight`, `Check`) и `SlidePanelHost`.
+- **Игровой HUD, `GameOverOverlay` и эргономика:**
+  - Карточка итогов вылета (`YourScore`, `WavesCleared`, `SessionRecord`, анимированный бейдж нового рекорда) встроена прямо в `GameOverOverlay` без лишнего перехода на `ResultsPage`; для кнопки паузы в бою отрисована векторная иконка `⏸`.
+  - Разнесены зоны касания экранных кнопок `◀ ▶` (`ButtonGap = 18f`), усилена защита от двойных нажатий в `GlassButton` и `NavigationService`, включён `WindowSoftInputModeAdjust.Resize` на Android.
+  - Набор `SpaceInvaders.Tests` расширен до 82 тестов (`UiRedesignTests`).
+
 ### `v0.6020` — 2026-12-02
 - **Боевой `game-feel` (`GameFeelController`, `BattleEffectsRenderer`, `GameRenderer`):**
   - Добавлены нелинейная тряска экрана (`trauma²`), микропауза удара `hit-stop` (25–45 мс с кулдауном-антиспамом), пул искр попадания без per-frame аллокаций, микро-отдача выстрела корабля, упругий `hit-kick` врагов и всплывающие числа очков (`+25` / `+40`).

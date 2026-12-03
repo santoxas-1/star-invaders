@@ -2,18 +2,19 @@ using System.Collections.Generic;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
+using SpaceInvaders.Views.Panels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
 namespace SpaceInvaders.Views
 {
-    // Модальный верхнеуровневый экран меню разработчика с выбором разделов отладки
+    // Модальный хост верхнеуровневого меню разработчика
     [XamlCompilation(XamlCompilationOptions.Compile)]
     public partial class DebugMenuPage : ContentPage, IQueryAttributable
     {
         private GameViewModel _game;
-        private readonly DebugMenuViewModel _viewModel;
         private readonly INavigationService _navigation;
+        private readonly DebugMenuPanelView _panel;
         private bool _isClosing;
 
         public DebugMenuPage() : this(null)
@@ -28,11 +29,8 @@ namespace SpaceInvaders.Views
 
             _game = game;
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
-            _viewModel = App.GetService<DebugMenuViewModel>() ?? new DebugMenuViewModel();
-            _viewModel.RequestBack += OnRequestBack;
-            _viewModel.RequestOpenTutorial += OnRequestOpenTutorial;
-            _viewModel.RequestLaunchEndlessWave += OnRequestLaunchEndlessWave;
-            BindingContext = _viewModel;
+            _panel = new DebugMenuPanelView(OnRequestBack, OnRequestOpenTutorial, OnRequestLaunchEndlessWave);
+            HostContainer.Content = _panel;
         }
 
         public void ApplyQueryAttributes(IDictionary<string, string> query)
@@ -49,21 +47,21 @@ namespace SpaceInvaders.Views
         {
             base.OnAppearing();
             _isClosing = false;
-            _viewModel.RefreshDebugState();
+            _panel.OnPanelAppearing();
         }
 
-        protected override bool OnBackButtonPressed()
+        protected override void OnDisappearing()
         {
-            OnRequestBack();
-            return true;
+            base.OnDisappearing();
+            _panel.OnPanelDisappearing();
         }
+
+        protected override bool OnBackButtonPressed() => _panel.OnBackButtonPressed();
 
         private async void OnRequestBack()
         {
             if (_isClosing) return;
             _isClosing = true;
-
-            _viewModel.Unsubscribe();
             await _navigation.PopModalAsync(true);
         }
 
@@ -78,7 +76,6 @@ namespace SpaceInvaders.Views
             if (_isClosing) return;
             _isClosing = true;
 
-            _viewModel.Unsubscribe();
             if (_game != null && !_game.IsTutorial)
             {
                 _game.StartDebugEndlessWave(waveNumber, seed, forcedFormation);

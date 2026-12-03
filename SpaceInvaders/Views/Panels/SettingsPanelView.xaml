@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:loc="clr-namespace:SpaceInvaders.Services"
+             xmlns:controls="clr-namespace:SpaceInvaders.Controls"
+             x:Class="SpaceInvaders.Views.Panels.SettingsPanelView"
+             BackgroundColor="Transparent">
+
+    <!-- Настройки поверх живого космоса или паузы в бою -->
+    <Grid RowDefinitions="Auto,*,Auto" Padding="20,16">
+
+        <controls:PageHeader Grid.Row="0"
+                             Title="{Binding [Settings_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                             Subtitle="{Binding [Settings_SubtitleClean], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                             TitleColor="{StaticResource SpaceGoldTitleColor}" />
+
+        <ScrollView Grid.Row="1" VerticalScrollBarVisibility="Never">
+            <StackLayout Spacing="14" Padding="0,2,0,8">
+
+                <!-- Тема оформления -->
+                <Frame Style="{StaticResource CardFrameStyle}">
+                    <StackLayout Spacing="12">
+                        <Label Text="{Binding [Settings_Theme], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+
+                        <controls:SegmentedTabBar ItemsSource="{Binding ThemeTabs}"
+                                                  SelectedKey="{Binding SelectedThemeKey, Mode=TwoWay}" />
+                    </StackLayout>
+                </Frame>
+
+                <!-- Язык интерфейса -->
+                <Frame Style="{StaticResource CardFrameStyle}">
+                    <StackLayout Spacing="12">
+                        <Label Text="{Binding [Settings_Language], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+
+                        <controls:SegmentedTabBar ItemsSource="{Binding LanguageTabs}"
+                                                  SelectedKey="{Binding SelectedLanguageKey, Mode=TwoWay}" />
+                    </StackLayout>
+                </Frame>
+
+                <!-- Схема управления в бою -->
+                <Frame Style="{StaticResource CardFrameStyle}">
+                    <StackLayout Spacing="12">
+                        <Label Text="{Binding [Settings_ControlScheme], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15"
+                               FontAttributes="Bold" />
+
+                        <controls:SegmentedTabBar ItemsSource="{Binding ControlSchemeTabs}"
+                                                  SelectedKey="{Binding SelectedControlSchemeKey, Mode=TwoWay}" />
+                    </StackLayout>
+                </Frame>
+
+            </StackLayout>
+        </ScrollView>
+
+        <controls:GlassButton Grid.Row="2"
+                              MinimumHeightRequest="48"
+                              MinHeight="48"
+                              Margin="0,12,0,6"
+                              Text="{Binding [Settings_Close], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                              Command="{Binding CloseCommand}"
+                              FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                              BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                              TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                              FontSize="15"
+                              CharacterSpacing="1.0" />
+
+    </Grid>
+
+</ContentView>
