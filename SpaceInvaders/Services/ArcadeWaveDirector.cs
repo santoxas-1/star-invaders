@@ -99,17 +99,13 @@ namespace SpaceInvaders.Services
             GetMainWaveCounts(WaveNumber, out int mainScouts, out int mainDivers);
             ConfigureIndependentReinforcements(WaveNumber);
 
-            world.EnemyAi.OnWaveStarted(mainScouts);
+            double leaderChance = EnemyAiCoordinator.GetLeaderSpawnChance(WaveNumber);
+            bool waveHasLeader = mainScouts > 0 && leaderChance > 0.0 &&
+                (world.Rng != null ? world.Rng.NextDouble() < leaderChance : true);
 
-            int loopFlyerCount = WaveNumber >= 5 ? 2 : 0;
-            int formationScouts = Math.Max(0, mainScouts - loopFlyerCount);
+            world.EnemyAi.OnWaveStarted(mainScouts, WaveNumber, formation, waveHasLeader, world.Rng);
 
-            SpawnScoutsByFormation(world, formation, formationScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, WaveNumber, columnOffset: 0);
-
-            if (loopFlyerCount > 0)
-            {
-                SpawnLoopFlyerScouts(world, loopFlyerCount, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, columnOffset: formationScouts);
-            }
+            SpawnScoutsByFormation(world, formation, mainScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, waveHasLeader, columnOffset: 0);
 
             if (mainDivers > 0)
             {
@@ -144,8 +140,14 @@ namespace SpaceInvaders.Services
             double scoutHp = arcade.ScoutBaseHp + (WaveNumber / 2) * arcade.ScoutHpPerTwoWaves;
             int batchOffset = RemainingReinforcementWaves == 2 ? 20 : 40;
 
+            int spawnedReinforcementScouts = PendingSecondEchelonScouts;
             SpawnReinforcementScouts(world, PendingSecondEchelonScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, batchOffset);
             SpawnReinforcementDivers(world, PendingSecondEchelonDivers, arcade.DiverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier, batchOffset);
+
+            if (spawnedReinforcementScouts > 0)
+            {
+                world.EnemyAi.NotifyReinforcementSpawned();
+            }
 
             RemainingReinforcementWaves--;
             if (RemainingReinforcementWaves > 0)
@@ -238,10 +240,32 @@ namespace SpaceInvaders.Services
             double width,
             double height,
             int aiTier,
-            int waveNumber,
+            bool waveHasLeader,
             int columnOffset)
         {
-            int maxSquadScouts = waveNumber < 2 ? 0 : (waveNumber == 2 ? 4 : (waveNumber <= 4 ? 8 : 12));
+            if (count <= 0) return;
+
+            int leaderIndex = -1;
+            if (waveHasLeader)
+            {
+                double bestScore = double.MaxValue;
+                for (int i = 0; i < count; i++)
+                {
+                    GetScoutSlot(formation, i, count, out double slotCx, out double slotTy, out _);
+                    slotCx = ClampCenterX(slotCx);
+                    slotTy = ClampTargetY(slotTy);
+                    double score = Math.Abs(slotCx - GameConfig.VirtualWidth * 0.5) + slotTy * 0.55;
+                    if (score < bestScore)
+                    {
+                        bestScore = score;
+                        leaderIndex = i;
+                    }
+                }
+            }
+
+            // 3 варианта плавного захода по дуге: 0 — веер с верхних углов, 1 — дуга из центра к краям, 2 — косой заход с фланга
+            int entryPattern = world.Rng != null ? world.Rng.Next(3) : 0;
+            int obliqueSide = world.Rng != null && world.Rng.Next(2) == 0 ? -1 : 1;
 
             for (int i = 0; i < count; i++)
             {
@@ -251,10 +275,10 @@ namespace SpaceInvaders.Services
                 double x = cx - width * 0.5;
                 double moveDir = (cx < GameConfig.VirtualWidth * 0.5) ? 1.0 : -1.0;
 
-                int squadId = i < maxSquadScouts ? (i / 4) + 1 : 0;
-                bool isLeader = squadId > 0 && (i % 4 == 0);
+                int squadId = waveHasLeader ? 1 : 0;
+                bool isLeader = waveHasLeader && i == leaderIndex;
 
-                world.AddEnemy(new ScoutEnemy(row, i + columnOffset, x, -45 - i * 10, width, height, points, hp)
+                var scout = new ScoutEnemy(row, i + columnOffset, x, -45 - i * 10, width, height, points, hp)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
                     HomeX = x,
@@ -265,43 +289,59 @@ namespace SpaceInvaders.Services
                     ShootTimer = ComputeInitialScoutShootTimer(world, aiTier, i, cx),
                     AiTier = aiTier,
                     SquadId = squadId,
-                    IsSquadLeader = isLeader,
-                    SwoopCooldown = 2.6 + (i % 4) * 1.4
-                });
+                    IsSquadLeader = isLeader
+                };
+
+                ConfigureScoutEntryArc(scout, entryPattern, obliqueSide, i, row, x, ty, width);
+                world.AddEnemy(scout);
             }
         }
 
-        private static void SpawnLoopFlyerScouts(
-            BattleWorld world,
-            int count,
-            double hp,
-            int points,
-            double width,
-            double height,
-            int aiTier,
-            int columnOffset)
+        private static void ConfigureScoutEntryArc(
+            ScoutEnemy scout,
+            int entryPattern,
+            int obliqueSide,
+            int index,
+            int row,
+            double homeX,
+            double homeY,
+            double width)
         {
-            for (int i = 0; i < count; i++)
-            {
-                double loopPhase = (i % 2 == 0) ? -Math.PI * 0.5 : Math.PI * 0.5;
-                double centerX = GameConfig.VirtualWidth * 0.5 - width * 0.5;
-                double startX = i % 2 == 0 ? 38.0 : GameConfig.VirtualWidth - 38.0 - width;
-                double targetY = 184.0;
+            double arenaCenter = GameConfig.VirtualWidth * 0.5 - width * 0.5;
+            bool isLeft = homeX < arenaCenter;
+            double duration = 0.95 + (index % 4) * 0.10;
+            double startX;
+            double startY;
+            double ctrlX;
+            double ctrlY;
 
-                world.AddEnemy(new ScoutEnemy(0, i + columnOffset, startX, -65 - i * 18, width, height, points, hp)
-                {
-                    BehaviorState = EnemyBehaviorState.Entering,
-                    HomeX = centerX,
-                    HomeY = targetY,
-                    TargetX = startX,
-                    TargetY = targetY,
-                    MoveDir = i % 2 == 0 ? 1.0 : -1.0,
-                    ShootTimer = ComputeInitialScoutShootTimer(world, aiTier, i, startX + width * 0.5),
-                    AiTier = aiTier,
-                    IsLoopFlyer = true,
-                    LoopPhase = loopPhase
-                });
+            if (entryPattern == 0)
+            {
+                // Симметричный веер с левого и правого верхних углов к флангам
+                startX = isLeft ? (-24.0 - row * 10.0) : (GameConfig.VirtualWidth + 24.0 - width + row * 10.0);
+                startY = -36.0 - (index % 7) * 16.0;
+                ctrlX = startX + (homeX - startX) * 0.38;
+                ctrlY = homeY + 24.0;
             }
+            else if (entryPattern == 1)
+            {
+                // Мягкая дуга из верхнего центра к краям
+                startX = arenaCenter + (homeX - arenaCenter) * 0.22;
+                startY = -44.0 - index * 12.0;
+                double outward = isLeft ? -28.0 : 28.0;
+                ctrlX = BattleWorld.ClampX(homeX + outward, width, 14);
+                ctrlY = (startY + homeY) * 0.55;
+            }
+            else
+            {
+                // Косой заход с одного верхнего фланга
+                startX = obliqueSide < 0 ? (-28.0 - (index % 3) * 10.0) : (GameConfig.VirtualWidth + 28.0 - width + (index % 3) * 10.0);
+                startY = -38.0 - index * 13.0;
+                ctrlX = (startX + homeX) * 0.5;
+                ctrlY = homeY + 18.0;
+            }
+
+            scout.ConfigureEntryArc(startX, startY, ctrlX, ctrlY, duration);
         }
 
         private static void SpawnReinforcementScouts(
@@ -314,13 +354,18 @@ namespace SpaceInvaders.Services
             int aiTier,
             int columnOffset)
         {
+            int entryPattern = world.Rng != null ? world.Rng.Next(3) : 0;
+            int obliqueSide = world.Rng != null && world.Rng.Next(2) == 0 ? -1 : 1;
+            int squadId = world.EnemyAi.WaveHasLeader ? 1 : 0;
+
             for (int i = 0; i < count; i++)
             {
                 FindFreeReinforcementSlot(world, isScout: true, i, out double cx, out double ty, out int row);
                 double x = cx - width * 0.5;
                 double moveDir = (cx < GameConfig.VirtualWidth * 0.5) ? 1.0 : -1.0;
 
-                world.AddEnemy(new ScoutEnemy(row, i + columnOffset, x, -45 - i * 12, width, height, points, hp)
+                // Подкрепления никогда не приводят нового Командира
+                var scout = new ScoutEnemy(row, i + columnOffset, x, -45 - i * 12, width, height, points, hp)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
                     HomeX = x,
@@ -329,8 +374,13 @@ namespace SpaceInvaders.Services
                     TargetY = ty,
                     MoveDir = moveDir,
                     ShootTimer = ComputeInitialScoutShootTimer(world, aiTier, i, cx),
-                    AiTier = aiTier
-                });
+                    AiTier = aiTier,
+                    SquadId = squadId,
+                    IsSquadLeader = false
+                };
+
+                ConfigureScoutEntryArc(scout, entryPattern, obliqueSide, i, row, x, ty, width);
+                world.AddEnemy(scout);
             }
         }
 
@@ -499,7 +549,7 @@ namespace SpaceInvaders.Services
         }
 
         // Гарантированно непересекающиеся слоты для 1..14 разведчиков во всех 5 формациях
-        private static void GetScoutSlot(WaveFormationType formation, int idx, int count, out double cx, out double ty, out int row)
+        internal static void GetScoutSlot(WaveFormationType formation, int idx, int count, out double cx, out double ty, out int row)
         {
             switch (formation)
             {
@@ -611,14 +661,14 @@ namespace SpaceInvaders.Services
             }
         }
 
-        private static double ClampCenterX(double cx)
+        internal static double ClampCenterX(double cx)
         {
             if (cx < 48.0) return 48.0;
             if (cx > 312.0) return 312.0;
             return cx;
         }
 
-        private static double ClampTargetY(double ty)
+        internal static double ClampTargetY(double ty)
         {
             if (ty < 110.0) return 110.0;
             if (ty > 246.0) return 246.0;
