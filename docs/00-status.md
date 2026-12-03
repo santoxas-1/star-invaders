@@ -1,10 +1,10 @@
 # Статус проекта
 
 <!-- AUTO-DOCS:START status-meta -->
-**Текущая версия:** **v0.6023** (`version.json`: `chat=6, build=23`, `versionCode=60023`)  
-**Схема `GameDraft`:** `v2` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **86** (16 файлов)
+**Текущая версия:** **v0.6024** (`version.json`: `chat=6, build=24`, `versionCode=60024`)  
+**Схема `GameDraft`:** `v2` (миграция с `v1`) · **Модульные тесты (`SpaceInvaders.Tests`):** **87** (16 файлов)
 <!-- AUTO-DOCS:END -->
-**Текущий этап:** Завершена веха **`v0.65`** и цикл глубокой полировки **`v0.6x`** (`v0.605`–`v0.6023`): синхронная мягкая хореография панелей меню (`SlidePanelHost` `340/360 мс` с ожиданием замера, горизонтальный переход `DebugMenu → DebugTutorial`, симметричный Skia-баннер с запечённым свечением и плавным разгоном звёзд), двусторонний кросс-слайд вкладок в `DebugMenuPanelView` и направленная смена вкладок в `ScoresPanelView` без скачков `UnderlineTabBar`/`SegmentedTabBar`, фикс `OverlayAnimator`, `GlassButton`/`TapAnimation` и плавный уход в бой без мигания меню, а также боевой `game-feel`, тактический ИИ, потокобезопасный `DatabaseService` и полный контур автосинхронизации документации.
+**Текущий этап:** Завершена веха **`v0.65`** и цикл глубокой полировки **`v0.6x`** (`v0.605`–`v0.6024`): переходы панелей меню (`SlidePanelHost` `480 мс`, горизонтальный `DebugMenu → DebugTutorial` `460 мс`) и вкладок (`400 мс`) с разнесённой прозрачностью без наложения старого и нового текста, симметричный Skia-баннер с запечённым свечением, чистая кнопка «Настройки» в паузе без шестерёнки, исправленная кнопка `ОБНОВИТЬ` и упрощённый текст загрузки в окне обновления, а также боевой `game-feel`, тактический ИИ, потокобезопасный `DatabaseService` и полный контур автосинхронизации документации.
 
 ---
 
@@ -18,7 +18,7 @@
 | Управление и черновик `GameDraft` | ✅ готово | Потокобезопасный `DatabaseService` (`SemaphoreSlim`), выбор «Пальцем по экрану / Кнопки (`◀ ▶ Огонь`)» + клавиатура; `GameDraft` (`Id=1/2`) с мягкой миграцией `v1 → v2` и автоочисткой битых схем + кнопка «Начать заново» в паузе |
 | Экраны, темы и локализация RU/EN | ✅ готово | `MenuPage`, `IntroPage`, `GamePage`, `ResultsPage`, `ScoresPage` (LootLocker), `SettingsPage`, `AboutPage`, `DebugMenuPage` (включая тестер волн/формаций/seed), `DebugTutorialPage` (17 чекпоинтов), `UpdatePromptPage`, `AppThemeBinding` + `CultureInfo` |
 <!-- AUTO-DOCS:START status-tests -->
-| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 86 MSTest-тестов (`net8.0`, 16 файлов): `ArcadeWaveAndAiTests` (7), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (5), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `TzClosureTests` (9), `UiRedesignTests` (11), `UpdateServiceTests` (13) |
+| Модульные тесты (`SpaceInvaders.Tests`) | ✅ готово | 87 MSTest-тестов (`net8.0`, 16 файлов): `ArcadeWaveAndAiTests` (7), `BalanceServiceTests` (2), `BattleWorldTests` (4), `DatabaseServiceTests` (2), `DeterministicRngTests` (2), `DirectorsAndControllersTests` (4), `GameDraftSerializerTests` (5), `GameFeelControllerTests` (4), `HudScoreCounterTests` (4), `LocalizationResourceManagerTests` (1), `MenuAndDraftSeparationTests` (6), `OnlineLeaderboardTests` (9), `PlayerTests` (3), `TzClosureTests` (9), `UiRedesignTests` (12), `UpdateServiceTests` (13) |
 <!-- AUTO-DOCS:END -->
 | Звук и виброотклик | ⬜ перенесено в `v0.8` | По согласованию с пользователем на этапе `v0.65` игра остаётся без звука; озвучка, эмбиент и опциональный виброотклик 15–30 мс запланированы на `v0.8` |
 

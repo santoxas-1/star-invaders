@@ -99,7 +99,6 @@ namespace SpaceInvaders.Views
                     if (_viewModel.IsPaused)
                     {
                         _pausePanelHost?.ResetImmediate();
-                        SettingsGearCanvas?.InvalidateSurface();
                         await OverlayAnimator.ShowAsync(PauseOverlay, PauseContentPanel);
                     }
                     else
@@ -350,17 +349,6 @@ namespace SpaceInvaders.Views
             bool highlight = _viewModel != null && _viewModel.HighlightPauseButton;
             float animTime = _viewModel != null ? _viewModel.Renderer.AnimTime : 0f;
             GameRenderer.DrawPauseIcon(e.Surface.Canvas, e.Info.Width, e.Info.Height, highlight, animTime);
-        }
-
-        private void OnPaintSettingsGearIcon(object sender, SKPaintSurfaceEventArgs e)
-        {
-            DrawGear(e, false);
-        }
-
-        private void DrawGear(SKPaintSurfaceEventArgs e, bool highlight)
-        {
-            float animTime = _viewModel != null ? _viewModel.Renderer.AnimTime : 0f;
-            GameRenderer.DrawGearIcon(e.Surface.Canvas, e.Info.Width, e.Info.Height, highlight, animTime);
         }
 
         private void OnPaintAiAvatar(object sender, SKPaintSurfaceEventArgs e)

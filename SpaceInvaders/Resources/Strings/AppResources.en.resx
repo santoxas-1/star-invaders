@@ -737,7 +737,7 @@
     <value>Preparing download...</value>
   </data>
   <data name="Update_DownloadingHint" xml:space="preserve">
-    <value>Downloading installer from GitHub...</value>
+    <value>Downloading installer</value>
   </data>
   <data name="Update_PermissionHint" xml:space="preserve">
     <value>Allow app installs from this source in phone settings, then return to the game.</value>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using SpaceInvaders.Views.Panels;
 using Xamarin.Forms;
@@ -12,9 +13,21 @@ namespace SpaceInvaders.Controls
         Horizontal
     }
 
-    // Единый контроллер плавного перехода экранов: синхронные вертикальные панели и горизонтальное углубление в подэкраны
+    // Единый контроллер плавного перехода экранов: без наложения старого и нового текста и с замедленной горизонталью
     public sealed class SlidePanelHost
     {
+        private const uint VerticalTotalMs = 480;
+        private const uint VerticalOutSlideMs = 430;
+        private const uint VerticalOutFadeMs = 175;
+        private const uint VerticalInFadeDelayMs = 190;
+        private const uint VerticalInFadeMs = 290;
+
+        private const uint HorizontalTotalMs = 460;
+        private const uint HorizontalOutSlideMs = 420;
+        private const uint HorizontalOutFadeMs = 170;
+        private const uint HorizontalInFadeDelayMs = 185;
+        private const uint HorizontalInFadeMs = 275;
+
         private sealed class PanelEntry
         {
             public View Panel { get; }
@@ -33,6 +46,7 @@ namespace SpaceInvaders.Controls
         private readonly Stack<PanelEntry> _stack = new Stack<PanelEntry>();
 
         private int _transitionGeneration;
+        private CancellationTokenSource _transitionCts;
         private bool _isOpening;
         private bool _isClosing;
 
@@ -52,6 +66,37 @@ namespace SpaceInvaders.Controls
             }
         }
 
+        private CancellationToken RenewTransitionToken(out int gen)
+        {
+            _transitionCts?.Cancel();
+            _transitionCts?.Dispose();
+            _transitionCts = new CancellationTokenSource();
+            gen = ++_transitionGeneration;
+            return _transitionCts.Token;
+        }
+
+        private async Task DelayedFadeInAsync(View view, uint delayMs, uint fadeMs, int gen, CancellationToken ct)
+        {
+            if (delayMs > 0)
+            {
+                try
+                {
+                    await Task.Delay((int)delayMs, ct);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+            }
+
+            if (ct.IsCancellationRequested || gen != _transitionGeneration)
+            {
+                return;
+            }
+
+            await view.FadeTo(1.0, fadeMs, OverlayAnimator.EaseOutCubic);
+        }
+
         public async Task PushAsync(View panel, SlidePanelTransition transition = SlidePanelTransition.Vertical)
         {
             if (_isOpening || _isClosing || panel == null || _baseContent == null || _hostContainer == null)
@@ -59,7 +104,7 @@ namespace SpaceInvaders.Controls
                 return;
             }
 
-            int gen = ++_transitionGeneration;
+            var ct = RenewTransitionToken(out int gen);
             _isOpening = true;
 
             bool isFromBase = _stack.Count == 0;
@@ -113,30 +158,30 @@ namespace SpaceInvaders.Controls
                     panel.TranslationY = slideY;
 
                     await Task.WhenAll(
-                        _baseContent.TranslateTo(0, -baseShiftY, 340, OverlayAnimator.EaseInOutCubic),
-                        _baseContent.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
-                        panel.TranslateTo(0, 0, 360, OverlayAnimator.EaseOutQuart),
-                        panel.FadeTo(1, 300, OverlayAnimator.EaseOutCubic));
+                        _baseContent.TranslateTo(0, -baseShiftY, VerticalOutSlideMs, OverlayAnimator.EaseInOutCubic),
+                        _baseContent.FadeTo(0, VerticalOutFadeMs, OverlayAnimator.EaseOutCubic),
+                        panel.TranslateTo(0, 0, VerticalTotalMs, OverlayAnimator.EaseOutQuart),
+                        DelayedFadeInAsync(panel, VerticalInFadeDelayMs, VerticalInFadeMs, gen, ct));
                 }
                 else if (transition == SlidePanelTransition.Horizontal)
                 {
                     panel.TranslationX = slideX;
 
                     await Task.WhenAll(
-                        previousEntry.Panel.TranslateTo(-slideX * 0.35, 0, 320, OverlayAnimator.EaseInOutCubic),
-                        previousEntry.Panel.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
-                        panel.TranslateTo(0, 0, 340, OverlayAnimator.EaseOutQuart),
-                        panel.FadeTo(1, 280, OverlayAnimator.EaseOutCubic));
+                        previousEntry.Panel.TranslateTo(-slideX * 0.35, 0, HorizontalOutSlideMs, OverlayAnimator.EaseInOutCubic),
+                        previousEntry.Panel.FadeTo(0, HorizontalOutFadeMs, OverlayAnimator.EaseOutCubic),
+                        panel.TranslateTo(0, 0, HorizontalTotalMs, OverlayAnimator.EaseOutQuart),
+                        DelayedFadeInAsync(panel, HorizontalInFadeDelayMs, HorizontalInFadeMs, gen, ct));
                 }
                 else
                 {
                     panel.TranslationY = slideY;
 
                     await Task.WhenAll(
-                        previousEntry.Panel.TranslateTo(0, -baseShiftY, 340, OverlayAnimator.EaseInOutCubic),
-                        previousEntry.Panel.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
-                        panel.TranslateTo(0, 0, 360, OverlayAnimator.EaseOutQuart),
-                        panel.FadeTo(1, 300, OverlayAnimator.EaseOutCubic));
+                        previousEntry.Panel.TranslateTo(0, -baseShiftY, VerticalOutSlideMs, OverlayAnimator.EaseInOutCubic),
+                        previousEntry.Panel.FadeTo(0, VerticalOutFadeMs, OverlayAnimator.EaseOutCubic),
+                        panel.TranslateTo(0, 0, VerticalTotalMs, OverlayAnimator.EaseOutQuart),
+                        DelayedFadeInAsync(panel, VerticalInFadeDelayMs, VerticalInFadeMs, gen, ct));
                 }
 
                 if (gen != _transitionGeneration)
@@ -169,7 +214,7 @@ namespace SpaceInvaders.Controls
                 return;
             }
 
-            int gen = ++_transitionGeneration;
+            var ct = RenewTransitionToken(out int gen);
             _isOpening = false;
             _isClosing = true;
 
@@ -202,10 +247,10 @@ namespace SpaceInvaders.Controls
                     _baseContent.InputTransparent = true;
 
                     await Task.WhenAll(
-                        top.TranslateTo(0, slideY, 320, OverlayAnimator.EaseInOutCubic),
-                        top.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
-                        _baseContent.TranslateTo(0, 0, 360, OverlayAnimator.EaseOutQuart),
-                        _baseContent.FadeTo(1, 320, OverlayAnimator.EaseOutCubic));
+                        top.TranslateTo(0, slideY, VerticalOutSlideMs, OverlayAnimator.EaseInOutCubic),
+                        top.FadeTo(0, VerticalOutFadeMs, OverlayAnimator.EaseOutCubic),
+                        _baseContent.TranslateTo(0, 0, VerticalTotalMs, OverlayAnimator.EaseOutQuart),
+                        DelayedFadeInAsync(_baseContent, VerticalInFadeDelayMs, VerticalInFadeMs, gen, ct));
 
                     if (gen != _transitionGeneration)
                     {
@@ -236,10 +281,10 @@ namespace SpaceInvaders.Controls
                         }
 
                         await Task.WhenAll(
-                            top.TranslateTo(slideX, 0, 320, OverlayAnimator.EaseInOutCubic),
-                            top.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
-                            under.TranslateTo(0, 0, 340, OverlayAnimator.EaseOutQuart),
-                            under.FadeTo(1, 280, OverlayAnimator.EaseOutCubic));
+                            top.TranslateTo(slideX, 0, HorizontalOutSlideMs, OverlayAnimator.EaseInOutCubic),
+                            top.FadeTo(0, HorizontalOutFadeMs, OverlayAnimator.EaseOutCubic),
+                            under.TranslateTo(0, 0, HorizontalTotalMs, OverlayAnimator.EaseOutQuart),
+                            DelayedFadeInAsync(under, HorizontalInFadeDelayMs, HorizontalInFadeMs, gen, ct));
                     }
                     else
                     {
@@ -250,10 +295,10 @@ namespace SpaceInvaders.Controls
                         }
 
                         await Task.WhenAll(
-                            top.TranslateTo(0, slideY, 320, OverlayAnimator.EaseInOutCubic),
-                            top.FadeTo(0, 240, OverlayAnimator.EaseOutCubic),
-                            under.TranslateTo(0, 0, 360, OverlayAnimator.EaseOutQuart),
-                            under.FadeTo(1, 320, OverlayAnimator.EaseOutCubic));
+                            top.TranslateTo(0, slideY, VerticalOutSlideMs, OverlayAnimator.EaseInOutCubic),
+                            top.FadeTo(0, VerticalOutFadeMs, OverlayAnimator.EaseOutCubic),
+                            under.TranslateTo(0, 0, VerticalTotalMs, OverlayAnimator.EaseOutQuart),
+                            DelayedFadeInAsync(under, VerticalInFadeDelayMs, VerticalInFadeMs, gen, ct));
                     }
 
                     if (gen != _transitionGeneration)
@@ -304,7 +349,7 @@ namespace SpaceInvaders.Controls
 
         public void ResetImmediate()
         {
-            ++_transitionGeneration;
+            RenewTransitionToken(out _);
             _isOpening = false;
             _isClosing = false;
 

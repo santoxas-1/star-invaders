@@ -737,7 +737,7 @@
     <value>Подготовка загрузки...</value>
   </data>
   <data name="Update_DownloadingHint" xml:space="preserve">
-    <value>Загружаем установочный файл с GitHub...</value>
+    <value>Загружаем установочный файл</value>
   </data>
   <data name="Update_PermissionHint" xml:space="preserve">
     <value>Разрешите установку приложений из этого источника в настройках телефона и вернитесь в игру.</value>

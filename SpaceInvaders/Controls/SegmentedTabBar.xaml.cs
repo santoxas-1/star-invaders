@@ -298,7 +298,7 @@ namespace SpaceInvaders.Controls
             ViewExtensions.CancelAnimations(ThumbFrame);
             if (animate)
             {
-                _ = ThumbFrame.TranslateTo(targetX, 0, 260, OverlayAnimator.EaseOutQuart);
+                _ = ThumbFrame.TranslateTo(targetX, 0, 400, OverlayAnimator.EaseOutQuart);
             }
             else
             {
