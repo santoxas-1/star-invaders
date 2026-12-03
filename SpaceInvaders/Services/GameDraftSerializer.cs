@@ -45,11 +45,13 @@ namespace SpaceInvaders.Services
         [DataMember] public int LastFormation { get; set; }
         [DataMember] public double WaveBannerTimer { get; set; }
 
-        // Поля схемы v3: второй эшелон волны и синхронный строй разведчиков
+        // Поля схемы v3/v4: подкрепления волны и синхронный строй разведчиков
         [DataMember] public bool HasPendingEchelon { get; set; }
         [DataMember] public int InitialEchelonEnemyCount { get; set; }
         [DataMember] public int PendingSecondEchelonScouts { get; set; }
         [DataMember] public int PendingSecondEchelonDivers { get; set; }
+        [DataMember] public int RemainingReinforcementWaves { get; set; }
+        [DataMember] public int NextReinforcementTriggerAliveCount { get; set; }
         [DataMember] public double SquadSwayPhase { get; set; }
         [DataMember] public double SquadPatrolElapsed { get; set; }
         [DataMember] public int InitialWaveScoutCount { get; set; }
@@ -213,6 +215,11 @@ namespace SpaceInvaders.Services
                     MigrateV2ToV3(payload);
                 }
 
+                if (payload.SchemaVersion == 3)
+                {
+                    MigrateV3ToV4(payload);
+                }
+
                 if (!ValidatePayload(payload))
                 {
                     payload = null;
@@ -272,6 +279,15 @@ namespace SpaceInvaders.Services
                 }
             }
 
+            payload.SchemaVersion = 3;
+        }
+
+        private static void MigrateV3ToV4(GameDraftPayload payload)
+        {
+            payload.RemainingReinforcementWaves = payload.HasPendingEchelon ? 1 : 0;
+            payload.NextReinforcementTriggerAliveCount = payload.InitialEchelonEnemyCount > 0
+                ? Math.Max(2, (int)Math.Floor(payload.InitialEchelonEnemyCount * 0.45))
+                : 0;
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
         }
 

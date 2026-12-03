@@ -4,7 +4,7 @@ using SpaceInvaders.Models.Enemies;
 
 namespace SpaceInvaders.Services
 {
-    // Генератор корабельных волн бесконечного аркадного режима с поддержкой 2 эшелонов на 5+ волнах
+    // Генератор корабельных волн: полный основной строй (до 14 разведчиков + 4 камикадзе) и независимые волны подкрепления на 5+ волнах
     public class ArcadeWaveDirector
     {
         public const double WaveBannerDurationSeconds = 1.85;
@@ -14,10 +14,12 @@ namespace SpaceInvaders.Services
         public double WaveBannerTimer { get; private set; }
         public WaveFormationType? ForcedFormation { get; set; }
 
-        public bool HasPendingEchelon { get; private set; }
+        public bool HasPendingEchelon => RemainingReinforcementWaves > 0;
         public int InitialEchelonEnemyCount { get; private set; }
         public int PendingSecondEchelonScouts { get; private set; }
         public int PendingSecondEchelonDivers { get; private set; }
+        public int RemainingReinforcementWaves { get; private set; }
+        public int NextReinforcementTriggerAliveCount { get; private set; }
 
         public void SetWaveNumber(int waveNumber)
         {
@@ -31,17 +33,27 @@ namespace SpaceInvaders.Services
             bool hasPendingEchelon = false,
             int initialEchelonEnemyCount = 0,
             int pendingSecondEchelonScouts = 0,
-            int pendingSecondEchelonDivers = 0)
+            int pendingSecondEchelonDivers = 0,
+            int remainingReinforcementWaves = 0,
+            int nextReinforcementTriggerAliveCount = 0)
         {
             WaveNumber = waveNumber > 0 ? waveNumber : 0;
             LastFormation = Enum.IsDefined(typeof(WaveFormationType), formation)
                 ? formation
                 : WaveFormationType.Line;
             WaveBannerTimer = bannerTimer > 0 ? Math.Min(WaveBannerDurationSeconds, bannerTimer) : 0;
-            HasPendingEchelon = hasPendingEchelon && (pendingSecondEchelonScouts > 0 || pendingSecondEchelonDivers > 0);
+
+            int waves = remainingReinforcementWaves > 0
+                ? remainingReinforcementWaves
+                : (hasPendingEchelon && (pendingSecondEchelonScouts > 0 || pendingSecondEchelonDivers > 0) ? 1 : 0);
+
+            RemainingReinforcementWaves = waves;
             InitialEchelonEnemyCount = initialEchelonEnemyCount > 0 ? initialEchelonEnemyCount : 0;
-            PendingSecondEchelonScouts = pendingSecondEchelonScouts > 0 ? pendingSecondEchelonScouts : 0;
-            PendingSecondEchelonDivers = pendingSecondEchelonDivers > 0 ? pendingSecondEchelonDivers : 0;
+            PendingSecondEchelonScouts = waves > 0 && pendingSecondEchelonScouts > 0 ? pendingSecondEchelonScouts : 0;
+            PendingSecondEchelonDivers = waves > 0 && pendingSecondEchelonDivers > 0 ? pendingSecondEchelonDivers : 0;
+            NextReinforcementTriggerAliveCount = nextReinforcementTriggerAliveCount > 0
+                ? nextReinforcementTriggerAliveCount
+                : (InitialEchelonEnemyCount > 0 ? Math.Max(2, (int)Math.Floor(InitialEchelonEnemyCount * 0.45)) : 0);
         }
 
         public void Reset()
@@ -50,10 +62,11 @@ namespace SpaceInvaders.Services
             LastFormation = WaveFormationType.Line;
             WaveBannerTimer = 0;
             ForcedFormation = null;
-            HasPendingEchelon = false;
             InitialEchelonEnemyCount = 0;
             PendingSecondEchelonScouts = 0;
             PendingSecondEchelonDivers = 0;
+            RemainingReinforcementWaves = 0;
+            NextReinforcementTriggerAliveCount = 0;
         }
 
         public void StepBanner(double dt)
@@ -83,67 +96,34 @@ namespace SpaceInvaders.Services
             int aiTier = EnemyAiCoordinator.GetAiTier(WaveNumber);
             double scoutHp = arcade.ScoutBaseHp + (WaveNumber / 2) * arcade.ScoutHpPerTwoWaves;
 
-            int totalScouts;
-            int totalDivers;
-            int firstScouts;
-            int firstDivers;
+            GetMainWaveCounts(WaveNumber, out int mainScouts, out int mainDivers);
+            ConfigureIndependentReinforcements(WaveNumber);
 
-            if (WaveNumber >= 5)
+            world.EnemyAi.OnWaveStarted(mainScouts);
+
+            SpawnScoutsByFormation(world, formation, mainScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, columnOffset: 0);
+
+            if (mainDivers > 0)
             {
-                totalScouts = Math.Min(8, 5 + (WaveNumber - 4) / 2);
-                totalDivers = WaveNumber >= 8 ? 4 : 3;
-                firstScouts = totalScouts >= 8 ? 5 : 4;
-                firstDivers = (totalDivers >= 4 || WaveNumber >= 6) ? 2 : 1;
-            }
-            else
-            {
-                totalScouts = Math.Min(arcade.MaxScouts, arcade.BaseScouts + WaveNumber);
-                totalDivers = WaveNumber >= arcade.DiverStartWave
-                    ? Math.Min(arcade.MaxDivers, WaveNumber - 1)
-                    : 0;
-                firstScouts = totalScouts;
-                firstDivers = totalDivers;
+                SpawnDiversByFormation(world, formation, mainDivers, arcade.DiverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier, columnOffset: 0);
             }
 
-            int secondScouts = Math.Max(0, totalScouts - firstScouts);
-            int secondDivers = Math.Max(0, totalDivers - firstDivers);
-
-            world.EnemyAi.OnWaveStarted(totalScouts);
-
-            SpawnScoutsByFormation(world, formation, firstScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, columnOffset: 0);
-
-            if (firstDivers > 0)
-            {
-                SpawnDiversByFormation(world, formation, firstDivers, arcade.DiverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier, columnOffset: 0);
-            }
-
-            if (secondScouts > 0 || secondDivers > 0)
-            {
-                HasPendingEchelon = true;
-                InitialEchelonEnemyCount = firstScouts + firstDivers;
-                PendingSecondEchelonScouts = secondScouts;
-                PendingSecondEchelonDivers = secondDivers;
-            }
-            else
-            {
-                HasPendingEchelon = false;
-                InitialEchelonEnemyCount = 0;
-                PendingSecondEchelonScouts = 0;
-                PendingSecondEchelonDivers = 0;
-            }
+            InitialEchelonEnemyCount = mainScouts + mainDivers;
+            NextReinforcementTriggerAliveCount = RemainingReinforcementWaves > 0
+                ? Math.Max(3, (int)Math.Floor(InitialEchelonEnemyCount * 0.45))
+                : 0;
         }
 
-        // Выводит 2-й эшелон подкрепления с флангов, когда сбито ~70% первого эшелона
+        // Выводит независимый отряд подкрепления в свободные незанятые слоты примерно на середине волны (~50–60% зачистки)
         public bool TrySpawnSecondEchelon(BattleWorld world)
         {
-            if (!HasPendingEchelon || world == null)
+            if (RemainingReinforcementWaves <= 0 || world == null)
             {
                 return false;
             }
 
             int alive = world.CountAliveEnemies();
-            int triggerThreshold = Math.Max(1, (int)Math.Floor(InitialEchelonEnemyCount * 0.30));
-            if (alive > triggerThreshold)
+            if (alive > NextReinforcementTriggerAliveCount)
             {
                 return false;
             }
@@ -154,24 +134,65 @@ namespace SpaceInvaders.Services
 
             int aiTier = EnemyAiCoordinator.GetAiTier(WaveNumber);
             double scoutHp = arcade.ScoutBaseHp + (WaveNumber / 2) * arcade.ScoutHpPerTwoWaves;
-            WaveFormationType echelonFormation = LastFormation == WaveFormationType.FlankPincer
-                ? WaveFormationType.StaggeredEchelon
-                : WaveFormationType.FlankPincer;
+            int batchOffset = RemainingReinforcementWaves == 2 ? 20 : 40;
 
-            if (PendingSecondEchelonScouts > 0)
+            SpawnReinforcementScouts(world, PendingSecondEchelonScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, batchOffset);
+            SpawnReinforcementDivers(world, PendingSecondEchelonDivers, arcade.DiverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier, batchOffset);
+
+            RemainingReinforcementWaves--;
+            if (RemainingReinforcementWaves > 0)
             {
-                SpawnScoutsByFormation(world, echelonFormation, PendingSecondEchelonScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, columnOffset: 10);
+                // Второй (финальный) пул подкрепления на волнах 8+: задаём следующий порог по живому экрану
+                PendingSecondEchelonScouts = 3;
+                PendingSecondEchelonDivers = 1;
+                int totalNow = world.CountAliveEnemies();
+                NextReinforcementTriggerAliveCount = Math.Max(2, (int)Math.Floor(totalNow * 0.45));
+            }
+            else
+            {
+                PendingSecondEchelonScouts = 0;
+                PendingSecondEchelonDivers = 0;
+                NextReinforcementTriggerAliveCount = 0;
             }
 
-            if (PendingSecondEchelonDivers > 0)
-            {
-                SpawnDiversByFormation(world, WaveFormationType.FlankPincer, PendingSecondEchelonDivers, arcade.DiverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier, columnOffset: 4);
-            }
-
-            HasPendingEchelon = false;
-            PendingSecondEchelonScouts = 0;
-            PendingSecondEchelonDivers = 0;
             return true;
+        }
+
+        private static void GetMainWaveCounts(int wave, out int mainScouts, out int mainDivers)
+        {
+            if (wave <= 1) { mainScouts = 6; mainDivers = 0; return; }
+            if (wave == 2) { mainScouts = 7; mainDivers = 1; return; }
+            if (wave == 3) { mainScouts = 8; mainDivers = 2; return; }
+            if (wave == 4) { mainScouts = 10; mainDivers = 2; return; }
+            if (wave == 5) { mainScouts = 10; mainDivers = 3; return; }
+            if (wave <= 7) { mainScouts = 12; mainDivers = 3; return; }
+            if (wave <= 9) { mainScouts = 12; mainDivers = 4; return; }
+            mainScouts = 14;
+            mainDivers = 4;
+        }
+
+        private void ConfigureIndependentReinforcements(int wave)
+        {
+            if (wave < 5)
+            {
+                RemainingReinforcementWaves = 0;
+                PendingSecondEchelonScouts = 0;
+                PendingSecondEchelonDivers = 0;
+                return;
+            }
+
+            if (wave <= 7)
+            {
+                RemainingReinforcementWaves = 1;
+                PendingSecondEchelonScouts = wave == 5 ? 3 : 4;
+                PendingSecondEchelonDivers = 1;
+                return;
+            }
+
+            // Волны 8+: два независимых подкрепления для плотного аркадного шквала (до 25–26 врагов за волну)
+            RemainingReinforcementWaves = 2;
+            PendingSecondEchelonScouts = 4;
+            PendingSecondEchelonDivers = 1;
         }
 
         private WaveFormationType PickFormation(DeterministicRng rng)
@@ -219,6 +240,36 @@ namespace SpaceInvaders.Services
                 double x = cx - width * 0.5;
                 double moveDir = (cx < GameConfig.VirtualWidth * 0.5) ? 1.0 : -1.0;
 
+                world.AddEnemy(new ScoutEnemy(row, i + columnOffset, x, -45 - i * 10, width, height, points, hp)
+                {
+                    BehaviorState = EnemyBehaviorState.Entering,
+                    HomeX = x,
+                    HomeY = ty,
+                    TargetX = x,
+                    TargetY = ty,
+                    MoveDir = moveDir,
+                    ShootTimer = ComputeInitialScoutShootTimer(world, aiTier, i, cx),
+                    AiTier = aiTier
+                });
+            }
+        }
+
+        private static void SpawnReinforcementScouts(
+            BattleWorld world,
+            int count,
+            double hp,
+            int points,
+            double width,
+            double height,
+            int aiTier,
+            int columnOffset)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                FindFreeReinforcementSlot(world, isScout: true, i, out double cx, out double ty, out int row);
+                double x = cx - width * 0.5;
+                double moveDir = (cx < GameConfig.VirtualWidth * 0.5) ? 1.0 : -1.0;
+
                 world.AddEnemy(new ScoutEnemy(row, i + columnOffset, x, -45 - i * 12, width, height, points, hp)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
@@ -231,6 +282,117 @@ namespace SpaceInvaders.Services
                     AiTier = aiTier
                 });
             }
+        }
+
+        private static void SpawnReinforcementDivers(
+            BattleWorld world,
+            int count,
+            double hp,
+            int points,
+            double width,
+            double height,
+            int aiTier,
+            int columnOffset)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                FindFreeReinforcementSlot(world, isScout: false, i, out double cx, out double ty, out _);
+                double x = cx - width * 0.5;
+
+                world.AddEnemy(new DiverEnemy(i + columnOffset, x, -75 - i * 25, width, height, points, hp)
+                {
+                    BehaviorState = EnemyBehaviorState.Entering,
+                    HomeX = x,
+                    HomeY = ty,
+                    TargetX = x,
+                    TargetY = ty,
+                    StateTimer = 1.45 + i * 1.15,
+                    AiTier = aiTier
+                });
+            }
+        }
+
+        private static void FindFreeReinforcementSlot(BattleWorld world, bool isScout, int index, out double cx, out double ty, out int row)
+        {
+            if (isScout)
+            {
+                double[] xs = { 52.0, 308.0, 102.0, 258.0, 152.0, 208.0 };
+                double[] ys = { 114.0, 158.0, 202.0 };
+
+                for (int r = 0; r < ys.Length; r++)
+                {
+                    for (int c = 0; c < xs.Length; c++)
+                    {
+                        double candCx = xs[(c + index) % xs.Length];
+                        double candTy = ys[r];
+                        if (!IsSlotOccupied(world, candCx, candTy, 46.0, 38.0))
+                        {
+                            cx = candCx;
+                            ty = candTy;
+                            row = r;
+                            return;
+                        }
+                    }
+                }
+
+                cx = xs[index % xs.Length];
+                ty = ys[index % ys.Length];
+                row = index % ys.Length;
+                return;
+            }
+
+            double[] diverXs = { 54.0, 306.0, 118.0, 242.0, 180.0 };
+            double[] diverYs = { 218.0, 232.0 };
+            for (int r = 0; r < diverYs.Length; r++)
+            {
+                for (int c = 0; c < diverXs.Length; c++)
+                {
+                    double candCx = diverXs[(c + index) % diverXs.Length];
+                    double candTy = diverYs[r];
+                    if (!IsSlotOccupied(world, candCx, candTy, 42.0, 38.0))
+                    {
+                        cx = candCx;
+                        ty = candTy;
+                        row = 0;
+                        return;
+                    }
+                }
+            }
+
+            cx = diverXs[index % diverXs.Length];
+            ty = diverYs[0];
+            row = 0;
+        }
+
+        private static bool IsSlotOccupied(BattleWorld world, double centerX, double targetY, double minDx, double minDy)
+        {
+            if (world == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                var enemy = world.Enemies[i];
+                if (!enemy.IsAlive)
+                {
+                    continue;
+                }
+
+                double enemyCx = enemy.X + enemy.Width * 0.5;
+                double enemyTargetCx = enemy.TargetX + enemy.Width * 0.5;
+                double enemyY = enemy.Y > 0 ? enemy.Y : enemy.TargetY;
+                double enemyTargetY = enemy.TargetY;
+
+                bool closeNow = Math.Abs(centerX - enemyCx) < minDx && Math.Abs(targetY - enemyY) < minDy;
+                bool closeTarget = Math.Abs(centerX - enemyTargetCx) < minDx && Math.Abs(targetY - enemyTargetY) < minDy;
+                if (closeNow || closeTarget)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static double ComputeInitialScoutShootTimer(BattleWorld world, int aiTier, int idx, double centerX)
@@ -286,46 +448,40 @@ namespace SpaceInvaders.Services
             }
         }
 
+        // Гарантированно непересекающиеся слоты для 1..14 разведчиков во всех 5 формациях
         private static void GetScoutSlot(WaveFormationType formation, int idx, int count, out double cx, out double ty, out int row)
         {
             switch (formation)
             {
                 case WaveFormationType.VeeWedge:
                 {
-                    row = idx / 2;
-                    if (idx == 0)
-                    {
-                        cx = 180.0;
-                        ty = 204.0;
-                    }
-                    else
-                    {
-                        int pairIndex = (idx + 1) / 2;
-                        double side = (idx % 2 == 1) ? -1.0 : 1.0;
-                        cx = 180.0 + side * Math.Min(134.0, pairIndex * 46.0);
-                        ty = 204.0 - pairIndex * 24.0;
-                    }
+                    double[] xs = { 180, 132, 228, 88, 272, 48, 312, 180, 132, 228, 88, 272, 48, 312 };
+                    double[] ys = { 200, 174, 174, 148, 148, 118, 118, 154, 130, 130, 108, 108, 178, 178 };
+                    int slot = idx % xs.Length;
+                    row = slot / 4;
+                    cx = xs[slot];
+                    ty = ys[slot];
                     return;
                 }
 
                 case WaveFormationType.FlankPincer:
                 {
+                    double[] leftXs = { 50, 98, 50, 98, 50, 146, 146 };
+                    double[] leftYs = { 116, 136, 160, 180, 204, 154, 198 };
                     bool rightSide = idx % 2 == 1;
-                    int slot = idx / 2;
-                    row = slot;
-                    double baseLeft = 50.0 + (slot % 2) * 46.0;
-                    double baseRight = 310.0 - (slot % 2) * 46.0;
-                    cx = rightSide ? baseRight : baseLeft;
-                    ty = 136.0 + slot * 34.0;
+                    int slot = (idx / 2) % leftXs.Length;
+                    row = slot / 2;
+                    cx = rightSide ? (360.0 - leftXs[slot]) : leftXs[slot];
+                    ty = leftYs[slot];
                     return;
                 }
 
                 case WaveFormationType.EscortDiamond:
                 {
-                    double[] xs = { 180.0, 108.0, 252.0, 74.0, 286.0, 180.0 };
-                    double[] ys = { 128.0, 152.0, 152.0, 186.0, 186.0, 214.0 };
+                    double[] xs = { 180, 124, 236, 68, 292, 180, 124, 236, 180, 68, 292, 48, 312, 180 };
+                    double[] ys = { 112, 136, 136, 162, 162, 162, 186, 186, 204, 208, 208, 114, 114, 246 };
                     int slot = idx % xs.Length;
-                    row = slot / 2;
+                    row = slot / 4;
                     cx = xs[slot];
                     ty = ys[slot];
                     return;
@@ -333,35 +489,29 @@ namespace SpaceInvaders.Services
 
                 case WaveFormationType.StaggeredEchelon:
                 {
-                    int perRow = Math.Max(1, (count + 1) / 2);
-                    row = idx / perRow;
-                    int col = idx % perRow;
-                    double span = Math.Max(0.0, 210.0);
-                    double startX = row == 0 ? 54.0 : 78.0;
-                    double stepX = perRow > 1 ? span / (perRow - 1) : 0.0;
-                    cx = perRow == 1 ? (row == 0 ? 156.0 : 204.0) : startX + col * stepX;
-                    ty = (row == 0 ? 136.0 : 176.0) + col * 12.0;
+                    int rows = count <= 5 ? 1 : (count <= 10 ? 2 : 3);
+                    int perRow = (count + rows - 1) / rows;
+                    row = Math.Min(rows - 1, idx / perRow);
+                    int col = idx - row * perRow;
+                    int rowLen = row < rows - 1 ? perRow : count - row * perRow;
+                    double leftMargin = row % 2 == 0 ? 50.0 : 62.0;
+                    double rightMargin = row % 2 == 0 ? 298.0 : 310.0;
+                    cx = rowLen <= 1 ? 180.0 : leftMargin + col * ((rightMargin - leftMargin) / (rowLen - 1));
+                    ty = 114.0 + row * 44.0 + (col % 2) * 8.0;
                     return;
                 }
 
                 default: // WaveFormationType.Line
                 {
-                    if (count <= 6)
-                    {
-                        row = 0;
-                        double span = 264.0;
-                        cx = count == 1 ? 180.0 : 48.0 + idx * (span / (count - 1));
-                        ty = 152.0 + (idx % 2) * 26.0;
-                    }
-                    else
-                    {
-                        int perRow = (count + 1) / 2;
-                        row = idx / perRow;
-                        int col = idx % perRow;
-                        int rowLen = row == 0 ? perRow : count - perRow;
-                        cx = rowLen <= 1 ? 180.0 : 48.0 + col * (264.0 / (rowLen - 1));
-                        ty = row == 0 ? 142.0 : 182.0;
-                    }
+                    int rows = count <= 6 ? 1 : (count <= 12 ? 2 : 3);
+                    int perRow = (count + rows - 1) / rows;
+                    row = Math.Min(rows - 1, idx / perRow);
+                    int col = idx - row * perRow;
+                    int rowLen = row < rows - 1 ? perRow : count - row * perRow;
+                    cx = rowLen <= 1 ? 180.0 : 48.0 + col * (264.0 / (rowLen - 1));
+                    ty = rows == 1
+                        ? 148.0 + (idx % 2) * 18.0
+                        : 114.0 + row * 44.0;
                     return;
                 }
             }
@@ -369,51 +519,59 @@ namespace SpaceInvaders.Services
 
         private static void GetDiverSlot(WaveFormationType formation, int idx, int count, out double cx, out double ty)
         {
+            double[] fallbackXs = { 62.0, 298.0, 126.0, 234.0 };
+            if (count >= 4)
+            {
+                cx = fallbackXs[idx % fallbackXs.Length];
+                ty = 232.0;
+                return;
+            }
+
             switch (formation)
             {
                 case WaveFormationType.VeeWedge:
-                    if (count == 1) { cx = 180.0; ty = 152.0; }
-                    else if (count == 2) { cx = idx == 0 ? 82.0 : 278.0; ty = 210.0; }
-                    else { cx = idx == 0 ? 82.0 : (idx == 1 ? 180.0 : 278.0); ty = idx == 1 ? 144.0 : 210.0; }
+                    if (count == 1) { cx = 180.0; ty = 228.0; }
+                    else if (count == 2) { cx = idx == 0 ? 78.0 : 282.0; ty = 228.0; }
+                    else { cx = idx == 0 ? 68.0 : (idx == 1 ? 180.0 : 292.0); ty = 228.0; }
                     return;
 
                 case WaveFormationType.FlankPincer:
-                    if (count == 1) { cx = 180.0; ty = 208.0; }
-                    else if (count == 2) { cx = idx == 0 ? 68.0 : 292.0; ty = 208.0; }
-                    else { cx = idx == 0 ? 68.0 : (idx == 1 ? 180.0 : 292.0); ty = 208.0; }
+                    if (count == 1) { cx = 180.0; ty = 228.0; }
+                    else if (count == 2) { cx = idx == 0 ? 68.0 : 292.0; ty = 228.0; }
+                    else { cx = idx == 0 ? 68.0 : (idx == 1 ? 180.0 : 292.0); ty = 228.0; }
                     return;
 
                 case WaveFormationType.EscortDiamond:
-                    if (count == 1) { cx = 180.0; ty = 174.0; }
-                    else if (count == 2) { cx = idx == 0 ? 144.0 : 216.0; ty = 174.0; }
-                    else { cx = idx == 0 ? 114.0 : (idx == 1 ? 180.0 : 246.0); ty = 174.0; }
+                    if (count == 1) { cx = 180.0; ty = 232.0; }
+                    else if (count == 2) { cx = idx == 0 ? 124.0 : 236.0; ty = 232.0; }
+                    else { cx = idx == 0 ? 86.0 : (idx == 1 ? 180.0 : 274.0); ty = 232.0; }
                     return;
 
                 case WaveFormationType.StaggeredEchelon:
-                    if (count == 1) { cx = 92.0; ty = 212.0; }
-                    else if (count == 2) { cx = idx == 0 ? 92.0 : 268.0; ty = 212.0; }
-                    else { cx = idx == 0 ? 76.0 : (idx == 1 ? 180.0 : 284.0); ty = 212.0; }
+                    if (count == 1) { cx = 92.0; ty = 228.0; }
+                    else if (count == 2) { cx = idx == 0 ? 82.0 : 278.0; ty = 228.0; }
+                    else { cx = idx == 0 ? 68.0 : (idx == 1 ? 180.0 : 292.0); ty = 228.0; }
                     return;
 
                 default: // Line
-                    if (count == 1) { cx = 180.0; ty = 212.0; }
-                    else if (count == 2) { cx = idx == 0 ? 104.0 : 256.0; ty = 212.0; }
-                    else { cx = 84.0 + idx * 96.0; ty = 212.0; }
+                    if (count == 1) { cx = 180.0; ty = 228.0; }
+                    else if (count == 2) { cx = idx == 0 ? 94.0 : 266.0; ty = 228.0; }
+                    else { cx = 74.0 + idx * 106.0; ty = 228.0; }
                     return;
             }
         }
 
         private static double ClampCenterX(double cx)
         {
-            if (cx < 44.0) return 44.0;
-            if (cx > 316.0) return 316.0;
+            if (cx < 48.0) return 48.0;
+            if (cx > 312.0) return 312.0;
             return cx;
         }
 
         private static double ClampTargetY(double ty)
         {
-            if (ty < 126.0) return 126.0;
-            if (ty > 218.0) return 218.0;
+            if (ty < 110.0) return 110.0;
+            if (ty > 246.0) return 246.0;
             return ty;
         }
     }

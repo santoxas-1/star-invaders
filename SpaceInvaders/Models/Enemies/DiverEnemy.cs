@@ -143,12 +143,13 @@ namespace SpaceInvaders.Models.Enemies
                         return;
                     }
 
-                    // Если промахнулся — возвращается сверху на безопасный свободный фланг, а не прямо над игроком
+                    // Если промахнулся — возвращается на исходное место если безопасно, иначе на свободный фланг и закрепляет его за собой (без телепорта)
                     if (Y > GameConfig.VirtualHeight + 45 || X < -50 || X > GameConfig.VirtualWidth + 50)
                     {
                         double returnX = world != null
                             ? world.EnemyAi.FindSafeReturnX(this, world, player)
                             : (HomeX > 0 ? HomeX : 52.0);
+                        HomeX = returnX;
                         TargetX = returnX;
                         X = returnX;
                         Y = -45;

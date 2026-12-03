@@ -128,7 +128,7 @@ namespace SpaceInvaders.Tests
             scout.Update(world, player, 0.06);
 
             // Assert: enters pre-fire telegraph before spawning bullet, and stays synchronized with SquadSwayPhase (no abrupt dodge jump)
-            double expectedX = BattleWorld.ClampX(160 + Math.Sin(world.EnemyAi.SquadSwayPhase) * 18.0, scout.Width, 24);
+            double expectedX = BattleWorld.ClampX(160 + Math.Sin(world.EnemyAi.SquadSwayPhase) * EnemyAiCoordinator.ScoutSwayAmplitudePx, scout.Width, 20);
             Assert.AreEqual(expectedX, scout.X, 0.25, "Scout should follow smooth squad sway without abrupt bullet-dodge jump.");
             Assert.IsTrue(scout.PreFireTimer > 0, "Scout must enter pre-fire telegraph flash before shooting.");
             Assert.AreEqual(1, world.Bullets.Count, "Bullet must not spawn until pre-fire flash completes.");
@@ -140,35 +140,35 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void ScoutEnemy_SynchronizedSway_RebalancesAndDescendsSafely()
+        public void ScoutEnemy_SynchronizedSway_NeverStacksAndDescendsSafely()
         {
-            // Arrange
+            // Arrange: two Scouts spawned right next to each other on same Y should softly separate
             var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 5 };
             var player = new Player(150, 480, 62, 44, 195);
             world.EnemyAi.OnWaveStarted(4);
 
-            var left = new ScoutEnemy(0, 0, 50, 140, 36, 34, 25, 40)
+            var left = new ScoutEnemy(0, 0, 140, 140, 36, 34, 25, 40)
             {
                 BehaviorState = EnemyBehaviorState.Patrol,
-                HomeX = 50,
+                HomeX = 140,
                 HomeY = 140,
-                TargetX = 50,
+                TargetX = 140,
                 TargetY = 140,
                 ShootTimer = 10
             };
-            var right = new ScoutEnemy(0, 1, 274, 140, 36, 34, 25, 40)
+            var right = new ScoutEnemy(0, 1, 150, 140, 36, 34, 25, 40)
             {
                 BehaviorState = EnemyBehaviorState.Patrol,
-                HomeX = 274,
+                HomeX = 150,
                 HomeY = 140,
-                TargetX = 274,
+                TargetX = 150,
                 TargetY = 140,
                 ShootTimer = 10
             };
             world.AddEnemy(left);
             world.AddEnemy(right);
 
-            // Act: simulate 18 seconds of patrol (triggers rebalance since 2 <= 4*0.65 and pressure descent > 10s)
+            // Act: simulate 18 seconds of patrol (tests soft separation and safe descent > 12s)
             for (int i = 0; i < 360; i++)
             {
                 world.EnemyAi.Step(0.05, world);
@@ -177,7 +177,8 @@ namespace SpaceInvaders.Tests
             }
 
             // Assert
-            Assert.IsTrue(left.TargetX > 50.0 && right.TargetX < 274.0, "Surviving scouts should rebalance slightly closer to center.");
+            Assert.IsTrue(Math.Abs(right.X - left.X) >= 40.0,
+                $"Overlapping scouts must softly separate instead of stacking ({left.X} vs {right.X}).");
             Assert.IsTrue(left.Y > 140.0, "Scouts should gradually descend during prolonged patrol.");
             Assert.IsTrue(left.Y + left.Height <= EnemyAiCoordinator.ScoutMaxSafeBottomY + 0.01, "Scouts must stop at safe upper boundary.");
         }
@@ -207,7 +208,7 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void DiverEnemy_OnMiss_ReturnsToSafeFlankAwayFromPlayer()
+        public void DiverEnemy_OnMiss_ReturnsToSafeFlankAndPersistsHomeXWithoutTeleporting()
         {
             // Arrange
             var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 4 };
@@ -222,15 +223,26 @@ namespace SpaceInvaders.Tests
             };
             world.AddEnemy(diver);
 
-            // Act
+            // Act: miss triggers return to safe flank
             diver.Update(world, player, 0.05);
+            double returnX = diver.X;
 
-            // Assert
             Assert.AreEqual(EnemyBehaviorState.Entering, diver.BehaviorState);
-            double returnCenter = diver.X + diver.Width * 0.5;
+            double returnCenter = returnX + diver.Width * 0.5;
             double playerCenter = player.X + player.Width * 0.5;
             Assert.IsTrue(Math.Abs(returnCenter - playerCenter) >= 58.0,
                 $"Missed diver must return to a safe flank away from player center ({playerCenter}), got {returnCenter}.");
+            Assert.AreEqual(returnX, diver.HomeX, 0.001, "HomeX must update to returnX so diver does not teleport on Patrol entry.");
+
+            // Complete Entering -> Patrol transition and verify no cross-screen teleport
+            for (int i = 0; i < 60 && diver.BehaviorState == EnemyBehaviorState.Entering; i++)
+            {
+                diver.Update(world, player, 0.05);
+            }
+            Assert.AreEqual(EnemyBehaviorState.Patrol, diver.BehaviorState);
+            diver.Update(world, player, 0.05);
+            Assert.IsTrue(Math.Abs(diver.X - returnX) <= 25.0,
+                $"Diver should patrol near its return flank ({returnX}) without teleporting back to 166, got {diver.X}.");
         }
 
         [TestMethod]
@@ -316,34 +328,95 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void ArcadeWaveDirector_Wave5Plus_SpawnsSecondEchelonAfter70PercentCleared()
+        public void ArcadeWaveDirector_HighWaves_SpawnFullSquadAndIndependentReinforcementsWithoutOverlap()
         {
-            // Arrange
+            // Arrange: Wave 8+ spawns full 16-ship main squad + 2 independent reinforcement waves (25 total)
             var world = new BattleWorld();
             world.SetSeed(123456UL);
             var director = new ArcadeWaveDirector();
-            director.SetWaveNumber(4);
+            director.SetWaveNumber(7);
 
-            // Act: spawn wave 5
+            // Act: spawn wave 8
             director.SpawnNextWave(world);
             int initialCount = world.Enemies.Count;
 
-            Assert.IsTrue(director.HasPendingEchelon, "Wave 5+ must queue a second echelon.");
-            Assert.IsFalse(director.TrySpawnSecondEchelon(world), "Second echelon must wait until ~70% of first echelon is defeated.");
+            Assert.IsTrue(initialCount >= 14, $"Wave 8 main squad should be full-sized (>= 14), got {initialCount}.");
+            Assert.AreEqual(2, director.RemainingReinforcementWaves, "Wave 8+ should queue 2 independent reinforcement waves.");
+            Assert.IsFalse(director.TrySpawnSecondEchelon(world), "Reinforcement must wait until mid-wave threshold.");
 
-            // Defeat enough enemies to leave <= 30%
-            int keepAlive = Math.Max(1, (int)Math.Floor(initialCount * 0.30));
-            for (int i = keepAlive; i < world.Enemies.Count; i++)
+            // Check no overlapping initial scouts
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                if (!(world.Enemies[i] is ScoutEnemy a)) continue;
+                for (int j = i + 1; j < world.Enemies.Count; j++)
+                {
+                    if (!(world.Enemies[j] is ScoutEnemy b)) continue;
+                    bool sameX = Math.Abs(a.TargetX - b.TargetX) < 38.0;
+                    bool sameY = Math.Abs(a.TargetY - b.TargetY) < 32.0;
+                    Assert.IsFalse(sameX && sameY, $"Initial scouts overlapped at ({a.TargetX},{a.TargetY}) and ({b.TargetX},{b.TargetY}).");
+                }
+            }
+
+            // Defeat ~55% of main squad to reach mid-wave reinforcement threshold
+            int targetAlive = director.NextReinforcementTriggerAliveCount;
+            for (int i = targetAlive; i < world.Enemies.Count; i++)
             {
                 world.Enemies[i].IsAlive = false;
             }
 
-            bool spawned = director.TrySpawnSecondEchelon(world);
+            bool spawnedFirst = director.TrySpawnSecondEchelon(world);
+            Assert.IsTrue(spawnedFirst, "First independent reinforcement should spawn at mid-wave.");
+            Assert.AreEqual(1, director.RemainingReinforcementWaves);
+            int afterFirstCount = world.Enemies.Count;
+            Assert.IsTrue(afterFirstCount > initialCount, "Reinforcement 1 should add enemies.");
 
-            // Assert
-            Assert.IsTrue(spawned, "Second echelon should deploy once <= 30% of first echelon remains.");
-            Assert.IsFalse(director.HasPendingEchelon);
-            Assert.IsTrue(world.Enemies.Count > initialCount, "Second echelon should add reinforcement enemies.");
+            // Defeat down to second trigger threshold
+            int aliveNow = 0;
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                if (world.Enemies[i].IsAlive)
+                {
+                    aliveNow++;
+                    if (aliveNow > director.NextReinforcementTriggerAliveCount)
+                    {
+                        world.Enemies[i].IsAlive = false;
+                    }
+                }
+            }
+
+            bool spawnedSecond = director.TrySpawnSecondEchelon(world);
+            Assert.IsTrue(spawnedSecond, "Second independent reinforcement should spawn on wave 8+.");
+            Assert.AreEqual(0, director.RemainingReinforcementWaves);
+            Assert.IsTrue(world.Enemies.Count >= 24, $"Total wave 8+ enemies should reach 24+, got {world.Enemies.Count}.");
+        }
+
+        [TestMethod]
+        public void SpawnNextWave_AllFormationsAtWave10_HaveZeroOverlappingScouts()
+        {
+            var formations = (WaveFormationType[])Enum.GetValues(typeof(WaveFormationType));
+            for (int f = 0; f < formations.Length; f++)
+            {
+                var world = new BattleWorld();
+                world.SetSeed(500UL + (ulong)f);
+                var director = new ArcadeWaveDirector();
+                director.SetWaveNumber(9);
+                director.ForcedFormation = formations[f];
+
+                director.SpawnNextWave(world);
+
+                for (int i = 0; i < world.Enemies.Count; i++)
+                {
+                    if (!(world.Enemies[i] is ScoutEnemy a)) continue;
+                    for (int j = i + 1; j < world.Enemies.Count; j++)
+                    {
+                        if (!(world.Enemies[j] is ScoutEnemy b)) continue;
+                        bool closeX = Math.Abs(a.TargetX - b.TargetX) < 38.0;
+                        bool closeY = Math.Abs(a.TargetY - b.TargetY) < 32.0;
+                        Assert.IsFalse(closeX && closeY,
+                            $"Formation {formations[f]} at Wave 10 overlapped scouts {i} ({a.TargetX},{a.TargetY}) and {j} ({b.TargetX},{b.TargetY}).");
+                    }
+                }
+            }
         }
 
         [TestMethod]

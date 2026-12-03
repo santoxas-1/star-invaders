@@ -57,6 +57,8 @@ namespace SpaceInvaders.Services
                 InitialEchelonEnemyCount = director.ArcadeDirector.InitialEchelonEnemyCount,
                 PendingSecondEchelonScouts = director.ArcadeDirector.PendingSecondEchelonScouts,
                 PendingSecondEchelonDivers = director.ArcadeDirector.PendingSecondEchelonDivers,
+                RemainingReinforcementWaves = director.ArcadeDirector.RemainingReinforcementWaves,
+                NextReinforcementTriggerAliveCount = director.ArcadeDirector.NextReinforcementTriggerAliveCount,
                 SquadSwayPhase = director.World.EnemyAi.SquadSwayPhase,
                 SquadPatrolElapsed = director.World.EnemyAi.SquadPatrolElapsed,
                 InitialWaveScoutCount = director.World.EnemyAi.InitialWaveScoutCount,
@@ -124,7 +126,9 @@ namespace SpaceInvaders.Services
                 payload.HasPendingEchelon,
                 payload.InitialEchelonEnemyCount,
                 payload.PendingSecondEchelonScouts,
-                payload.PendingSecondEchelonDivers);
+                payload.PendingSecondEchelonDivers,
+                payload.RemainingReinforcementWaves,
+                payload.NextReinforcementTriggerAliveCount);
             world.EnemyAi.RestoreState(
                 payload.SquadSwayPhase,
                 payload.SquadPatrolElapsed,
