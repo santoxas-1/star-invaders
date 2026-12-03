@@ -46,15 +46,15 @@
 <!-- AUTO-DOCS:START agents-status-meta -->
 | Пункт | Состояние |
 |---|---|
-| Текущая версия | **v0.6024** (`version.json`: `chat=6, build=24`, `versionCode=60024`) |
-| Тесты и схема `GameDraft` | **87** MSTest-тестов (`16` файлов, `SpaceInvaders.Tests`), `GameDraft.CurrentSchemaVersion = 2`, DEV-чекпоинтов: **17** |
+| Текущая версия | **v0.6025** (`version.json`: `chat=6, build=25`, `versionCode=60025`) |
+| Тесты и схема `GameDraft` | **95** MSTest-тестов (`16` файлов, `SpaceInvaders.Tests`), `GameDraft.CurrentSchemaVersion = 3`, DEV-чекпоинтов: **17** |
 | Стек | Xamarin.Forms `5.0.0.2196`, SkiaSharp `2.88.8`, Visual Studio 2022 Community `17.14.45` |
 <!-- AUTO-DOCS:END -->
 
 | Пункт | Состояние |
 |-------|-----------|
 | Решение | `SpaceInvaders.sln` (`SpaceInvaders` `netstandard2.0` + `SpaceInvaders.Android` `v13.0` + `SpaceInvaders.Tests` `net8.0`) |
-| Что работает | Веха `v0.65` закрыта (`AppShell` со скрытыми системными панелями + 7 модальных экранов) + глубокая полировка `v0.6x` (`v0.6024`); переходы панелей меню (`480 мс`) и горизонтального `DebugTutorial` (`460 мс`) с разнесённой прозрачностью без наложения текста, кросс-слайд вкладок `DebugMenuPanelView` (`400 мс` без наложения) и `ScoresPanelView` (`420 мс`), стабильные `UnderlineTabBar`/`SegmentedTabBar` (`400 мс`), чистая кнопка «Настройки» в паузе без шестерёнки, исправленная кнопка `ОБНОВИТЬ` и `Загружаем установочный файл` в `UpdatePromptPanelView`, фикс `OverlayAnimator`/`GlassButton`/`TapAnimation` и уход в бой без мигания меню; боевой `game-feel`, тактический ИИ, потокобезопасный SQLite, мягкая миграция `GameDraft` (`v1 → v2`), `IDisposable` в SkiaSharp, меню разработчика (17 чекпоинтов + тестер волн/формаций/seed), автообновление APK, онлайн-лидерборд LootLocker, темы, RU/EN и автосинхронизация доков (`sync_docs`) |
+| Что работает | Веха `v0.65` закрыта (`AppShell` со скрытыми системными панелями + 7 модальных экранов) + глубокая полировка `v0.6x` (`v0.6025`); переработан ИИ существующих врагов (синхронный строй Разведчика с перестроением, безопасным спуском, `0.20 с` вспышкой перед выстрелом и ритмом+разбросом без резких уворотов; у Камикадзе 2-цветный телеграф до низа экрана, безопасный возврат на фланг, приоритет на зажим у края и перекрёстные пары на `8+`; 4-ступенчатая лестница волн `1–2/3–4/5–7/8+`, 2 эшелона с 5-й волны, спокойное добивание без `Last-Stand` и временный 2-пушечный «Авангард» в бесконечном режиме для тестов), плавные переходы панелей (`480 мс`) и вкладок (`400 мс`), боевой `game-feel`, потокобезопасный SQLite, миграция `GameDraft` (`v1 → v2 → v3`), `IDisposable` в SkiaSharp, меню разработчика (17 чекпоинтов + тестер волн/формаций/seed), автообновление APK, онлайн-лидерборд LootLocker, темы, RU/EN и автосинхронизация доков (`sync_docs`) |
 | Следующий этап | **Этап 11 — Ангар, экономика и модульный «Стриж» (`v0.7`)** → далее Арсенал/Конструктор врагов/Звук (`v0.8`), Карта секторов (`v0.9`), Нарратив и Кодекс (`v1.0`, см. `docs/roadmap.md` и `AGENTS/STAGES.md`) |
 | Эмулятор / Устройство | `pixel_5_-_api_28` (1080×2340, API 28, `x86_64`); реальный телефон — Huawei Pura 70 (`arm64-v8a`) |
 
@@ -85,7 +85,7 @@
 │   ├── Services\                BalanceService, BattleWorld, директоры, ИИ, GameFeel, БД, сеть, темы, локализация, навигация
 │   └── Resources\               Balance\ (*.json), Images\ (спрайты и слайды), Strings\ (RESX ru/en)
 ├── SpaceInvaders.Android\       Android-хед v13.0 (API 33), Signing.local.props.example
-├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0): 87 тестов в 16 файлах
+├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0): 95 тестов в 16 файлах
 ├── APK\                         локальный релизный APK (в .gitignore, кроме README.md)
 ├── balance\                     README.md, economy-and-upgrades.md, enemies-and-bosses.md, ships-and-weapons.md, timings.md, waves-and-drops.md + csv\*.csv (синхронизируются с Resources/Balance/*.json)
 ├── scripts\                     bump-version.ps1, clean-build.ps1, generate_assets.py, install-emulator.ps1, install-git-hooks.ps1, publish-release.ps1, sync-balance.ps1, sync-docs.ps1, sync_balance.py, sync_docs.py
@@ -109,7 +109,7 @@
     ├── SETUP.md
     ├── STAGES.md
     ├── TROUBLESHOOTING.md
-    └── specs\                   (README.md, v0.7-hangar-swift.md, v0.8-arsenal-bestiary-audio.md, v0.9-sector-map-modules.md, v1.0-narrative-achievements-codex.md)
+    └── specs\                   (README.md, enemy-ai-v06x.md, v0.7-hangar-swift.md, v0.8-arsenal-bestiary-audio.md, v0.9-sector-map-modules.md, v1.0-narrative-achievements-codex.md)
         └── archive\             (dev-menu.md, v0.65-tz-closure.md)
 ```
 <!-- AUTO-DOCS:END -->

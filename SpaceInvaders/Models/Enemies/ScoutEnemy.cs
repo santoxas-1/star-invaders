@@ -3,7 +3,7 @@ using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Models.Enemies
 {
-    // Дрон-разведчик: маневрирует, при включённом ИИ уклоняется от пуль и ведёт прицельный огонь
+    // Дрон-разведчик: держит синхронный строй, подаёт сигнал перед выстрелом и меняет ритм огня по волнам
     public class ScoutEnemy : EnemyBase
     {
         public int Row { get; }
@@ -11,19 +11,19 @@ namespace SpaceInvaders.Models.Enemies
         public double MoveDir { get; set; } = 1.0;
         public double SwayTimer { get; set; }
         public double ShootTimer { get; set; }
+        public double PreFireTimer { get; set; }
 
-        // Параметры тактического ИИ для бесконечного режима (по умолчанию выключены)
+        // Исходная позиция в строю и ступень ИИ бесконечного режима
+        public double HomeX { get; set; }
+        public double HomeY { get; set; }
         public int AiTier { get; set; }
-        public double DodgeOffsetX { get; set; }
-        public double DodgeCooldown { get; set; }
-        public double DodgeTimer { get; set; }
-        public double DodgeDir { get; set; }
 
         public ScoutEnemy(int row, int column, double x, double y, double width, double height, int points, double maxHp)
             : base(EnemyType.Scout, x, y, width, height, points, maxHp)
         {
             Row = row;
             Column = column;
+            HomeX = x;
         }
 
         public override void Update(BattleWorld world, Player player, double dt)
@@ -34,6 +34,8 @@ namespace SpaceInvaders.Models.Enemies
                 if (Y >= TargetY)
                 {
                     Y = TargetY;
+                    if (HomeY <= 0) HomeY = TargetY;
+                    if (HomeX <= 0) HomeX = TargetX;
                     BehaviorState = EnemyBehaviorState.Patrol;
                     SwayTimer = Column * 0.55;
                 }
@@ -44,103 +46,108 @@ namespace SpaceInvaders.Models.Enemies
             int tier = aiActive
                 ? (AiTier > 0 ? AiTier : EnemyAiCoordinator.GetAiTier(world.CurrentWaveNumber))
                 : 0;
-            bool lastStand = aiActive && world.EnemyAi.IsLastStand(world);
-            double speedMult = lastStand ? 1.25 : 1.0;
 
-            UpdateDodgeStrafe(world, dt, aiActive, tier);
-
-            SwayTimer += dt * speedMult;
-            double swaySpeed = 1.35 + (Column % 3) * 0.28;
-            double swayAmp = (18 + (Column % 2) * 10) * MoveDir;
-            X = BattleWorld.ClampX(TargetX + Math.Sin(SwayTimer * swaySpeed) * swayAmp + DodgeOffsetX, Width, 24);
-
-            ShootTimer -= dt * (lastStand ? 1.0 / 0.75 : 1.0);
-            if (ShootTimer <= 0 && player != null && player.IsAlive)
+            if (aiActive && world != null)
             {
-                var cfg = BalanceService.Current.Config.Enemies.Scout;
-                double nextCooldown = cfg.ShootMinSeconds + (world != null ? world.Rng.NextDouble() : 0.5) * cfg.ShootRandomExtraSeconds;
-                ShootTimer = lastStand ? nextCooldown * 0.75 : nextCooldown;
+                double anchorX = HomeX > 0 ? HomeX : TargetX;
+                double anchorY = HomeY > 0 ? HomeY : TargetY;
+                double centerX = GameConfig.VirtualWidth * 0.5 - Width * 0.5;
+                double rebalance = world.EnemyAi.GetScoutCenterRebalanceFactor(world, true);
+                double desiredTargetX = centerX + (anchorX - centerX) * rebalance;
+                TargetX += (desiredTargetX - TargetX) * Math.Min(1.0, dt * 1.8);
 
-                double bx = X + Width * 0.5 - 3;
-                double by = Y + Height;
-                double vx = 0;
-                double vy = cfg.BulletSpeed;
+                double descent = world.EnemyAi.GetScoutDescentOffset(true);
+                double maxAllowedY = EnemyAiCoordinator.ScoutMaxSafeBottomY - Height;
+                double desiredY = Math.Min(maxAllowedY, anchorY + descent);
+                Y += (desiredY - Y) * Math.Min(1.0, dt * 2.2);
 
-                if (aiActive)
-                {
-                    double maxDeg = EnemyAiCoordinator.GetScoutAimDegrees(tier, lastStand);
-                    if (maxDeg > 0)
-                    {
-                        double dx = (player.X + player.Width * 0.5) - (X + Width * 0.5);
-                        double dy = Math.Max(40.0, (player.Y + player.Height * 0.5) - by);
-                        double rawDeg = Math.Atan2(dx, dy) * (180.0 / Math.PI);
-                        double clampedDeg = Math.Max(-maxDeg, Math.Min(maxDeg, rawDeg));
-                        double rad = clampedDeg * (Math.PI / 180.0);
-                        vx = Math.Sin(rad) * cfg.BulletSpeed;
-                        vy = Math.Cos(rad) * cfg.BulletSpeed;
-                    }
-                }
-
-                world?.AddBullet(new Bullet(bx, by, 6, 11, vy, false, vx, cfg.BulletDamage, BulletKind.EnemyPlasma));
+                double sway = Math.Sin(world.EnemyAi.SquadSwayPhase) * 18.0;
+                X = BattleWorld.ClampX(TargetX + sway, Width, 24);
             }
-        }
-
-        private void UpdateDodgeStrafe(BattleWorld world, double dt, bool aiActive, int tier)
-        {
-            if (DodgeCooldown > 0)
+            else
             {
-                DodgeCooldown = Math.Max(0, DodgeCooldown - dt);
+                SwayTimer += dt;
+                double swaySpeed = 1.35 + (Column % 3) * 0.28;
+                double swayAmp = (18 + (Column % 2) * 10) * MoveDir;
+                X = BattleWorld.ClampX(TargetX + Math.Sin(SwayTimer * swaySpeed) * swayAmp, Width, 24);
             }
 
-            double dodgeDist = EnemyAiCoordinator.GetScoutDodgeDistance(tier);
-
-            if (DodgeTimer > 0)
+            if (PreFireTimer > 0)
             {
-                DodgeTimer = Math.Max(0, DodgeTimer - dt);
-                double step = (dodgeDist / 0.22) * dt;
-                DodgeOffsetX += DodgeDir * step;
-                if (Math.Abs(DodgeOffsetX) > dodgeDist)
+                PreFireTimer = Math.Max(0.0, PreFireTimer - dt);
+                if (PreFireTimer <= 0.0)
                 {
-                    DodgeOffsetX = Math.Sign(DodgeOffsetX) * dodgeDist;
+                    FirePlasma(world, player, aiActive, tier);
                 }
                 return;
             }
 
-            if (aiActive && tier >= 2 && dodgeDist > 0 && DodgeCooldown <= 0)
+            ShootTimer -= dt;
+            if (ShootTimer <= 0 && player != null && player.IsAlive)
             {
-                var threat = EnemyAiCoordinator.FindThreateningPlayerBullet(this, world);
-                if (threat != null)
+                if (!aiActive || world == null || world.EnemyAi.TryReserveScoutShotWindow(tier))
                 {
-                    double scoutCx = X + Width * 0.5;
-                    double bulletCx = threat.X + threat.Width * 0.5;
-                    double dir = scoutCx >= bulletCx ? 1.0 : -1.0;
+                    PreFireTimer = EnemyAiCoordinator.ScoutPreFireSeconds;
+                }
+                else
+                {
+                    ShootTimer = 0.14 + world.Rng.NextDouble() * 0.12;
+                }
+            }
+        }
 
-                    double minAllowed = 24.0;
-                    double maxAllowed = GameConfig.VirtualWidth - 24.0 - Width;
-                    double projected = TargetX + DodgeOffsetX + dir * dodgeDist;
-                    if (projected < minAllowed || projected > maxAllowed)
-                    {
-                        double altProjected = TargetX + DodgeOffsetX - dir * dodgeDist;
-                        if (altProjected >= minAllowed && altProjected <= maxAllowed)
-                        {
-                            dir = -dir;
-                        }
-                    }
+        private void FirePlasma(BattleWorld world, Player player, bool aiActive, int tier)
+        {
+            var cfg = BalanceService.Current.Config.Enemies.Scout;
+            ShootTimer = ComputeNextShootCooldown(world, cfg, aiActive, tier);
 
-                    DodgeDir = dir;
-                    DodgeTimer = 0.22;
-                    DodgeCooldown = EnemyAiCoordinator.GetScoutDodgeCooldown(tier);
-                    return;
+            if (player == null || !player.IsAlive)
+            {
+                return;
+            }
+
+            double bx = X + Width * 0.5 - 3;
+            double by = Y + Height;
+            double vx = 0;
+            double vy = cfg.BulletSpeed;
+
+            if (aiActive)
+            {
+                double maxDeg = EnemyAiCoordinator.GetScoutAimDegrees(tier);
+                if (maxDeg > 0)
+                {
+                    double dx = (player.X + player.Width * 0.5) - (X + Width * 0.5);
+                    double dy = Math.Max(40.0, (player.Y + player.Height * 0.5) - by);
+                    double rawDeg = Math.Atan2(dx, dy) * (180.0 / Math.PI);
+                    double clampedDeg = Math.Max(-maxDeg, Math.Min(maxDeg, rawDeg));
+                    double rad = clampedDeg * (Math.PI / 180.0);
+                    vx = Math.Sin(rad) * cfg.BulletSpeed;
+                    vy = Math.Cos(rad) * cfg.BulletSpeed;
                 }
             }
 
-            if (Math.Abs(DodgeOffsetX) > 0.01)
+            world?.AddBullet(new Bullet(bx, by, 6, 11, vy, false, vx, cfg.BulletDamage, BulletKind.EnemyPlasma));
+        }
+
+        private static double ComputeNextShootCooldown(BattleWorld world, ScoutBalance cfg, bool aiActive, int tier)
+        {
+            double rand = world != null ? world.Rng.NextDouble() : 0.5;
+            if (!aiActive)
             {
-                DodgeOffsetX *= Math.Exp(-dt * 4.5);
-                if (Math.Abs(DodgeOffsetX) < 0.4)
-                {
-                    DodgeOffsetX = 0;
-                }
+                return cfg.ShootMinSeconds + rand * cfg.ShootRandomExtraSeconds;
+            }
+
+            // Плавное уплотнение темпа по ступеням, сохраняя разброс + читаемые паузы
+            switch (tier)
+            {
+                case 4:
+                    return (cfg.ShootMinSeconds * 0.78) + rand * (cfg.ShootRandomExtraSeconds * 0.65);
+                case 3:
+                    return (cfg.ShootMinSeconds * 0.88) + rand * (cfg.ShootRandomExtraSeconds * 0.75);
+                case 2:
+                    return (cfg.ShootMinSeconds * 0.94) + rand * (cfg.ShootRandomExtraSeconds * 0.88);
+                default:
+                    return cfg.ShootMinSeconds + rand * cfg.ShootRandomExtraSeconds;
             }
         }
     }

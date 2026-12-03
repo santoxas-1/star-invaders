@@ -4,82 +4,174 @@ using SpaceInvaders.Models.Enemies;
 
 namespace SpaceInvaders.Services
 {
-    // Координатор тактического ИИ врагов для бесконечного режима (слоты пикировщиков, уклонение и Last-Stand)
+    // Координатор тактического ИИ: 4-ступенчатая прогрессия, синхронный строй разведчиков и слоты пикировщиков
     public sealed class EnemyAiCoordinator
     {
         public const double DiverTelegraphStaggerSeconds = 0.55;
         public const double DiverLeadLockRemainingSeconds = 0.35;
+        public const double ScoutPreFireSeconds = 0.20;
         public const double MaxScoutAimDegrees = 18.0;
+        public const double ScoutDescentDelaySeconds = 10.0;
+        public const double ScoutDescentSpeedPerSecond = 4.5;
+        public const double MaxScoutDescentOffsetY = 54.0;
+        public const double ScoutMaxSafeBottomY = 290.0;
+        public const double ScoutShotWindowSeconds = 0.12;
 
         private double _timeSinceLastDiverTelegraph = DiverTelegraphStaggerSeconds;
+        private double _scoutShotWindowTimer;
+        private int _scoutShotsInWindow;
+
+        public double SquadSwayPhase { get; private set; }
+        public double SquadPatrolElapsed { get; private set; }
+        public int InitialWaveScoutCount { get; set; }
 
         public void Reset()
         {
             _timeSinceLastDiverTelegraph = DiverTelegraphStaggerSeconds;
+            _scoutShotWindowTimer = 0.0;
+            _scoutShotsInWindow = 0;
+            SquadSwayPhase = 0.0;
+            SquadPatrolElapsed = 0.0;
+            InitialWaveScoutCount = 0;
         }
 
-        public void Step(double dt)
+        public void OnWaveStarted(int scoutCount)
         {
-            if (dt > 0)
+            _timeSinceLastDiverTelegraph = DiverTelegraphStaggerSeconds;
+            _scoutShotWindowTimer = 0.0;
+            _scoutShotsInWindow = 0;
+            SquadSwayPhase = 0.0;
+            SquadPatrolElapsed = 0.0;
+            InitialWaveScoutCount = scoutCount > 0 ? scoutCount : 0;
+        }
+
+        public void RestoreState(double squadSwayPhase, double squadPatrolElapsed, int initialWaveScoutCount)
+        {
+            SquadSwayPhase = squadSwayPhase >= 0 ? squadSwayPhase : 0.0;
+            SquadPatrolElapsed = squadPatrolElapsed >= 0 ? squadPatrolElapsed : 0.0;
+            InitialWaveScoutCount = initialWaveScoutCount > 0 ? initialWaveScoutCount : 0;
+        }
+
+        public void Step(double dt, BattleWorld world = null)
+        {
+            if (dt <= 0)
             {
-                _timeSinceLastDiverTelegraph += dt;
+                return;
+            }
+
+            _timeSinceLastDiverTelegraph += dt;
+            SquadSwayPhase += dt * 1.45;
+
+            if (_scoutShotWindowTimer > 0)
+            {
+                _scoutShotWindowTimer = Math.Max(0.0, _scoutShotWindowTimer - dt);
+                if (_scoutShotWindowTimer <= 0.0)
+                {
+                    _scoutShotsInWindow = 0;
+                }
+            }
+
+            if (world == null || HasPatrollingScout(world))
+            {
+                SquadPatrolElapsed += dt;
             }
         }
 
+        // 4 ступени сложности поведения: волны 1–2, 3–4, 5–7 и 8+
         public static int GetAiTier(int waveNumber)
         {
+            if (waveNumber >= 8) return 4;
             if (waveNumber >= 5) return 3;
             if (waveNumber >= 3) return 2;
             return 1;
         }
 
-        public static int GetMaxConcurrentDivers(int tier) => tier >= 3 ? 2 : 1;
-
-        public static double GetScoutDodgeDistance(int tier)
+        public static int GetMaxConcurrentDivers(int tier)
         {
-            if (tier >= 3) return 38.0;
-            if (tier == 2) return 28.0;
-            return 0.0;
+            if (tier >= 4) return 3;
+            if (tier == 3) return 2;
+            return 1;
         }
 
-        public static double GetScoutDodgeCooldown(int tier)
-        {
-            if (tier >= 3) return 2.2;
-            if (tier == 2) return 3.2;
-            return 0.0;
-        }
-
-        public static double GetScoutAimDegrees(int tier, bool lastStand)
+        public static double GetScoutAimDegrees(int tier, bool lastStand = false)
         {
             double baseDeg;
-            if (tier >= 3) baseDeg = 16.0;
+            if (tier >= 4) baseDeg = 17.0;
+            else if (tier == 3) baseDeg = 14.0;
             else if (tier == 2) baseDeg = 10.0;
             else baseDeg = 0.0;
-
-            if (baseDeg > 0.0 && lastStand)
-            {
-                baseDeg += 3.0;
-            }
 
             return Math.Min(MaxScoutAimDegrees, baseDeg);
         }
 
         public static double GetDiverLeadFactor(int tier)
         {
-            if (tier >= 3) return 0.60;
+            if (tier >= 4) return 0.65;
+            if (tier == 3) return 0.55;
             if (tier == 2) return 0.35;
             return 0.0;
         }
 
-        public bool IsLastStand(BattleWorld world)
+        // Ускорение последних врагов отключено: игрок спокойно добивает волну
+        public bool IsLastStand(BattleWorld world) => false;
+
+        public static bool IsPlayerEdgeCamping(Player player)
         {
-            if (world == null || !world.IsEndlessAiEnabled)
+            if (player == null)
             {
                 return false;
             }
 
-            int alive = world.CountAliveEnemies();
-            return alive > 0 && alive <= 2;
+            double playerCx = player.X + player.Width * 0.5;
+            return playerCx < 82.0 || playerCx > GameConfig.VirtualWidth - 82.0;
+        }
+
+        public double GetScoutDescentOffset(bool aiActive)
+        {
+            if (!aiActive || SquadPatrolElapsed <= ScoutDescentDelaySeconds)
+            {
+                return 0.0;
+            }
+
+            return Math.Min(MaxScoutDescentOffsetY, (SquadPatrolElapsed - ScoutDescentDelaySeconds) * ScoutDescentSpeedPerSecond);
+        }
+
+        public double GetScoutCenterRebalanceFactor(BattleWorld world, bool aiActive)
+        {
+            if (!aiActive || world == null || InitialWaveScoutCount <= 2)
+            {
+                return 1.0;
+            }
+
+            int aliveScouts = 0;
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
+                if (world.Enemies[i].IsAlive && world.Enemies[i] is ScoutEnemy)
+                {
+                    aliveScouts++;
+                }
+            }
+
+            return aliveScouts <= InitialWaveScoutCount * 0.65 ? 0.72 : 1.0;
+        }
+
+        // Ограничивает одновременный старт залпов разведчиков, чтобы на экране оставались просветы
+        public bool TryReserveScoutShotWindow(int tier)
+        {
+            int maxInWindow = tier >= 3 ? 3 : 2;
+            if (_scoutShotWindowTimer <= 0.0)
+            {
+                _scoutShotWindowTimer = ScoutShotWindowSeconds;
+                _scoutShotsInWindow = 0;
+            }
+
+            if (_scoutShotsInWindow >= maxInWindow)
+            {
+                return false;
+            }
+
+            _scoutShotsInWindow++;
+            return true;
         }
 
         // Разрешает пикировщику начать телеграф только при свободном слоте и выдержанной паузе между рывками
@@ -97,12 +189,151 @@ namespace SpaceInvaders.Services
 
             int tier = requester.AiTier > 0 ? requester.AiTier : GetAiTier(world.CurrentWaveNumber);
             int maxActive = GetMaxConcurrentDivers(tier);
-            int activeCount = 0;
+            int activeCount = CountActiveDivers(world, requester);
+
+            if (activeCount >= maxActive)
+            {
+                return false;
+            }
+
+            _timeSinceLastDiverTelegraph = 0.0;
+            return true;
+        }
+
+        // На волнах 8+ пара пикировщиков с разных флангов может сделать согласованный перекрёстный заход с коридором для уклонения
+        public bool TryAcquireCrossDivePair(DiverEnemy requester, BattleWorld world, Player player, out DiverEnemy partner)
+        {
+            partner = null;
+            if (requester == null || world == null || player == null)
+            {
+                return false;
+            }
+
+            int tier = requester.AiTier > 0 ? requester.AiTier : GetAiTier(world.CurrentWaveNumber);
+            if (tier < 4 || _timeSinceLastDiverTelegraph < DiverTelegraphStaggerSeconds)
+            {
+                return false;
+            }
+
+            if (CountActiveDivers(world, requester) > 0)
+            {
+                return false;
+            }
+
+            double reqCx = requester.X + requester.Width * 0.5;
+            double arenaCenter = GameConfig.VirtualWidth * 0.5;
+            bool reqIsLeft = reqCx <= arenaCenter;
+
+            DiverEnemy bestPartner = null;
+            double bestTimer = double.MaxValue;
 
             for (int i = 0; i < world.Enemies.Count; i++)
             {
+                if (!(world.Enemies[i] is DiverEnemy candidate) ||
+                    !candidate.IsAlive ||
+                    candidate == requester ||
+                    candidate.BehaviorState != EnemyBehaviorState.Patrol ||
+                    candidate.StateTimer > 0.85)
+                {
+                    continue;
+                }
+
+                double candCx = candidate.X + candidate.Width * 0.5;
+                bool candIsLeft = candCx <= arenaCenter;
+                if (candIsLeft != reqIsLeft && Math.Abs(candCx - reqCx) >= 80.0 && candidate.StateTimer < bestTimer)
+                {
+                    bestTimer = candidate.StateTimer;
+                    bestPartner = candidate;
+                }
+            }
+
+            if (bestPartner == null)
+            {
+                return false;
+            }
+
+            requester.CrossPairSide = reqIsLeft ? -1 : 1;
+            bestPartner.CrossPairSide = reqIsLeft ? 1 : -1;
+            partner = bestPartner;
+            _timeSinceLastDiverTelegraph = 0.0;
+            return true;
+        }
+
+        // Подбирает безопасный фланг возврата сверху после промаха, не появляясь прямо над игроком
+        public double FindSafeReturnX(DiverEnemy diver, BattleWorld world, Player player)
+        {
+            double width = diver != null ? diver.Width : 28.0;
+            double minX = 36.0;
+            double maxX = GameConfig.VirtualWidth - 36.0 - width;
+            double homeX = diver != null && diver.HomeX > 0
+                ? Math.Max(minX, Math.Min(maxX, diver.HomeX))
+                : minX;
+
+            double[] candidates =
+            {
+                homeX,
+                44.0,
+                GameConfig.VirtualWidth - 44.0 - width,
+                96.0,
+                GameConfig.VirtualWidth - 96.0 - width
+            };
+
+            double playerCx = player != null ? player.X + player.Width * 0.5 : GameConfig.VirtualWidth * 0.5;
+            double bestX = candidates[0];
+            double bestScore = double.NegativeInfinity;
+
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                double candX = Math.Max(minX, Math.Min(maxX, candidates[i]));
+                double candCx = candX + width * 0.5;
+                double distFromPlayer = Math.Abs(candCx - playerCx);
+                double score = distFromPlayer;
+
+                if (distFromPlayer < 58.0)
+                {
+                    score -= 220.0;
+                }
+
+                if (i == 0 && distFromPlayer >= 58.0)
+                {
+                    score += 25.0;
+                }
+
+                if (world != null)
+                {
+                    for (int e = 0; e < world.Enemies.Count; e++)
+                    {
+                        var other = world.Enemies[e];
+                        if (!other.IsAlive || other == diver || other.Y > 260.0)
+                        {
+                            continue;
+                        }
+
+                        double otherCx = other.X + other.Width * 0.5;
+                        if (Math.Abs(candCx - otherCx) < 44.0)
+                        {
+                            score -= 90.0;
+                        }
+                    }
+                }
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestX = candX;
+                }
+            }
+
+            return bestX;
+        }
+
+        private static int CountActiveDivers(BattleWorld world, DiverEnemy exclude)
+        {
+            int activeCount = 0;
+            for (int i = 0; i < world.Enemies.Count; i++)
+            {
                 var enemy = world.Enemies[i];
-                if (!enemy.IsAlive || enemy == requester)
+                if (!enemy.IsAlive || enemy == exclude)
                 {
                     continue;
                 }
@@ -115,51 +346,22 @@ namespace SpaceInvaders.Services
                 }
             }
 
-            if (activeCount >= maxActive)
-            {
-                return false;
-            }
-
-            _timeSinceLastDiverTelegraph = 0.0;
-            return true;
+            return activeCount;
         }
 
-        public static Bullet FindThreateningPlayerBullet(ScoutEnemy scout, BattleWorld world)
+        private static bool HasPatrollingScout(BattleWorld world)
         {
-            if (scout == null || world == null)
+            for (int i = 0; i < world.Enemies.Count; i++)
             {
-                return null;
-            }
-
-            double scoutCx = scout.X + scout.Width * 0.5;
-            double scoutBottom = scout.Y + scout.Height;
-            double horizontalRange = scout.Width * 0.78;
-            Bullet closest = null;
-            double closestDistY = double.MaxValue;
-
-            for (int i = 0; i < world.Bullets.Count; i++)
-            {
-                var b = world.Bullets[i];
-                if (!b.IsActive || !b.IsFromPlayer || b.VelocityY >= 0)
+                if (world.Enemies[i].IsAlive &&
+                    world.Enemies[i] is ScoutEnemy scout &&
+                    scout.BehaviorState == EnemyBehaviorState.Patrol)
                 {
-                    continue;
-                }
-
-                double distY = b.Y - scoutBottom;
-                if (distY < -scout.Height * 0.35 || distY > 150.0)
-                {
-                    continue;
-                }
-
-                double bulletCx = b.X + b.Width * 0.5;
-                if (Math.Abs(bulletCx - scoutCx) <= horizontalRange && distY < closestDistY)
-                {
-                    closestDistY = distY;
-                    closest = b;
+                    return true;
                 }
             }
 
-            return closest;
+            return false;
         }
     }
 }

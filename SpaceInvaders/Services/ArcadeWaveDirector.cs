@@ -4,7 +4,7 @@ using SpaceInvaders.Models.Enemies;
 
 namespace SpaceInvaders.Services
 {
-    // Генератор корабельных волн бесконечного аркадного режима поверх общего BattleWorld
+    // Генератор корабельных волн бесконечного аркадного режима с поддержкой 2 эшелонов на 5+ волнах
     public class ArcadeWaveDirector
     {
         public const double WaveBannerDurationSeconds = 1.85;
@@ -14,18 +14,34 @@ namespace SpaceInvaders.Services
         public double WaveBannerTimer { get; private set; }
         public WaveFormationType? ForcedFormation { get; set; }
 
+        public bool HasPendingEchelon { get; private set; }
+        public int InitialEchelonEnemyCount { get; private set; }
+        public int PendingSecondEchelonScouts { get; private set; }
+        public int PendingSecondEchelonDivers { get; private set; }
+
         public void SetWaveNumber(int waveNumber)
         {
             WaveNumber = waveNumber > 0 ? waveNumber : 0;
         }
 
-        public void RestoreState(int waveNumber, WaveFormationType formation, double bannerTimer)
+        public void RestoreState(
+            int waveNumber,
+            WaveFormationType formation,
+            double bannerTimer,
+            bool hasPendingEchelon = false,
+            int initialEchelonEnemyCount = 0,
+            int pendingSecondEchelonScouts = 0,
+            int pendingSecondEchelonDivers = 0)
         {
             WaveNumber = waveNumber > 0 ? waveNumber : 0;
             LastFormation = Enum.IsDefined(typeof(WaveFormationType), formation)
                 ? formation
                 : WaveFormationType.Line;
             WaveBannerTimer = bannerTimer > 0 ? Math.Min(WaveBannerDurationSeconds, bannerTimer) : 0;
+            HasPendingEchelon = hasPendingEchelon && (pendingSecondEchelonScouts > 0 || pendingSecondEchelonDivers > 0);
+            InitialEchelonEnemyCount = initialEchelonEnemyCount > 0 ? initialEchelonEnemyCount : 0;
+            PendingSecondEchelonScouts = pendingSecondEchelonScouts > 0 ? pendingSecondEchelonScouts : 0;
+            PendingSecondEchelonDivers = pendingSecondEchelonDivers > 0 ? pendingSecondEchelonDivers : 0;
         }
 
         public void Reset()
@@ -34,6 +50,10 @@ namespace SpaceInvaders.Services
             LastFormation = WaveFormationType.Line;
             WaveBannerTimer = 0;
             ForcedFormation = null;
+            HasPendingEchelon = false;
+            InitialEchelonEnemyCount = 0;
+            PendingSecondEchelonScouts = 0;
+            PendingSecondEchelonDivers = 0;
         }
 
         public void StepBanner(double dt)
@@ -61,19 +81,97 @@ namespace SpaceInvaders.Services
             WaveBannerTimer = WaveBannerDurationSeconds;
 
             int aiTier = EnemyAiCoordinator.GetAiTier(WaveNumber);
-            int scoutCount = Math.Min(arcade.MaxScouts, arcade.BaseScouts + WaveNumber);
             double scoutHp = arcade.ScoutBaseHp + (WaveNumber / 2) * arcade.ScoutHpPerTwoWaves;
 
-            int diverCount = WaveNumber >= arcade.DiverStartWave
-                ? Math.Min(arcade.MaxDivers, WaveNumber - 1)
-                : 0;
+            int totalScouts;
+            int totalDivers;
+            int firstScouts;
+            int firstDivers;
 
-            SpawnScoutsByFormation(world, formation, scoutCount, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier);
-
-            if (diverCount > 0)
+            if (WaveNumber >= 5)
             {
-                SpawnDiversByFormation(world, formation, diverCount, arcade.DiverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier);
+                totalScouts = Math.Min(8, 5 + (WaveNumber - 4) / 2);
+                totalDivers = WaveNumber >= 8 ? 4 : 3;
+                firstScouts = totalScouts >= 8 ? 5 : 4;
+                firstDivers = (totalDivers >= 4 || WaveNumber >= 6) ? 2 : 1;
             }
+            else
+            {
+                totalScouts = Math.Min(arcade.MaxScouts, arcade.BaseScouts + WaveNumber);
+                totalDivers = WaveNumber >= arcade.DiverStartWave
+                    ? Math.Min(arcade.MaxDivers, WaveNumber - 1)
+                    : 0;
+                firstScouts = totalScouts;
+                firstDivers = totalDivers;
+            }
+
+            int secondScouts = Math.Max(0, totalScouts - firstScouts);
+            int secondDivers = Math.Max(0, totalDivers - firstDivers);
+
+            world.EnemyAi.OnWaveStarted(totalScouts);
+
+            SpawnScoutsByFormation(world, formation, firstScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, columnOffset: 0);
+
+            if (firstDivers > 0)
+            {
+                SpawnDiversByFormation(world, formation, firstDivers, arcade.DiverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier, columnOffset: 0);
+            }
+
+            if (secondScouts > 0 || secondDivers > 0)
+            {
+                HasPendingEchelon = true;
+                InitialEchelonEnemyCount = firstScouts + firstDivers;
+                PendingSecondEchelonScouts = secondScouts;
+                PendingSecondEchelonDivers = secondDivers;
+            }
+            else
+            {
+                HasPendingEchelon = false;
+                InitialEchelonEnemyCount = 0;
+                PendingSecondEchelonScouts = 0;
+                PendingSecondEchelonDivers = 0;
+            }
+        }
+
+        // Выводит 2-й эшелон подкрепления с флангов, когда сбито ~70% первого эшелона
+        public bool TrySpawnSecondEchelon(BattleWorld world)
+        {
+            if (!HasPendingEchelon || world == null)
+            {
+                return false;
+            }
+
+            int alive = world.CountAliveEnemies();
+            int triggerThreshold = Math.Max(1, (int)Math.Floor(InitialEchelonEnemyCount * 0.30));
+            if (alive > triggerThreshold)
+            {
+                return false;
+            }
+
+            var arcade = BalanceService.Current.Config.Waves.Arcade;
+            var scoutCfg = BalanceService.Current.Config.Enemies.Scout;
+            var diverCfg = BalanceService.Current.Config.Enemies.Diver;
+
+            int aiTier = EnemyAiCoordinator.GetAiTier(WaveNumber);
+            double scoutHp = arcade.ScoutBaseHp + (WaveNumber / 2) * arcade.ScoutHpPerTwoWaves;
+            WaveFormationType echelonFormation = LastFormation == WaveFormationType.FlankPincer
+                ? WaveFormationType.StaggeredEchelon
+                : WaveFormationType.FlankPincer;
+
+            if (PendingSecondEchelonScouts > 0)
+            {
+                SpawnScoutsByFormation(world, echelonFormation, PendingSecondEchelonScouts, scoutHp, arcade.ScoutPoints, scoutCfg.Width, scoutCfg.Height, aiTier, columnOffset: 10);
+            }
+
+            if (PendingSecondEchelonDivers > 0)
+            {
+                SpawnDiversByFormation(world, WaveFormationType.FlankPincer, PendingSecondEchelonDivers, arcade.DiverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier, columnOffset: 4);
+            }
+
+            HasPendingEchelon = false;
+            PendingSecondEchelonScouts = 0;
+            PendingSecondEchelonDivers = 0;
+            return true;
         }
 
         private WaveFormationType PickFormation(DeterministicRng rng)
@@ -110,7 +208,8 @@ namespace SpaceInvaders.Services
             int points,
             double width,
             double height,
-            int aiTier)
+            int aiTier,
+            int columnOffset)
         {
             for (int i = 0; i < count; i++)
             {
@@ -120,15 +219,39 @@ namespace SpaceInvaders.Services
                 double x = cx - width * 0.5;
                 double moveDir = (cx < GameConfig.VirtualWidth * 0.5) ? 1.0 : -1.0;
 
-                world.AddEnemy(new ScoutEnemy(row, i, x, -45 - i * 12, width, height, points, hp)
+                world.AddEnemy(new ScoutEnemy(row, i + columnOffset, x, -45 - i * 12, width, height, points, hp)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
+                    HomeX = x,
+                    HomeY = ty,
                     TargetX = x,
                     TargetY = ty,
                     MoveDir = moveDir,
-                    ShootTimer = 1.05 + world.Rng.NextDouble() * 1.35,
+                    ShootTimer = ComputeInitialScoutShootTimer(world, aiTier, i, cx),
                     AiTier = aiTier
                 });
+            }
+        }
+
+        private static double ComputeInitialScoutShootTimer(BattleWorld world, int aiTier, int idx, double centerX)
+        {
+            double rand = world?.Rng != null ? world.Rng.NextDouble() : 0.5;
+
+            switch (aiTier)
+            {
+                case 4:
+                    return 0.85 + (idx % 4) * 0.28 + rand * 0.26;
+                case 3:
+                {
+                    double edgeProgress = Math.Abs(centerX - 180.0) / 140.0;
+                    return 1.00 + edgeProgress * 0.65 + (rand - 0.5) * 0.30;
+                }
+                case 2:
+                    return (idx % 2 == 0)
+                        ? 1.05 + (idx / 2) * 0.45 + rand * 0.12
+                        : 1.20 + rand * 1.15;
+                default:
+                    return 1.05 + rand * 1.45;
             }
         }
 
@@ -140,7 +263,8 @@ namespace SpaceInvaders.Services
             int points,
             double width,
             double height,
-            int aiTier)
+            int aiTier,
+            int columnOffset)
         {
             for (int i = 0; i < count; i++)
             {
@@ -149,9 +273,11 @@ namespace SpaceInvaders.Services
                 ty = ClampTargetY(ty);
                 double x = cx - width * 0.5;
 
-                world.AddEnemy(new DiverEnemy(i, x, -80 - i * 25, width, height, points, hp)
+                world.AddEnemy(new DiverEnemy(i + columnOffset, x, -80 - i * 25, width, height, points, hp)
                 {
                     BehaviorState = EnemyBehaviorState.Entering,
+                    HomeX = x,
+                    HomeY = ty,
                     TargetX = x,
                     TargetY = ty,
                     StateTimer = 1.45 + i * 1.15,

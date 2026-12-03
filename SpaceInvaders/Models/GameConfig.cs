@@ -4,10 +4,13 @@
     public class GameConfig
     {
         // Текущая версия игры (обновляется после каждой пользовательской правки)
-        public const string AppVersion = "0.6024";
+        public const string AppVersion = "0.6025";
         public const string ControlSchemeKey = "control.scheme";
         public const string ControlSchemeTouch = "touch";
         public const string ControlSchemeButtons = "buttons";
+
+        // Временный флаг для тестов ИИ: использовать полный «Авангард» (2 пушки) и в бесконечном режиме
+        public const bool UseVanguardInEndlessForTests = true;
 
         // Размеры виртуального экрана (адаптивные под экран телефона)
         public const double VirtualWidth = 360;

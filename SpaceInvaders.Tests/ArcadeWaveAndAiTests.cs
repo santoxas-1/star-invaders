@@ -63,52 +63,123 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void TryAcquireDiveSlot_RespectsTierConcurrencyAndStagger()
+        public void GetAiTier_ScalesAcrossFourTiersUpToWaveEightPlus()
+        {
+            Assert.AreEqual(1, EnemyAiCoordinator.GetAiTier(1));
+            Assert.AreEqual(1, EnemyAiCoordinator.GetAiTier(2));
+            Assert.AreEqual(2, EnemyAiCoordinator.GetAiTier(3));
+            Assert.AreEqual(2, EnemyAiCoordinator.GetAiTier(4));
+            Assert.AreEqual(3, EnemyAiCoordinator.GetAiTier(5));
+            Assert.AreEqual(3, EnemyAiCoordinator.GetAiTier(7));
+            Assert.AreEqual(4, EnemyAiCoordinator.GetAiTier(8));
+            Assert.AreEqual(4, EnemyAiCoordinator.GetAiTier(12));
+        }
+
+        [TestMethod]
+        public void TryAcquireDiveSlot_RespectsFourTierConcurrencyAndStagger()
         {
             // Arrange
             var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 2 };
-            var d1 = new DiverEnemy(0, 80, 140, 34, 34, 40, 25) { AiTier = 1 };
-            var d2 = new DiverEnemy(1, 200, 140, 34, 34, 40, 25) { AiTier = 1 };
+            var d1 = new DiverEnemy(0, 80, 140, 28, 42, 40, 25) { AiTier = 1 };
+            var d2 = new DiverEnemy(1, 200, 140, 28, 42, 40, 25) { AiTier = 1 };
+            var d3 = new DiverEnemy(2, 260, 140, 28, 42, 40, 25) { AiTier = 4 };
             world.AddEnemy(d1);
             world.AddEnemy(d2);
+            world.AddEnemy(d3);
 
             // Act & Assert: Tier 1 allows max 1 concurrent diver
             Assert.IsTrue(world.EnemyAi.TryAcquireDiveSlot(d1, world), "First diver should acquire slot.");
             d1.BehaviorState = EnemyBehaviorState.Telegraphing;
 
-            world.EnemyAi.Step(EnemyAiCoordinator.DiverTelegraphStaggerSeconds + 0.1);
+            world.EnemyAi.Step(EnemyAiCoordinator.DiverTelegraphStaggerSeconds + 0.1, world);
             Assert.IsFalse(world.EnemyAi.TryAcquireDiveSlot(d2, world), "Tier 1 must reject second concurrent diver.");
 
             // Tier 3 allows 2 concurrent divers once stagger window passes
             d2.AiTier = 3;
             Assert.IsTrue(world.EnemyAi.TryAcquireDiveSlot(d2, world), "Tier 3 should allow second concurrent diver after stagger.");
+            d2.BehaviorState = EnemyBehaviorState.Telegraphing;
+
+            // Tier 4 allows 3 concurrent divers once stagger window passes
+            world.EnemyAi.Step(EnemyAiCoordinator.DiverTelegraphStaggerSeconds + 0.1, world);
+            Assert.IsTrue(world.EnemyAi.TryAcquireDiveSlot(d3, world), "Tier 4 should allow third concurrent diver.");
         }
 
         [TestMethod]
-        public void ScoutEnemy_Tier2_DodgesThreateningPlayerBullet()
+        public void ScoutEnemy_DoesNotDodgePlayerBullet_AndShowsPreFireFlashBeforeFiring()
         {
             // Arrange
-            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 3 };
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 4 };
             var player = new Player(150, 480, 62, 44, 195);
             var scout = new ScoutEnemy(0, 0, 160, 150, 36, 34, 25, 20)
             {
                 BehaviorState = EnemyBehaviorState.Patrol,
+                HomeX = 160,
+                HomeY = 150,
                 TargetX = 160,
                 TargetY = 150,
-                ShootTimer = 10,
+                ShootTimer = 0.05,
                 AiTier = 2
             };
             world.AddEnemy(scout);
             world.AddBullet(new Bullet(175, 210, 4, 14, -400, isFromPlayer: true, velocityX: 0, damage: 10, kind: BulletKind.PlayerLaser));
 
-            // Act: 1st tick detects bullet and starts dodge; 2nd tick advances strafe offset
-            scout.Update(world, player, 0.05);
-            scout.Update(world, player, 0.05);
+            // Act: step past ShootTimer into PreFire window
+            world.EnemyAi.Step(0.06, world);
+            scout.Update(world, player, 0.06);
+
+            // Assert: enters pre-fire telegraph before spawning bullet, and stays synchronized with SquadSwayPhase (no abrupt dodge jump)
+            double expectedX = BattleWorld.ClampX(160 + Math.Sin(world.EnemyAi.SquadSwayPhase) * 18.0, scout.Width, 24);
+            Assert.AreEqual(expectedX, scout.X, 0.25, "Scout should follow smooth squad sway without abrupt bullet-dodge jump.");
+            Assert.IsTrue(scout.PreFireTimer > 0, "Scout must enter pre-fire telegraph flash before shooting.");
+            Assert.AreEqual(1, world.Bullets.Count, "Bullet must not spawn until pre-fire flash completes.");
+
+            // Complete pre-fire window
+            scout.Update(world, player, EnemyAiCoordinator.ScoutPreFireSeconds + 0.02);
+            Assert.AreEqual(0.0, scout.PreFireTimer, 0.001);
+            Assert.AreEqual(2, world.Bullets.Count, "Enemy plasma bullet should spawn once pre-fire flash finishes.");
+        }
+
+        [TestMethod]
+        public void ScoutEnemy_SynchronizedSway_RebalancesAndDescendsSafely()
+        {
+            // Arrange
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 5 };
+            var player = new Player(150, 480, 62, 44, 195);
+            world.EnemyAi.OnWaveStarted(4);
+
+            var left = new ScoutEnemy(0, 0, 50, 140, 36, 34, 25, 40)
+            {
+                BehaviorState = EnemyBehaviorState.Patrol,
+                HomeX = 50,
+                HomeY = 140,
+                TargetX = 50,
+                TargetY = 140,
+                ShootTimer = 10
+            };
+            var right = new ScoutEnemy(0, 1, 274, 140, 36, 34, 25, 40)
+            {
+                BehaviorState = EnemyBehaviorState.Patrol,
+                HomeX = 274,
+                HomeY = 140,
+                TargetX = 274,
+                TargetY = 140,
+                ShootTimer = 10
+            };
+            world.AddEnemy(left);
+            world.AddEnemy(right);
+
+            // Act: simulate 18 seconds of patrol (triggers rebalance since 2 <= 4*0.65 and pressure descent > 10s)
+            for (int i = 0; i < 360; i++)
+            {
+                world.EnemyAi.Step(0.05, world);
+                left.Update(world, player, 0.05);
+                right.Update(world, player, 0.05);
+            }
 
             // Assert
-            Assert.IsTrue(scout.DodgeTimer > 0, "Tier 2 scout should start dodge strafe when player bullet threatens.");
-            Assert.IsTrue(scout.DodgeCooldown > 0, "Dodge cooldown must be set after triggering dodge.");
-            Assert.IsTrue(Math.Abs(scout.DodgeOffsetX) > 0, $"Dodge offset should shift horizontally, got {scout.DodgeOffsetX}.");
+            Assert.IsTrue(left.TargetX > 50.0 && right.TargetX < 274.0, "Surviving scouts should rebalance slightly closer to center.");
+            Assert.IsTrue(left.Y > 140.0, "Scouts should gradually descend during prolonged patrol.");
+            Assert.IsTrue(left.Y + left.Height <= EnemyAiCoordinator.ScoutMaxSafeBottomY + 0.01, "Scouts must stop at safe upper boundary.");
         }
 
         [TestMethod]
@@ -117,7 +188,7 @@ namespace SpaceInvaders.Tests
             // Arrange
             var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 5 };
             var player = new Player(150, 480, 62, 44, 195);
-            var diver = new DiverEnemy(0, 150, 150, 34, 34, 40, 25)
+            var diver = new DiverEnemy(0, 150, 150, 28, 42, 40, 25)
             {
                 BehaviorState = EnemyBehaviorState.Telegraphing,
                 StateTimer = 0.25, // <= DiverLeadLockRemainingSeconds (0.35)
@@ -136,24 +207,164 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void IsLastStand_ActivatesOnlyWhenEndlessAiEnabledAndAtMostTwoAlive()
+        public void DiverEnemy_OnMiss_ReturnsToSafeFlankAwayFromPlayer()
         {
             // Arrange
             var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 4 };
-            world.AddEnemy(new ScoutEnemy(0, 0, 50, 120, 36, 34, 25, 20));
-            world.AddEnemy(new ScoutEnemy(0, 1, 150, 120, 36, 34, 25, 20));
-            world.AddEnemy(new ScoutEnemy(0, 2, 250, 120, 36, 34, 25, 20));
-
-            Assert.IsFalse(world.EnemyAi.IsLastStand(world), "Three alive enemies should not trigger Last-Stand.");
+            var player = new Player(149, 480, 62, 44, 195); // center ~180
+            var diver = new DiverEnemy(0, 166, GameConfig.VirtualHeight + 50, 28, 42, 40, 25)
+            {
+                BehaviorState = EnemyBehaviorState.Diving,
+                HomeX = 166,
+                HomeY = 170,
+                Vx = 0,
+                Vy = 260
+            };
+            world.AddEnemy(diver);
 
             // Act
-            world.Enemies[2].IsAlive = false;
+            diver.Update(world, player, 0.05);
 
             // Assert
-            Assert.IsTrue(world.EnemyAi.IsLastStand(world), "Two alive enemies in endless mode must trigger Last-Stand.");
+            Assert.AreEqual(EnemyBehaviorState.Entering, diver.BehaviorState);
+            double returnCenter = diver.X + diver.Width * 0.5;
+            double playerCenter = player.X + player.Width * 0.5;
+            Assert.IsTrue(Math.Abs(returnCenter - playerCenter) >= 58.0,
+                $"Missed diver must return to a safe flank away from player center ({playerCenter}), got {returnCenter}.");
+        }
 
-            world.IsEndlessAiEnabled = false;
-            Assert.IsFalse(world.EnemyAi.IsLastStand(world), "Last-Stand must remain disabled outside endless mode.");
+        [TestMethod]
+        public void DiverEnemy_Tier4_TriggersCoordinatedCrossDivePair()
+        {
+            // Arrange
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 8 };
+            var player = new Player(149, 480, 62, 44, 195);
+            var leftDiver = new DiverEnemy(0, 54, 180, 28, 42, 40, 25)
+            {
+                BehaviorState = EnemyBehaviorState.Patrol,
+                HomeX = 54,
+                HomeY = 180,
+                TargetX = 54,
+                TargetY = 180,
+                StateTimer = 0.02,
+                AiTier = 4
+            };
+            var rightDiver = new DiverEnemy(1, 278, 180, 28, 42, 40, 25)
+            {
+                BehaviorState = EnemyBehaviorState.Patrol,
+                HomeX = 278,
+                HomeY = 180,
+                TargetX = 278,
+                TargetY = 180,
+                StateTimer = 0.40,
+                AiTier = 4
+            };
+            world.AddEnemy(leftDiver);
+            world.AddEnemy(rightDiver);
+
+            // Act
+            leftDiver.Update(world, player, 0.05);
+
+            // Assert
+            Assert.AreEqual(EnemyBehaviorState.Telegraphing, leftDiver.BehaviorState);
+            Assert.AreEqual(EnemyBehaviorState.Telegraphing, rightDiver.BehaviorState);
+            Assert.IsTrue(Math.Abs(leftDiver.TargetX - rightDiver.TargetX) >= 76.0,
+                $"Cross-dive pair must leave a safe escape corridor between targets ({leftDiver.TargetX} vs {rightDiver.TargetX}).");
+        }
+
+        [TestMethod]
+        public void DiverEnemy_Tier3_ChargesFasterWhenPlayerEdgeCamping()
+        {
+            // Arrange
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 5 };
+            var edgePlayer = new Player(8, 480, 62, 44, 195);
+            var centerPlayer = new Player(149, 480, 62, 44, 195);
+
+            var edgeDiver = new DiverEnemy(0, 80, 170, 28, 42, 40, 25)
+            {
+                BehaviorState = EnemyBehaviorState.Patrol,
+                HomeX = 80,
+                StateTimer = 2.0,
+                AiTier = 3
+            };
+            var centerDiver = new DiverEnemy(0, 80, 170, 28, 42, 40, 25)
+            {
+                BehaviorState = EnemyBehaviorState.Patrol,
+                HomeX = 80,
+                StateTimer = 2.0,
+                AiTier = 3
+            };
+
+            // Act
+            edgeDiver.Update(world, edgePlayer, 0.4);
+            centerDiver.Update(world, centerPlayer, 0.4);
+
+            // Assert
+            Assert.IsTrue(edgeDiver.StateTimer < centerDiver.StateTimer,
+                "Tier 3 diver should charge dive faster when player camps near screen edge.");
+        }
+
+        [TestMethod]
+        public void IsLastStand_IsDisabledForCalmWaveEnding()
+        {
+            // Arrange
+            var world = new BattleWorld { IsEndlessAiEnabled = true, CurrentWaveNumber = 6 };
+            world.AddEnemy(new ScoutEnemy(0, 0, 50, 120, 36, 34, 25, 20));
+
+            // Assert
+            Assert.IsFalse(world.EnemyAi.IsLastStand(world), "Last-Stand speedup must stay disabled for calm wave endings.");
+        }
+
+        [TestMethod]
+        public void ArcadeWaveDirector_Wave5Plus_SpawnsSecondEchelonAfter70PercentCleared()
+        {
+            // Arrange
+            var world = new BattleWorld();
+            world.SetSeed(123456UL);
+            var director = new ArcadeWaveDirector();
+            director.SetWaveNumber(4);
+
+            // Act: spawn wave 5
+            director.SpawnNextWave(world);
+            int initialCount = world.Enemies.Count;
+
+            Assert.IsTrue(director.HasPendingEchelon, "Wave 5+ must queue a second echelon.");
+            Assert.IsFalse(director.TrySpawnSecondEchelon(world), "Second echelon must wait until ~70% of first echelon is defeated.");
+
+            // Defeat enough enemies to leave <= 30%
+            int keepAlive = Math.Max(1, (int)Math.Floor(initialCount * 0.30));
+            for (int i = keepAlive; i < world.Enemies.Count; i++)
+            {
+                world.Enemies[i].IsAlive = false;
+            }
+
+            bool spawned = director.TrySpawnSecondEchelon(world);
+
+            // Assert
+            Assert.IsTrue(spawned, "Second echelon should deploy once <= 30% of first echelon remains.");
+            Assert.IsFalse(director.HasPendingEchelon);
+            Assert.IsTrue(world.Enemies.Count > initialCount, "Second echelon should add reinforcement enemies.");
+        }
+
+        [TestMethod]
+        public void VanguardInEndlessForTests_FiresTwinBulletsInEndlessMode()
+        {
+            // Arrange
+            Assert.IsTrue(GameConfig.UseVanguardInEndlessForTests, "Test flag should temporarily enable Vanguard in endless mode.");
+            var director = new TutorialDirector();
+            var player = new Player(149, 480, 62, 44, 195, 100, 100);
+            director.Reset(player, isTutorial: false);
+
+            // Act
+            director.Update(0.05, player, isTouching: true, isArriving: false);
+
+            // Assert: Vanguard shoots 2 bullets per volley
+            int playerBullets = 0;
+            for (int i = 0; i < director.World.Bullets.Count; i++)
+            {
+                if (director.World.Bullets[i].IsFromPlayer) playerBullets++;
+            }
+            Assert.AreEqual(2, playerBullets, "Temporary Vanguard test profile should fire 2 wing cannons in endless mode.");
         }
 
         [TestMethod]
