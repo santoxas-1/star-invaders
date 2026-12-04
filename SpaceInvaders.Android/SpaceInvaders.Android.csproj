@@ -73,6 +73,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="MainActivity.cs" />
+    <Compile Include="Renderers\TabPagerHostRenderer.cs" />
     <Compile Include="Services\AndroidAppPackageInstaller.cs" />
     <Compile Include="Services\AndroidClickSoundService.cs" />
     <Compile Include="Services\AndroidMusicService.cs" />

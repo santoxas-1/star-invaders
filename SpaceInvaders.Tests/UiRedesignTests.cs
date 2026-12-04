@@ -112,8 +112,10 @@ namespace SpaceInvaders.Tests
             await Task.Delay(50);
             Assert.IsFalse(vm.IsOnlineTabSelected);
             Assert.IsFalse(vm.IsOnlineMode);
-            Assert.AreEqual(1, vm.Scores.Count);
-            Assert.AreEqual(1800, vm.Scores[0].Score);
+            Assert.AreEqual(2, vm.Scores.Count, "Онлайн-топ остаётся на своей вкладке");
+            Assert.AreEqual(1, vm.LocalScores.Count);
+            Assert.AreEqual(1800, vm.LocalScores[0].Score);
+            Assert.IsTrue(vm.LocalHasScores);
             Assert.IsFalse(vm.ShowEmptyState);
         }
 
@@ -257,8 +259,9 @@ namespace SpaceInvaders.Tests
 
             Assert.IsFalse(vm.IsOnlineTabSelected);
             Assert.IsFalse(vm.ShowOfflineEmptyState);
-            Assert.AreEqual(1, vm.Scores.Count);
-            Assert.AreEqual(2400, vm.Scores[0].Score);
+            Assert.AreEqual(0, vm.Scores.Count, "Устаревший онлайн-ответ не должен попасть на вкладку");
+            Assert.AreEqual(1, vm.LocalScores.Count);
+            Assert.AreEqual(2400, vm.LocalScores[0].Score);
         }
 
         private sealed class FakeUpdateService : IUpdateService

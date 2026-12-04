@@ -1,10 +1,74 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://xamarin.com/schemas/2014/forms"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:loc="clr-namespace:SpaceInvaders.Services"
              xmlns:controls="clr-namespace:SpaceInvaders.Controls"
+             xmlns:swipe="clr-namespace:SpaceInvaders.Controls.SwipeTabs"
              x:Class="SpaceInvaders.Views.Panels.ScoresPanelView"
              BackgroundColor="Transparent">
+
+    <ContentView.Resources>
+        <!-- Общая карточка рекорда: используется и в онлайн-топе, и в «Моих рекордах» -->
+        <DataTemplate x:Key="ScoreCardTemplate">
+            <Grid Padding="0,0,0,8">
+                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
+                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                       CornerRadius="12"
+                       HasShadow="False"
+                       Padding="12,10">
+                    <Frame.Triggers>
+                        <DataTrigger TargetType="Frame" Binding="{Binding ShowCurrentHighlight}" Value="True">
+                            <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}" />
+                        </DataTrigger>
+                    </Frame.Triggers>
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Frame Grid.Column="0"
+                               MinimumWidthRequest="40"
+                               MinimumHeightRequest="36"
+                               CornerRadius="10"
+                               Padding="8,4"
+                               HasShadow="False"
+                               BackgroundColor="{Binding RankColor}"
+                               BorderColor="{Binding RankColor}"
+                               VerticalOptions="Center">
+                            <Label Text="{Binding RankText}"
+                                   TextColor="{Binding RankTextColor}"
+                                   FontAttributes="Bold"
+                                   FontSize="13.5"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center" />
+                        </Frame>
+
+                        <StackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
+                            <Label Text="{Binding PrimaryLabel}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   FontAttributes="Bold"
+                                   FontSize="15.5"
+                                   LineBreakMode="TailTruncation">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" Binding="{Binding ShowCurrentHighlight}" Value="True">
+                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                            <Label Text="{Binding SecondaryLabel}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                   FontSize="12"
+                                   FontAttributes="Bold" />
+                        </StackLayout>
+
+                        <Label Grid.Column="2"
+                               Text="{Binding DateText}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="14.5"
+                               FontAttributes="Bold"
+                               HorizontalTextAlignment="End"
+                               VerticalTextAlignment="Center" />
+                    </Grid>
+                </Frame>
+            </Grid>
+        </DataTemplate>
+    </ContentView.Resources>
 
     <!-- Таблица рекордов поверх живого космоса с 2 вкладками и оверлеем позывного -->
     <Grid Padding="0">
@@ -81,7 +145,11 @@
                                       Margin="0,0,0,10" />
 
             <!-- Область вкладок: строка статуса сети + список карточек (анимируется как единый слайд) -->
-            <Grid x:Name="ScoresTabViewport" Grid.Row="3" IsClippedToBounds="True">
+            <!-- Карусель вкладок: обе страницы смонтированы, лента едет за пальцем -->
+            <swipe:TabPagerHost x:Name="ScoresPager" Grid.Row="3" IsClippedToBounds="True" />
+
+            <!-- Скрытый «склад» страниц вкладок: код переносит их в карусель -->
+            <Grid x:Name="ScoresPagesSource" Grid.Row="3" IsVisible="False">
                 <Grid x:Name="ScoresTabContent" RowDefinitions="Auto,*">
                     <Grid x:Name="OnlineToolbarGrid"
                           Grid.Row="0"
@@ -176,69 +244,8 @@
             <Grid x:Name="ScoresListArea" Grid.Row="1">
                 <CollectionView ItemsSource="{Binding Scores}"
                                 SelectionMode="None"
-                                IsVisible="{Binding HasScores}">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate>
-                            <Grid Padding="0,0,0,8">
-                                <Frame BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
-                                       BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
-                                       CornerRadius="12"
-                                       HasShadow="False"
-                                       Padding="12,10">
-                                    <Frame.Triggers>
-                                        <DataTrigger TargetType="Frame" Binding="{Binding ShowCurrentHighlight}" Value="True">
-                                            <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}" />
-                                        </DataTrigger>
-                                    </Frame.Triggers>
-                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                                        <Frame Grid.Column="0"
-                                               MinimumWidthRequest="40"
-                                               MinimumHeightRequest="36"
-                                               CornerRadius="10"
-                                               Padding="8,4"
-                                               HasShadow="False"
-                                               BackgroundColor="{Binding RankColor}"
-                                               BorderColor="{Binding RankColor}"
-                                               VerticalOptions="Center">
-                                            <Label Text="{Binding RankText}"
-                                                   TextColor="{Binding RankTextColor}"
-                                                   FontAttributes="Bold"
-                                                   FontSize="13.5"
-                                                   HorizontalTextAlignment="Center"
-                                                   VerticalTextAlignment="Center" />
-                                        </Frame>
-
-                                        <StackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                            <Label Text="{Binding PrimaryLabel}"
-                                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
-                                                   FontAttributes="Bold"
-                                                   FontSize="15.5"
-                                                   LineBreakMode="TailTruncation">
-                                                <Label.Triggers>
-                                                    <DataTrigger TargetType="Label" Binding="{Binding ShowCurrentHighlight}" Value="True">
-                                                        <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}" />
-                                                    </DataTrigger>
-                                                </Label.Triggers>
-                                            </Label>
-                                            <Label Text="{Binding SecondaryLabel}"
-                                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
-                                                   FontSize="12"
-                                                   FontAttributes="Bold" />
-                                        </StackLayout>
-
-                                        <Label Grid.Column="2"
-                                               Text="{Binding DateText}"
-                                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
-                                               FontSize="14.5"
-                                               FontAttributes="Bold"
-                                               HorizontalTextAlignment="End"
-                                               VerticalTextAlignment="Center" />
-                                    </Grid>
-                                </Frame>
-                            </Grid>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                                IsVisible="{Binding HasScores}"
+                                ItemTemplate="{StaticResource ScoreCardTemplate}" />
 
                 <Frame IsVisible="{Binding ShowOfflineEmptyState}"
                        Style="{StaticResource CardFrameStyle}"
@@ -306,11 +313,46 @@
                 </Frame>
             </Grid>
                 </Grid>
+
+                <!-- Вкладка «Мои рекорды»: локальный список, пустое состояние и индикатор загрузки -->
+                <Grid x:Name="LocalTabContent" RowDefinitions="Auto,*">
+                    <Grid Grid.Row="1">
+                        <CollectionView ItemsSource="{Binding LocalScores}"
+                                        SelectionMode="None"
+                                        IsVisible="{Binding LocalHasScores}"
+                                        ItemTemplate="{StaticResource ScoreCardTemplate}" />
+
+                        <Frame IsVisible="{Binding LocalShowEmptyState}"
+                               Style="{StaticResource CardFrameStyle}"
+                               Padding="24"
+                               VerticalOptions="Center"
+                               HorizontalOptions="FillAndExpand">
+                            <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="10">
+                                <controls:VectorIconView Icon="Star"
+                                                         WidthRequest="38"
+                                                         HeightRequest="38"
+                                                         HorizontalOptions="Center"
+                                                         TintColor="{AppThemeBinding Light={StaticResource LightGoldTextColor}, Dark={StaticResource DarkGoldTextColor}}" />
+                                <Label Text="{Binding LocalEmptyMessage}"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                       FontSize="14.5"
+                                       LineBreakMode="WordWrap"
+                                       HorizontalTextAlignment="Center" />
+                            </StackLayout>
+                        </Frame>
+
+                        <ActivityIndicator IsRunning="{Binding LocalIsLoading}"
+                                           IsVisible="{Binding LocalIsLoading}"
+                                           Color="{StaticResource SpaceSkyTitleColor}"
+                                           HorizontalOptions="Center"
+                                           VerticalOptions="Center" />
+                    </Grid>
+                </Grid>
             </Grid>
 
             <!-- Закреплённая строка текущего игрока, если он за пределами топ-50 -->
             <Frame Grid.Row="4"
-                   IsVisible="{Binding HasPinnedMyEntry}"
+                   IsVisible="{Binding ShowPinnedEntry}"
                    BackgroundColor="{AppThemeBinding Light={StaticResource LightCardColor}, Dark={StaticResource DarkCardColor}}"
                    BorderColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
                    CornerRadius="12"

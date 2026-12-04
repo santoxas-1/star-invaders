@@ -1,4 +1,4 @@
-# STAGES.md — этапы проекта и техдолг (для ИИ)
+﻿# STAGES.md — этапы проекта и техдолг (для ИИ)
 
 Документация по этапам для человека — [`docs/roadmap.md`](../docs/roadmap.md), [`docs/implementation-plan.md`](../docs/implementation-plan.md), [`docs/research/README.md`](../docs/research/README.md) и [`docs/00-status.md`](../docs/00-status.md).
 
@@ -55,6 +55,7 @@
 
      - `v0.6041`: в «Настройках» можно выбирать стиль звука нажатий — встроенный «Классический (в APK)» плюс скачиваемые из `sound-packs/` GitHub-репозитория наборы («Мягкий», «Глубокий», «Тихий», «С эхом», «Низкий тон»); каталог `sound-packs/manifest.json`, скачивание в кэш приложения через `ClickSoundPackService`, выбор и статус в `SettingsViewModel`/`SettingsPanelView`, смена стиля в `AndroidClickSoundService` одним WAV (вкладки `×1,29`, заблокированные `×0,72`); без сети остаётся прежний звук; тестов `148` (`203` результата MSTest).
      - `v0.6042`: исправлен пропуск первого нажатия после запуска — `AndroidClickSoundService` учитывает готовность каждого файла через `SoundPool.OnLoadCompleteListener`, нажатие во время загрузки запоминается и доигрывается в течение `2 с`, а `MainActivity` прогревает `SoundPool` сразу после `LoadApplication`; клик после смены стиля тоже не теряется.
+     - `v0.6043`: горизонтальный свайп теперь листает вкладки — новое `Controls/SwipeTabs` (`PagerGestureLogic` + `TabPagerHost` с лентой страниц и зазором `12 dp`) и Android-рендерер `TabPagerHostRenderer` с `OnInterceptTouchEvent`/`VelocityTracker`; подключено к «Таблице рекордов» (онлайн-топ ↔ «Мои рекорды», у каждой вкладки своё состояние в `ScoresViewModel`) и к «Меню разработчика» (6 вкладок вместо кросс-слайда `CrossSlideSwapAsync`); свайп можно тянуть в обе стороны, вертикальный скролл, тапы и кнопки не ломаются; тестов `164` (`219` результатов MSTest, +16 на логику свайпа, [`specs/swipe-tabs-pager.md`](specs/swipe-tabs-pager.md)).
     - На этапах `v0.7`–`v1.0` поверх того же подключения LootLocker можно добавить `Player Storage` (облачный бэкап «Стрижа»), второй лидерборд Экспедиции, `Progressions`, `Triggers` (ежедневный бонус/промокоды) и `Feedback` — см. [`docs/roadmap.md` (§9)](../docs/roadmap.md#9-онлайн-сервисы-и-развитие-lootlocker).
 
 ---
