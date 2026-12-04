@@ -133,7 +133,7 @@ namespace SpaceInvaders.Droid.Services
                 {
                     try
                     {
-                        _track.SetVolume(_volumePercent / 100f);
+                        _track.SetVolume(MusicSettings.GainFromPercent(_volumePercent));
                     }
                     catch (Exception ex)
                     {
@@ -270,7 +270,7 @@ namespace SpaceInvaders.Droid.Services
 
             if (_volumePercent < 100)
             {
-                _track.SetVolume(_volumePercent / 100f);
+                _track.SetVolume(MusicSettings.GainFromPercent(_volumePercent));
             }
 
             _track.Play();

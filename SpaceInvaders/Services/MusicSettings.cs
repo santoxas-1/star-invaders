@@ -57,6 +57,53 @@ namespace SpaceInvaders.Services
             return percent;
         }
 
+        // Ступенька ползунка: каждое движение на 5 % даёт слышимый шаг громкости
+        public const int SliderStepPercent = 5;
+
+        // Кривизна «музыкальной» шкалы: 50 % остаётся −6 дБ, ниже падает быстро,
+        // выше — зеркально подбирается к максимуму
+        public const double GainCurveExponent = 2.5;
+
+        // Громкость музыки по проценту: слух воспринимает не амплитуду, а дБ,
+        // поэтому линейный ползунок казался почти незаметным
+        public static float GainFromPercent(int volumePercent)
+        {
+            int clamped = Clamp(volumePercent);
+            if (clamped <= MinVolumePercent)
+            {
+                return 0f;
+            }
+
+            if (clamped >= MaxVolumePercent)
+            {
+                return 1f;
+            }
+
+            const double anchor = DefaultVolumePercent;
+            double gain;
+            if (clamped <= anchor)
+            {
+                gain = 0.5 * Math.Pow(clamped / anchor, GainCurveExponent);
+            }
+            else
+            {
+                double distance = (MaxVolumePercent - clamped) / (MaxVolumePercent - anchor);
+                gain = 1.0 - 0.5 * Math.Pow(distance, GainCurveExponent);
+            }
+
+            if (gain < 0.0) return 0f;
+            if (gain > 1.0) return 1f;
+            return (float)gain;
+        }
+
+        // Прижимает громкость к ближайшей ступеньке ползунка
+        public static int SnapToStep(int volumePercent)
+        {
+            int clamped = Clamp(volumePercent);
+            int snapped = (int)Math.Round(clamped / (double)SliderStepPercent, MidpointRounding.AwayFromZero) * SliderStepPercent;
+            return Clamp(snapped);
+        }
+
         // Позиция ползунка по громкости музыки: шкала линейная, 50 % -> 50
         public static double ToSliderValue(int volumePercent)
         {

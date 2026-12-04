@@ -53,6 +53,40 @@ namespace SpaceInvaders.Tests
         }
 
         [DataTestMethod]
+        [DataRow(0, 0.0)]
+        [DataRow(100, 1.0)]
+        [DataRow(50, 0.5)]
+        [DataRow(25, 0.0884)]
+        [DataRow(75, 0.9116)]
+        [DataRow(10, 0.008944)]
+        public void GainFromPercent_FollowsMusicalCurve(int percent, double expected)
+        {
+            Assert.AreEqual(expected, MusicSettings.GainFromPercent(percent), 0.001);
+        }
+
+        [TestMethod]
+        public void GainFromPercent_MirrorsAroundDefault()
+        {
+            // 50 % — точка опоры: −6 дБ; кривая симметрична по амплитуде: g(p) + g(100 − p) = 1
+            double low = MusicSettings.GainFromPercent(25);
+            double high = MusicSettings.GainFromPercent(75);
+
+            Assert.AreEqual(1.0, low + high, 0.001);
+        }
+
+        [DataTestMethod]
+        [DataRow(0, 0)]
+        [DataRow(2, 0)]
+        [DataRow(3, 5)]
+        [DataRow(26, 25)]
+        [DataRow(48, 50)]
+        [DataRow(100, 100)]
+        public void SnapToStep_RoundsToFivePercent(int raw, int expected)
+        {
+            Assert.AreEqual(expected, MusicSettings.SnapToStep(raw));
+        }
+
+        [DataTestMethod]
         [DataRow(50, 50.0)]
         [DataRow(100, 100.0)]
         [DataRow(0, 0.0)]

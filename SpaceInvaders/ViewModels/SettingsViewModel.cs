@@ -98,7 +98,7 @@ namespace SpaceInvaders.ViewModels
             set => SelectControlScheme(value);
         }
 
-        // Ползунок громкости музыки: 0–100 визуально, но 20 уже даёт полную громкость
+        // Ползунок громкости музыки: 0–100 процентов, шаг 5 %, громкость считается по кривой в MusicSettings
         public double MusicVolumeSlider
         {
             get => _musicVolumeSlider;
@@ -114,16 +114,40 @@ namespace SpaceInvaders.ViewModels
                 }
 
                 _musicVolumeSlider = clamped;
-                int percent = MusicSettings.FromSliderValue(clamped);
+                int percent = MusicSettings.SnapToStep(MusicSettings.FromSliderValue(clamped));
                 if (percent != _musicVolumePercent)
                 {
                     _musicVolumePercent = percent;
                     MusicSettings.VolumePercent = percent;
                     App.GetService<IMusicService>()?.ApplyVolume(percent);
+                    VibrateOnStep();
                     OnPropertyChanged(nameof(MusicVolumeLabel));
                 }
 
-                OnPropertyChanged(nameof(MusicVolumeSlider));
+                // Прижимаем ползунок к ступеньке, иначе палец «висит» между делениями
+                double snappedSlider = MusicSettings.ToSliderValue(_musicVolumePercent);
+                if (Math.Abs(_musicVolumeSlider - snappedSlider) > 0.001d)
+                {
+                    _musicVolumeSlider = snappedSlider;
+                    OnPropertyChanged(nameof(MusicVolumeSlider));
+                }
+                else
+                {
+                    OnPropertyChanged(nameof(MusicVolumeSlider));
+                }
+            }
+        }
+
+        // Короткий отклик на каждое деление, чтобы шаг чувствовался рукой, а не только на слух
+        private static void VibrateOnStep()
+        {
+            try
+            {
+                HapticFeedback.Perform(HapticFeedbackType.Click);
+            }
+            catch (Exception)
+            {
+                // На платформах без вибромотора и в тестовом хосте шаг просто остаётся без отклика
             }
         }
 
