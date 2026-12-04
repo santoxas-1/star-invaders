@@ -53,20 +53,21 @@ namespace SpaceInvaders.Tests
         }
 
         [DataTestMethod]
-        [DataRow(50, 10.0)]
-        [DataRow(100, 20.0)]
+        [DataRow(50, 50.0)]
+        [DataRow(100, 100.0)]
         [DataRow(0, 0.0)]
-        [DataRow(10, 2.0)]
-        public void ToSliderValue_MapsPercentToUpperHalfScale(int percent, double expected)
+        [DataRow(10, 10.0)]
+        public void ToSliderValue_MapsPercentToLinearScale(int percent, double expected)
         {
             Assert.AreEqual(expected, MusicSettings.ToSliderValue(percent), 0.001);
         }
 
         [DataTestMethod]
-        [DataRow(10.0, 50)]
-        [DataRow(20.0, 100)]
-        [DataRow(60.0, 100)]
+        [DataRow(10.0, 10)]
+        [DataRow(20.0, 20)]
+        [DataRow(60.0, 60)]
         [DataRow(100.0, 100)]
+        [DataRow(100.6, 100)]
         [DataRow(0.0, 0)]
         [DataRow(-5.0, 0)]
         public void FromSliderValue_MapsSliderToPercent(double sliderValue, int expected)

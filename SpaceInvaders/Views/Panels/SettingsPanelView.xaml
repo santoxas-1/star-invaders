@@ -56,7 +56,7 @@
                     </StackLayout>
                 </Frame>
 
-                <!-- Громкость музыки: ползунок с нелинейной шкалой (20 из 100 = 100 %) -->
+                <!-- Громкость музыки: ползунок 0–100 совпадает с процентом громкости -->
                 <Frame Style="{StaticResource CardFrameStyle}">
                     <StackLayout Spacing="12">
                         <Grid ColumnDefinitions="*,Auto">
@@ -75,11 +75,6 @@
                                 Minimum="0"
                                 Maximum="100"
                                 Value="{Binding MusicVolumeSlider, Mode=TwoWay}" />
-
-                        <Label Text="{Binding [Settings_MusicVolumeHint], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
-                               Opacity="0.65"
-                               FontSize="12" />
                     </StackLayout>
                 </Frame>
 
