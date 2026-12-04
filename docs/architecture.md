@@ -1,7 +1,7 @@
 <!-- AUTO-DOCS:START arch-header -->
 # Архитектура (актуальная, `v0.6035`)
 
-> **Версия:** `0.6035` (`versionCode: 60035`) · **Схема `GameDraft`:** `v8` (миграция с `v1`) · **Тесты:** `129` (`19` файлов MSTest)
+> **Версия:** `0.6035` (`versionCode: 60035`) · **Схема `GameDraft`:** `v8` (миграция с `v1`) · **Тесты:** `130` (`19` файлов MSTest)
 <!-- AUTO-DOCS:END -->
 
 ## Принцип модульности
@@ -28,7 +28,7 @@
 | **Rendering/Intro** | `IntroSlideEffects`, `SlideEffectsCore` | Эффекты сюжетных слайдов интро и эпилога |
 | **Services** | `ArcadeWaveDirector`, `BalanceService`, `BattleWorld`, `DatabaseService`, `DebugSettings`, `DeterministicRng`, `DevShipSettings`, `DialogController`, `EnemyAiCoordinator`, `FrameLoop`, `GameDraftSerializer`, `GameFeelController`, `GameInputCoordinator`, `GameSessionPersistence`, `GitHubUpdateService`, `IAppPackageInstaller`, `IDatabaseService`, `IKeyboardService`, `ILocalizationService`, `IMusicService`, `INavigationService`, `IOnlineLeaderboardService`, `IPlayerProfileService`, `IScoreService`, `IThemeService`, `IUpdateService`, `KeyboardService`, `LocalizationResourceManager`, `LocalizationService`, `LootLockerLeaderboardService`, `MusicSettings`, `NavigationService`, `NullMusicService`, `OnScreenControlsLayout`, `PlayerFlightController`, `ScoreHudAnimator`, `ScoreService`, `SectorExpeditionDirector`, `SectorMapController`, `SectorMapGenerator`, `ThemeService`, `TutorialBossCoordinator`, `TutorialCheckpointSeeder`, `TutorialDirector`, `TutorialDraftMapper`, `TutorialWaveSpawner` | Баланс (`Resources/Balance/*.json`), ядро `BattleWorld`, ИИ, `GameFeel`, директоры, БД, сеть, темы, локализация, навигация |
 | **SpaceInvaders.Android** | `MainActivity`, `Services/AndroidAppPackageInstaller`, `Services/AndroidMusicService` | Android-хед `v13.0`: жизненный цикл, клавиатура, установщик APK (`FileProvider`) |
-| **SpaceInvaders.Tests** | `ArcadeWaveAndAiTests`, `BalanceServiceTests`, `BattleWorldTests`, `DatabaseServiceTests`, `DeterministicRngTests`, `DevShipAndCheatsTests`, `DirectorsAndControllersTests`, `GameDraftSerializerTests`, `GameFeelControllerTests`, `HudScoreCounterTests`, `LocalizationResourceManagerTests`, `MenuAndDraftSeparationTests`, `MusicSettingsTests`, `OnlineLeaderboardTests`, `PlayerTests`, `SectorMapAndExpeditionTests`, `TzClosureTests`, `UiRedesignTests`, `UpdateServiceTests` | Автономные MSTest-тесты (`net8.0`, 129 тест.) ядра, ИИ, баланса, БД, сети и UI-логики |
+| **SpaceInvaders.Tests** | `ArcadeWaveAndAiTests`, `BalanceServiceTests`, `BattleWorldTests`, `DatabaseServiceTests`, `DeterministicRngTests`, `DevShipAndCheatsTests`, `DirectorsAndControllersTests`, `GameDraftSerializerTests`, `GameFeelControllerTests`, `HudScoreCounterTests`, `LocalizationResourceManagerTests`, `MenuAndDraftSeparationTests`, `MusicSettingsTests`, `OnlineLeaderboardTests`, `PlayerTests`, `SectorMapAndExpeditionTests`, `TzClosureTests`, `UiRedesignTests`, `UpdateServiceTests` | Автономные MSTest-тесты (`net8.0`, 130 тест.) ядра, ИИ, баланса, БД, сети и UI-логики |
 <!-- AUTO-DOCS:END -->
 
 ---
