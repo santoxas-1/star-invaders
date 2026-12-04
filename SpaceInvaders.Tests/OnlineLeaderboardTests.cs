@@ -338,9 +338,8 @@ namespace SpaceInvaders.Tests
             vm.OpenLocalTabCommand.Execute(null);
             await Task.Delay(50);
             Assert.IsFalse(vm.IsOnlineTabSelected);
-            Assert.IsFalse(vm.ShowOfflineEmptyState);
-            Assert.AreEqual(1, vm.Scores.Count);
-            Assert.AreEqual("Волна 4", vm.Scores[0].WaveText);
+            Assert.AreEqual(1, vm.LocalScores.Count);
+            Assert.AreEqual("Волна 4", vm.LocalScores[0].WaveText);
         }
 
         [TestMethod]

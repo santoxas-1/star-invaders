@@ -333,3 +333,24 @@ error MSB3021: Unable to copy file "..." to "...". The process cannot access the
 **Симптом:** при запуске игры кнопки меню молчат на первый тап (или на первый тап после смены стиля звука), а дальше звук работает нормально.
 **Причина:** `SoundPool` грузит WAV асинхронно, а `AndroidClickSoundService` вызывал `Play` сразу после регистрации сервиса — файл ещё не был декодирован, и `SoundPool` молча пропускал воспроизведение. Первый тап приходился ровно на окно загрузки; то же было после `Load` нового набора.
 **Лечение:** слушать `SoundPool.OnLoadCompleteListener`, хранить флаг готовности каждого файла; нажатие до готовности запоминать и доигрывать после загрузки (окно `2 с`), а сам сервис прогревать при старте: в `MainActivity` сразу после `LoadApplication` вызвать `App.GetService<IClickSoundPlayer>()`. Проверка руками: тапы по меню сразу после запуска.
+
+### G17. Страницы карусели в Xamarin.Forms пустые, если их отдать контейнеру после показа панели
+
+**Симптом:** свайп-карусель (`TabPagerHost`) смонтирована, лента сдвигается, но на месте страниц пустота; если страницы переданы в конструкторе панели — всё рисуется.
+**Причина:** в Xamarin.Forms 5 на Android нативные вьюхи детей создаёт `VisualElementPackager`, который подписывается на ленту при создании рендерера. Наш рендерер (`VisualElementRenderer<TabPagerHostRenderer>` + `new VisualElementPackager(this).Load()`) собирает детей один раз; страницы, добавленные уже после показа панели (`OnPanelAppearing`), остаются без нативных вьюх и не видны.
+**Лечение:** отдавать страницы в карусель в конструкторе панели (`BuildPages()` сразу после `InitializeComponent()`), а в `OnPanelAppearing` только повторять идемпотентно. Второй обязательный момент: `page.IsVisible = true` перед переносом — в разметке неактивные вкладки помечены `IsVisible="False"`, и в карусель они приходят невидимыми.
+
+### G18. Карусель замирает после первого движения пальца (свайп «не листает» в одну сторону)
+
+**Симптом:** медленный/короткий свайп вправо не перелистывает страницу, а влево — перелистывает; в логах видно одно смещение и скорость `0` на отпускании.
+**Причина:** в `PagerGestureLogic` смещение меняет только `DragTo(x)`, а `Decide(x, y)` при первом распознавании лишь фиксирует направление. Если в обработчике `MotionEventActions.Move` при уже начатом перетаскивании не звать `DragTo`/`HandleTouchMove`, лента встаёт на смещении первого кадра, а `Release` видит крошечное смещение и нулевую скорость.
+**Лечение:** в рендерере при `_dragging` всегда вызывать `Element.HandleTouchMove(ToDip(e.GetX()), ToDip(e.GetY()))`, а в `TabPagerHost.HandleTouchMove` после `Horizontal` — `_logic.DragTo(x)` и пересчёт `_translation = _selectedIndex * PageStep + _logic.Offset`.
+
+### G19. Новый файл в `SpaceInvaders.Android` не компилируется / ломает `Android.*`
+
+**Симптом 1:** добавленный `Renderers\TabPagerHostRenderer.cs` «не существует» в сборке.
+**Причина 1:** `SpaceInvaders.Android.csproj` — старый (не SDK-style) формат с явным списком `<Compile Include="...">`; файлы сами не подхватываются.
+**Лечение 1:** добавить `<Compile Include="Renderers\TabPagerHostRenderer.cs" />` вручную после `MainActivity.cs`.
+**Симптом 2:** после добавления файла проект падает с `CS0234: Тип или имя пространства имен "Content" не существует в пространстве имен "SpaceInvaders.Android"`.
+**Причина 2:** namespace `SpaceInvaders.Android.Renderers` перекрывает глобальный `Android.*` во всём Android-проекте.
+**Лечение 2:** не использовать `SpaceInvaders.Android.*` в этом проекте — брать `SpaceInvaders.Droid.Renderers` (RootNamespace проекта — `SpaceInvaders.Droid`). Ещё мелочь: `ViewGroup.ClipChildren` в биндингах только для чтения — вызывать `SetClipChildren(true)`.

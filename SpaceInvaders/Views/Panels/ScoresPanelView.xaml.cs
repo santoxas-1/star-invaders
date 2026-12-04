@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using SpaceInvaders.Controls;
+using SpaceInvaders.Controls.SwipeTabs;
 using SpaceInvaders.ViewModels;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
@@ -12,8 +14,10 @@ namespace SpaceInvaders.Views.Panels
     {
         private readonly ScoresViewModel _viewModel;
         private readonly Action _onClose;
+        private readonly List<View> _pages = new List<View>();
+        private bool _pagesBuilt;
+        private bool _syncSelectionGuard;
         private int _activeTabIndex;
-        private int _tabTransitionVersion;
 
         public ScoresPanelView() : this(null)
         {
@@ -29,11 +33,47 @@ namespace SpaceInvaders.Views.Panels
             _viewModel.RequestCallsignErrorShake += OnRequestCallsignErrorShake;
             BindingContext = _viewModel;
 
-            _activeTabIndex = Math.Max(0, IndexOfTabKey(_viewModel.SelectedTabKey));
-            if (OnlineToolbarGrid != null)
+            ScoresPager.PageSelected += OnPagerPageSelected;
+
+            // Страницы переносим в карусель сразу, до первого показа панели:
+            // нативные вьюхи детей создаются рендерером только для уже добавленных страниц.
+            BuildPages();
+        }
+
+        // Страницы вкладок достаются из скрытого «склада» и передаются карусели
+        private void BuildPages()
+        {
+            if (_pagesBuilt)
             {
-                OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
+                return;
             }
+
+            _pagesBuilt = true;
+            _pages.Clear();
+
+            ScoresPagesSource.Children.Remove(ScoresTabContent);
+            _pages.Add(ScoresTabContent);
+
+            bool hasTwoTabs = _viewModel.ShowModeTabs;
+            if (hasTwoTabs)
+            {
+                ScoresPagesSource.Children.Remove(LocalTabContent);
+                _pages.Add(LocalTabContent);
+            }
+
+            foreach (var page in _pages)
+            {
+                page.IsVisible = true;
+            }
+
+            _activeTabIndex = Math.Max(0, IndexOfTabKey(_viewModel.SelectedTabKey));
+            if (_activeTabIndex >= _pages.Count)
+            {
+                _activeTabIndex = 0;
+            }
+
+            ScoresPager.SetPages(_pages, _activeTabIndex);
+            ScoresPager.IsSwipeEnabled = hasTwoTabs;
         }
 
         private int IndexOfTabKey(string key)
@@ -41,7 +81,7 @@ namespace SpaceInvaders.Views.Panels
             var tabs = _viewModel?.ModeTabs;
             if (tabs == null || string.IsNullOrEmpty(key))
             {
-                return -1;
+                return 0;
             }
 
             for (int i = 0; i < tabs.Count; i++)
@@ -52,7 +92,27 @@ namespace SpaceInvaders.Views.Panels
                 }
             }
 
-            return -1;
+            return 0;
+        }
+
+        private void OnPagerPageSelected(object sender, int index)
+        {
+            var tabs = _viewModel?.ModeTabs;
+            if (tabs == null || index < 0 || index >= tabs.Count || index == _activeTabIndex)
+            {
+                return;
+            }
+
+            _activeTabIndex = index;
+            _syncSelectionGuard = true;
+            try
+            {
+                _viewModel.SelectedTabKey = tabs[index].Key;
+            }
+            finally
+            {
+                _syncSelectionGuard = false;
+            }
         }
 
         private void OnViewModelPropertyChanged(object sender, PropertyChangedEventArgs e)
@@ -76,52 +136,16 @@ namespace SpaceInvaders.Views.Panels
                     }
                 });
             }
-            else if (e.PropertyName == nameof(ScoresViewModel.SelectedTabKey) && ScoresTabContent != null)
+            else if (e.PropertyName == nameof(ScoresViewModel.SelectedTabKey) && !_syncSelectionGuard)
             {
                 int newIndex = IndexOfTabKey(_viewModel.SelectedTabKey);
-                if (newIndex < 0 || newIndex == _activeTabIndex)
+                if (newIndex == _activeTabIndex)
                 {
-                    Device.BeginInvokeOnMainThread(() =>
-                    {
-                        if (OnlineToolbarGrid != null)
-                        {
-                            OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
-                        }
-                    });
                     return;
                 }
 
-                int oldIndex = _activeTabIndex;
                 _activeTabIndex = newIndex;
-                int direction = newIndex > oldIndex ? 1 : -1;
-                int version = ++_tabTransitionVersion;
-
-                Device.BeginInvokeOnMainThread(async () =>
-                {
-                    if (version != _tabTransitionVersion)
-                    {
-                        return;
-                    }
-
-                    await OverlayAnimator.DirectionalReplaceAsync(
-                        ScoresTabContent,
-                        direction,
-                        onMidpointSwitch: () =>
-                        {
-                            if (version == _tabTransitionVersion && OnlineToolbarGrid != null)
-                            {
-                                OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
-                            }
-                        },
-                        outMs: 170,
-                        inMs: 250,
-                        maxDistance: 42);
-
-                    if (version == _tabTransitionVersion && OnlineToolbarGrid != null)
-                    {
-                        OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
-                    }
-                });
+                Device.BeginInvokeOnMainThread(() => ScoresPager.SelectIndex(newIndex, animated: true));
             }
         }
 
@@ -153,20 +177,24 @@ namespace SpaceInvaders.Views.Panels
 
         public async void OnPanelAppearing()
         {
-            if (_viewModel != null)
+            if (_viewModel == null)
             {
-                _viewModel.ResetCloseGuard();
-                if (OnlineToolbarGrid != null)
-                {
-                    OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
-                }
-                await _viewModel.LoadScoresAsync();
+                return;
             }
+
+            _viewModel.ResetCloseGuard();
+            BuildPages();
+
+            if (OnlineToolbarGrid != null)
+            {
+                OnlineToolbarGrid.IsVisible = _viewModel.ShowOnlineToolbar;
+            }
+
+            await _viewModel.LoadScoresAsync();
         }
 
         public void OnPanelDisappearing()
         {
-            _tabTransitionVersion++;
             if (_viewModel != null)
             {
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;

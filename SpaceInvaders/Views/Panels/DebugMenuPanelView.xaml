@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:loc="clr-namespace:SpaceInvaders.Services"
              xmlns:controls="clr-namespace:SpaceInvaders.Controls"
+             xmlns:swipe="clr-namespace:SpaceInvaders.Controls.SwipeTabs"
              x:Class="SpaceInvaders.Views.Panels.DebugMenuPanelView"
              BackgroundColor="Transparent">
 
@@ -132,7 +133,13 @@
                    HorizontalTextAlignment="Center" />
         </StackLayout>
 
-        <Grid x:Name="TabsViewportGrid" Grid.Row="2" IsVisible="{Binding IsDebugEnabled}" IsClippedToBounds="True">
+        <!-- Карусель вкладок: страницы листаются свайпом, при смене вкладки едет вся лента -->
+        <swipe:TabPagerHost x:Name="TabsPager"
+                            Grid.Row="2"
+                            IsVisible="{Binding IsDebugEnabled}"
+                            IsClippedToBounds="True" />
+
+        <Grid x:Name="TabsViewportGrid" Grid.Row="2" IsVisible="False" IsClippedToBounds="True">
 
             <!-- Вкладка «Корабль»: базовый корабль, пресеты и ручные характеристики -->
             <ScrollView x:Name="TabShipScroll" VerticalScrollBarVisibility="Never" Padding="0,2,0,8">

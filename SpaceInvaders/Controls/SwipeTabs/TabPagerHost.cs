@@ -1,0 +1,399 @@
+﻿using System;
+using System.Collections.Generic;
+using Xamarin.Forms;
+
+namespace SpaceInvaders.Controls.SwipeTabs
+{
+    /// <summary>
+    /// Контейнер вкладок-страниц, которые листаются горизонтальным свайпом.
+    /// Сам держит только ленту страниц; жест забирает нативный рендерер
+    /// (см. SpaceInvaders.Android.Renderers.TabPagerHostRenderer).
+    /// Лента страниц всегда разложена подряд, а карусель возит её сдвигом — так
+    /// перелистывание не требует повторной раскладки и не дёргается на краях.
+    /// </summary>
+    public sealed class TabPagerHost : Layout<View>
+    {
+        readonly HorizontalStrip _strip = new HorizontalStrip();
+        readonly PagerGestureLogic _logic = new PagerGestureLogic();
+
+        int _selectedIndex;
+        double _pageWidth;
+        double _pageGap = DefaultPageGap;
+        double _translation;
+        bool _animating;
+        int _animatingTarget;
+
+        public TabPagerHost()
+        {
+            Children.Add(_strip);
+        }
+
+        /// <summary>Страница сменилась по свайпу или тапу: подписчики обновляют индикатор и грузят данные.</summary>
+        public event EventHandler<int> PageSelected;
+
+        public static readonly BindableProperty IsSwipeEnabledProperty = BindableProperty.Create(
+            nameof(IsSwipeEnabled), typeof(bool), typeof(TabPagerHost), true,
+            propertyChanged: (b, o, n) => ((TabPagerHost)b).OnSwipeEnabledChanged());
+
+        /// <summary>Выключено, когда поверх открыт оверлей — тогда свайп не должен работать.</summary>
+        public bool IsSwipeEnabled
+        {
+            get => (bool)GetValue(IsSwipeEnabledProperty);
+            set => SetValue(IsSwipeEnabledProperty, value);
+        }
+
+        /// <summary>Активная страница (0 — самая левая).</summary>
+        public int SelectedIndex => _selectedIndex;
+
+        /// <summary>Зазор между соседними страницами в DIP: виден в момент перелистывания.</summary>
+        public const double DefaultPageGap = 12;
+
+        /// <summary>Зазор между соседними страницами в DIP.</summary>
+        public double PageGap
+        {
+            get => _pageGap;
+            set
+            {
+                if (value < 0)
+                    return;
+
+                _pageGap = value;
+                _strip.Gap = value;
+                ForceLayout();
+            }
+        }
+
+        public int PageCount => _strip.PageCount;
+
+        /// <summary>Ширина одной страницы в DIP (равна ширине видимой области).</summary>
+        public double PageWidth => _pageWidth > 0 ? _pageWidth : Math.Max(1, Width);
+
+        /// <summary>Шаг между страницами: ширина страницы плюс зазор.</summary>
+        public double PageStep => PageWidth + PageGap;
+
+        /// <summary>Тело вкладок, которое ездит под пальцем (нужно для скелетона и тестов).</summary>
+        public IReadOnlyList<View> Pages => _strip.Pages;
+
+        /// <summary>Заменяет набор страниц (обычно по одному разу при создании панели).</summary>
+        public void SetPages(IReadOnlyList<View> pages, int selectedIndex = 0)
+        {
+            FinishSettle();
+            _strip.SetPages(pages);
+            _selectedIndex = ClampIndex(selectedIndex);
+            _translation = _selectedIndex * PageStep;
+            ApplyTranslation();
+            ConfigureLogic();
+            ForceLayout();
+        }
+
+        /// <summary>Перелистнуть на вкладку программно (тап по переключателю вкладок).</summary>
+        public void SelectIndex(int index, bool animated)
+        {
+            if (_strip.PageCount == 0)
+                return;
+
+            int target = ClampIndex(index);
+            if (_animating)
+                FinishSettle();
+
+            if (target == _selectedIndex)
+                return;
+
+            int from = _selectedIndex;
+            int skipped = Math.Abs(target - from) - 1;
+            uint duration = animated ? (uint)Math.Min(400, 220 + 60 * skipped) : 0;
+
+            RaisePageSelected(target);
+
+            if (duration == 0)
+            {
+                SnapTo(target);
+                return;
+            }
+
+            AnimateTo(target, duration);
+        }
+
+        /// <summary>Экранные жесты ниже — их вызывает нативный рендерер. Координаты и скорость в DIP.</summary>
+        public bool HandleTouchBegin(float x, float y)
+        {
+            if (!IsSwipeEnabled)
+                return false;
+
+            if (_animating)
+                FinishSettle();
+
+            ConfigureLogic();
+            return _logic.TryBegin(x, y);
+        }
+
+        public PagerDragOutcome HandleTouchMove(float x, float y)
+        {
+            var outcome = _logic.Decide(x, y);
+            if (outcome == PagerDragOutcome.Horizontal)
+            {
+                _logic.DragTo(x);
+                _translation = _selectedIndex * PageStep + _logic.Offset;
+                ApplyTranslation();
+            }
+
+            return outcome;
+        }
+
+        public void HandleTouchEnd(float velocityX)
+        {
+            if (!_logic.IsDragging)
+            {
+                _logic.Cancel();
+                RunSettle(_selectedIndex);
+                return;
+            }
+
+            var settle = _logic.Release(velocityX);
+            if (settle.TargetIndex != _selectedIndex)
+                RaisePageSelected(settle.TargetIndex);
+
+            RunSettle(settle.TargetIndex);
+        }
+
+        public void HandleTouchCancel()
+        {
+            bool wasDragging = _logic.IsDragging;
+            _logic.Cancel();
+
+            if (wasDragging)
+                RunSettle(_selectedIndex);
+            else
+                SnapTo(_selectedIndex);
+        }
+
+        protected override SizeRequest OnMeasure(double widthConstraint, double heightConstraint)
+        {
+            var stripRequest = _strip.Measure(widthConstraint, heightConstraint);
+            double width = double.IsInfinity(widthConstraint) ? stripRequest.Request.Width : widthConstraint;
+            double height = double.IsInfinity(heightConstraint) ? stripRequest.Request.Height : heightConstraint;
+            return new SizeRequest(new Size(Math.Max(0, width), Math.Max(0, height)));
+        }
+
+        protected override void LayoutChildren(double x, double y, double width, double height)
+        {
+            if (width > 0)
+                _pageWidth = width;
+
+            int count = Math.Max(1, _strip.PageCount);
+            double stripWidth = width * count + PageGap * (count - 1);
+            _strip.Gap = PageGap;
+            _strip.Layout(new Rectangle(x, y, stripWidth, height));
+            ApplyTranslation();
+        }
+
+        protected override void OnSizeAllocated(double width, double height)
+        {
+            base.OnSizeAllocated(width, height);
+
+            if (width > 0 && Math.Abs(width - _pageWidth) > 0.5)
+            {
+                _pageWidth = width;
+                _translation = _selectedIndex * PageStep;
+                ApplyTranslation();
+            }
+
+            if (width > 0)
+                ConfigureLogic();
+        }
+
+        void ConfigureLogic()
+        {
+            _logic.Enabled = IsSwipeEnabled;
+            _logic.Configure(_strip.PageCount, _selectedIndex, (float)PageWidth);
+        }
+
+        void OnSwipeEnabledChanged()
+        {
+            _logic.Enabled = IsSwipeEnabled;
+        }
+
+        void RaisePageSelected(int index)
+        {
+            if (index < 0 || index >= _strip.PageCount)
+                return;
+
+            _selectedIndex = index;
+            _translation = index * PageStep;
+            ConfigureLogic();
+            PageSelected?.Invoke(this, index);
+        }
+
+        void ApplyTranslation()
+        {
+            _strip.TranslationX = -_translation;
+        }
+
+        /// <summary>Доводка к странице: анимированно или мгновенно, если анимировать нечего.</summary>
+        void RunSettle(int targetIndex)
+        {
+            int target = ClampIndex(targetIndex);
+            double to = target * PageStep;
+
+            if (Math.Abs(to - _translation) < 0.5)
+            {
+                SnapTo(target);
+                return;
+            }
+
+            _animating = true;
+            _animatingTarget = target;
+
+            var animation = new Animation(v =>
+            {
+                _translation = v;
+                ApplyTranslation();
+            }, _translation, to, Easing.Linear);
+
+            animation.Commit(this, SettleAnimationName, 16, SettleDurationMs, PagerEasing,
+                (v, c) => CompleteSettle(), () => false);
+        }
+
+        void CompleteSettle()
+        {
+            if (!_animating)
+                return;
+
+            _animating = false;
+            SnapTo(_animatingTarget);
+        }
+
+        void FinishSettle()
+        {
+            if (!_animating)
+                return;
+
+            this.AbortAnimation(SettleAnimationName);
+            CompleteSettle();
+        }
+
+        void SnapTo(int targetIndex)
+        {
+            int target = ClampIndex(targetIndex);
+            _selectedIndex = target;
+            _translation = target * PageStep;
+            ApplyTranslation();
+            ConfigureLogic();
+        }
+
+        /// <summary>Программный перелист: та же доводка, но от текущей страницы к целевой.</summary>
+        void AnimateTo(int targetIndex, uint durationMs)
+        {
+            _animating = true;
+            _animatingTarget = targetIndex;
+
+            double to = targetIndex * PageStep;
+            var animation = new Animation(v =>
+            {
+                _translation = v;
+                ApplyTranslation();
+            }, _translation, to, Easing.Linear);
+
+            animation.Commit(this, SettleAnimationName, 16, durationMs, PagerEasing,
+                (v, c) => CompleteSettle(), () => false);
+        }
+
+        const string SettleAnimationName = "TabPagerSettle";
+        const uint SettleDurationMs = 280;
+
+        /// <summary>Доводка с лёгким перелётом 3–5 % — чтобы листание ощущалось «пружинкой».</summary>
+        static readonly Easing PagerEasing = new Easing(p =>
+            1 + 1.7 * Math.Pow(p - 1, 3) + 0.7 * Math.Pow(p - 1, 2));
+
+        static int ClampIndex(int index, int pageCount)
+        {
+            if (pageCount <= 0)
+                return 0;
+            if (index < 0)
+                return 0;
+            return index > pageCount - 1 ? pageCount - 1 : index;
+        }
+
+        int ClampIndex(int index) => ClampIndex(index, _strip.PageCount);
+
+        /// <summary>Лента страниц: стоят подряд навсегда, двигается только её сдвиг.</summary>
+        sealed class HorizontalStrip : Layout<View>
+        {
+            readonly List<View> _pages = new List<View>();
+
+            public IReadOnlyList<View> Pages => _pages;
+
+            public int PageCount => _pages.Count;
+
+            /// <summary>Зазор между страницами в DIP.</summary>
+            public double Gap { get; set; } = DefaultPageGap;
+
+            public void SetPages(IReadOnlyList<View> pages)
+            {
+                foreach (var page in _pages)
+                    Children.Remove(page);
+
+                _pages.Clear();
+
+                if (pages != null)
+                {
+                    foreach (var page in pages)
+                    {
+                        if (page == null)
+                            continue;
+
+                        _pages.Add(page);
+                        Children.Add(page);
+                    }
+                }
+
+                ForceLayout();
+            }
+
+            protected override SizeRequest OnMeasure(double widthConstraint, double heightConstraint)
+            {
+                double width = 0;
+                double height = heightConstraint;
+
+                foreach (var page in _pages)
+                {
+                    var request = page.Measure(widthConstraint, heightConstraint);
+                    width = Math.Max(width, request.Request.Width);
+                    if (heightConstraint <= 0 || double.IsInfinity(heightConstraint))
+                        height = Math.Max(height, request.Request.Height);
+                }
+
+                if (double.IsInfinity(height) || height <= 0)
+                    height = 0;
+                if (double.IsInfinity(width))
+                    width = 0;
+
+                return new SizeRequest(new Size(width, height));
+            }
+
+            protected override void LayoutChildren(double x, double y, double width, double height)
+            {
+                int count = _pages.Count;
+                if (count == 0)
+                    return;
+
+                double gap = Gap;
+                double pageWidth = count > 1
+                    ? (width - gap * (count - 1)) / count
+                    : width;
+
+                if (pageWidth <= 0)
+                    pageWidth = Math.Max(0, width / count);
+
+                for (var i = 0; i < count; i++)
+                {
+                    var page = _pages[i];
+                    if (page == null)
+                        continue;
+
+                    page.Layout(new Rectangle(x + i * (pageWidth + gap), y, pageWidth, height));
+                }
+            }
+        }
+    }
+}

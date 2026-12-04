@@ -58,7 +58,18 @@ namespace SpaceInvaders.ViewModels
         private ScoreItem _pinnedMyEntry;
         private int _loadSequence;
 
+        // Сводка запоминается отдельно для каждой вкладки, чтобы при листании карусели не показывать чужие цифры
+        private string _onlineMyRankText = "—";
+        private string _onlineBestText = "0";
+        private string _onlineRunsText = "0";
+        private string _localBestText = "0";
+        private string _localRunsText = "0";
+
+        // Список вкладки «Мировой топ» (онлайн) и вкладки «Мои рекорды» (локальные) живут раздельно:
+        // обе вкладки одновременно смонтированы в карусели, поэтому одна общая коллекция не подходит.
         public ObservableCollection<ScoreItem> Scores { get; } = new ObservableCollection<ScoreItem>();
+
+        public ObservableCollection<ScoreItem> LocalScores { get; } = new ObservableCollection<ScoreItem>();
 
         public event Action RequestCallsignErrorShake;
 
@@ -81,6 +92,8 @@ namespace SpaceInvaders.ViewModels
                 OnPropertyChanged(nameof(IsOnlineTabSelected));
                 OnPropertyChanged(nameof(ShowOnlineToolbar));
                 OnPropertyChanged(nameof(EmptyMessage));
+                OnPropertyChanged(nameof(ShowPinnedEntry));
+                ApplySummaryForActiveTab();
                 _ = LoadScoresAsync();
             }
         }
@@ -127,6 +140,41 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
+        private bool _localIsLoading;
+
+        public bool LocalIsLoading
+        {
+            get => _localIsLoading;
+            private set
+            {
+                if (SetProperty(ref _localIsLoading, value))
+                {
+                    OnPropertyChanged(nameof(LocalShowEmptyState));
+                }
+            }
+        }
+
+        private bool _localHasScores;
+
+        public bool LocalHasScores
+        {
+            get => _localHasScores;
+            private set
+            {
+                if (SetProperty(ref _localHasScores, value))
+                {
+                    OnPropertyChanged(nameof(LocalShowEmptyState));
+                }
+            }
+        }
+
+        public bool LocalShowEmptyState => !LocalIsLoading && !LocalHasScores;
+
+        public string LocalEmptyMessage => Loc("Scores_EmptyLocal", "Локальных рекордов пока нет.\nСыграйте в бесконечный режим!");
+
+        // Закреплённая строка игрока относится только к онлайн-вкладке
+        public bool ShowPinnedEntry => HasPinnedMyEntry && IsOnlineTabSelected;
+
         public bool ShowEmptyState => !IsLoading && !HasScores;
 
         public bool IsOfflineOnlineTab
@@ -146,9 +194,7 @@ namespace SpaceInvaders.ViewModels
 
         public bool ShowRegularEmptyState => ShowEmptyState && !IsOfflineOnlineTab;
 
-        public string EmptyMessage => IsOnlineTabSelected
-            ? Loc("Scores_Empty", "Пока нет рекордов.\nСыграйте в бесконечный режим!")
-            : Loc("Scores_EmptyLocal", "Локальных рекордов пока нет.\nСыграйте в бесконечный режим!");
+        public string EmptyMessage => Loc("Scores_Empty", "Пока нет рекордов.\nСыграйте в бесконечный режим!");
 
         public string ModeBadgeText => IsOnlineMode
             ? Loc("Scores_BadgeOnline", "ОНЛАЙН")
@@ -176,7 +222,13 @@ namespace SpaceInvaders.ViewModels
         public bool HasPinnedMyEntry
         {
             get => _hasPinnedMyEntry;
-            private set => SetProperty(ref _hasPinnedMyEntry, value);
+            private set
+            {
+                if (SetProperty(ref _hasPinnedMyEntry, value))
+                {
+                    OnPropertyChanged(nameof(ShowPinnedEntry));
+                }
+            }
         }
 
         public ScoreItem PinnedMyEntry
@@ -225,7 +277,7 @@ namespace SpaceInvaders.ViewModels
 
         public bool ShowModeTabs => _onlineService != null;
 
-        public bool ShowOnlineToolbar => _onlineService != null && IsOnlineTabSelected;
+        public bool ShowOnlineToolbar => _onlineService != null;
 
         public string CallsignDraft
         {
@@ -364,8 +416,18 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(CallsignA11yName));
         }
 
-        // Загружает онлайн-таблицу во вкладке «Мировой топ» (без подмены локальными при офлайне) либо локальные рекорды во вкладке «Мои рекорды»
-        public async Task LoadScoresAsync()
+        // Загружает данные активной вкладки: онлайн-топ, локальные рекорды или (без сети) локальные в единственную страницу
+        public Task LoadScoresAsync()
+        {
+            if (_onlineService == null)
+            {
+                return LoadLocalIntoMainPageAsync();
+            }
+
+            return IsOnlineTabSelected ? LoadOnlineScoresAsync() : LoadLocalScoresAsync();
+        }
+
+        public async Task LoadOnlineScoresAsync()
         {
             int seq = ++_loadSequence;
             IsLoading = true;
@@ -374,35 +436,26 @@ namespace SpaceInvaders.ViewModels
             {
                 var culture = _localization?.CurrentCulture ?? CultureInfo.CurrentCulture;
 
-                if (_onlineService != null && IsOnlineTabSelected)
+                await QueueBestLocalScoreIfNeededAsync();
+                if (seq != _loadSequence) return;
+
+                var snapshot = await _onlineService.GetLeaderboardAsync(50);
+                if (seq != _loadSequence) return;
+
+                if (snapshot != null && snapshot.IsOnline)
                 {
-                    await QueueBestLocalScoreIfNeededAsync();
-                    if (seq != _loadSequence || !IsOnlineTabSelected) return;
-
-                    var snapshot = await _onlineService.GetLeaderboardAsync(50);
-                    if (seq != _loadSequence || !IsOnlineTabSelected) return;
-
-                    if (snapshot != null && snapshot.IsOnline)
+                    IsOfflineOnlineTab = false;
+                    ApplyOnlineSnapshot(snapshot, culture);
+                    if (_profile != null && !_profile.HasCallsign && !_callsignPromptSkipped)
                     {
-                        IsOfflineOnlineTab = false;
-                        ApplyOnlineSnapshot(snapshot, culture);
-                        if (_profile != null && !_profile.HasCallsign && !_callsignPromptSkipped)
-                        {
-                            CallsignDraft = string.Empty;
-                            CallsignError = string.Empty;
-                            IsCallsignPromptVisible = true;
-                        }
-                        return;
+                        CallsignDraft = string.Empty;
+                        CallsignError = string.Empty;
+                        IsCallsignPromptVisible = true;
                     }
-
-                    ApplyOfflineOnlineTabState();
                     return;
                 }
 
-                IsOnlineMode = false;
-                IsOfflineOnlineTab = false;
-                StatusText = string.Empty;
-                await LoadLocalScoresInternalAsync(culture, seq);
+                ApplyOfflineOnlineTabState();
             }
             finally
             {
@@ -413,18 +466,129 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
+        public async Task LoadLocalScoresAsync()
+        {
+            int seq = ++_loadSequence;
+            LocalIsLoading = true;
+            IsOnlineMode = false;
+
+            try
+            {
+                var culture = _localization?.CurrentCulture ?? CultureInfo.CurrentCulture;
+                int bestScore = await FillLocalScoresAsync(LocalScores, culture, seq);
+                if (seq != _loadSequence) return;
+
+                LocalHasScores = LocalScores.Count > 0;
+                _localBestText = bestScore.ToString("N0", culture);
+                _localRunsText = LocalScores.Count.ToString("N0", culture);
+                ApplySummaryForActiveTab();
+            }
+            finally
+            {
+                if (seq == _loadSequence)
+                {
+                    LocalIsLoading = false;
+                }
+            }
+        }
+
+        // Без онлайн-сервиса вкладок нет: единственная страница показывает локальные рекорды (как раньше)
+        private async Task LoadLocalIntoMainPageAsync()
+        {
+            int seq = ++_loadSequence;
+            IsLoading = true;
+
+            try
+            {
+                var culture = _localization?.CurrentCulture ?? CultureInfo.CurrentCulture;
+
+                IsOnlineMode = false;
+                IsOfflineOnlineTab = false;
+                StatusText = string.Empty;
+
+                int bestScore = await FillLocalScoresAsync(Scores, culture, seq);
+                if (seq != _loadSequence) return;
+
+                HasPinnedMyEntry = false;
+                PinnedMyEntry = null;
+                HasScores = Scores.Count > 0;
+                _onlineMyRankText = "—";
+                _onlineBestText = bestScore.ToString("N0", culture);
+                _onlineRunsText = Scores.Count.ToString("N0", culture);
+                ApplySummaryForActiveTab();
+            }
+            finally
+            {
+                if (seq == _loadSequence)
+                {
+                    IsLoading = false;
+                }
+            }
+        }
+
+        private async Task<int> FillLocalScoresAsync(ObservableCollection<ScoreItem> target, CultureInfo culture, int seq)
+        {
+            List<ScoreRecord> records = null;
+            if (_scoreService != null)
+            {
+                records = await _scoreService.GetTopScoresAsync(20);
+            }
+
+            if (seq != _loadSequence)
+            {
+                return 0;
+            }
+
+            target.Clear();
+            int bestScore = 0;
+
+            if (records != null)
+            {
+                int rank = 1;
+                foreach (var r in records)
+                {
+                    if (r.Score > bestScore)
+                    {
+                        bestScore = r.Score;
+                    }
+
+                    target.Add(CreateLocalItem(rank, r.Score, Math.Max(1, r.Wave), FormatDate(r.DateUtc, culture), culture));
+                    rank++;
+                }
+            }
+
+            return bestScore;
+        }
+
+        // Сводка сверху показывает цифры активной вкладки: онлайн-место и лучший результат либо локальные
+        private void ApplySummaryForActiveTab()
+        {
+            if (IsOnlineTabSelected || _onlineService == null)
+            {
+                MyRankText = _onlineMyRankText;
+                BestScoreText = _onlineBestText;
+                TotalRunsText = _onlineRunsText;
+                return;
+            }
+
+            MyRankText = "—";
+            BestScoreText = _localBestText;
+            TotalRunsText = _localRunsText;
+        }
+
         private void ApplyOfflineOnlineTabState()
         {
             Scores.Clear();
             HasScores = false;
             HasPinnedMyEntry = false;
             PinnedMyEntry = null;
-            MyRankText = "—";
-            BestScoreText = "—";
-            TotalRunsText = "—";
+            _onlineMyRankText = "—";
+            _onlineBestText = "—";
+            _onlineRunsText = "—";
             IsOnlineMode = false;
             IsOfflineOnlineTab = true;
             StatusText = Loc("Scores_OfflineStatus", "Нет сети — мировой топ недоступен");
+            ApplySummaryForActiveTab();
         }
 
         public async Task SaveCallsignAndReloadAsync()
@@ -470,9 +634,19 @@ namespace SpaceInvaders.ViewModels
         public void AddScore(int score, int wave)
         {
             var culture = _localization?.CurrentCulture ?? CultureInfo.CurrentCulture;
-            Scores.Add(CreateLocalItem(Scores.Count + 1, score, Math.Max(1, wave), FormatDate(DateTime.UtcNow.ToString("o"), culture), culture));
-            HasScores = Scores.Count > 0;
-            TotalRunsText = Scores.Count.ToString("N0", culture);
+            LocalScores.Add(CreateLocalItem(LocalScores.Count + 1, score, Math.Max(1, wave), FormatDate(DateTime.UtcNow.ToString("o"), culture), culture));
+            LocalHasScores = LocalScores.Count > 0;
+
+            // Без онлайн-сервиса единственная страница показывает те же локальные записи
+            if (_onlineService == null)
+            {
+                Scores.Add(CreateLocalItem(Scores.Count + 1, score, Math.Max(1, wave), FormatDate(DateTime.UtcNow.ToString("o"), culture), culture));
+                HasScores = Scores.Count > 0;
+                _onlineRunsText = Scores.Count.ToString("N0", culture);
+            }
+
+            _localRunsText = LocalScores.Count.ToString("N0", culture);
+            ApplySummaryForActiveTab();
         }
 
         private async Task QueueBestLocalScoreIfNeededAsync()
@@ -520,11 +694,11 @@ namespace SpaceInvaders.ViewModels
                 bestScore = Math.Max(_profile.LastSyncedBestScore, _profile.PendingSyncScore);
             }
 
-            MyRankText = snapshot.CurrentPlayerEntry != null && snapshot.CurrentPlayerEntry.Rank > 0
+            _onlineMyRankText = snapshot.CurrentPlayerEntry != null && snapshot.CurrentPlayerEntry.Rank > 0
                 ? $"#{snapshot.CurrentPlayerEntry.Rank}"
                 : "—";
-            BestScoreText = bestScore.ToString("N0", culture);
-            TotalRunsText = Scores.Count.ToString("N0", culture);
+            _onlineBestText = bestScore.ToString("N0", culture);
+            _onlineRunsText = Scores.Count.ToString("N0", culture);
             HasScores = Scores.Count > 0;
 
             bool currentInTop = snapshot.TopEntries != null && snapshot.TopEntries.Any(e => e.IsCurrentPlayer);
@@ -543,45 +717,7 @@ namespace SpaceInvaders.ViewModels
                 ? _profile.PlayerCallsign
                 : Loc("Scores_CallsignNotSet", "не задан");
             StatusText = string.Format(culture, Loc("Scores_OnlineStatusFormat", "Мировой топ • Позывной: {0}"), callsign);
-        }
-
-        private async Task LoadLocalScoresInternalAsync(CultureInfo culture, int seq)
-        {
-            List<ScoreRecord> records = null;
-            if (_scoreService != null)
-            {
-                records = await _scoreService.GetTopScoresAsync(20);
-            }
-
-            if (seq != _loadSequence || IsOnlineTabSelected)
-            {
-                return;
-            }
-
-            Scores.Clear();
-            HasPinnedMyEntry = false;
-            PinnedMyEntry = null;
-            MyRankText = "—";
-            int bestScore = 0;
-
-            if (records != null && records.Count > 0)
-            {
-                int rank = 1;
-                foreach (var r in records)
-                {
-                    if (r.Score > bestScore)
-                    {
-                        bestScore = r.Score;
-                    }
-
-                    Scores.Add(CreateLocalItem(rank, r.Score, Math.Max(1, r.Wave), FormatDate(r.DateUtc, culture), culture));
-                    rank++;
-                }
-            }
-
-            BestScoreText = bestScore.ToString("N0", culture);
-            TotalRunsText = Scores.Count.ToString("N0", culture);
-            HasScores = Scores.Count > 0;
+            ApplySummaryForActiveTab();
         }
 
         private ScoreItem CreateOnlineItem(OnlineLeaderboardEntry entry, CultureInfo culture)
