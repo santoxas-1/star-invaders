@@ -1,20 +1,22 @@
 # -*- coding: utf-8 -*-
 """
-Генератор UI-звуков нажатия для игры Star Invaders.
+Генератор звуков нажатия кнопок меню: ретро-аркадный «блип» в духе Star Invaders.
 
-Звуки собираются локально из профилей `scripts/sound_profiles.json`
-(частота тона, гармоники с фазами и огибающая громкости) — сторонних
-сэмплов в проекте нет, правило R8. На выходе 16-бит PCM WAV 44100 Гц моно:
-этот формат напрямую читает Android SoundPool.
+Звук синтезируется локально из математики (правило R8: без сторонних сэмплов).
+На выходе — 16-бит PCM WAV 44100 Гц моно: этот формат напрямую читает
+Android SoundPool без декодирования.
+
+Из одной «ретро-аркадной» основы получаются три характера:
+  tap     — обычные кнопки: средний звонкий блип (~80 мс);
+  select  — вкладки и переключатели: выше и короче (~65 мс);
+  blocked — заблокированные кнопки: ниже, глуше и тише (~100 мс).
 
 Использование:
-  python scripts/generate_sounds.py              # в SpaceInvaders.Android\\Resources\\raw
-  python scripts/generate_sounds.py --out DIR    # в произвольный каталог
+  python scripts/generate_sounds.py                 # записать в Android Resources/raw
+  python scripts/generate_sounds.py --out DIR       # записать в свой каталог
 """
 
 import argparse
-import json
-import math
 import os
 import sys
 import wave
@@ -23,56 +25,56 @@ import numpy as np
 
 SAMPLE_RATE = 44100
 
-# Запас под 16-бит: копия референса не должна упираться в клиппинг
-PEAK_LIMIT = 0.99
+# Общий пик -6 dBFS: звук заметный, но не громкий.
+PEAK_DBFS = -6.0
 
-# Имена ассетов по назначению кнопки
-SOUND_FILES = {
-    "tap": "ui_click_tap.wav",
-    "sel": "ui_click_sel.wav",
-    "blocked": "ui_click_blocked.wav",
+# Основа: высота стартует с 1200 Гц и за ~18 мс сползает к 700 Гц —
+# этот «спуск» и даёт узнаваемый аркадный «пилик».
+BASE_HZ = 700.0
+GLIDE_HZ = 500.0
+GLIDE_TAU = 0.018
+
+VARIANTS = {
+    "tap": dict(pitch=1.00, decay_ms=24.0, total_ms=80.0, bright_hz=5200.0, harmonics=(1, 3, 5, 7), gain_db=0.0),
+    "sel": dict(pitch=1.29, decay_ms=19.0, total_ms=66.0, bright_hz=6400.0, harmonics=(1, 3, 5, 7), gain_db=0.0),
+    "blocked": dict(pitch=0.72, decay_ms=34.0, total_ms=100.0, bright_hz=1600.0, harmonics=(1, 3), gain_db=-3.0),
 }
 
 
-def load_profiles(path):
-    with open(path, encoding="utf-8") as stream:
-        data = json.load(stream)
-
-    if int(data.get("sample_rate", 0)) != SAMPLE_RATE:
-        raise SystemExit(f"Профили должны быть записаны на {SAMPLE_RATE} Гц")
-
-    sounds = data.get("sounds") or {}
-    missing = [key for key in SOUND_FILES if key not in sounds]
-    if missing:
-        raise SystemExit("В профилях нет звуков: " + ", ".join(missing))
-    return sounds
+def spectral_filter(signal, low_hz=None, high_hz=None):
+    """Мягкий фильтр в частотной области: убирает низкий гул и лишний верх."""
+    spectrum = np.fft.rfft(signal)
+    freqs = np.fft.rfftfreq(signal.size, 1.0 / SAMPLE_RATE)
+    gain = np.ones_like(freqs)
+    if low_hz:
+        gain *= freqs ** 2 / (freqs ** 2 + low_hz ** 2)
+    if high_hz:
+        gain *= high_hz ** 2 / (freqs ** 2 + high_hz ** 2)
+    return np.fft.irfft(spectrum * gain, n=signal.size)
 
 
-def build_sound(sound):
-    """Сумма гармоник с фазами, умноженная на огибающую и выровненная по RMS."""
-    f0 = float(sound["f0"])
-    duration = float(sound["duration"])
-    frames = max(1, int(round(duration * SAMPLE_RATE)))
-    t = np.arange(frames) / SAMPLE_RATE
+def synthesize(pitch, decay_ms, total_ms, bright_hz, harmonics, gain_db):
+    """Собирает ретро-блип: квадратная волна с падающей высотой и мягкой атакой."""
+    duration = total_ms / 1000.0
+    samples = int(SAMPLE_RATE * duration)
+    t = np.arange(samples) / SAMPLE_RATE
 
-    signal = np.zeros(frames)
-    for index, (level_db, phase) in enumerate(sound["harmonics"], start=1):
-        amplitude = 10.0 ** (float(level_db) / 20.0)
-        signal += amplitude * np.cos(2.0 * np.pi * f0 * index * t + float(phase))
+    freq = BASE_HZ * pitch + GLIDE_HZ * pitch * np.exp(-t / GLIDE_TAU)
+    phase = np.cumsum(2.0 * np.pi * freq / SAMPLE_RATE)
 
-    envelope = np.asarray(sound["envelope"], dtype=float)
-    if envelope.size >= 2:
-        grid = np.arange(envelope.size) / envelope.size * duration
-        signal *= np.interp(t, grid, envelope)
+    body = np.zeros(samples)
+    for harmonic in harmonics:
+        body += np.sin(phase * harmonic) / harmonic
+    body += 0.18 * np.sin(phase * 2.0)
 
-    target_rms = float(sound.get("rms", 0.2))
-    current_rms = math.sqrt(float(np.mean(signal ** 2))) or 1e-9
-    signal *= target_rms / current_rms
+    body *= np.exp(-t / (decay_ms / 1000.0))
+    attack = 1.0 - np.exp(-t / 0.0008)
+    release = np.clip((duration - t) / 0.004, 0.0, 1.0)
+    body *= attack * release
+    body = spectral_filter(body, low_hz=160.0, high_hz=bright_hz)
 
-    peak = float(np.max(np.abs(signal))) or 1e-9
-    if peak > PEAK_LIMIT:
-        signal *= PEAK_LIMIT / peak
-    return signal
+    peak = float(np.max(np.abs(body))) or 1.0
+    return body * (10.0 ** ((PEAK_DBFS + gain_db) / 20.0) / peak)
 
 
 def write_wav(path, signal):
@@ -85,31 +87,26 @@ def write_wav(path, signal):
         wav.writeframes(pcm.tobytes())
 
 
-def main(argv):
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    project_root = os.path.dirname(script_dir)
+def generate(out_dir):
+    print(f"Звуки нажатия (ретро-аркадный блип) в каталог: {out_dir}")
+    for kind, params in VARIANTS.items():
+        signal = synthesize(**params)
+        path = os.path.join(out_dir, f"ui_click_{kind}.wav")
+        write_wav(path, signal)
+        rms = 20.0 * np.log10(float(np.sqrt(np.mean(signal ** 2))) + 1e-9)
+        print(f"  [+] {os.path.basename(path)}  {len(signal) / SAMPLE_RATE * 1000:3.0f} мс  RMS {rms:5.1f} dBFS")
 
-    parser = argparse.ArgumentParser(description="Генератор UI-звуков Star Invaders")
-    parser.add_argument("--out", metavar="DIR", help="каталог для WAV-файлов")
-    parser.add_argument("--profiles", metavar="FILE", help="JSON с профилями звуков")
+
+def main(argv):
+    parser = argparse.ArgumentParser(description="Генератор звуков нажатия Star Invaders")
+    parser.add_argument("--out", metavar="DIR", help="каталог для WAV (по умолчанию Resources/raw)")
     args = parser.parse_args(argv)
 
-    profiles_path = args.profiles or os.path.join(script_dir, "sound_profiles.json")
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(script_dir)
     out_dir = args.out or os.path.join(project_root, "SpaceInvaders.Android", "Resources", "raw")
-
-    print(f"Профили: {profiles_path}")
-    sounds = load_profiles(profiles_path)
-
-    for key, file_name in SOUND_FILES.items():
-        signal = build_sound(sounds[key])
-        path = os.path.join(out_dir, file_name)
-        write_wav(path, signal)
-        milliseconds = signal.size * 1000.0 / SAMPLE_RATE
-        peak_db = 20.0 * math.log10(max(1e-9, float(np.max(np.abs(signal)))))
-        rms_db = 20.0 * math.log10(max(1e-9, math.sqrt(float(np.mean(signal ** 2)))))
-        print(f"  [+] {file_name}  {milliseconds:.0f} мс  пик {peak_db:.1f} dBFS  RMS {rms_db:.1f} dBFS")
-
-    print("Готово: 3 звука нажатия сгенерированы локально (R8).")
+    generate(out_dir)
+    print("\nГотово: 3 файла. Ассеты сгенерированы локально (R8).")
     return 0
 
 
