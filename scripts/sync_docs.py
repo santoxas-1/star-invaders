@@ -426,6 +426,7 @@ def build_blocks(f: dict) -> Dict[str, Dict[str, str]]:
         f"├── balance\\                     {', '.join(t['balance'])} + csv\\*.csv (синхронизируются с Resources/Balance/*.json)",
         f"├── scripts\\                     {', '.join(t['scripts'])}",
         f"├── scenario\\                    {', '.join(t['scenario'])}",
+        "├── sound-packs\\                manifest.json + WAV финалистов (наборы звука нажатий, качаются с GitHub)",
         "├── docs\\                        документация для человека",
         *docs_tree_lines,
         "└── AGENTS\\                      служебная документация для ИИ",

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "packs": [
+    { "id": "soft", "title": "Мягкий", "titleEn": "Soft", "file": "soft.wav", "bytes": 7100 },
+    { "id": "deep", "title": "Глубокий", "titleEn": "Deep", "file": "deep.wav", "bytes": 8864 },
+    { "id": "quiet", "title": "Тихий", "titleEn": "Quiet", "file": "quiet.wav", "bytes": 7982 },
+    { "id": "echo", "title": "С эхом", "titleEn": "Echo", "file": "echo.wav", "bytes": 13274 },
+    { "id": "low", "title": "Низкий тон", "titleEn": "Low tone", "file": "low_tone.wav", "bytes": 7982 }
+  ]
+}

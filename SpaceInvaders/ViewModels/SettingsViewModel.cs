@@ -22,6 +22,12 @@ namespace SpaceInvaders.ViewModels
         private double _musicVolumeSlider;
         private int _musicVolumePercent;
         private bool _clickSoundsEnabled;
+        private List<ClickSoundPack> _clickPacks = new List<ClickSoundPack>();
+        private ClickSoundPack _appliedClickPack;
+        private string _selectedClickPackTitle;
+        private string _clickPackStatus;
+        private bool _loadingClickPacks;
+        private bool _clickPacksRequested;
 
         public sealed class PillVisual
         {
@@ -190,6 +196,32 @@ namespace SpaceInvaders.ViewModels
         public IList<SegmentedTabItem> LanguageTabs { get; private set; }
         public IList<SegmentedTabItem> ControlSchemeTabs { get; private set; }
 
+        // Наборы звука нажатия: встроенный всегда, скачанные добавляются после загрузки каталога
+        public List<string> ClickPackTitles { get; private set; } = new List<string>();
+
+        public string SelectedClickPackTitle
+        {
+            get => _selectedClickPackTitle;
+            set
+            {
+                if (string.Equals(_selectedClickPackTitle, value, StringComparison.Ordinal))
+                {
+                    return;
+                }
+
+                _selectedClickPackTitle = value;
+                OnPropertyChanged(nameof(SelectedClickPackTitle));
+
+                if (!_loadingClickPacks)
+                {
+                    _ = ApplySelectedClickPackAsync();
+                }
+            }
+        }
+
+        public string ClickPackStatus => _clickPackStatus;
+        public bool HasClickPackStatus => !string.IsNullOrEmpty(_clickPackStatus);
+
         public PillVisual DarkThemePill => BuildPillVisual(IsDarkTheme);
         public PillVisual LightThemePill => BuildPillVisual(IsLightTheme);
         public PillVisual SystemThemePill => BuildPillVisual(IsSystemTheme);
@@ -224,6 +256,7 @@ namespace SpaceInvaders.ViewModels
             UpdateLocalizedTitle();
             InitMusicVolume();
             InitClickSounds();
+            InitClickPacks();
 
             if (_localizationService != null)
             {
@@ -320,6 +353,8 @@ namespace SpaceInvaders.ViewModels
             RebuildTabLists();
             UpdateLocalizedTitle();
             OnPropertyChanged(nameof(MusicVolumeLabel));
+            RebuildClickPackTitles();
+            RestoreAppliedSelection();
         }
 
         private void InitMusicVolume()
@@ -331,6 +366,155 @@ namespace SpaceInvaders.ViewModels
         private void InitClickSounds()
         {
             _clickSoundsEnabled = ClickSoundSettings.Enabled;
+        }
+
+        // При открытии настроек сразу доступен встроенный набор, каталог с GitHub догружается
+        private void InitClickPacks()
+        {
+            _clickPacks = new List<ClickSoundPack> { ClickSoundPack.CreateClassic() };
+            RebuildClickPackTitles();
+
+            string savedId = ClickSoundSettings.PackId;
+            ClickSoundPack saved = _clickPacks.Find(pack => string.Equals(pack.Id, savedId, StringComparison.Ordinal));
+            _appliedClickPack = saved ?? _clickPacks[0];
+            RestoreAppliedSelection();
+        }
+
+        // Вызывается при появлении панели настроек: тянет манифест с GitHub без блокировки UI
+        public async Task LoadClickPacksAsync()
+        {
+            if (_clickPacksRequested)
+            {
+                return;
+            }
+
+            _clickPacksRequested = true;
+            try
+            {
+                IReadOnlyList<ClickSoundPack> catalog = await ClickSoundPackService.Shared.GetCatalogAsync().ConfigureAwait(true);
+                if (catalog == null || catalog.Count == 0)
+                {
+                    return;
+                }
+
+                _clickPacks = new List<ClickSoundPack>(catalog);
+                RebuildClickPackTitles();
+
+                string savedId = ClickSoundSettings.PackId;
+                ClickSoundPack saved = _clickPacks.Find(pack => string.Equals(pack.Id, savedId, StringComparison.Ordinal));
+                RestoreAppliedSelection();
+
+                // Ранее выбранный скачанный набор применяем сразу, файл берётся из кеша
+                if (saved != null && !saved.IsBuiltIn)
+                {
+                    await ApplyClickPackAsync(saved, false).ConfigureAwait(true);
+                }
+            }
+            catch (Exception)
+            {
+                // Без сети остаётся встроенный набор
+            }
+        }
+
+        private void RebuildClickPackTitles()
+        {
+            string language = _localizationService?.CurrentLanguage ?? "ru";
+            var titles = new List<string>(_clickPacks.Count);
+            foreach (ClickSoundPack pack in _clickPacks)
+            {
+                titles.Add(pack.DisplayTitle(language));
+            }
+
+            ClickPackTitles = titles;
+            OnPropertyChanged(nameof(ClickPackTitles));
+        }
+
+        private void RestoreAppliedSelection()
+        {
+            if (_appliedClickPack == null || ClickPackTitles.Count == 0)
+            {
+                return;
+            }
+
+            _loadingClickPacks = true;
+            _selectedClickPackTitle = _appliedClickPack.DisplayTitle(_localizationService?.CurrentLanguage ?? "ru");
+            OnPropertyChanged(nameof(SelectedClickPackTitle));
+            _loadingClickPacks = false;
+        }
+
+        private async Task ApplySelectedClickPackAsync()
+        {
+            int index = ClickPackTitles.IndexOf(_selectedClickPackTitle);
+            if (index < 0 || index >= _clickPacks.Count)
+            {
+                return;
+            }
+
+            await ApplyClickPackAsync(_clickPacks[index], true).ConfigureAwait(true);
+        }
+
+        private async Task ApplyClickPackAsync(ClickSoundPack pack, bool preview)
+        {
+            if (pack == null)
+            {
+                return;
+            }
+
+            if (pack.IsBuiltIn)
+            {
+                if (ClickSounds.ApplyPack(pack, null))
+                {
+                    CommitClickPack(pack);
+                    PreviewClickPack(preview);
+                }
+
+                return;
+            }
+
+            SetClickPackStatus(Loc("Settings_ClickPackLoading", "Загружаю…"));
+            bool applied;
+            try
+            {
+                string path = await ClickSoundPackService.Shared.EnsureFileAsync(pack).ConfigureAwait(true);
+                applied = ClickSounds.ApplyPack(pack, path);
+            }
+            catch (Exception)
+            {
+                applied = false;
+            }
+
+            if (applied)
+            {
+                CommitClickPack(pack);
+                PreviewClickPack(preview);
+                return;
+            }
+
+            SetClickPackStatus(Loc("Settings_ClickPackOffline", "Нет сети — остался прежний звук"));
+            RestoreAppliedSelection();
+        }
+
+        private void CommitClickPack(ClickSoundPack pack)
+        {
+            _appliedClickPack = pack;
+            ClickSoundSettings.PackId = pack.Id;
+            SetClickPackStatus(string.Empty);
+            RestoreAppliedSelection();
+        }
+
+        private void PreviewClickPack(bool preview)
+        {
+            if (preview)
+            {
+                ClickSounds.PlayEvenIfDisabled(ClickSoundKind.Tap);
+            }
+        }
+
+        private void SetClickPackStatus(string status)
+        {
+            _clickPackStatus = status ?? string.Empty;
+            OnPropertyChanged(nameof(ClickPackStatus));
+            OnPropertyChanged(nameof(HasClickPackStatus));
         }
 
         private void RebuildTabLists()
