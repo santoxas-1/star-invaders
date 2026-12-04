@@ -1,4 +1,4 @@
-﻿# STAGES.md — этапы проекта и техдолг (для ИИ)
+# STAGES.md — этапы проекта и техдолг (для ИИ)
 
 Документация по этапам для человека — [`docs/roadmap.md`](../docs/roadmap.md), [`docs/implementation-plan.md`](../docs/implementation-plan.md), [`docs/research/README.md`](../docs/research/README.md) и [`docs/00-status.md`](../docs/00-status.md).
 
@@ -54,6 +54,7 @@
      - `v0.6040`: звук нажатий переделан на ретро-аркадный «блип» по просьбе пользователя (старый низкий «ток» не подошёл) — короткий звонкий клик с падающей высотой (`tap` `80` мс), вкладки выше/короче (`sel` `66` мс), заблокированные ниже/глуше/тише (`blocked` `100` мс); все три звука синтезирует `scripts/generate_sounds.py` из одной основы, `scripts/sound_profiles.json` удалён; плеер `AndroidClickSoundService`, тумблер и точки нажатия без изменений.
 
      - `v0.6041`: в «Настройках» можно выбирать стиль звука нажатий — встроенный «Классический (в APK)» плюс скачиваемые из `sound-packs/` GitHub-репозитория наборы («Мягкий», «Глубокий», «Тихий», «С эхом», «Низкий тон»); каталог `sound-packs/manifest.json`, скачивание в кэш приложения через `ClickSoundPackService`, выбор и статус в `SettingsViewModel`/`SettingsPanelView`, смена стиля в `AndroidClickSoundService` одним WAV (вкладки `×1,29`, заблокированные `×0,72`); без сети остаётся прежний звук; тестов `148` (`203` результата MSTest).
+     - `v0.6042`: исправлен пропуск первого нажатия после запуска — `AndroidClickSoundService` учитывает готовность каждого файла через `SoundPool.OnLoadCompleteListener`, нажатие во время загрузки запоминается и доигрывается в течение `2 с`, а `MainActivity` прогревает `SoundPool` сразу после `LoadApplication`; клик после смены стиля тоже не теряется.
     - На этапах `v0.7`–`v1.0` поверх того же подключения LootLocker можно добавить `Player Storage` (облачный бэкап «Стрижа»), второй лидерборд Экспедиции, `Progressions`, `Triggers` (ежедневный бонус/промокоды) и `Feedback` — см. [`docs/roadmap.md` (§9)](../docs/roadmap.md#9-онлайн-сервисы-и-развитие-lootlocker).
 
 ---

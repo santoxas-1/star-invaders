@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using Android.App;
 using Android.Media;
@@ -19,20 +20,33 @@ namespace SpaceInvaders.Droid.Services
         // Лёгкий разброс высоты, чтобы серия нажатий не звучала механически
         private const float RateJitter = 0.03f;
 
+        // Сколько ждём догрузки файла, чтобы доиграть нажатие, сделанное до готовности
+        private const long PendingWindowMs = 2000;
+
         // Скачанный набор — один файл: вкладка выше и короче, заблокированная кнопка ниже и глуше
         private static readonly float[] PackRates = { 1f, 1.29f, 0.72f };
         private static readonly float[] PackVolumes = { 1f, 0.9f, 0.75f };
 
+        private readonly object _sync = new object();
         private readonly SoundPool _pool;
         private readonly int[] _builtInIds = new int[3];
+        private readonly bool[] _builtInReady = new bool[3];
         private readonly Random _random = new Random();
+
         private int _packSoundId;
+        private bool _packReady;
+        private int _pendingKind = -1;
+        private bool _pendingIsPack;
+        private long _pendingAtMs;
         private ClickSoundPack _activePack = ClickSoundPack.CreateClassic();
         private bool _disposed;
 
         public AndroidClickSoundService()
         {
             _pool = CreatePool();
+            _pool.SetOnLoadCompleteListener(new LoadCompleteListener(this));
+
+            // Загрузка идёт в фоне; нажатие до готовности доиграем после загрузки
             _builtInIds[(int)ClickSoundKind.Tap] = Load(Resource.Raw.ui_click_tap);
             _builtInIds[(int)ClickSoundKind.Select] = Load(Resource.Raw.ui_click_sel);
             _builtInIds[(int)ClickSoundKind.Blocked] = Load(Resource.Raw.ui_click_blocked);
@@ -48,8 +62,11 @@ namespace SpaceInvaders.Droid.Services
             ClickSoundPack target = pack ?? ClickSoundPack.CreateClassic();
             if (target.IsBuiltIn)
             {
-                UnloadPackLocked();
-                _activePack = target;
+                lock (_sync)
+                {
+                    UnloadPackLocked();
+                    _activePack = target;
+                }
                 return true;
             }
 
@@ -64,9 +81,13 @@ namespace SpaceInvaders.Droid.Services
                 return false;
             }
 
-            UnloadPackLocked();
-            _packSoundId = loaded;
-            _activePack = target;
+            lock (_sync)
+            {
+                UnloadPackLocked();
+                _packSoundId = loaded;
+                _packReady = false;
+                _activePack = target;
+            }
             return true;
         }
 
@@ -83,22 +104,22 @@ namespace SpaceInvaders.Droid.Services
                 return;
             }
 
-            float jitter = 1f + ((float)_random.NextDouble() * 2f - 1f) * RateJitter;
-
-            if (_packSoundId > 0)
+            lock (_sync)
             {
-                _pool.Play(_packSoundId, BaseVolume * PackVolumes[index], BaseVolume * PackVolumes[index], 1, 0, PackRates[index] * jitter);
-                return;
-            }
+                bool isPack = _packSoundId > 0;
+                bool ready = isPack ? _packReady : _builtInReady[index];
 
-            int soundId = _builtInIds[index];
-            if (soundId <= 0)
-            {
-                // SoundPool ещё не успел загрузить файл — пропуск лучше, чем задержка нажатия
-                return;
-            }
+                if (ready)
+                {
+                    PlayNowLocked(index, isPack);
+                    return;
+                }
 
-            _pool.Play(soundId, BaseVolume, BaseVolume, 1, 0, jitter);
+                // Файл ещё грузится: запоминаем нажатие и доиграем его после загрузки
+                _pendingKind = index;
+                _pendingIsPack = isPack;
+                _pendingAtMs = Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000);
+            }
         }
 
         public void Dispose()
@@ -113,6 +134,88 @@ namespace SpaceInvaders.Droid.Services
             _pool.Dispose();
         }
 
+        // Вызывается SoundPool из фонового потока после окончания загрузки файла
+        private void OnSampleLoaded(int sampleId, int status)
+        {
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                bool isPack = _packSoundId > 0 && sampleId == _packSoundId;
+                if (isPack)
+                {
+                    _packReady = status == 0;
+                }
+                else
+                {
+                    int index = IndexOfBuiltIn(sampleId);
+                    if (index >= 0)
+                    {
+                        _builtInReady[index] = status == 0;
+                    }
+                }
+
+                if (_pendingKind < 0)
+                {
+                    return;
+                }
+
+                bool pendingReady = _pendingIsPack
+                    ? _packReady
+                    : _builtInReady[_pendingKind];
+                if (!pendingReady)
+                {
+                    return;
+                }
+
+                long nowMs = Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000);
+                if (nowMs - _pendingAtMs > PendingWindowMs)
+                {
+                    _pendingKind = -1;
+                    return;
+                }
+
+                int kind = _pendingKind;
+                bool usePack = _pendingIsPack;
+                _pendingKind = -1;
+                PlayNowLocked(kind, usePack);
+            }
+        }
+
+        private void PlayNowLocked(int index, bool usePack)
+        {
+            float jitter = 1f + ((float)_random.NextDouble() * 2f - 1f) * RateJitter;
+
+            if (usePack)
+            {
+                _pool.Play(_packSoundId, BaseVolume * PackVolumes[index], BaseVolume * PackVolumes[index], 1, 0, PackRates[index] * jitter);
+                return;
+            }
+
+            int soundId = _builtInIds[index];
+            if (soundId <= 0)
+            {
+                return;
+            }
+
+            _pool.Play(soundId, BaseVolume, BaseVolume, 1, 0, jitter);
+        }
+
+        private int IndexOfBuiltIn(int sampleId)
+        {
+            for (int i = 0; i < _builtInIds.Length; i++)
+            {
+                if (_builtInIds[i] == sampleId)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
         private void UnloadPackLocked()
         {
             if (_packSoundId > 0)
@@ -120,6 +223,7 @@ namespace SpaceInvaders.Droid.Services
                 _pool.Unload(_packSoundId);
                 _packSoundId = 0;
             }
+            _packReady = false;
         }
 
         private int Load(int resourceId)
@@ -138,6 +242,21 @@ namespace SpaceInvaders.Droid.Services
                 .SetMaxStreams(MaxStreams)
                 .SetAudioAttributes(attributes)
                 .Build();
+        }
+
+        private sealed class LoadCompleteListener : Java.Lang.Object, SoundPool.IOnLoadCompleteListener
+        {
+            private readonly AndroidClickSoundService _owner;
+
+            public LoadCompleteListener(AndroidClickSoundService owner)
+            {
+                _owner = owner;
+            }
+
+            public void OnLoadComplete(SoundPool soundPool, int sampleId, int status)
+            {
+                _owner.OnSampleLoaded(sampleId, status);
+            }
         }
     }
 }

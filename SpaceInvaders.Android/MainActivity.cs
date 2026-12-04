@@ -39,6 +39,17 @@ namespace SpaceInvaders.Droid
                 services.AddSingleton<IMusicService, AndroidMusicService>();
                 services.AddSingleton<IClickSoundPlayer, AndroidClickSoundService>();
             }));
+
+            // Прогреваем SoundPool заранее: иначе первый тап приходится на момент,
+            // когда WAV ещё не загружены, и звук пропадает
+            try
+            {
+                App.GetService<IClickSoundPlayer>();
+            }
+            catch (Exception ex)
+            {
+                Android.Util.Log.Warn("SpaceInvadersClick", "Не удалось прогреть звуки нажатия: " + ex.Message);
+            }
         }
 
         // Проброс нажатий аппаратной/внешней клавиатуры в общий IKeyboardService
