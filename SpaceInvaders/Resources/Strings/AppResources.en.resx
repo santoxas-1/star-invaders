@@ -375,6 +375,15 @@
     <value>RESULTS</value>
   </data>
 
+  <data name="Settings_MusicVolume" xml:space="preserve">
+    <value>Music Volume</value>
+  </data>
+  <data name="Settings_MusicVolumeHint" xml:space="preserve">
+    <value>The right half of the slider already means 100 %, which makes quiet values easier to pick.</value>
+  </data>
+  <data name="Settings_MusicVolumeFormat" xml:space="preserve">
+    <value>{0} %</value>
+  </data>
   <data name="Settings_ControlScheme" xml:space="preserve">
     <value>Battle Controls</value>
   </data>

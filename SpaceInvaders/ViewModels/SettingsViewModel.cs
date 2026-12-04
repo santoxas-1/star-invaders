@@ -19,6 +19,8 @@ namespace SpaceInvaders.ViewModels
         private string _currentTheme = "dark";
         private string _currentLanguage = "ru";
         private string _currentControlScheme = GameConfig.ControlSchemeTouch;
+        private double _musicVolumeSlider;
+        private int _musicVolumePercent;
 
         public sealed class PillVisual
         {
@@ -96,6 +98,41 @@ namespace SpaceInvaders.ViewModels
             set => SelectControlScheme(value);
         }
 
+        // Ползунок громкости музыки: 0–100 визуально, но 20 уже даёт полную громкость
+        public double MusicVolumeSlider
+        {
+            get => _musicVolumeSlider;
+            set
+            {
+                double clamped = value < 0d
+                    ? 0d
+                    : (value > MusicSettings.SliderMaximum ? MusicSettings.SliderMaximum : value);
+
+                if (Math.Abs(_musicVolumeSlider - clamped) < 0.001d)
+                {
+                    return;
+                }
+
+                _musicVolumeSlider = clamped;
+                int percent = MusicSettings.FromSliderValue(clamped);
+                if (percent != _musicVolumePercent)
+                {
+                    _musicVolumePercent = percent;
+                    MusicSettings.VolumePercent = percent;
+                    App.GetService<IMusicService>()?.ApplyVolume(percent);
+                    OnPropertyChanged(nameof(MusicVolumeLabel));
+                }
+
+                OnPropertyChanged(nameof(MusicVolumeSlider));
+            }
+        }
+
+        public string MusicVolumeLabel =>
+            string.Format(
+                System.Globalization.CultureInfo.InvariantCulture,
+                Loc("Settings_MusicVolumeFormat", "{0} %"),
+                _musicVolumePercent);
+
         public IList<SegmentedTabItem> ThemeTabs { get; private set; }
         public IList<SegmentedTabItem> LanguageTabs { get; private set; }
         public IList<SegmentedTabItem> ControlSchemeTabs { get; private set; }
@@ -132,6 +169,7 @@ namespace SpaceInvaders.ViewModels
             LoadPreferences();
             RebuildTabLists();
             UpdateLocalizedTitle();
+            InitMusicVolume();
 
             if (_localizationService != null)
             {
@@ -227,6 +265,13 @@ namespace SpaceInvaders.ViewModels
         {
             RebuildTabLists();
             UpdateLocalizedTitle();
+            OnPropertyChanged(nameof(MusicVolumeLabel));
+        }
+
+        private void InitMusicVolume()
+        {
+            _musicVolumePercent = MusicSettings.VolumePercent;
+            _musicVolumeSlider = MusicSettings.ToSliderValue(_musicVolumePercent);
         }
 
         private void RebuildTabLists()

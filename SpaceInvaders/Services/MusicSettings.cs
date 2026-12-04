@@ -12,6 +12,11 @@ namespace SpaceInvaders.Services
         public const int DefaultVolumePercent = 50;
         public const string VolumePreferenceKey = "audio.menu_music_volume_percent";
 
+        // Ползунок в «Настройках»: 20 из 100 уже дают полную громкость музыки,
+        // поэтому по умолчанию (50 %) он стоит на 10
+        public const double SliderMaximum = 100d;
+        public const int FullVolumeSliderValue = 20;
+
         private static readonly object Gate = new object();
         private static bool _loaded;
         private static int _cachedPercent = DefaultVolumePercent;
@@ -52,6 +57,25 @@ namespace SpaceInvaders.Services
             if (percent < MinVolumePercent) return MinVolumePercent;
             if (percent > MaxVolumePercent) return MaxVolumePercent;
             return percent;
+        }
+
+        // Позиция ползунка по громкости музыки: 50 % -> 10, 100 % -> 20
+        public static double ToSliderValue(int volumePercent)
+        {
+            int clamped = Clamp(volumePercent);
+            return clamped * FullVolumeSliderValue / (double)MaxVolumePercent;
+        }
+
+        // Громкость музыки по позиции ползунка: 10 -> 50 %, 20 и правее -> 100 %
+        public static int FromSliderValue(double sliderValue)
+        {
+            if (double.IsNaN(sliderValue) || sliderValue <= MinVolumePercent)
+            {
+                return MinVolumePercent;
+            }
+
+            double percent = sliderValue * MaxVolumePercent / FullVolumeSliderValue;
+            return Clamp((int)Math.Round(percent, MidpointRounding.AwayFromZero));
         }
 
         // Принимает только целое число 0–100, чтобы опечатка не выключала музыку молча

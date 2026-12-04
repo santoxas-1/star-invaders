@@ -310,3 +310,9 @@ error MSB3021: Unable to copy file "..." to "...". The process cannot access the
 **Симптом:** коммит падает из `.githooks/pre-commit` сразу после строки `[pre-commit] Auto-updated AUTO-DOCS blocks:`; в тексте ошибки путь заканчивается символом `?` (`docs/00-status.md?`), хотя файл существует.
 **Причина:** хук вызывает `python scripts/sync_docs.py --list-changed` и обходит вывод циклом `for doc in $changed_docs`, но на Windows Python печатает строки с `CRLF`, поэтому в `$doc` попадает хвостовой `\r`; Git выводит его как `?` и не находит файл.
 **Лечение:** в `.githooks/pre-commit` срезать `CR` при чтении списка: `changed_docs=$($PY_CMD scripts/sync_docs.py --list-changed | tr -d '\r')`. Проверка: обычный `git commit` после правки `.md` должен сам обновить `docs/00-status.md` и пройти `sync_docs.py --check`.
+
+### G13. Музыка меню «спотыкается» на стыке петли
+- **Симптом:** при зацикленной музыке главного меню на стыке слышен короткий провал/пауза, хотя сам файл петли сведён бесшовно.
+- **Причина:** `MediaPlayer` с `Looping = true` по завершении трека останавливает и заново запускает декодер `Vorbis`; между этим слышна пауза, к файлу отношения не имеющая.
+- **Лечение:** не использовать `MediaPlayer` для петель. Трек один раз декодируется/готовится как PCM (`Resources/raw/menu_loop.pcm`, 16-бит `48 кГц` стерео, `1 867 776` кадров) и играет через `AudioTrack` (`MODE_STREAM`) с кольцевым чтением в фоновом потоке (`AndroidMusicService`): стык приходится ровно на границу сэмплов, разрыва и щелчка нет. Проверка: `adb shell dumpsys audio` показывает `type:android.media.AudioTrack ... state:started`; в `logcat` — `I SpaceInvadersMusic: menu loop ready: 1867776 frames`.
+

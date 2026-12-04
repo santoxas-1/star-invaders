@@ -56,6 +56,33 @@
                     </StackLayout>
                 </Frame>
 
+                <!-- Громкость музыки: ползунок с нелинейной шкалой (20 из 100 = 100 %) -->
+                <Frame Style="{StaticResource CardFrameStyle}">
+                    <StackLayout Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label Text="{Binding [Settings_MusicVolume], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   FontSize="15"
+                                   FontAttributes="Bold" />
+                            <Label Grid.Column="1"
+                                   Text="{Binding MusicVolumeLabel}"
+                                   TextColor="{StaticResource SpaceGoldTitleColor}"
+                                   FontSize="15"
+                                   FontAttributes="Bold" />
+                        </Grid>
+
+                        <Slider x:Name="MusicVolumeSliderControl"
+                                Minimum="0"
+                                Maximum="100"
+                                Value="{Binding MusicVolumeSlider, Mode=TwoWay}" />
+
+                        <Label Text="{Binding [Settings_MusicVolumeHint], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               Opacity="0.65"
+                               FontSize="12" />
+                    </StackLayout>
+                </Frame>
+
             </StackLayout>
         </ScrollView>
 

@@ -85,7 +85,7 @@
     <None Include="Signing.local.props.example" />
   </ItemGroup>
   <ItemGroup>
-    <AndroidResource Include="Resources\raw\menu_loop.ogg" />
+    <AndroidResource Include="Resources\raw\menu_loop.pcm" />
   </ItemGroup>
   <ItemGroup>
     <AndroidResource Include="Resources\values\styles.xml" />
