@@ -268,10 +268,11 @@ namespace SpaceInvaders.Droid.Services
             _paused = false;
             _running = true;
 
-            if (_volumePercent < 100)
-            {
-                _track.SetVolume(MusicSettings.GainFromPercent(_volumePercent));
-            }
+            // Громкость берём из сохранённых настроек: после перезапуска приложения
+            // ползунок в «Настройках» уже показывает значение пользователя,
+            // и музыка обязана звучать ровно так же.
+            _volumePercent = MusicSettings.VolumePercent;
+            _track.SetVolume(MusicSettings.GainFromPercent(_volumePercent));
 
             _track.Play();
 
