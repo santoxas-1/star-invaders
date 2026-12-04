@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using Android.App;
@@ -10,6 +11,8 @@ namespace SpaceInvaders.Droid.Services
 {
     // Музыка меню без разрыва на стыке петли: PCM-буфер играет через AudioTrack
     // и зацикливается по сэмплам, декодер MediaPlayer на стыке не слышен.
+    // Громкость входит и уходит по S-кривой: старт не бьёт по ушам, а вход в бой
+    // не обрывает трек посреди ноты.
     public sealed class AndroidMusicService : IMusicService
     {
         private const string LogTag = "SpaceInvadersMusic";
@@ -30,6 +33,19 @@ namespace SpaceInvaders.Droid.Services
         private volatile bool _wanted;
         private volatile bool _running;
         private volatile bool _paused;
+
+        // Огибающая громкости: 0 — тишина, 1 — громкость из настроек
+        private float _envelope;
+        private float _fadeFrom;
+        private float _fadeTo;
+        private int _fadeDurationMs;
+        private int _fadeElapsedMs;
+        private bool _fadeActive;
+        private bool _releaseAfterFade;
+
+        // Новый фейд отменяет старый: поток с устаревшим номером молча выходит
+        private int _fadeGeneration;
+        private Stopwatch _fadeClock;
 
         public bool IsPlaying
         {
@@ -52,7 +68,17 @@ namespace SpaceInvaders.Droid.Services
 
                 if (_track != null)
                 {
-                    ResumeLocked();
+                    if (_paused)
+                    {
+                        ResumeLocked();
+                    }
+                    else if (_releaseAfterFade)
+                    {
+                        // Музыка уже уходила в тишину, но игрок вернулся в меню:
+                        // не начинаем заново, а плавно возвращаем тот же трек
+                        StartFadeLocked(1f, MusicFade.ScaleDuration(MusicFade.FadeInMs, 1f - _envelope));
+                    }
+
                     return;
                 }
 
@@ -75,6 +101,8 @@ namespace SpaceInvaders.Droid.Services
         {
             lock (_gate)
             {
+                InvalidateFadeLocked();
+
                 if (_track == null || _paused)
                 {
                     return;
@@ -94,6 +122,8 @@ namespace SpaceInvaders.Droid.Services
 
         public void Resume()
         {
+            bool shouldStart = false;
+
             lock (_gate)
             {
                 _wanted = true;
@@ -101,6 +131,7 @@ namespace SpaceInvaders.Droid.Services
                 if (_track == null)
                 {
                     _starting = false;
+                    shouldStart = true;
                 }
                 else
                 {
@@ -108,7 +139,7 @@ namespace SpaceInvaders.Droid.Services
                 }
             }
 
-            if (_track == null)
+            if (shouldStart)
             {
                 PlayMenuLoop();
             }
@@ -119,7 +150,21 @@ namespace SpaceInvaders.Droid.Services
             lock (_gate)
             {
                 _wanted = false;
-                ReleaseTrackLocked();
+
+                if (_track == null || _releaseAfterFade)
+                {
+                    return;
+                }
+
+                // На паузе звук не идёт: плавно погасить нечего, освобождаем сразу
+                if (_paused || _envelope <= 0.001f)
+                {
+                    ReleaseTrackLocked();
+                    return;
+                }
+
+                _releaseAfterFade = true;
+                StartFadeLocked(0f, MusicFade.ScaleDuration(MusicFade.FadeOutMs, _envelope), releaseAfterCompletion: true);
             }
         }
 
@@ -128,18 +173,7 @@ namespace SpaceInvaders.Droid.Services
             lock (_gate)
             {
                 _volumePercent = MusicSettings.Clamp(percent);
-
-                if (_track != null)
-                {
-                    try
-                    {
-                        _track.SetVolume(MusicSettings.GainFromPercent(_volumePercent));
-                    }
-                    catch (Exception ex)
-                    {
-                        Android.Util.Log.Warn(LogTag, "volume failed: " + ex.Message);
-                    }
-                }
+                ApplyVolumeLocked();
             }
         }
 
@@ -148,18 +182,24 @@ namespace SpaceInvaders.Droid.Services
             lock (_gate)
             {
                 _wanted = false;
+                InvalidateFadeLocked();
                 ReleaseTrackLocked();
             }
         }
 
         private void ResumeLocked()
         {
-            if (!_paused)
+            if (!_paused || _track == null)
             {
                 return;
             }
 
             _paused = false;
+
+            // Перед Play ставим тишину: иначе плеер может щёлкнуть на середине волны
+            _envelope = 0f;
+            ApplyVolumeLocked();
+
             try
             {
                 _track.Play();
@@ -168,6 +208,8 @@ namespace SpaceInvaders.Droid.Services
             {
                 Android.Util.Log.Warn(LogTag, "resume failed: " + ex.Message);
             }
+
+            StartFadeLocked(1f, MusicFade.ResumeMs);
         }
 
         private void StartLoop()
@@ -272,9 +314,11 @@ namespace SpaceInvaders.Droid.Services
             // ползунок в «Настройках» уже показывает значение пользователя,
             // и музыка обязана звучать ровно так же.
             _volumePercent = MusicSettings.VolumePercent;
-            _track.SetVolume(MusicSettings.GainFromPercent(_volumePercent));
+            _envelope = 0f;
+            ApplyVolumeLocked();
 
             _track.Play();
+            StartFadeLocked(1f, MusicFade.FadeInMs);
 
             _feeder = new Thread(FeedLoop)
             {
@@ -358,9 +402,115 @@ namespace SpaceInvaders.Droid.Services
             return chunk;
         }
 
+        // Запускает новую огибающую от текущей громкости к цели. Отдельный поток
+        // нужен потому, что громкость AudioTrack меняется мгновенно, а не по сэмплам:
+        // шагать надо по реальному времени, иначе фейд «убежит» вперёд буфера.
+        private void StartFadeLocked(float to, int durationMs, bool releaseAfterCompletion = false)
+        {
+            _fadeFrom = _envelope;
+            _fadeTo = to;
+            _fadeDurationMs = Math.Max(1, durationMs);
+            _fadeElapsedMs = 0;
+            _releaseAfterFade = releaseAfterCompletion;
+            _fadeActive = true;
+            _fadeClock = Stopwatch.StartNew();
+
+            int generation = ++_fadeGeneration;
+
+            var thread = new Thread(() => FadeLoop(generation))
+            {
+                IsBackground = true,
+                Name = "MusicFade" + generation
+            };
+            thread.Start();
+        }
+
+        private void FadeLoop(int generation)
+        {
+            try
+            {
+                while (true)
+                {
+                    lock (_gate)
+                    {
+                        if (generation != _fadeGeneration || _track == null || !_fadeActive)
+                        {
+                            return;
+                        }
+
+                        if (UpdateFadeLocked())
+                        {
+                            return;
+                        }
+                    }
+
+                    Thread.Sleep(MusicFade.TickMs);
+                }
+            }
+            catch (Exception ex)
+            {
+                Android.Util.Log.Error(LogTag, "fade stopped: " + ex);
+            }
+        }
+
+        // Возвращает true, когда затухание дошло до нуля и плеер пора освободить
+        private bool UpdateFadeLocked()
+        {
+            _fadeElapsedMs = (int)_fadeClock.ElapsedMilliseconds;
+            _envelope = MusicFade.Value(_fadeElapsedMs, _fadeDurationMs, _fadeFrom, _fadeTo);
+            ApplyVolumeLocked();
+
+            if (_fadeElapsedMs < _fadeDurationMs)
+            {
+                return false;
+            }
+
+            _fadeActive = false;
+            _fadeClock.Stop();
+
+            if (!_releaseAfterFade)
+            {
+                return false;
+            }
+
+            _releaseAfterFade = false;
+            ReleaseTrackLocked();
+            return true;
+        }
+
+        private void InvalidateFadeLocked()
+        {
+            _fadeActive = false;
+            _releaseAfterFade = false;
+            _fadeGeneration++;
+        }
+
+        private void ApplyVolumeLocked()
+        {
+            if (_track == null)
+            {
+                return;
+            }
+
+            float gain = MusicSettings.GainFromPercent(_volumePercent) * _envelope;
+
+            try
+            {
+                _track.SetVolume(gain);
+            }
+            catch (Exception ex)
+            {
+                Android.Util.Log.Warn(LogTag, "volume failed: " + ex.Message);
+            }
+        }
+
         private void ReleaseTrackLocked()
         {
             _running = false;
+            _fadeActive = false;
+            _releaseAfterFade = false;
+            _fadeGeneration++;
+            _envelope = 0f;
 
             if (_feeder != null)
             {
