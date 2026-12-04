@@ -29,7 +29,7 @@
                     <controls:GlassButton x:Name="BtnContinue"
                                           WidthRequest="268"
                                           HorizontalOptions="Center"
-                                          IsEnabled="{Binding CanContinue}"
+                                          IsButtonActive="{Binding CanContinue}"
                                           FillColor="#247DD3FC"
                                           BorderColor="#78BAE6FD"
                                           Text="{Binding ContinueText}"

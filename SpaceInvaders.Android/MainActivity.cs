@@ -37,6 +37,7 @@ namespace SpaceInvaders.Droid
             {
                 services.AddSingleton<IAppPackageInstaller, AndroidAppPackageInstaller>();
                 services.AddSingleton<IMusicService, AndroidMusicService>();
+                services.AddSingleton<IClickSoundPlayer, AndroidClickSoundService>();
             }));
         }
 

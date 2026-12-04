@@ -231,6 +231,8 @@ namespace SpaceInvaders.Controls
                 return;
             }
 
+            ClickSounds.Play(ClickSoundKind.Select);
+
             if (string.Equals(SelectedKey, key, StringComparison.Ordinal))
             {
                 return;

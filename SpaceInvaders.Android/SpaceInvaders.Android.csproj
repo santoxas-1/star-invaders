@@ -74,6 +74,7 @@
   <ItemGroup>
     <Compile Include="MainActivity.cs" />
     <Compile Include="Services\AndroidAppPackageInstaller.cs" />
+    <Compile Include="Services\AndroidClickSoundService.cs" />
     <Compile Include="Services\AndroidMusicService.cs" />
     <Compile Include="Resources\Resource.designer.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -86,6 +87,9 @@
   </ItemGroup>
   <ItemGroup>
     <AndroidResource Include="Resources\raw\menu_loop.pcm" />
+    <AndroidResource Include="Resources\raw\ui_click_tap.wav" />
+    <AndroidResource Include="Resources\raw\ui_click_sel.wav" />
+    <AndroidResource Include="Resources\raw\ui_click_blocked.wav" />
   </ItemGroup>
   <ItemGroup>
     <AndroidResource Include="Resources\values\styles.xml" />

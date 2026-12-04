@@ -381,6 +381,9 @@
   <data name="Settings_MusicVolumeFormat" xml:space="preserve">
     <value>{0} %</value>
   </data>
+  <data name="Settings_ClickSounds" xml:space="preserve">
+    <value>Звук нажатий</value>
+  </data>
   <data name="Settings_ControlScheme" xml:space="preserve">
     <value>Управление в бою</value>
   </data>

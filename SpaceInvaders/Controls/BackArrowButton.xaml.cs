@@ -125,6 +125,8 @@ namespace SpaceInvaders.Controls
             var command = Command;
             if (command != null && !command.CanExecute(null)) return;
 
+            ClickSounds.Play(ClickSoundKind.Tap);
+
             _isAnimatingTap = true;
             try
             {

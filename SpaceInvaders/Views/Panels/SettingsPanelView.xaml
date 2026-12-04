@@ -78,6 +78,20 @@
                     </StackLayout>
                 </Frame>
 
+                <!-- Звук нажатий: один тумблер на кнопки, вкладки и заблокированные элементы -->
+                <Frame Style="{StaticResource CardFrameStyle}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="{Binding [Settings_ClickSounds], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                               FontSize="15"
+                               FontAttributes="Bold"
+                               VerticalOptions="Center" />
+                        <Switch Grid.Column="1"
+                                IsToggled="{Binding ClickSoundsEnabled, Mode=TwoWay}"
+                                VerticalOptions="Center" />
+                    </Grid>
+                </Frame>
+
             </StackLayout>
         </ScrollView>
 
