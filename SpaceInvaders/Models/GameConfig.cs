@@ -4,7 +4,7 @@
     public class GameConfig
     {
         // Текущая версия игры (обновляется после каждой пользовательской правки)
-        public const string AppVersion = "0.6041";
+        public const string AppVersion = "0.6042";
         public const string ControlSchemeKey = "control.scheme";
         public const string ControlSchemeTouch = "touch";
         public const string ControlSchemeButtons = "buttons";
