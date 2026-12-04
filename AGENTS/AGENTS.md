@@ -88,7 +88,7 @@
 ├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0): 148 тестов в 22 файлах
 ├── APK\                         локальный релизный APK (в .gitignore, кроме README.md)
 ├── balance\                     README.md, economy-and-upgrades.md, enemies-and-bosses.md, ships-and-weapons.md, timings.md, waves-and-drops.md + csv\*.csv (синхронизируются с Resources/Balance/*.json)
-├── scripts\                     bump-version.ps1, clean-build.ps1, generate_assets.py, generate_sounds.py, install-emulator.ps1, install-git-hooks.ps1, publish-release.ps1, sync-balance.ps1, sync-docs.ps1, sync_balance.py, sync_docs.py
+├── scripts\                     bump-version.ps1, clean-build.ps1, generate_assets.py, generate_sound_packs.py, generate_sounds.py, install-emulator.ps1, install-git-hooks.ps1, publish-release.ps1, sync-balance.ps1, sync-docs.ps1, sync_balance.py, sync_docs.py
 ├── scenario\                    intro-and-tutorial.md
 ├── sound-packs\                manifest.json + WAV финалистов (наборы звука нажатий, качаются с GitHub)
 ├── docs\                        документация для человека
