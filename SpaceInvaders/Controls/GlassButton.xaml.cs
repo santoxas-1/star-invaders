@@ -1,5 +1,6 @@
 using System;
 using System.Windows.Input;
+using SpaceInvaders.Services;
 using Xamarin.Forms;
 using Xamarin.Forms.Xaml;
 
@@ -43,6 +44,12 @@ namespace SpaceInvaders.Controls
 
         public static readonly BindableProperty MinHeightProperty = BindableProperty.Create(
             nameof(MinHeight), typeof(double), typeof(GlassButton), 48d);
+
+        // Отдельный флаг «кнопка активна»: показывает неактивный вид, не отключая касания,
+        // благодаря чему у заблокированной кнопки слышен звук отказа
+        public static readonly BindableProperty IsButtonActiveProperty = BindableProperty.Create(
+            nameof(IsButtonActive), typeof(bool), typeof(GlassButton), true,
+            propertyChanged: OnIsButtonActiveChanged);
 
         public static readonly BindableProperty LeadingContentProperty = BindableProperty.Create(
             nameof(LeadingContent), typeof(View), typeof(GlassButton), null,
@@ -120,6 +127,12 @@ namespace SpaceInvaders.Controls
             set => SetValue(MinHeightProperty, value);
         }
 
+        public bool IsButtonActive
+        {
+            get => (bool)GetValue(IsButtonActiveProperty);
+            set => SetValue(IsButtonActiveProperty, value);
+        }
+
         public View LeadingContent
         {
             get => (View)GetValue(LeadingContentProperty);
@@ -148,13 +161,21 @@ namespace SpaceInvaders.Controls
         protected override void OnPropertyChanged(string propertyName = null)
         {
             base.OnPropertyChanged(propertyName);
-            if (propertyName == IsEnabledProperty.PropertyName)
+            if (propertyName == IsEnabledProperty.PropertyName || propertyName == IsButtonActiveProperty.PropertyName)
             {
                 UpdateEnabledVisualState();
             }
             else if (propertyName == IsVisibleProperty.PropertyName && !IsVisible)
             {
                 ResetScaleState();
+            }
+        }
+
+        private static void OnIsButtonActiveChanged(BindableObject bindable, object oldValue, object newValue)
+        {
+            if (bindable is GlassButton button)
+            {
+                button.UpdateEnabledVisualState();
             }
         }
 
@@ -179,11 +200,8 @@ namespace SpaceInvaders.Controls
 
         private void UpdateEnabledVisualState()
         {
-            Opacity = IsEnabled ? 1.0 : 0.42;
-            if (ButtonFrame != null)
-            {
-                ButtonFrame.InputTransparent = !IsEnabled;
-            }
+            // Неактивная кнопка бледнеет, но остаётся «живой» для звука отказа
+            Opacity = IsEnabled && IsButtonActive ? 1.0 : 0.42;
         }
 
         private void ResetScaleState()
@@ -195,17 +213,22 @@ namespace SpaceInvaders.Controls
 
         private async void OnButtonTapped(object sender, EventArgs e)
         {
-            if (!IsEnabled || _isAnimatingTap)
+            if (!IsButtonActive || _isAnimatingTap)
             {
                 return;
             }
 
             var command = Command;
             var parameter = CommandParameter;
-            if (command != null && !command.CanExecute(parameter))
+            if (!IsEnabled || (command != null && !command.CanExecute(parameter)))
             {
+                // Заблокированная кнопка отвечает коротким звуком отказа, но ничего не делает
+                ClickSounds.Play(ClickSoundKind.Blocked);
                 return;
             }
+
+            // Звук в момент касания, до анимации: нажатие ощущается мгновенным
+            ClickSounds.Play(ClickSoundKind.Tap);
 
             _isAnimatingTap = true;
             try
@@ -213,7 +236,7 @@ namespace SpaceInvaders.Controls
                 // Короткое нажатие (~70 мс) -> запуск команды -> полный плавный отскок без обрыва
                 await this.ScaleTo(0.95, 70, OverlayAnimator.EaseOutCubic);
 
-                if (IsEnabled && IsVisible && Parent != null)
+                if (IsEnabled && IsButtonActive && IsVisible && Parent != null)
                 {
                     Clicked?.Invoke(this, EventArgs.Empty);
                     if (command != null && command.CanExecute(parameter))

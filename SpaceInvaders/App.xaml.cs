@@ -56,6 +56,7 @@ namespace SpaceInvaders
             services.AddSingleton<IOnlineLeaderboardService, LootLockerLeaderboardService>();
             services.TryAddSingleton<IAppPackageInstaller, DefaultAppPackageInstaller>();
             services.TryAddSingleton<IMusicService, NullMusicService>();
+            services.TryAddSingleton<IClickSoundPlayer, NullClickSoundPlayer>();
             services.AddSingleton<IUpdateService, GitHubUpdateService>();
 
             services.AddTransient<MenuViewModel>();

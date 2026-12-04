@@ -161,7 +161,7 @@
 
                         <controls:GlassButton Text="{Binding [Update_BtnInstallNow], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                               Command="{Binding InstallNowCommand}"
-                                              IsEnabled="{Binding CanInstallNow}"
+                                              IsButtonActive="{Binding CanInstallNow}"
                                               FillColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
                                               BorderColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
                                               TextColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"

@@ -217,6 +217,7 @@ namespace SpaceInvaders.Controls
         private void OnTabTapped(string key)
         {
             if (!IsEnabled || string.IsNullOrEmpty(key)) return;
+            ClickSounds.Play(ClickSoundKind.Select);
             if (string.Equals(SelectedKey, key, StringComparison.Ordinal)) return;
 
             SelectedKey = key;

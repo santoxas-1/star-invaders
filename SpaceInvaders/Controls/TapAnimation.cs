@@ -1,5 +1,6 @@
 using System;
 using System.Windows.Input;
+using SpaceInvaders.Services;
 using Xamarin.Forms;
 
 namespace SpaceInvaders.Controls
@@ -75,17 +76,22 @@ namespace SpaceInvaders.Controls
 
         private static async System.Threading.Tasks.Task HandleTapAsync(View view)
         {
-            if (view == null || !view.IsEnabled || (bool)view.GetValue(IsBusyProperty))
+            if (view == null || (bool)view.GetValue(IsBusyProperty))
             {
                 return;
             }
 
             var command = GetCommand(view);
             var parameter = GetCommandParameter(view);
-            if (command == null || !command.CanExecute(parameter))
+            if (!view.IsEnabled || command == null || !command.CanExecute(parameter))
             {
+                // Нажатие по заблокированной карточке/кнопке — короткий звук отказа
+                ClickSounds.Play(ClickSoundKind.Blocked);
                 return;
             }
+
+            // Звук в момент касания, до анимации
+            ClickSounds.Play(ClickSoundKind.Tap);
 
             view.SetValue(IsBusyProperty, true);
             double scale = GetPressedScale(view);

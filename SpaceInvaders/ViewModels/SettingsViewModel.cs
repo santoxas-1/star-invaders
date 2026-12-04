@@ -21,6 +21,7 @@ namespace SpaceInvaders.ViewModels
         private string _currentControlScheme = GameConfig.ControlSchemeTouch;
         private double _musicVolumeSlider;
         private int _musicVolumePercent;
+        private bool _clickSoundsEnabled;
 
         public sealed class PillVisual
         {
@@ -157,6 +158,34 @@ namespace SpaceInvaders.ViewModels
                 Loc("Settings_MusicVolumeFormat", "{0} %"),
                 _musicVolumePercent);
 
+        // Тумблер «Звук нажатий»: при выключении сам тумблер ещё щёлкает, при включении — тоже
+        public bool ClickSoundsEnabled
+        {
+            get => _clickSoundsEnabled;
+            set
+            {
+                if (_clickSoundsEnabled == value)
+                {
+                    return;
+                }
+
+                bool wasEnabled = _clickSoundsEnabled;
+                _clickSoundsEnabled = value;
+                ClickSoundSettings.Enabled = value;
+
+                if (wasEnabled && !value)
+                {
+                    ClickSounds.PlayEvenIfDisabled(ClickSoundKind.Select);
+                }
+                else if (value)
+                {
+                    ClickSounds.Play(ClickSoundKind.Select);
+                }
+
+                OnPropertyChanged(nameof(ClickSoundsEnabled));
+            }
+        }
+
         public IList<SegmentedTabItem> ThemeTabs { get; private set; }
         public IList<SegmentedTabItem> LanguageTabs { get; private set; }
         public IList<SegmentedTabItem> ControlSchemeTabs { get; private set; }
@@ -194,6 +223,7 @@ namespace SpaceInvaders.ViewModels
             RebuildTabLists();
             UpdateLocalizedTitle();
             InitMusicVolume();
+            InitClickSounds();
 
             if (_localizationService != null)
             {
@@ -296,6 +326,11 @@ namespace SpaceInvaders.ViewModels
         {
             _musicVolumePercent = MusicSettings.VolumePercent;
             _musicVolumeSlider = MusicSettings.ToSliderValue(_musicVolumePercent);
+        }
+
+        private void InitClickSounds()
+        {
+            _clickSoundsEnabled = ClickSoundSettings.Enabled;
         }
 
         private void RebuildTabLists()

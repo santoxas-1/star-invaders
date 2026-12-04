@@ -144,7 +144,7 @@
                                   MinHeight="48"
                                   Text="{Binding CheckUpdatesButtonText}"
                                   Command="{Binding CheckUpdatesCommand}"
-                                  IsEnabled="{Binding CanCheckUpdates}"
+                                  IsButtonActive="{Binding CanCheckUpdates}"
                                   FillColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
                                   BorderColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
                                   TextColor="{AppThemeBinding Light={StaticResource LightPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
