@@ -31,6 +31,7 @@ namespace SpaceInvaders.Views
         protected override void OnAppearing()
         {
             base.OnAppearing();
+            App.GetService<IMusicService>()?.Stop();
             _viewModel?.ResetCloseGuard();
         }
 

@@ -223,6 +223,7 @@ namespace SpaceInvaders.Views
         protected override async void OnAppearing()
         {
             base.OnAppearing();
+            App.GetService<IMusicService>()?.Stop();
             if (_viewModel == null)
             {
                 InitializeGame(true, false, null);

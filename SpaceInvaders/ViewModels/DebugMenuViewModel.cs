@@ -28,6 +28,8 @@ namespace SpaceInvaders.ViewModels
         private string _callsignDraft = string.Empty;
         private string _callsignStatus = string.Empty;
         private bool _isCallsignBusy;
+        private string _musicVolumeDraft = MusicSettings.DefaultVolumePercent.ToString();
+        private string _musicVolumeStatus = string.Empty;
         private int _endlessWaveNumber = 1;
         private string _endlessSeedInput = "42";
         private string _endlessStatus = string.Empty;
@@ -118,6 +120,36 @@ namespace SpaceInvaders.ViewModels
             _profile?.CallsignChangesCount ?? 0,
             PlayerProfileService.MaxCallsignChanges);
 
+        public string MusicVolumeDraft
+        {
+            get => _musicVolumeDraft;
+            set
+            {
+                if (SetProperty(ref _musicVolumeDraft, value))
+                {
+                    MusicVolumeStatus = string.Empty;
+                }
+            }
+        }
+
+        public string MusicVolumeStatus
+        {
+            get => _musicVolumeStatus;
+            private set
+            {
+                if (SetProperty(ref _musicVolumeStatus, value))
+                {
+                    OnPropertyChanged(nameof(HasMusicVolumeStatus));
+                }
+            }
+        }
+
+        public bool HasMusicVolumeStatus => !string.IsNullOrWhiteSpace(MusicVolumeStatus);
+
+        public string MusicVolumeInfo => string.Format(
+            Loc("Debug_MusicVolumeInfoFormat", "Сейчас: {0}%"),
+            MusicSettings.VolumePercent);
+
         public int EndlessWaveNumber
         {
             get => _endlessWaveNumber;
@@ -185,6 +217,7 @@ namespace SpaceInvaders.ViewModels
         public ICommand OpenTutorialCommand { get; }
         public ICommand SelectUpdateChannelCommand { get; }
         public ICommand ApplyCallsignCommand { get; }
+        public ICommand ApplyMusicVolumeCommand { get; }
         public ICommand ResetCallsignLimitCommand { get; }
         public ICommand StepEndlessWaveCommand { get; }
         public ICommand SetEndlessWavePresetCommand { get; }
@@ -229,6 +262,7 @@ namespace SpaceInvaders.ViewModels
             OpenTutorialCommand = new Command(() => RequestOpenTutorial?.Invoke());
             SelectUpdateChannelCommand = new Command<string>(SelectUpdateChannel);
             ApplyCallsignCommand = new Command(async () => await ApplyCallsignAsync());
+            ApplyMusicVolumeCommand = new Command(ApplyMusicVolume);
             ResetCallsignLimitCommand = new Command(ResetCallsignLimit);
             StepEndlessWaveCommand = new Command<string>(StepEndlessWave);
             SetEndlessWavePresetCommand = new Command<string>(SetEndlessWavePreset);
@@ -237,6 +271,7 @@ namespace SpaceInvaders.ViewModels
             LaunchEndlessWaveCommand = new Command(LaunchEndlessWave);
             LaunchSectorDebugCommand = new Command<string>(LaunchSectorDebug);
 
+            _musicVolumeDraft = MusicSettings.VolumePercent.ToString();
             _callsignDraft = _profile?.PlayerCallsign ?? string.Empty;
             RebuildTabs();
             RebuildCategories();
@@ -263,6 +298,7 @@ namespace SpaceInvaders.ViewModels
             _callsignDraft = _profile?.PlayerCallsign ?? string.Empty;
             OnPropertyChanged(nameof(CallsignDraft));
             OnPropertyChanged(nameof(CallsignLimitInfo));
+            OnPropertyChanged(nameof(MusicVolumeInfo));
             OnPropertyChanged(nameof(IsDebugEnabled));
             OnPropertyChanged(nameof(IsDebugDisabled));
             NotifyChannelChanged();
@@ -307,6 +343,24 @@ namespace SpaceInvaders.ViewModels
             CallsignStatus = Loc("Debug_CallsignLimitReset", "Лимит смены позывного сброшен");
         }
 
+        // Применяет введённую громкость музыки сразу и запоминает её для следующих запусков
+        public void ApplyMusicVolume()
+        {
+            if (!MusicSettings.TryParsePercent(MusicVolumeDraft, out int percent))
+            {
+                MusicVolumeDraft = MusicSettings.VolumePercent.ToString();
+                MusicVolumeStatus = Loc("Debug_MusicVolumeInvalid", "Введите целое число от 0 до 100");
+                return;
+            }
+
+            MusicSettings.VolumePercent = percent;
+            App.GetService<IMusicService>()?.ApplyVolume(percent);
+            OnPropertyChanged(nameof(MusicVolumeInfo));
+            MusicVolumeStatus = string.Format(
+                Loc("Debug_MusicVolumeApplied", "Громкость музыки: {0}%"),
+                percent);
+        }
+
         private void SelectUpdateChannel(string channelKey)
         {
             var next = string.Equals(channelKey, "dev", StringComparison.OrdinalIgnoreCase)
@@ -323,6 +377,7 @@ namespace SpaceInvaders.ViewModels
             RebuildCategories();
             NotifyChannelChanged();
             OnPropertyChanged(nameof(CallsignLimitInfo));
+            OnPropertyChanged(nameof(MusicVolumeInfo));
             OnPropertyChanged(nameof(EndlessAiTierInfo));
             RefreshDevLocalization();
         }

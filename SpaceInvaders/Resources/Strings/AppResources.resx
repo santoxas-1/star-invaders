@@ -817,6 +817,24 @@
   <data name="Debug_CallsignChangesFormat" xml:space="preserve">
     <value>Смен позывного использовано: {0} / {1}</value>
   </data>
+  <data name="Debug_MusicVolumeTitle" xml:space="preserve">
+    <value>Громкость музыки (DEV)</value>
+  </data>
+  <data name="Debug_MusicVolumePlaceholder" xml:space="preserve">
+    <value>0–100</value>
+  </data>
+  <data name="Debug_MusicVolumeApply" xml:space="preserve">
+    <value>ПРИМЕНИТЬ ГРОМКОСТЬ</value>
+  </data>
+  <data name="Debug_MusicVolumeInfoFormat" xml:space="preserve">
+    <value>Сейчас: {0}%</value>
+  </data>
+  <data name="Debug_MusicVolumeInvalid" xml:space="preserve">
+    <value>Введите целое число от 0 до 100</value>
+  </data>
+  <data name="Debug_MusicVolumeApplied" xml:space="preserve">
+    <value>Громкость музыки: {0}%</value>
+  </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Не удалось загрузить обновление. Проверьте подключение к интернету.</value>
   </data>
