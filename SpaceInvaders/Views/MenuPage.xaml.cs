@@ -70,6 +70,7 @@ namespace SpaceInvaders.Views
             _isConfirmActionBusy = false;
             _isPreviewOpening = false;
             RootGrid.Opacity = 1;
+            App.GetService<IMusicService>()?.PlayMenuLoop();
             _viewModel.StartBackgroundLoop();
             await _viewModel.RefreshStateAsync();
             CheckUpdatesInBackgroundAsync();

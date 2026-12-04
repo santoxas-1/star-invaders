@@ -74,6 +74,7 @@
   <ItemGroup>
     <Compile Include="MainActivity.cs" />
     <Compile Include="Services\AndroidAppPackageInstaller.cs" />
+    <Compile Include="Services\AndroidMusicService.cs" />
     <Compile Include="Resources\Resource.designer.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
@@ -82,6 +83,9 @@
     <None Include="Assets\AboutAssets.txt" />
     <None Include="Properties\AndroidManifest.xml" />
     <None Include="Signing.local.props.example" />
+  </ItemGroup>
+  <ItemGroup>
+    <AndroidResource Include="Resources\raw\menu_loop.ogg" />
   </ItemGroup>
   <ItemGroup>
     <AndroidResource Include="Resources\values\styles.xml" />

@@ -55,6 +55,7 @@ namespace SpaceInvaders
             services.AddSingleton<IPlayerProfileService, PlayerProfileService>();
             services.AddSingleton<IOnlineLeaderboardService, LootLockerLeaderboardService>();
             services.TryAddSingleton<IAppPackageInstaller, DefaultAppPackageInstaller>();
+            services.TryAddSingleton<IMusicService, NullMusicService>();
             services.AddSingleton<IUpdateService, GitHubUpdateService>();
 
             services.AddTransient<MenuViewModel>();
@@ -105,6 +106,8 @@ namespace SpaceInvaders
             {
                 gamePage.HandleAppSleep();
             }
+
+            GetService<IMusicService>()?.Pause();
         }
 
         protected override void OnResume()
@@ -121,6 +124,8 @@ namespace SpaceInvaders
             {
                 menuPage.HandleAppResumed();
             }
+
+            GetService<IMusicService>()?.Resume();
         }
     }
 }

@@ -30,7 +30,7 @@ fi
 
 unstaged_before=$(git diff --name-only)
 
-changed_docs=$($PY_CMD scripts/sync_docs.py --list-changed)
+changed_docs=$($PY_CMD scripts/sync_docs.py --list-changed | tr -d '\r')
 if [ -n "$changed_docs" ]; then
     echo "[pre-commit] Auto-updated AUTO-DOCS blocks:"
     for doc in $changed_docs; do

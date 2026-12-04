@@ -817,6 +817,24 @@
   <data name="Debug_CallsignChangesFormat" xml:space="preserve">
     <value>Callsign renames used: {0} / {1}</value>
   </data>
+  <data name="Debug_MusicVolumeTitle" xml:space="preserve">
+    <value>Music volume (DEV)</value>
+  </data>
+  <data name="Debug_MusicVolumePlaceholder" xml:space="preserve">
+    <value>0–100</value>
+  </data>
+  <data name="Debug_MusicVolumeApply" xml:space="preserve">
+    <value>APPLY VOLUME</value>
+  </data>
+  <data name="Debug_MusicVolumeInfoFormat" xml:space="preserve">
+    <value>Now: {0}%</value>
+  </data>
+  <data name="Debug_MusicVolumeInvalid" xml:space="preserve">
+    <value>Enter a whole number from 0 to 100</value>
+  </data>
+  <data name="Debug_MusicVolumeApplied" xml:space="preserve">
+    <value>Music volume: {0}%</value>
+  </data>
   <data name="Update_DownloadFailed" xml:space="preserve">
     <value>Failed to download the update. Check your internet connection.</value>
   </data>
