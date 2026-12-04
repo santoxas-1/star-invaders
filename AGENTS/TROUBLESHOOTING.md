@@ -298,3 +298,15 @@ error MSB3021: Unable to copy file "..." to "...". The process cannot access the
 **Симптом:** на вкладке «Корабль» меняется любой ползунок или пресет, после закрытия панели и возобновления боя корпус корабля не рисуется — видны только два языка выхлопа двигателей; на старте игры текстура при этом нормальная.
 **Причина:** `GameViewModel.ApplyDevShipSettings` вызывал `Renderer.SetShipSprite("player_ship_1.png")` / `"player_ship_2.png"`, но `SpriteCache` хранит ресурсы под полными именами `SpaceInvaders.Resources.Images.player_ship_1.png` и `..._2.png`. Короткое имя не находилось, `Get` возвращал `null`, и `PlayerShipRenderer` молча рисовал корабль без корпуса.
 **Лечение:** не собирать имя спрайта вручную — брать его из профиля `BalanceService.Current.Config.ShipsAndWeapons` (`Vanguard.Sprite` / `Swift1.Sprite`) через `DevShipSettings.GetShipSpriteResource`. В `SpaceInvaders.Tests` держать регрессионный тест `DevShipSettings_ShipSpritesResolveToEmbeddedResources`, который проверяет `Assembly.GetManifestResourceInfo` для обоих имён: так ловится и переименование ресурса, и опечатка в пути.
+
+### G11. `APT2000` / «Не удается найти указанный файл (2): ...\obj\Release\130\assets» после добавления файла в `Assets\`
+
+**Симптом:** сборка `SpaceInvaders.Android` падает в `Xamarin.Android.Aapt2.targets(214,3)` с `Xamarin.Android.Aapt2.targets` / `APT2000` и путём `...\obj\Release\130\assets`, хотя папка intermediates существует; обычные ресурсы из `Resources\` собираются нормально.
+**Причина:** контент, добавленный как `<AndroidAsset Include="Assets\...\*.ogg" />` в этом старом (non-SDK) `.csproj`, ломает промежуточный шаг копирования assets в `130\assets` (в нашем случае — новая папка `Assets\Sounds\` с медиафайлом). Надёжного лечения на уровне item-групп не нашлось: чистая пересборка `obj`+`bin` помогала до первой инкрементальной сборки.
+**Лечение:** не класть новые медиа/данные в `Assets\` вообще — переименовать файл в латиницу и положить в `Resources\raw\`, добавить `<AndroidResource Include="Resources\raw\имя.ogg" />`, а в коде читать через `Application.Context.Resources.OpenRawResourceFd(Resource.Raw.имя)`. После правки обязательно удалить `SpaceInvaders.Android\obj` и `SpaceInvaders.Android\bin` и собрать решение с `-restore`.
+
+### G12. `fatal: pathspec 'docs/00-status.md?' did not match any files` в pre-commit
+
+**Симптом:** коммит падает из `.githooks/pre-commit` сразу после строки `[pre-commit] Auto-updated AUTO-DOCS blocks:`; в тексте ошибки путь заканчивается символом `?` (`docs/00-status.md?`), хотя файл существует.
+**Причина:** хук вызывает `python scripts/sync_docs.py --list-changed` и обходит вывод циклом `for doc in $changed_docs`, но на Windows Python печатает строки с `CRLF`, поэтому в `$doc` попадает хвостовой `\r`; Git выводит его как `?` и не находит файл.
+**Лечение:** в `.githooks/pre-commit` срезать `CR` при чтении списка: `changed_docs=$($PY_CMD scripts/sync_docs.py --list-changed | tr -d '\r')`. Проверка: обычный `git commit` после правки `.md` должен сам обновить `docs/00-status.md` и пройти `sync_docs.py --check`.
