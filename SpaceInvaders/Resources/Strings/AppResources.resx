@@ -378,9 +378,6 @@
   <data name="Settings_MusicVolume" xml:space="preserve">
     <value>Громкость музыки</value>
   </data>
-  <data name="Settings_MusicVolumeHint" xml:space="preserve">
-    <value>Правая половина ползунка уже даёт 100 %: так удобнее подбирать тихие значения.</value>
-  </data>
   <data name="Settings_MusicVolumeFormat" xml:space="preserve">
     <value>{0} %</value>
   </data>
