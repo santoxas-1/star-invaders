@@ -1,3 +1,5 @@
+using SpaceInvaders.Models;
+
 namespace SpaceInvaders.Services
 {
     // Заглушка для платформ и тестов, где звуки нажатия не проигрываются
@@ -5,6 +7,11 @@ namespace SpaceInvaders.Services
     {
         public void Play(ClickSoundKind kind)
         {
+        }
+
+        public bool ApplyPack(ClickSoundPack pack, string filePath)
+        {
+            return true;
         }
     }
 }
