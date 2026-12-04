@@ -46,7 +46,7 @@
 <!-- AUTO-DOCS:START agents-status-meta -->
 | Пункт | Состояние |
 |---|---|
-| Текущая версия | **v0.6036** (`version.json`: `chat=6, build=36`, `versionCode=60036`) |
+| Текущая версия | **v0.6037** (`version.json`: `chat=6, build=37`, `versionCode=60037`) |
 | Тесты и схема `GameDraft` | **130** MSTest-тестов (`19` файлов, `SpaceInvaders.Tests`), `GameDraft.CurrentSchemaVersion = 8`, DEV-чекпоинтов: **17** |
 | Стек | Xamarin.Forms `5.0.0.2196`, SkiaSharp `2.88.8`, Visual Studio 2022 Community `17.14.45` |
 <!-- AUTO-DOCS:END -->
