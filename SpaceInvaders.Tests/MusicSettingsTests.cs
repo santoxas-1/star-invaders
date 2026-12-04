@@ -51,5 +51,37 @@ namespace SpaceInvaders.Tests
         {
             Assert.AreEqual(50, MusicSettings.DefaultVolumePercent);
         }
+
+        [DataTestMethod]
+        [DataRow(50, 10.0)]
+        [DataRow(100, 20.0)]
+        [DataRow(0, 0.0)]
+        [DataRow(10, 2.0)]
+        public void ToSliderValue_MapsPercentToUpperHalfScale(int percent, double expected)
+        {
+            Assert.AreEqual(expected, MusicSettings.ToSliderValue(percent), 0.001);
+        }
+
+        [DataTestMethod]
+        [DataRow(10.0, 50)]
+        [DataRow(20.0, 100)]
+        [DataRow(60.0, 100)]
+        [DataRow(100.0, 100)]
+        [DataRow(0.0, 0)]
+        [DataRow(-5.0, 0)]
+        public void FromSliderValue_MapsSliderToPercent(double sliderValue, int expected)
+        {
+            Assert.AreEqual(expected, MusicSettings.FromSliderValue(sliderValue));
+        }
+
+        [DataTestMethod]
+        [DataRow(0)]
+        [DataRow(7)]
+        [DataRow(50)]
+        [DataRow(100)]
+        public void SliderMapping_RoundTrips(int percent)
+        {
+            Assert.AreEqual(percent, MusicSettings.FromSliderValue(MusicSettings.ToSliderValue(percent)));
+        }
     }
 }
