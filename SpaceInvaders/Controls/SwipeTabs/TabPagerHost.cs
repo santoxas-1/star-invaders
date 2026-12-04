@@ -71,6 +71,9 @@ namespace SpaceInvaders.Controls.SwipeTabs
         /// <summary>Ширина одной страницы в DIP (равна ширине видимой области).</summary>
         public double PageWidth => _pageWidth > 0 ? _pageWidth : Math.Max(1, Width);
 
+        /// <summary>Текущий сдвиг ленты в DIP (для отладки жеста).</summary>
+        public double TranslationDip => _translation;
+
         /// <summary>Тело вкладок, которое ездит под пальцем (нужно для скелетона и тестов).</summary>
         public IReadOnlyList<View> Pages => _strip.Pages;
 
@@ -101,7 +104,7 @@ namespace SpaceInvaders.Controls.SwipeTabs
 
             int from = _selectedIndex;
             int skipped = Math.Abs(target - from) - 1;
-            uint duration = animated ? (uint)Math.Min(560, 320 + 90 * skipped) : 0;
+            uint duration = animated ? (uint)Math.Min(650, 380 + 100 * skipped) : 0;
 
             RaisePageSelected(target);
 
@@ -242,23 +245,31 @@ namespace SpaceInvaders.Controls.SwipeTabs
 
             double width = PageWidth;
             double halfGap = 0;
+            int boundary = 0;
 
-            if (width > 0)
+            // Зазор нужен только там, где стык двух страниц реально виден в кадре.
+            // У краёв (перетаскивание за первую/последнюю страницу) стык вне экрана —
+            // сдвигать страницы нельзя, иначе у края появляется полоска фона.
+            if (width > 0 && count > 1)
             {
-                double position = _translation / width;
-                double fraction = Math.Abs(position - Math.Floor(position));
-                fraction = Math.Min(fraction, 1 - fraction);
-                double open = Math.Min(1, fraction / GapFullFraction);
-                halfGap = _pageGap * open / 2;
-            }
+                double maxTranslation = (count - 1) * width;
+                bool seamVisible = _translation > 0.5 && _translation < maxTranslation - 0.5;
 
-            int boundary = width > 0 ? (int)Math.Floor(_translation / width) : 0;
+                if (seamVisible)
+                {
+                    double position = _translation / width;
+                    double fraction = Math.Min(position - Math.Floor(position), 1 - (position - Math.Floor(position)));
+                    double open = Math.Min(1, fraction / GapFullFraction);
+                    halfGap = _pageGap * open / 2;
+                    boundary = Math.Min((int)Math.Floor(position), count - 2);
+                }
+            }
 
             for (var i = 0; i < count; i++)
             {
                 var page = pages[i];
                 if (page != null)
-                    page.TranslationX = i <= boundary ? -halfGap : halfGap;
+                    page.TranslationX = halfGap <= 0 ? 0 : (i <= boundary ? -halfGap : halfGap);
             }
         }
 
@@ -332,11 +343,10 @@ namespace SpaceInvaders.Controls.SwipeTabs
         }
 
         const string SettleAnimationName = "TabPagerSettle";
-        const uint SettleDurationMs = 420;
+        const uint SettleDurationMs = 520;
 
-        /// <summary>Доводка с лёгким перелётом 3–5 % — чтобы листание ощущалось «пружинкой».</summary>
-        static readonly Easing PagerEasing = new Easing(p =>
-            1 + 1.7 * Math.Pow(p - 1, 3) + 0.7 * Math.Pow(p - 1, 2));
+        /// <summary>Мягкий разгон и мягкое торможение без отскока — доводка ощущается плавной.</summary>
+        static readonly Easing PagerEasing = Easing.SinInOut;
 
         static int ClampIndex(int index, int pageCount)
         {

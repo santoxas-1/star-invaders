@@ -1,4 +1,4 @@
-# TROUBLESHOOTING.md — симптом → причина → лечение
+﻿# TROUBLESHOOTING.md — симптом → причина → лечение
 
 Все записи ниже реально случались на этой машине и были решены. Тексты ошибок сохранены дословно, чтобы их можно было искать поиском.
 Формат: **Симптом** / **Причина** / **Лечение**.
@@ -344,7 +344,7 @@ error MSB3021: Unable to copy file "..." to "...". The process cannot access the
 
 **Симптом:** медленный/короткий свайп вправо не перелистывает страницу, а влево — перелистывает; в логах видно одно смещение и скорость `0` на отпускании.
 **Причина:** в `PagerGestureLogic` смещение меняет только `DragTo(x)`, а `Decide(x, y)` при первом распознавании лишь фиксирует направление. Если в обработчике `MotionEventActions.Move` при уже начатом перетаскивании не звать `DragTo`/`HandleTouchMove`, лента встаёт на смещении первого кадра, а `Release` видит крошечное смещение и нулевую скорость.
-**Лечение:** в рендерере при `_dragging` всегда вызывать `Element.HandleTouchMove(ToDip(e.GetX()), ToDip(e.GetY()))`, а в `TabPagerHost.HandleTouchMove` после `Horizontal` — `_logic.DragTo(x)` и пересчёт `_translation = _selectedIndex * PageStep + _logic.Offset`.
+**Лечение:** в рендерере при `_dragging` всегда вызывать `Element.HandleTouchMove(ToDip(e.GetX()), ToDip(e.GetY()))`, а в `TabPagerHost.HandleTouchMove` после `Horizontal` — `_logic.DragTo(x)` и пересчёт `_translation = _selectedIndex * PageWidth + _logic.Offset`. **Уточнение:** делать это надо в `DispatchTouchEvent`, а не в `OnTouchEvent` — см. G20.
 
 ### G19. Новый файл в `SpaceInvaders.Android` не компилируется / ломает `Android.*`
 
@@ -354,3 +354,9 @@ error MSB3021: Unable to copy file "..." to "...". The process cannot access the
 **Симптом 2:** после добавления файла проект падает с `CS0234: Тип или имя пространства имен "Content" не существует в пространстве имен "SpaceInvaders.Android"`.
 **Причина 2:** namespace `SpaceInvaders.Android.Renderers` перекрывает глобальный `Android.*` во всём Android-проекте.
 **Лечение 2:** не использовать `SpaceInvaders.Android.*` в этом проекте — брать `SpaceInvaders.Droid.Renderers` (RootNamespace проекта — `SpaceInvaders.Droid`). Ещё мелочь: `ViewGroup.ClipChildren` в биндингах только для чтения — вызывать `SetClipChildren(true)`.
+
+### G20. Страница свайп-карусели замирает после первого движения пальца
+
+**Симптом:** при свайпе страница сдвигается на первый же кадр и стоит до конца жеста, а на отпускании возвращается (или перелистывает рывком); в логах видно move только один раз.
+**Причина:** после перехвата касания Xamarin вешает на вьюху свой OnTouchListener; View.dispatchTouchEvent сначала зовёт слушатель, и если он вернул 	rue, то OnTouchEvent для ACTION_MOVE уже не вызывается — обработчик движения в OnTouchEvent молчит.
+**Лечение:** вести жест в DispatchTouchEvent (он вызывается всегда): при _tracking и первом прошедшем ShouldTrackMove ставить _dragging = true, звать Element.HandleTouchMove(...) и возвращать 	rue; на Up/Cancel при _tracking && _dragging вызывать EndGesture. Дополнительно не переопределять RequestDisallowInterceptTouchEvent — отмена жеста по просьбе внутреннего списка ломает начало свайпа.

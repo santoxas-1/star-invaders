@@ -75,12 +75,46 @@ namespace SpaceInvaders.Droid.Renderers
                 case MotionEventActions.Down:
                     BeginGesture(e);
                     break;
+
                 case MotionEventActions.Move:
                     _velocityTracker?.AddMovement(e);
+
+                    // Ведём страницу прямо здесь: после перехвата Xamarin ставит на вьюху
+                    // свой слушатель касаний, и OnTouchEvent для MOVE уже не вызывается.
+                    if (TrackMove(e))
+                        return true;
+                    break;
+
+                case MotionEventActions.Up:
+                case MotionEventActions.Cancel:
+                    if (_tracking && _dragging)
+                    {
+                        EndGesture(e, e.ActionMasked == MotionEventActions.Cancel);
+                        return true;
+                    }
                     break;
             }
 
             return base.DispatchTouchEvent(e);
+        }
+
+        /// <summary>Ведёт страницу за пальцем; возвращает true, если жест уже наш.</summary>
+        bool TrackMove(MotionEvent e)
+        {
+            if (!_tracking)
+                return false;
+
+            if (!_dragging)
+            {
+                if (!ShouldTrackMove(e))
+                    return false;
+
+                _dragging = true;
+                Parent?.RequestDisallowInterceptTouchEvent(true);
+            }
+
+            Element?.HandleTouchMove(ToDip(e.GetX()), ToDip(e.GetY()));
+            return true;
         }
 
         public override bool OnInterceptTouchEvent(MotionEvent ev)
@@ -149,15 +183,6 @@ namespace SpaceInvaders.Droid.Renderers
             }
 
             return false;
-        }
-
-        public override void RequestDisallowInterceptTouchEvent(bool disallowIntercept)
-        {
-            // Внутренний список начал свою прокрутку — не отбираем жест.
-            if (disallowIntercept && !_dragging)
-                CancelGesture();
-
-            base.RequestDisallowInterceptTouchEvent(disallowIntercept);
         }
 
         void BeginGesture(MotionEvent e)
