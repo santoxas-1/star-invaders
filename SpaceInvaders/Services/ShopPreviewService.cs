@@ -8,8 +8,9 @@ namespace SpaceInvaders.Services
     public interface IShopPreviewService
     {
         int Tokens { get; }
-        int HullPercent { get; }
-        int ShieldPercent { get; }
+        int Hull { get; }
+        int MaxHull { get; }
+        int MaxShield { get; }
         int SelectedSlotIndex { get; }
         ShopMerchantMood LastMood { get; }
         string LastQuoteItemKey { get; }
@@ -28,9 +29,10 @@ namespace SpaceInvaders.Services
     public sealed class ShopPreviewService : IShopPreviewService
     {
         public const int DefaultInitialTokens = 250;
-        public const int DefaultInitialHullPercent = 65;
-        public const int DefaultInitialShieldPercent = 50;
-        public const int OfferCount = 6;
+        public const int DefaultInitialHull = 65;
+        public const int DefaultInitialMaxHull = 100;
+        public const int DefaultInitialMaxShield = 100;
+        public const int OfferCount = 5;
 
         private sealed class ModuleTemplate
         {
@@ -81,8 +83,9 @@ namespace SpaceInvaders.Services
         private int _generation;
 
         public int Tokens { get; private set; }
-        public int HullPercent { get; private set; }
-        public int ShieldPercent { get; private set; }
+        public int Hull { get; private set; }
+        public int MaxHull { get; private set; }
+        public int MaxShield { get; private set; }
         public int SelectedSlotIndex { get; private set; }
         public ShopMerchantMood LastMood { get; private set; }
         public string LastQuoteItemKey { get; private set; } = string.Empty;
@@ -125,8 +128,9 @@ namespace SpaceInvaders.Services
         {
             _generation++;
             Tokens = DefaultInitialTokens;
-            HullPercent = DefaultInitialHullPercent;
-            ShieldPercent = DefaultInitialShieldPercent;
+            Hull = DefaultInitialHull;
+            MaxHull = DefaultInitialMaxHull;
+            MaxShield = DefaultInitialMaxShield;
             SelectedSlotIndex = 0;
             LastMood = ShopMerchantMood.Greeting;
             LastQuoteItemKey = string.Empty;
@@ -199,14 +203,20 @@ namespace SpaceInvaders.Services
                 offer.StackCurrent++;
             }
 
-            if (offer.HullHealPercent > 0)
+            if (offer.Key == "HullPlating")
             {
-                HullPercent = Math.Min(100, HullPercent + offer.HullHealPercent);
+                MaxHull += 25;
+                Hull = Math.Min(MaxHull, Hull + 25);
+            }
+            else if (offer.Key == "ShieldCapacitor")
+            {
+                MaxShield += 20;
             }
 
-            if (offer.ShieldHealPercent > 0)
+            if (offer.HullHealPercent > 0)
             {
-                ShieldPercent = Math.Min(100, ShieldPercent + offer.ShieldHealPercent);
+                int heal = Math.Max(1, (int)Math.Round(MaxHull * offer.HullHealPercent / 100.0));
+                Hull = Math.Min(MaxHull, Hull + heal);
             }
 
             LastMood = SoldCount >= _offers.Count
@@ -222,7 +232,7 @@ namespace SpaceInvaders.Services
             _offers.Clear();
             var rng = new DeterministicRng((ulong)(0x51A7B00BUL + (ulong)_generation * 7919UL));
 
-            // Гарантируем разнообразие редкостей: 2 разных обычных/редких + 1 редкий + 1 легендарный + 2 услуги
+            // Гарантируем разнообразие редкостей: 2 разных обычных + 1 редкий + 1 легендарный + 1 услуга ремонта
             int commonIdx1 = rng.Next(CommonModules.Length);
             int commonIdx2 = (commonIdx1 + 1 + rng.Next(CommonModules.Length - 1)) % CommonModules.Length;
             int rareIdx = rng.Next(RareModules.Length);
@@ -236,7 +246,7 @@ namespace SpaceInvaders.Services
                 LegendaryModules[legIdx]
             };
 
-            // В каждом новом сбросе скидка -30% достаётся случайному из 6 слотов
+            // В каждом новом сбросе скидка -30% достаётся случайному из доступных слотов
             int discountSlot = rng.Next(OfferCount);
 
             for (int i = 0; i < picked.Count; i++)
@@ -267,18 +277,6 @@ namespace SpaceInvaders.Services
                 BasePrice = 60,
                 DiscountPercent = discountSlot == 4 ? 30 : 0,
                 HullHealPercent = 35
-            });
-
-            _offers.Add(new ShopOffer
-            {
-                SlotIndex = 5,
-                Key = "ShieldBoost",
-                Rarity = ShopItemRarity.Service,
-                IconKind = ShopIconKind.ShieldBoostService,
-                IsService = true,
-                BasePrice = 55,
-                DiscountPercent = discountSlot == 5 ? 30 : 0,
-                ShieldHealPercent = 50
             });
         }
     }

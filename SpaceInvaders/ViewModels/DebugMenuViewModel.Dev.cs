@@ -133,14 +133,15 @@ namespace SpaceInvaders.ViewModels
             _shopPreview?.Tokens ?? 0);
 
         public string ShopPreviewHullShieldText => string.Format(
-            Loc("Debug_ShopShipStatusFormat", "Состояние стенда: Корпус {0}% • Щит {1}%"),
-            _shopPreview?.HullPercent ?? 0,
-            _shopPreview?.ShieldPercent ?? 0);
+            Loc("Debug_ShopShipStatusFormat", "Состояние стенда: Корпус {0}/{1} • Щит {2}"),
+            _shopPreview?.Hull ?? 0,
+            _shopPreview?.MaxHull ?? 0,
+            _shopPreview?.MaxShield ?? 0);
 
         public string ShopPreviewSoldText => string.Format(
             Loc("Debug_ShopSoldFormat", "Куплено на витрине: {0} / {1}"),
             _shopPreview?.SoldCount ?? 0,
-            _shopPreview?.Offers?.Count ?? 6);
+            _shopPreview?.Offers?.Count ?? 5);
 
         public string ShopStatusMessage
         {

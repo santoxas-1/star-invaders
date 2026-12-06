@@ -1482,7 +1482,7 @@ Your personal scores are saved in My Records.</value>
     <value>Orbital Shop Showcase</value>
   </data>
   <data name="Debug_ShopCardNote" xml:space="preserve">
-    <value>Opens the shop screen with an independent broker, 3×2 grid, and item inspector. All test controls live here.</value>
+    <value>Opens the fullscreen shop screen with an independent broker, scrollable offer pills, and item inspector. All test controls live here.</value>
   </data>
   <data name="Debug_ShopOpenButton" xml:space="preserve">
     <value>Open Shop</value>
@@ -1497,7 +1497,7 @@ Your personal scores are saved in My Records.</value>
     <value>Test balance: {0} energy tokens</value>
   </data>
   <data name="Debug_ShopShipStatusFormat" xml:space="preserve">
-    <value>Test ship: Hull {0}% • Shield {1}%</value>
+    <value>Test ship: Hull {0}/{1} • Shield {2}</value>
   </data>
   <data name="Debug_ShopSoldFormat" xml:space="preserve">
     <value>Purchased on shelf: {0} / {1}</value>
@@ -1514,11 +1514,11 @@ Your personal scores are saved in My Records.</value>
   <data name="Shop_StationSubtitle" xml:space="preserve">
     <value>TRADING POST "ORION-7"</value>
   </data>
-  <data name="Shop_HullFormat" xml:space="preserve">
-    <value>Hull {0}%</value>
+  <data name="Shop_HullLabel" xml:space="preserve">
+    <value>Hull</value>
   </data>
-  <data name="Shop_ShieldFormat" xml:space="preserve">
-    <value>Shield {0}%</value>
+  <data name="Shop_ShieldValueFormat" xml:space="preserve">
+    <value>Shield: {0}</value>
   </data>
   <data name="Shop_LeaveButton" xml:space="preserve">
     <value>UNDOCK STATION</value>
@@ -1532,8 +1532,8 @@ Your personal scores are saved in My Records.</value>
   <data name="Shop_StackOwnedFormat" xml:space="preserve">
     <value>Installed: {0}/{1}</value>
   </data>
-  <data name="Shop_StackUpgradeFormat" xml:space="preserve">
-    <value>Level {0}/{1} → {2}/{1}</value>
+  <data name="Shop_StackCurrentFormat" xml:space="preserve">
+    <value>Level {0}/{1}</value>
   </data>
   <data name="Shop_BuyNeedMoreFormat" xml:space="preserve">
     <value>NEED {0} MORE</value>
@@ -1624,11 +1624,5 @@ Your personal scores are saved in My Records.</value>
   </data>
   <data name="Shop_Item_HullRepair_Desc" xml:space="preserve">
     <value>Dockyard nanobots restore +35% hull integrity on the spot.</value>
-  </data>
-  <data name="Shop_Item_ShieldBoost_Title" xml:space="preserve">
-    <value>Shield Overcharge</value>
-  </data>
-  <data name="Shop_Item_ShieldBoost_Desc" xml:space="preserve">
-    <value>Emergency core feed recharges your energy shield by +50%.</value>
   </data>
 </root>
