@@ -325,19 +325,6 @@
                                LineHeight="1.22"
                                LineBreakMode="WordWrap" />
 
-                        <!-- Комментарий торговца именно к выбранному товару -->
-                        <Frame BackgroundColor="#102DD4BF"
-                               BorderColor="#2A2DD4BF"
-                               CornerRadius="11"
-                               HasShadow="False"
-                               Padding="11,8">
-                            <Label Text="{Binding SheetMerchantQuote}"
-                                   TextColor="#E2E8F0"
-                                   FontSize="12.5"
-                                   LineHeight="1.18"
-                                   LineBreakMode="WordWrap" />
-                        </Frame>
-
                         <controls:GlassButton x:Name="SheetBuyButton"
                                               Text="{Binding BuyButtonText}"
                                               Command="{Binding BuySelectedCommand}"
