@@ -86,6 +86,8 @@ namespace SpaceInvaders.Views
                 shopView?.OnPanelDisappearing();
                 await Navigation.PopModalAsync(true);
             });
+            modal.Appearing += (s, e) => shopView?.OnPanelAppearing();
+            modal.Disappearing += (s, e) => shopView?.OnPanelDisappearing();
             modal.Content = shopView;
             await Navigation.PushModalAsync(modal, true);
         }

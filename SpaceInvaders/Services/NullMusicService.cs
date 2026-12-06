@@ -9,6 +9,14 @@ namespace SpaceInvaders.Services
         {
         }
 
+        public void PlayShopLoop()
+        {
+        }
+
+        public void StopShopLoop()
+        {
+        }
+
         public void Pause()
         {
         }
