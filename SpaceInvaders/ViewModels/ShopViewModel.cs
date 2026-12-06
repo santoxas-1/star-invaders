@@ -125,7 +125,6 @@ namespace SpaceInvaders.ViewModels
         public bool HasShieldGainPreview => !string.IsNullOrEmpty(ShieldGainPreviewText);
 
         public string MerchantQuote { get; private set; }
-        public string SheetMerchantQuote { get; private set; }
         public string BuyButtonText { get; private set; }
         public bool IsBuyButtonActive { get; private set; }
         public string BuyFillHex { get; private set; }
@@ -182,7 +181,7 @@ namespace SpaceInvaders.ViewModels
             _isPurchaseFlash = active;
             UpdateInspectorState(_shop.Offers);
             UpdateStatPreviews();
-            SheetMerchantQuote = BuildSheetMerchantQuote();
+            MerchantQuote = BuildMerchantQuote();
             NotifyHeaderAndInspectorProperties();
         }
 
@@ -291,8 +290,7 @@ namespace SpaceInvaders.ViewModels
 
             UpdateInspectorState(offers);
             UpdateStatPreviews();
-            MerchantQuote = BuildHeaderMerchantQuote();
-            SheetMerchantQuote = BuildSheetMerchantQuote();
+            MerchantQuote = BuildMerchantQuote();
             NotifyHeaderAndInspectorProperties();
         }
 
@@ -321,7 +319,6 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(HullA11yText));
             OnPropertyChanged(nameof(ShieldA11yText));
             OnPropertyChanged(nameof(MerchantQuote));
-            OnPropertyChanged(nameof(SheetMerchantQuote));
             OnPropertyChanged(nameof(BuyButtonText));
             OnPropertyChanged(nameof(IsBuyButtonActive));
             OnPropertyChanged(nameof(BuyFillHex));
@@ -570,28 +567,8 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
-        private string BuildHeaderMerchantQuote()
+        private string BuildMerchantQuote()
         {
-            switch (_shop.LastMood)
-            {
-                case ShopMerchantMood.AllSold:
-                    return Loc("Shop_Quote_AllSold", "«Полки пусты — удачного перелёта, пилот. Заглядывай ещё!»");
-                case ShopMerchantMood.Purchased:
-                    return Loc("Shop_Quote_Purchased", "«Сделка честная. Уже монтирую на твой Стриж!»");
-                case ShopMerchantMood.AlreadySold:
-                    return Loc("Shop_Quote_AlreadySold", "«Этот слот уже выкуплен. Посмотри другие товары на витрине»");
-                default:
-                    return Loc("Shop_Quote_Greeting", "«Стыковка прошла чисто. Выбирай модули и латай броню без спешки»");
-            }
-        }
-
-        private string BuildSheetMerchantQuote()
-        {
-            if (_selectedItem == null)
-            {
-                return string.Empty;
-            }
-
             if (_isPurchaseFlash)
             {
                 return Loc("Shop_Quote_Purchased", "«Сделка честная. Уже монтирую на твой Стриж!»");
@@ -599,14 +576,22 @@ namespace SpaceInvaders.ViewModels
 
             switch (_shop.LastMood)
             {
+                case ShopMerchantMood.AllSold:
+                    return Loc("Shop_Quote_AllSold", "«Полки пусты — удачного перелёта, пилот. Заглядывай ещё!»");
+                case ShopMerchantMood.Purchased:
+                    return Loc("Shop_Quote_Purchased", "«Сделка честная. Уже монтирую на твой Стриж!»");
                 case ShopMerchantMood.NotEnoughTokens:
                     return string.Format(
                         Loc("Shop_Quote_NotEnoughFormat", "«Не хватает {0} энергожетонов. Сперва сбей пару патрулей!»"),
                         _shop.LastMissingTokens);
                 case ShopMerchantMood.HullFull:
                     return Loc("Shop_Quote_HullFull", "«Корпус и так блестит — не трать жетоны зря, пилот!»");
+                case ShopMerchantMood.AlreadySold:
+                    return Loc("Shop_Quote_AlreadySold", "«Этот слот уже выкуплен. Посмотри другие товары на витрине»");
+                case ShopMerchantMood.Inspecting:
+                    return GetInspectQuote(_shop.LastQuoteItemKey);
                 default:
-                    return GetInspectQuote(_selectedItem.Key);
+                    return Loc("Shop_Quote_Greeting", "«Стыковка прошла чисто. Выбирай модули и латай броню без спешки»");
             }
         }
 
