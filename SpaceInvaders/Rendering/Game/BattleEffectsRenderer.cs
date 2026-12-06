@@ -209,16 +209,85 @@ namespace SpaceInvaders.Rendering.Game
                 float pulse = 0.90f + 0.14f * (float)Math.Sin(animTime * 7.5f + drop.X * 0.12f);
                 float r = baseR * pulse;
 
-                // Лёгкий световой хвостик за падающим жетоном
+                // Растянутый кометный хвост за падающим жетоном (без аллокаций на кадр)
                 float speed = (float)Math.Sqrt(drop.VX * drop.VX + drop.VY * drop.VY);
-                if (speed > 10f)
+                if (speed > 8f)
                 {
-                    float trailLen = Math.Min(18f, 6f + speed * 0.055f);
-                    float tx = drop.X - (drop.VX / speed) * trailLen;
-                    float ty = drop.Y - (drop.VY / speed) * trailLen;
-                    palette.StrokePaint.Color = new SKColor(outer.Red, outer.Green, outer.Blue, 120);
-                    palette.StrokePaint.StrokeWidth = Math.Max(1.6f, r * 0.44f);
-                    canvas.DrawLine(drop.X, drop.Y, tx, ty, palette.StrokePaint);
+                    float dirX = drop.VX / speed;
+                    float dirY = drop.VY / speed;
+                    float nx = -dirY;
+                    float ny = dirX;
+
+                    float trailLen = Math.Min(36f, 14f + speed * 0.22f);
+                    float tailFlicker = 0.94f + 0.06f * (float)Math.Sin(animTime * 11.0f + drop.X * 0.2f);
+                    trailLen *= tailFlicker;
+
+                    float baseHalfW = r * 0.78f;
+                    float waistDist = trailLen * 0.42f;
+                    float waistHalfW = baseHalfW * 0.28f;
+                    float tipX = drop.X - dirX * trailLen;
+                    float tipY = drop.Y - dirY * trailLen;
+
+                    // 1. Мягкое внешнее свечение кометы
+                    float haloHalfW = baseHalfW * 1.25f;
+                    float haloLen = trailLen * 1.06f;
+                    float haloTipX = drop.X - dirX * haloLen;
+                    float haloTipY = drop.Y - dirY * haloLen;
+                    float haloMidX = drop.X - dirX * (haloLen * 0.44f);
+                    float haloMidY = drop.Y - dirY * (haloLen * 0.44f);
+                    float haloMidW = haloHalfW * 0.34f;
+
+                    path.Reset();
+                    path.MoveTo(drop.X + nx * haloHalfW, drop.Y + ny * haloHalfW);
+                    path.QuadTo(haloMidX + nx * haloMidW, haloMidY + ny * haloMidW, haloTipX, haloTipY);
+                    path.QuadTo(haloMidX - nx * haloMidW, haloMidY - ny * haloMidW, drop.X - nx * haloHalfW, drop.Y - ny * haloHalfW);
+                    path.Close();
+                    palette.GlowPaint.Color = new SKColor(outer.Red, outer.Green, outer.Blue, 145);
+                    canvas.DrawPath(path, palette.GlowPaint);
+
+                    // 2. Вытянутый золотой шлейф с плавным сужением к кончику
+                    float midX = drop.X - dirX * waistDist;
+                    float midY = drop.Y - dirY * waistDist;
+
+                    path.Reset();
+                    path.MoveTo(drop.X + nx * baseHalfW, drop.Y + ny * baseHalfW);
+                    path.QuadTo(midX + nx * waistHalfW, midY + ny * waistHalfW, tipX, tipY);
+                    path.QuadTo(midX - nx * waistHalfW, midY - ny * waistHalfW, drop.X - nx * baseHalfW, drop.Y - ny * baseHalfW);
+                    path.Close();
+                    palette.FxPaint.Color = new SKColor(outer.Red, outer.Green, outer.Blue, 138);
+                    canvas.DrawPath(path, palette.FxPaint);
+
+                    // 3. Яркая центральная жилка хвоста
+                    float coreHalfW = baseHalfW * 0.42f;
+                    float coreLen = trailLen * 0.68f;
+                    float coreMidX = drop.X - dirX * (coreLen * 0.40f);
+                    float coreMidY = drop.Y - dirY * (coreLen * 0.40f);
+                    float coreMidW = coreHalfW * 0.25f;
+                    float coreTipX = drop.X - dirX * coreLen;
+                    float coreTipY = drop.Y - dirY * coreLen;
+
+                    path.Reset();
+                    path.MoveTo(drop.X + nx * coreHalfW, drop.Y + ny * coreHalfW);
+                    path.QuadTo(coreMidX + nx * coreMidW, coreMidY + ny * coreMidW, coreTipX, coreTipY);
+                    path.QuadTo(coreMidX - nx * coreMidW, coreMidY - ny * coreMidW, drop.X - nx * coreHalfW, drop.Y - ny * coreHalfW);
+                    path.Close();
+                    palette.FxPaint.Color = new SKColor(core.Red, core.Green, core.Blue, 185);
+                    canvas.DrawPath(path, palette.FxPaint);
+
+                    // 4. Пара мелких золотых искр за остриём хвоста
+                    float sparkPhase = (float)Math.Sin(animTime * 9.0f + drop.Y * 0.15f) * (r * 0.18f);
+                    palette.FxPaint.Color = new SKColor(core.Red, core.Green, core.Blue, 140);
+                    canvas.DrawCircle(
+                        drop.X - dirX * (trailLen * 0.84f) + nx * sparkPhase,
+                        drop.Y - dirY * (trailLen * 0.84f) + ny * sparkPhase,
+                        Math.Max(0.9f, r * 0.20f),
+                        palette.FxPaint);
+                    palette.FxPaint.Color = new SKColor(outer.Red, outer.Green, outer.Blue, 90);
+                    canvas.DrawCircle(
+                        drop.X - dirX * (trailLen * 1.04f) - nx * sparkPhase * 0.8f,
+                        drop.Y - dirY * (trailLen * 1.04f) - ny * sparkPhase * 0.8f,
+                        Math.Max(0.7f, r * 0.13f),
+                        palette.FxPaint);
                 }
 
                 // Мягкое свечение
