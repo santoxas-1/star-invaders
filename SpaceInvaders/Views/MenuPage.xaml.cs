@@ -377,6 +377,10 @@ namespace SpaceInvaders.Views
                     await FadeOutToLaunchAsync();
                     _panelHost.ResetImmediate();
                     await _navigation.PushGameAsync(false, false, null);
+                },
+                onOpenShop: () =>
+                {
+                    _ = _panelHost.PushAsync(new ShopPanelView(() => _ = _panelHost.PopAsync()));
                 }));
         }
 

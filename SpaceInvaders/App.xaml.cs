@@ -58,6 +58,7 @@ namespace SpaceInvaders
             services.TryAddSingleton<IMusicService, NullMusicService>();
             services.TryAddSingleton<IClickSoundPlayer, NullClickSoundPlayer>();
             services.AddSingleton<IUpdateService, GitHubUpdateService>();
+            services.AddSingleton<IShopPreviewService, ShopPreviewService>();
 
             services.AddTransient<MenuViewModel>();
             services.AddTransient<SettingsViewModel>();
@@ -66,6 +67,7 @@ namespace SpaceInvaders
             services.AddTransient<AboutViewModel>();
             services.AddTransient<ScoresViewModel>();
             services.AddTransient<ResultsViewModel>();
+            services.AddTransient<ShopViewModel>();
 
             return services.BuildServiceProvider();
         }

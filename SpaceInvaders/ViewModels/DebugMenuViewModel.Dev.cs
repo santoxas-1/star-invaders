@@ -122,6 +122,39 @@ namespace SpaceInvaders.ViewModels
         public ICommand QuickSkipWaveCommand { get; private set; }
         public ICommand QuickExitToMapCommand { get; private set; }
         public ICommand QuickBuffChoiceCommand { get; private set; }
+        public ICommand OpenShopCommand { get; private set; }
+        public ICommand AddShopTokensCommand { get; private set; }
+        public ICommand ResetShopTestCommand { get; private set; }
+
+        private string _shopStatusMessage = string.Empty;
+
+        public string ShopPreviewTokensText => string.Format(
+            Loc("Debug_ShopTokensFormat", "Тестовый баланс: {0} энергожетонов"),
+            _shopPreview?.Tokens ?? 0);
+
+        public string ShopPreviewHullShieldText => string.Format(
+            Loc("Debug_ShopShipStatusFormat", "Состояние стенда: Корпус {0}% • Щит {1}%"),
+            _shopPreview?.HullPercent ?? 0,
+            _shopPreview?.ShieldPercent ?? 0);
+
+        public string ShopPreviewSoldText => string.Format(
+            Loc("Debug_ShopSoldFormat", "Куплено на витрине: {0} / {1}"),
+            _shopPreview?.SoldCount ?? 0,
+            _shopPreview?.Offers?.Count ?? 6);
+
+        public string ShopStatusMessage
+        {
+            get => _shopStatusMessage;
+            private set
+            {
+                if (SetProperty(ref _shopStatusMessage, value))
+                {
+                    OnPropertyChanged(nameof(HasShopStatusMessage));
+                }
+            }
+        }
+
+        public bool HasShopStatusMessage => !string.IsNullOrWhiteSpace(ShopStatusMessage);
 
         // Панель закрывается после действия; true — возобновить бой с отсчётом
         public event Action<bool> RequestCloseDevPanel;
@@ -146,6 +179,9 @@ namespace SpaceInvaders.ViewModels
             QuickSkipWaveCommand = new Command(QuickSkipWave);
             QuickExitToMapCommand = new Command(QuickExitToMap);
             QuickBuffChoiceCommand = new Command(QuickBuffChoice);
+            OpenShopCommand = new Command(OpenShopPreview);
+            AddShopTokensCommand = new Command(AddShopTokens);
+            ResetShopTestCommand = new Command(ResetShopTest);
         }
 
         // Вызывается из GamePage при открытии панели в бою
@@ -507,6 +543,34 @@ namespace SpaceInvaders.ViewModels
                 return;
             }
             RequestCloseDevPanel?.Invoke(false);
+        }
+
+        private void OpenShopPreview()
+        {
+            if (!DebugSettings.Enabled) return;
+            ShopStatusMessage = string.Empty;
+            RequestOpenShop?.Invoke();
+        }
+
+        private void AddShopTokens()
+        {
+            if (!DebugSettings.Enabled || _shopPreview == null) return;
+            _shopPreview.AddTokens(500);
+            ShopStatusMessage = Loc("Debug_ShopTokensAdded", "+500 энергожетонов добавлено на тестовый баланс.");
+        }
+
+        private void ResetShopTest()
+        {
+            if (!DebugSettings.Enabled || _shopPreview == null) return;
+            _shopPreview.ResetTestStand();
+            ShopStatusMessage = Loc("Debug_ShopResetDone", "Витрина, баланс и стенд корабля сброшены.");
+        }
+
+        private void NotifyShopPreviewChanged()
+        {
+            OnPropertyChanged(nameof(ShopPreviewTokensText));
+            OnPropertyChanged(nameof(ShopPreviewHullShieldText));
+            OnPropertyChanged(nameof(ShopPreviewSoldText));
         }
 
         private static double EngineMultiplier(int level)

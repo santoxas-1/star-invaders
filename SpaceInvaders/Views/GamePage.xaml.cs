@@ -528,6 +528,10 @@ namespace SpaceInvaders.Views
                     {
                         _viewModel?.ResumeCommand.Execute(null);
                     }
+                },
+                onOpenShop: () =>
+                {
+                    _ = _pausePanelHost.PushAsync(new ShopPanelView(() => _ = _pausePanelHost.PopAsync()));
                 });
             debugPanel.AttachGameContext(_viewModel);
             await _pausePanelHost.PushAsync(debugPanel);

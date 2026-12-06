@@ -29,7 +29,7 @@ namespace SpaceInvaders.Views
 
             _game = game;
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
-            _panel = new DebugMenuPanelView(OnRequestBack, OnRequestOpenTutorial, OnRequestLaunchEndlessWave, OnRequestLaunchSectorDebug);
+            _panel = new DebugMenuPanelView(OnRequestBack, OnRequestOpenTutorial, OnRequestLaunchEndlessWave, OnRequestLaunchSectorDebug, onOpenShop: OnRequestOpenShop);
             HostContainer.Content = _panel;
         }
 
@@ -69,6 +69,25 @@ namespace SpaceInvaders.Views
         {
             if (_isClosing) return;
             await _navigation.PushDebugTutorialAsync(_game);
+        }
+
+        private async void OnRequestOpenShop()
+        {
+            if (_isClosing) return;
+            var modal = new ContentPage
+            {
+                BackgroundColor = Color.FromHex("#050811")
+            };
+            NavigationPage.SetHasNavigationBar(modal, false);
+            Shell.SetNavBarIsVisible(modal, false);
+            ShopPanelView shopView = null;
+            shopView = new ShopPanelView(async () =>
+            {
+                shopView?.OnPanelDisappearing();
+                await Navigation.PopModalAsync(true);
+            });
+            modal.Content = shopView;
+            await Navigation.PushModalAsync(modal, true);
         }
 
         private async void OnRequestLaunchEndlessWave(int waveNumber, ulong seed, WaveFormationType? forcedFormation)

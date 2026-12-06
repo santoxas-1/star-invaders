@@ -19,10 +19,11 @@ namespace SpaceInvaders.Views.Panels
         private readonly Action<int, ulong, WaveFormationType?> _onLaunchEndless;
         private readonly Action<EndlessDebugMode, int, int, ulong> _onLaunchSectorDebug;
         private readonly Action<bool> _onCloseRequested;
+        private readonly Action _onOpenShop;
         private readonly ScrollView[] _tabPages;
         private bool _syncSelectionGuard;
 
-        public DebugMenuPanelView() : this(null, null, null, null, null)
+        public DebugMenuPanelView() : this(null, null, null, null, null, null)
         {
         }
 
@@ -31,7 +32,8 @@ namespace SpaceInvaders.Views.Panels
             Action onOpenTutorial,
             Action<int, ulong, WaveFormationType?> onLaunchEndless,
             Action<EndlessDebugMode, int, int, ulong> onLaunchSectorDebug = null,
-            Action<bool> onCloseRequested = null)
+            Action<bool> onCloseRequested = null,
+            Action onOpenShop = null)
         {
             InitializeComponent();
             _onBack = onBack;
@@ -39,6 +41,7 @@ namespace SpaceInvaders.Views.Panels
             _onLaunchEndless = onLaunchEndless;
             _onLaunchSectorDebug = onLaunchSectorDebug;
             _onCloseRequested = onCloseRequested;
+            _onOpenShop = onOpenShop;
 
             _tabPages = new[]
             {
@@ -47,7 +50,8 @@ namespace SpaceInvaders.Views.Panels
                 TabTutorialScroll,
                 TabEndlessScroll,
                 TabUpdatesScroll,
-                TabProfileScroll
+                TabProfileScroll,
+                TabShopScroll
             };
 
             _viewModel = App.GetService<DebugMenuViewModel>() ?? new DebugMenuViewModel();
@@ -56,6 +60,7 @@ namespace SpaceInvaders.Views.Panels
             _viewModel.RequestLaunchEndlessWave += HandleLaunchEndlessWave;
             _viewModel.RequestLaunchSectorDebug += HandleLaunchSectorDebug;
             _viewModel.RequestCloseDevPanel += HandleCloseDevPanel;
+            _viewModel.RequestOpenShop += HandleOpenShop;
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
             BindingContext = _viewModel;
 
@@ -167,6 +172,7 @@ namespace SpaceInvaders.Views.Panels
         private void HandleLaunchSectorDebug(EndlessDebugMode mode, int layer, int loopIndex, ulong seed) =>
             _onLaunchSectorDebug?.Invoke(mode, layer, loopIndex, seed);
         private void HandleCloseDevPanel(bool resume) => _onCloseRequested?.Invoke(resume);
+        private void HandleOpenShop() => _onOpenShop?.Invoke();
 
         public void AttachGameContext(GameViewModel game)
         {
@@ -199,6 +205,7 @@ namespace SpaceInvaders.Views.Panels
                 _viewModel.RequestLaunchEndlessWave -= HandleLaunchEndlessWave;
                 _viewModel.RequestLaunchSectorDebug -= HandleLaunchSectorDebug;
                 _viewModel.RequestCloseDevPanel -= HandleCloseDevPanel;
+                _viewModel.RequestOpenShop -= HandleOpenShop;
                 _viewModel.DetachGameContext();
                 _viewModel.Unsubscribe();
             }
