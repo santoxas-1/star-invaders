@@ -133,6 +133,12 @@ namespace SpaceInvaders.Controls
                 case ShopIconKind.LevelArrow:
                     DrawLevelArrow(canvas, cx, cy, w, h);
                     break;
+                case ShopIconKind.Lock:
+                    DrawLock(canvas, cx, cy, s, stroke);
+                    break;
+                case ShopIconKind.CloseCross:
+                    DrawCloseCross(canvas, cx, cy, s, stroke);
+                    break;
             }
         }
 
@@ -363,6 +369,36 @@ namespace SpaceInvaders.Controls
             _path.LineTo(rightX, cy);
             _path.LineTo(rightX - headLen, cy + headLen);
             canvas.DrawPath(_path, _strokePaint);
+        }
+
+        private void DrawLock(SKCanvas canvas, float cx, float cy, float s, float stroke)
+        {
+            _strokePaint.StrokeWidth = Math.Max(1.6f, stroke * 0.95f);
+            float bodyW = s * 0.56f;
+            float bodyH = s * 0.40f;
+            float bodyLeft = cx - bodyW * 0.5f;
+            float bodyTop = cy - s * 0.04f;
+
+            float shackleR = s * 0.17f;
+            _path.Reset();
+            _path.MoveTo(cx - shackleR, bodyTop);
+            _path.LineTo(cx - shackleR, bodyTop - s * 0.12f);
+            _path.ArcTo(
+                new SKRect(cx - shackleR, bodyTop - s * 0.12f - shackleR, cx + shackleR, bodyTop - s * 0.12f + shackleR),
+                180f, 180f, false);
+            _path.LineTo(cx + shackleR, bodyTop);
+            canvas.DrawPath(_path, _strokePaint);
+
+            float radius = s * 0.10f;
+            canvas.DrawRoundRect(bodyLeft, bodyTop, bodyW, bodyH, radius, radius, _fillPaint);
+        }
+
+        private void DrawCloseCross(SKCanvas canvas, float cx, float cy, float s, float stroke)
+        {
+            _strokePaint.StrokeWidth = Math.Max(2.0f, stroke * 1.15f);
+            float arm = s * 0.25f;
+            canvas.DrawLine(cx - arm, cy - arm, cx + arm, cy + arm, _strokePaint);
+            canvas.DrawLine(cx + arm, cy - arm, cx - arm, cy + arm, _strokePaint);
         }
     }
 }

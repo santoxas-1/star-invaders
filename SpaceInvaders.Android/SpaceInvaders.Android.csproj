@@ -92,6 +92,9 @@
     <AndroidResource Include="Resources\raw\ui_click_tap.wav" />
     <AndroidResource Include="Resources\raw\ui_click_sel.wav" />
     <AndroidResource Include="Resources\raw\ui_click_blocked.wav" />
+    <AndroidResource Include="Resources\raw\ui_shop_open.wav" />
+    <AndroidResource Include="Resources\raw\ui_shop_buy.wav" />
+    <AndroidResource Include="Resources\raw\ui_shop_denied.wav" />
   </ItemGroup>
   <ItemGroup>
     <AndroidResource Include="Resources\values\styles.xml" />

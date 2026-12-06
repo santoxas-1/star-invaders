@@ -27,10 +27,11 @@ namespace SpaceInvaders.Droid.Services
         private static readonly float[] PackRates = { 1f, 1.29f, 0.72f };
         private static readonly float[] PackVolumes = { 1f, 0.9f, 0.75f };
 
+        private const int BuiltInCount = 6;
         private readonly object _sync = new object();
         private readonly SoundPool _pool;
-        private readonly int[] _builtInIds = new int[3];
-        private readonly bool[] _builtInReady = new bool[3];
+        private readonly int[] _builtInIds = new int[BuiltInCount];
+        private readonly bool[] _builtInReady = new bool[BuiltInCount];
         private readonly Random _random = new Random();
 
         private int _packSoundId;
@@ -50,6 +51,9 @@ namespace SpaceInvaders.Droid.Services
             _builtInIds[(int)ClickSoundKind.Tap] = Load(Resource.Raw.ui_click_tap);
             _builtInIds[(int)ClickSoundKind.Select] = Load(Resource.Raw.ui_click_sel);
             _builtInIds[(int)ClickSoundKind.Blocked] = Load(Resource.Raw.ui_click_blocked);
+            _builtInIds[(int)ClickSoundKind.ShopOpen] = Load(Resource.Raw.ui_shop_open);
+            _builtInIds[(int)ClickSoundKind.ShopBuy] = Load(Resource.Raw.ui_shop_buy);
+            _builtInIds[(int)ClickSoundKind.ShopDenied] = Load(Resource.Raw.ui_shop_denied);
         }
 
         public bool ApplyPack(ClickSoundPack pack, string filePath)
@@ -99,14 +103,14 @@ namespace SpaceInvaders.Droid.Services
             }
 
             int index = (int)kind;
-            if (index < 0 || index > 2)
+            if (index < 0 || index >= BuiltInCount)
             {
                 return;
             }
 
             lock (_sync)
             {
-                bool isPack = _packSoundId > 0;
+                bool isPack = _packSoundId > 0 && index < PackRates.Length;
                 bool ready = isPack ? _packReady : _builtInReady[index];
 
                 if (ready)

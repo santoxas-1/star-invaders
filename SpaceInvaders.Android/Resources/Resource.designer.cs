@@ -21444,6 +21444,15 @@ namespace SpaceInvaders.Droid
 			// aapt resource value: 0x7F0E0004
 			public const int ui_click_tap = 2131623940;
 			
+			// aapt resource value: 0x7F0E0005
+			public const int ui_shop_buy = 2131623941;
+			
+			// aapt resource value: 0x7F0E0006
+			public const int ui_shop_denied = 2131623942;
+			
+			// aapt resource value: 0x7F0E0007
+			public const int ui_shop_open = 2131623943;
+			
 			static Raw()
 			{
 				global::Android.Runtime.ResourceIdManager.UpdateIdValues();

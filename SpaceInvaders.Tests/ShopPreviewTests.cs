@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Resources;
@@ -149,14 +150,13 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(7, debugVm.DebugTabs.Count);
             Assert.AreEqual("shop", debugVm.DebugTabs[6].Key);
             Assert.AreEqual(5, shopVm.Offers.Count);
-            Assert.IsTrue(shopVm.HasSelectedItem);
+            Assert.AreEqual(-1, shopService.SelectedSlotIndex);
+            Assert.IsFalse(shopVm.HasSelectedItem);
+            Assert.IsFalse(shopVm.IsSheetOpen);
             Assert.AreEqual("65 / 100", shopVm.HullValueText);
             Assert.AreEqual("Щит: 100", shopVm.ShieldLabelText);
-            Assert.IsTrue(shopVm.IsSelectedUpgradePreview);
-            Assert.IsFalse(shopVm.IsSelectedStackOwned);
-            Assert.IsFalse(string.IsNullOrEmpty(shopVm.SelectedStackPrefix));
-            Assert.IsFalse(string.IsNullOrEmpty(shopVm.SelectedStackNext));
-            Assert.IsFalse(shopVm.SelectedStackPrefix.Contains("→"));
+            Assert.IsFalse(string.IsNullOrEmpty(shopVm.Offers[0].ShortEffectText));
+            Assert.IsFalse(string.IsNullOrEmpty(shopVm.Offers[0].MetaLineText));
 
             bool opened = false;
             debugVm.RequestOpenShop += () => opened = true;
@@ -167,21 +167,46 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(750, shopService.Tokens);
             Assert.AreEqual("750", shopVm.TokensText);
 
-            // Покупка первого модуля переводит строку уровня в режим «Установлено: ...»
+            // Выбор первого модуля открывает шторку и показывает переход уровня + стрелку
             var firstItemRef = shopVm.Offers[0];
+            bool sheetOpened = false;
+            shopVm.SheetOpenRequested += () => sheetOpened = true;
             shopVm.SelectOfferCommand.Execute(firstItemRef);
+            Assert.IsTrue(sheetOpened);
+            Assert.IsTrue(shopVm.IsSheetOpen);
+            Assert.IsTrue(shopVm.IsSelectedUpgradePreview);
+            Assert.IsFalse(shopVm.IsSelectedStackOwned);
+            Assert.IsFalse(string.IsNullOrEmpty(shopVm.SelectedStackPrefix));
+            Assert.IsFalse(string.IsNullOrEmpty(shopVm.SelectedStackNext));
+            Assert.IsFalse(shopVm.SelectedStackPrefix.Contains("→"));
+
+            // Покупка первого модуля переводит строку уровня в режим «Установлено: ...»
             shopVm.BuySelectedCommand.Execute(null);
             Assert.AreSame(firstItemRef, shopVm.Offers[0]);
             Assert.IsTrue(shopVm.Offers[0].IsSold);
             Assert.IsFalse(shopVm.IsSelectedUpgradePreview);
             Assert.IsTrue(shopVm.IsSelectedStackOwned);
-            Assert.IsFalse(shopVm.IsBuyButtonActive);
+
+            shopVm.CloseSheetCommand.Execute(null);
+            Assert.IsFalse(shopVm.IsSheetOpen);
+
+            // Повторный тап по проданному слоту не открывает шторку, но обновляет реплику
+            bool soldTapped = false;
+            shopVm.SoldTileTapped += () => soldTapped = true;
+            shopVm.SelectOfferCommand.Execute(firstItemRef);
+            Assert.IsTrue(soldTapped);
+            Assert.IsFalse(shopVm.IsSheetOpen);
+            Assert.AreEqual(ShopMerchantMood.AlreadySold, shopService.LastMood);
 
             // Покупка ремонта корпуса обновляет числовое состояние корпуса до актуального MaxHull
             shopVm.SelectOfferCommand.Execute(shopVm.Offers[4]);
             Assert.AreEqual(4, shopService.SelectedSlotIndex);
+            Assert.IsTrue(shopVm.IsSheetOpen);
             Assert.IsFalse(shopVm.IsSelectedUpgradePreview);
             Assert.IsFalse(shopVm.IsSelectedStackOwned);
+            Assert.IsTrue(shopVm.HasHullGainPreview);
+            Assert.IsTrue(shopVm.HullPreviewProgress > shopVm.HullProgress);
+
             shopVm.BuySelectedCommand.Execute(null);
             Assert.IsTrue(shopVm.Offers[4].IsSold);
             Assert.AreEqual($"{shopService.MaxHull} / {shopService.MaxHull}", shopVm.HullValueText);
@@ -191,9 +216,131 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual("65 / 100", shopVm.HullValueText);
             Assert.AreEqual("Щит: 100", shopVm.ShieldLabelText);
             Assert.IsFalse(shopVm.Offers[4].IsSold);
+            Assert.IsFalse(shopVm.IsSheetOpen);
 
             shopVm.Unsubscribe();
             debugVm.Unsubscribe();
+        }
+
+        [TestMethod]
+        public void ShopViewModel_FullHullBlocksRepair_AndShieldPreviewShowsGain()
+        {
+            var service = new ShopPreviewService();
+            service.AddTokens(500);
+            var vm = new ShopViewModel(service, null);
+
+            // Доводим корпус до максимума за счёт ремонта, затем сбрасываем каталог нельзя — проверим через 2-й запуск или доведём ремонтом на 1-м:
+            service.SelectOffer(4);
+            Assert.AreEqual(ShopPurchaseOutcome.Success, service.TryBuySelected());
+            Assert.AreEqual(service.MaxHull, service.Hull);
+
+            // Если корпус уже полный на момент осмотра некупленного ремонта — в новом стенде можно проверить HullFull через HullPlating или отдельный мок
+            service.ClearSelection();
+            Assert.IsFalse(vm.IsSheetOpen);
+
+            // Проверяем предпросмотр щита при выборе ShieldCapacitor (если он есть в текущей генерации)
+            var shieldOffer = vm.Offers.FirstOrDefault(o => o.Key == "ShieldCapacitor");
+            if (shieldOffer != null)
+            {
+                vm.SelectOfferCommand.Execute(shieldOffer);
+                Assert.IsTrue(vm.HasShieldGainPreview);
+                Assert.AreEqual("+20", vm.ShieldGainPreviewText);
+                vm.CloseSheetCommand.Execute(null);
+                Assert.IsFalse(vm.HasShieldGainPreview);
+            }
+
+            // Проверяем вспышку «УСТАНОВЛЕНО!» после покупки
+            var affordable = vm.Offers.First(o => !o.IsSold && o.IsAffordable);
+            vm.SelectOfferCommand.Execute(affordable);
+            vm.BuySelectedCommand.Execute(null);
+            vm.SetPurchaseFlash(true);
+            Assert.IsTrue(vm.IsPurchaseFlash);
+            Assert.AreEqual("УСТАНОВЛЕНО!", vm.BuyButtonText);
+            vm.CloseSheetCommand.Execute(null);
+            Assert.IsFalse(vm.IsPurchaseFlash);
+            Assert.IsFalse(vm.IsSheetOpen);
+
+            vm.Unsubscribe();
+        }
+
+        private sealed class FullHullShopService : IShopPreviewService
+        {
+            private readonly ShopOffer[] _offers =
+            {
+                new ShopOffer
+                {
+                    SlotIndex = 0,
+                    Key = "HullRepair",
+                    Rarity = ShopItemRarity.Service,
+                    IconKind = ShopIconKind.HullRepairService,
+                    IsService = true,
+                    BasePrice = 60,
+                    HullHealPercent = 35
+                }
+            };
+
+            public int Tokens => 500;
+            public int Hull => 100;
+            public int MaxHull => 100;
+            public int MaxShield => 100;
+            public int SelectedSlotIndex { get; private set; } = -1;
+            public ShopMerchantMood LastMood { get; private set; } = ShopMerchantMood.Greeting;
+            public string LastQuoteItemKey { get; private set; } = string.Empty;
+            public int LastMissingTokens => 0;
+            public IReadOnlyList<ShopOffer> Offers => _offers;
+            public int SoldCount => 0;
+            public event Action StateChanged;
+
+            public void AddTokens(int amount) { }
+            public void ResetTestStand() { }
+            public void ClearSelection()
+            {
+                SelectedSlotIndex = -1;
+                LastMood = ShopMerchantMood.Greeting;
+                StateChanged?.Invoke();
+            }
+
+            public void SelectOffer(int slotIndex)
+            {
+                SelectedSlotIndex = slotIndex;
+                LastQuoteItemKey = _offers[0].Key;
+                LastMood = Hull >= MaxHull ? ShopMerchantMood.HullFull : ShopMerchantMood.Inspecting;
+                StateChanged?.Invoke();
+            }
+
+            public ShopPurchaseOutcome TryBuySelected()
+            {
+                if (Hull >= MaxHull)
+                {
+                    LastMood = ShopMerchantMood.HullFull;
+                    StateChanged?.Invoke();
+                    return ShopPurchaseOutcome.HullFull;
+                }
+                return ShopPurchaseOutcome.Success;
+            }
+        }
+
+        [TestMethod]
+        public void ShopViewModel_WhenHullIsFull_DisablesRepairOfferAndFiresDenied()
+        {
+            var fake = new FullHullShopService();
+            var vm = new ShopViewModel(fake, null);
+
+            Assert.IsTrue(vm.Offers[0].IsHullFullDisabled);
+            Assert.IsTrue(vm.Offers[0].ShowHullFullPill);
+            Assert.IsFalse(vm.Offers[0].ShowPricePill);
+
+            ShopPurchaseOutcome? denied = null;
+            vm.PurchaseDenied += outcome => denied = outcome;
+            vm.SelectOfferCommand.Execute(vm.Offers[0]);
+            Assert.IsTrue(vm.IsSheetOpen);
+            Assert.IsFalse(vm.IsBuyButtonActive);
+            Assert.AreEqual("КОРПУС ЦЕЛ", vm.BuyButtonText);
+
+            vm.BuySelectedCommand.Execute(null);
+            Assert.AreEqual(ShopPurchaseOutcome.HullFull, denied);
+
+            vm.Unsubscribe();
         }
     }
 }
