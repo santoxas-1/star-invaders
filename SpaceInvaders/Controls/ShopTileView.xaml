@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://xamarin.com/schemas/2014/forms"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:SpaceInvaders.Controls"
+             x:Class="SpaceInvaders.Controls.ShopTileView"
+             BackgroundColor="Transparent">
+
+    <Frame BackgroundColor="{Binding TileBackgroundHex}"
+           BorderColor="{Binding TileBorderHex}"
+           Opacity="{Binding TileOpacity}"
+           CornerRadius="13"
+           HasShadow="False"
+           Padding="5,7"
+           MinimumHeightRequest="114"
+           controls:TapAnimation.Command="{Binding SelectCommand}"
+           controls:TapAnimation.CommandParameter="{Binding .}"
+           controls:TapAnimation.PressedScale="0.95">
+
+        <Grid RowDefinitions="Auto,*,Auto,Auto" RowSpacing="4" InputTransparent="True">
+
+            <!-- Верхняя строка: уровень/метка слева и бейдж скидки справа -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="2" InputTransparent="True">
+                <Frame Grid.Column="0"
+                       IsVisible="{Binding HasBadge}"
+                       HorizontalOptions="Start"
+                       VerticalOptions="Center"
+                       Padding="5,1"
+                       CornerRadius="6"
+                       HasShadow="False"
+                       BackgroundColor="#1E94A3B8"
+                       BorderColor="#4494A3B8"
+                       InputTransparent="True">
+                    <Label Text="{Binding BadgeText}"
+                           TextColor="#CBD5E1"
+                           FontSize="9"
+                           FontAttributes="Bold"
+                           InputTransparent="True" />
+                </Frame>
+
+                <Frame Grid.Column="1"
+                       IsVisible="{Binding HasDiscount}"
+                       HorizontalOptions="End"
+                       VerticalOptions="Center"
+                       Padding="5,1"
+                       CornerRadius="6"
+                       HasShadow="False"
+                       BackgroundColor="#D97706"
+                       BorderColor="#FDE047"
+                       InputTransparent="True">
+                    <Label Text="{Binding DiscountTagText}"
+                           TextColor="#FFFBEB"
+                           FontSize="9"
+                           FontAttributes="Bold"
+                           InputTransparent="True" />
+                </Frame>
+            </Grid>
+
+            <!-- Центр: векторная иконка товара -->
+            <controls:ShopIconView Grid.Row="1"
+                                   Icon="{Binding IconKind}"
+                                   TintColor="{Binding IconTintColor}"
+                                   WidthRequest="34"
+                                   HeightRequest="34"
+                                   HorizontalOptions="Center"
+                                   VerticalOptions="Center" />
+
+            <!-- Название товара -->
+            <Label Grid.Row="2"
+                   Text="{Binding Title}"
+                   TextColor="#F0F6FC"
+                   FontSize="10.8"
+                   FontAttributes="Bold"
+                   HorizontalTextAlignment="Center"
+                   LineBreakMode="TailTruncation"
+                   MaxLines="2"
+                   HeightRequest="29"
+                   VerticalTextAlignment="Center"
+                   InputTransparent="True" />
+
+            <!-- Низ: ценник или штамп ПРОДАНО -->
+            <StackLayout Grid.Row="3"
+                         IsVisible="{Binding IsNotSold}"
+                         Orientation="Horizontal"
+                         HorizontalOptions="Center"
+                         Spacing="4"
+                         InputTransparent="True">
+                <Label IsVisible="{Binding HasDiscount}"
+                       Text="{Binding BasePriceText}"
+                       TextColor="#94A3B8"
+                       TextDecorations="Strikethrough"
+                       FontSize="10"
+                       VerticalOptions="Center"
+                       InputTransparent="True" />
+                <controls:ShopIconView Icon="EnergyToken"
+                                       TintColor="#FDE047"
+                                       WidthRequest="12"
+                                       HeightRequest="12"
+                                       VerticalOptions="Center" />
+                <Label Text="{Binding FinalPriceText}"
+                       TextColor="{Binding PriceColorHex}"
+                       FontSize="12"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center"
+                       InputTransparent="True" />
+            </StackLayout>
+
+            <Frame Grid.Row="3"
+                   IsVisible="{Binding IsSold}"
+                   HorizontalOptions="Center"
+                   Padding="6,2"
+                   CornerRadius="6"
+                   HasShadow="False"
+                   BackgroundColor="#243FB950"
+                   BorderColor="#883FB950"
+                   InputTransparent="True">
+                <Label Text="{Binding SoldStampText}"
+                       TextColor="#86EFAC"
+                       FontSize="9.5"
+                       FontAttributes="Bold"
+                       InputTransparent="True" />
+            </Frame>
+        </Grid>
+    </Frame>
+
+</ContentView>

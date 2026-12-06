@@ -24,6 +24,7 @@ namespace SpaceInvaders.ViewModels
         private readonly IThemeService _themeService;
         private readonly IPlayerProfileService _profile;
         private readonly IOnlineLeaderboardService _onlineService;
+        private readonly IShopPreviewService _shopPreview;
 
         private string _callsignDraft = string.Empty;
         private string _callsignStatus = string.Empty;
@@ -57,6 +58,7 @@ namespace SpaceInvaders.ViewModels
                 OnPropertyChanged(nameof(IsEndlessTabSelected));
                 OnPropertyChanged(nameof(IsUpdatesTabSelected));
                 OnPropertyChanged(nameof(IsProfileTabSelected));
+                OnPropertyChanged(nameof(IsShopTabSelected));
             }
         }
 
@@ -66,6 +68,7 @@ namespace SpaceInvaders.ViewModels
         public bool IsEndlessTabSelected => string.Equals(_selectedTabKey, "endless", StringComparison.Ordinal);
         public bool IsUpdatesTabSelected => string.Equals(_selectedTabKey, "updates", StringComparison.Ordinal);
         public bool IsProfileTabSelected => string.Equals(_selectedTabKey, "profile", StringComparison.Ordinal);
+        public bool IsShopTabSelected => string.Equals(_selectedTabKey, "shop", StringComparison.Ordinal);
 
         public string SelectedUpdateChannelKey
         {
@@ -228,6 +231,7 @@ namespace SpaceInvaders.ViewModels
 
         public event Action RequestBack;
         public event Action RequestOpenTutorial;
+        public event Action RequestOpenShop;
         public event Action<int, ulong, WaveFormationType?> RequestLaunchEndlessWave;
         public event Action<EndlessDebugMode, int, int, ulong> RequestLaunchSectorDebug;
 
@@ -235,7 +239,8 @@ namespace SpaceInvaders.ViewModels
             App.GetService<ILocalizationService>(),
             App.GetService<IThemeService>(),
             App.GetService<IPlayerProfileService>(),
-            App.GetService<IOnlineLeaderboardService>())
+            App.GetService<IOnlineLeaderboardService>(),
+            App.GetService<IShopPreviewService>())
         {
         }
 
@@ -243,12 +248,14 @@ namespace SpaceInvaders.ViewModels
             ILocalizationService localization,
             IThemeService themeService = null,
             IPlayerProfileService profile = null,
-            IOnlineLeaderboardService onlineService = null)
+            IOnlineLeaderboardService onlineService = null,
+            IShopPreviewService shopPreview = null)
         {
             _localization = localization;
             _themeService = themeService;
             _profile = profile;
             _onlineService = onlineService;
+            _shopPreview = shopPreview ?? new ShopPreviewService();
             if (_localization != null)
             {
                 _localization.LanguageChanged += OnLanguageChanged;
@@ -257,6 +264,7 @@ namespace SpaceInvaders.ViewModels
             {
                 _themeService.ThemeChanged += OnThemeChanged;
             }
+            _shopPreview.StateChanged += NotifyShopPreviewChanged;
 
             BackCommand = new Command(() => RequestBack?.Invoke());
             OpenTutorialCommand = new Command(() => RequestOpenTutorial?.Invoke());
@@ -288,6 +296,10 @@ namespace SpaceInvaders.ViewModels
             {
                 _themeService.ThemeChanged -= OnThemeChanged;
             }
+            if (_shopPreview != null)
+            {
+                _shopPreview.StateChanged -= NotifyShopPreviewChanged;
+            }
         }
 
         // Обновляет видимость списка и локализованные подписи при возврате на экран
@@ -303,6 +315,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(IsDebugDisabled));
             NotifyChannelChanged();
             RefreshDevSettings();
+            NotifyShopPreviewChanged();
         }
 
         // Принудительно меняет позывной в режиме разработчика (в обход лимита) и синхронизирует с сетью
@@ -380,6 +393,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(MusicVolumeInfo));
             OnPropertyChanged(nameof(EndlessAiTierInfo));
             RefreshDevLocalization();
+            NotifyShopPreviewChanged();
         }
 
         private void RebuildTabs()
@@ -391,7 +405,8 @@ namespace SpaceInvaders.ViewModels
                 new SegmentedTabItem("tutorial", Loc("Debug_TabTutorial", "Обучение")),
                 new SegmentedTabItem("endless", Loc("Debug_TabWaves", "Волны")),
                 new SegmentedTabItem("updates", Loc("Debug_TabUpdates", "Обновления")),
-                new SegmentedTabItem("profile", Loc("Debug_TabProfile", "Профиль"))
+                new SegmentedTabItem("profile", Loc("Debug_TabProfile", "Профиль")),
+                new SegmentedTabItem("shop", Loc("Debug_TabShop", "Магазин"))
             };
 
             UpdateChannelTabs = new List<SegmentedTabItem>

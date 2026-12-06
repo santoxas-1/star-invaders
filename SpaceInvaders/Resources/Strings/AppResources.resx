@@ -1472,4 +1472,163 @@
   <data name="Dev_TeleportButton" xml:space="preserve">
     <value>DEV: ТЕЛЕПОРТ В СЕКТОР</value>
   </data>
+  <data name="Debug_TabShop" xml:space="preserve">
+    <value>Магазин</value>
+  </data>
+  <data name="Debug_SectionShop" xml:space="preserve">
+    <value>МАГАЗИН (МАКЕТ)</value>
+  </data>
+  <data name="Debug_ShopCardTitle" xml:space="preserve">
+    <value>Витрина космического магазина</value>
+  </data>
+  <data name="Debug_ShopCardNote" xml:space="preserve">
+    <value>Открывает экран магазина с независимым торговцем, сеткой 3×2 и окном осмотра. Все тестовые кнопки вынесены сюда.</value>
+  </data>
+  <data name="Debug_ShopOpenButton" xml:space="preserve">
+    <value>Открыть магазин</value>
+  </data>
+  <data name="Debug_ShopAddTokensButton" xml:space="preserve">
+    <value>+500 жетонов</value>
+  </data>
+  <data name="Debug_ShopResetButton" xml:space="preserve">
+    <value>Сбросить тест</value>
+  </data>
+  <data name="Debug_ShopTokensFormat" xml:space="preserve">
+    <value>Тестовый баланс: {0} энергожетонов</value>
+  </data>
+  <data name="Debug_ShopShipStatusFormat" xml:space="preserve">
+    <value>Состояние стенда: Корпус {0}% • Щит {1}%</value>
+  </data>
+  <data name="Debug_ShopSoldFormat" xml:space="preserve">
+    <value>Куплено на витрине: {0} / {1}</value>
+  </data>
+  <data name="Debug_ShopTokensAdded" xml:space="preserve">
+    <value>+500 энергожетонов добавлено на тестовый баланс.</value>
+  </data>
+  <data name="Debug_ShopResetDone" xml:space="preserve">
+    <value>Витрина, баланс и стенд корабля сброшены.</value>
+  </data>
+  <data name="Shop_StationTitle" xml:space="preserve">
+    <value>ОРБИТАЛЬНЫЙ ТОРГОВЕЦ</value>
+  </data>
+  <data name="Shop_StationSubtitle" xml:space="preserve">
+    <value>ТОРГОВЫЙ ПОСТ «ОРИОН-7»</value>
+  </data>
+  <data name="Shop_HullFormat" xml:space="preserve">
+    <value>Корпус {0}%</value>
+  </data>
+  <data name="Shop_ShieldFormat" xml:space="preserve">
+    <value>Щит {0}%</value>
+  </data>
+  <data name="Shop_LeaveButton" xml:space="preserve">
+    <value>ПОКИНУТЬ СТАНЦИЮ</value>
+  </data>
+  <data name="Shop_BadgeService" xml:space="preserve">
+    <value>УСЛУГА</value>
+  </data>
+  <data name="Shop_SoldStamp" xml:space="preserve">
+    <value>ПРОДАНО</value>
+  </data>
+  <data name="Shop_StackOwnedFormat" xml:space="preserve">
+    <value>Установлено: {0}/{1}</value>
+  </data>
+  <data name="Shop_StackUpgradeFormat" xml:space="preserve">
+    <value>Уровень {0}/{1} → {2}/{1}</value>
+  </data>
+  <data name="Shop_BuyNeedMoreFormat" xml:space="preserve">
+    <value>НЕ ХВАТАЕТ {0}</value>
+  </data>
+  <data name="Shop_BuyForFormat" xml:space="preserve">
+    <value>КУПИТЬ ЗА {0}</value>
+  </data>
+  <data name="Shop_Quote_Greeting" xml:space="preserve">
+    <value>«Стыковка прошла чисто. Выбирай модули и латай броню без спешки»</value>
+  </data>
+  <data name="Shop_Quote_AllSold" xml:space="preserve">
+    <value>«Полки пусты — удачного перелёта, пилот. Заглядывай ещё!»</value>
+  </data>
+  <data name="Shop_Quote_Purchased" xml:space="preserve">
+    <value>«Сделка честная. Уже монтирую на твой Стриж!»</value>
+  </data>
+  <data name="Shop_Quote_NotEnoughFormat" xml:space="preserve">
+    <value>«Не хватает {0} энергожетонов. Сперва сбей пару патрулей!»</value>
+  </data>
+  <data name="Shop_Quote_AlreadySold" xml:space="preserve">
+    <value>«Этот слот уже выкуплен. Посмотри другие товары на витрине»</value>
+  </data>
+  <data name="Shop_Quote_InspectLegend" xml:space="preserve">
+    <value>«Редчайший ствол с периферии — превращает Стриж в шквал плазмы»</value>
+  </data>
+  <data name="Shop_Quote_InspectService" xml:space="preserve">
+    <value>«Свежая энергия и нано-сварка. Восстановим корабль за секунды»</value>
+  </data>
+  <data name="Shop_Quote_InspectDefault" xml:space="preserve">
+    <value>«Хороший выбор для твоего курса. Сегодня на один слот скидка 30%»</value>
+  </data>
+  <data name="Shop_Rarity_Common" xml:space="preserve">
+    <value>ОБЫЧНЫЙ</value>
+  </data>
+  <data name="Shop_Rarity_Rare" xml:space="preserve">
+    <value>РЕДКИЙ</value>
+  </data>
+  <data name="Shop_Rarity_Legendary" xml:space="preserve">
+    <value>ЛЕГЕНДАРНЫЙ</value>
+  </data>
+  <data name="Shop_Rarity_Service" xml:space="preserve">
+    <value>СЕРВИС</value>
+  </data>
+  <data name="Shop_Item_FireRate_Title" xml:space="preserve">
+    <value>Ускоритель затвора</value>
+  </data>
+  <data name="Shop_Item_FireRate_Desc" xml:space="preserve">
+    <value>Ускоряет охлаждение стволов и повышает темп стрельбы на +12%.</value>
+  </data>
+  <data name="Shop_Item_HullPlating_Title" xml:space="preserve">
+    <value>Титановая плита</value>
+  </data>
+  <data name="Shop_Item_HullPlating_Desc" xml:space="preserve">
+    <value>Увеличивает максимальную прочность корпуса на +25 и сразу латает броню.</value>
+  </data>
+  <data name="Shop_Item_Thruster_Title" xml:space="preserve">
+    <value>Форсажное сопло</value>
+  </data>
+  <data name="Shop_Item_Thruster_Desc" xml:space="preserve">
+    <value>Повышает скорость маневров корабля на +10% и ускоряет отклик рулей.</value>
+  </data>
+  <data name="Shop_Item_ShieldCap_Title" xml:space="preserve">
+    <value>Конденсатор щита</value>
+  </data>
+  <data name="Shop_Item_ShieldCap_Desc" xml:space="preserve">
+    <value>Добавляет +20 к запасу энергощита и сокращает паузу перед его зарядкой.</value>
+  </data>
+  <data name="Shop_Item_Damage_Title" xml:space="preserve">
+    <value>Плазмо-ядро</value>
+  </data>
+  <data name="Shop_Item_Damage_Desc" xml:space="preserve">
+    <value>Повышает мощность каждого плазменного заряда на +15% до конца вылета.</value>
+  </data>
+  <data name="Shop_Item_ChainArc_Title" xml:space="preserve">
+    <value>Цепная дуга</value>
+  </data>
+  <data name="Shop_Item_ChainArc_Desc" xml:space="preserve">
+    <value>С шансом 25% выстрел пускает электрическую дугу по двум соседним врагам.</value>
+  </data>
+  <data name="Shop_Item_MultiBarrel_Title" xml:space="preserve">
+    <value>Раздвоитель ствола</value>
+  </data>
+  <data name="Shop_Item_MultiBarrel_Desc" xml:space="preserve">
+    <value>Добавляет +1 дополнительный снаряд к каждому залпу твоего оружия.</value>
+  </data>
+  <data name="Shop_Item_HullRepair_Title" xml:space="preserve">
+    <value>Ремонт корпуса</value>
+  </data>
+  <data name="Shop_Item_HullRepair_Desc" xml:space="preserve">
+    <value>Нано-роботы доков восстанавливают +35% прочности корпуса прямо на месте.</value>
+  </data>
+  <data name="Shop_Item_ShieldBoost_Title" xml:space="preserve">
+    <value>Зарядка щита</value>
+  </data>
+  <data name="Shop_Item_ShieldBoost_Desc" xml:space="preserve">
+    <value>Экстренная подпитка ядра заряжает энергощит корабля на +50%.</value>
+  </data>
 </root>

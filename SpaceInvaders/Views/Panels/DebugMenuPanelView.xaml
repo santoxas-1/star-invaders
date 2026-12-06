@@ -920,6 +920,94 @@
                 </StackLayout>
             </ScrollView>
 
+            <!-- Вкладка 5: Магазин (тестовый стенд витрины) -->
+            <ScrollView x:Name="TabShopScroll" IsVisible="False" VerticalScrollBarVisibility="Never" Padding="0,2,0,8">
+                <StackLayout Spacing="6">
+                    <Label Text="{Binding [Debug_SectionShop], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,2,0,4" />
+
+                    <Frame Style="{StaticResource CardFrameStyle}" Padding="16,14">
+                        <StackLayout Spacing="12">
+                            <Label Text="{Binding [Debug_ShopCardTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   FontSize="15.5"
+                                   FontAttributes="Bold" />
+
+                            <Label Text="{Binding [Debug_ShopCardNote], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   FontSize="12.5"
+                                   LineBreakMode="WordWrap" />
+
+                            <Frame Padding="12,10"
+                                   CornerRadius="11"
+                                   HasShadow="False"
+                                   BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                                   BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}">
+                                <StackLayout Spacing="4">
+                                    <Label Text="{Binding ShopPreviewTokensText}"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightGoldTextColor}, Dark={StaticResource DarkGoldTextColor}}"
+                                           FontSize="13.5"
+                                           FontAttributes="Bold" />
+                                    <Label Text="{Binding ShopPreviewHullShieldText}"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                           FontSize="12.5"
+                                           FontAttributes="Bold" />
+                                    <Label Text="{Binding ShopPreviewSoldText}"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                           FontSize="12" />
+                                </StackLayout>
+                            </Frame>
+
+                            <controls:GlassButton Text="{Binding [Debug_ShopOpenButton], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                                  Command="{Binding OpenShopCommand}"
+                                                  FillColor="#282DD4BF"
+                                                  BorderColor="#995EEAD4"
+                                                  TextColor="#F0FDFA"
+                                                  MinimumHeightRequest="48"
+                                                  MinHeight="48"
+                                                  FontSize="14.5"
+                                                  CharacterSpacing="1.0" />
+
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Frame Grid.Column="0"
+                                       Style="{StaticResource CardFrameStyle}"
+                                       Padding="10,11"
+                                       controls:TapAnimation.Command="{Binding AddShopTokensCommand}">
+                                    <Label Text="{Binding [Debug_ShopAddTokensButton], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12.5"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightGoldTextColor}, Dark={StaticResource DarkGoldTextColor}}"
+                                           InputTransparent="True" />
+                                </Frame>
+
+                                <Frame Grid.Column="1"
+                                       Style="{StaticResource CardFrameStyle}"
+                                       Padding="10,11"
+                                       controls:TapAnimation.Command="{Binding ResetShopTestCommand}">
+                                    <Label Text="{Binding [Debug_ShopResetButton], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                           FontSize="12.5"
+                                           FontAttributes="Bold"
+                                           HorizontalTextAlignment="Center"
+                                           VerticalTextAlignment="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                           InputTransparent="True" />
+                                </Frame>
+                            </Grid>
+
+                            <Label IsVisible="{Binding HasShopStatusMessage}"
+                                   Text="{Binding ShopStatusMessage}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   LineBreakMode="WordWrap" />
+                        </StackLayout>
+                    </Frame>
+                </StackLayout>
+            </ScrollView>
+
         </Grid>
 
         <controls:GlassButton Grid.Row="3"

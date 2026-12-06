@@ -1472,4 +1472,163 @@ Your personal scores are saved in My Records.</value>
   <data name="Dev_TeleportButton" xml:space="preserve">
     <value>DEV: TELEPORT TO SECTOR</value>
   </data>
+  <data name="Debug_TabShop" xml:space="preserve">
+    <value>Shop</value>
+  </data>
+  <data name="Debug_SectionShop" xml:space="preserve">
+    <value>SHOP (PROTOTYPE)</value>
+  </data>
+  <data name="Debug_ShopCardTitle" xml:space="preserve">
+    <value>Orbital Shop Showcase</value>
+  </data>
+  <data name="Debug_ShopCardNote" xml:space="preserve">
+    <value>Opens the shop screen with an independent broker, 3×2 grid, and item inspector. All test controls live here.</value>
+  </data>
+  <data name="Debug_ShopOpenButton" xml:space="preserve">
+    <value>Open Shop</value>
+  </data>
+  <data name="Debug_ShopAddTokensButton" xml:space="preserve">
+    <value>+500 tokens</value>
+  </data>
+  <data name="Debug_ShopResetButton" xml:space="preserve">
+    <value>Reset test</value>
+  </data>
+  <data name="Debug_ShopTokensFormat" xml:space="preserve">
+    <value>Test balance: {0} energy tokens</value>
+  </data>
+  <data name="Debug_ShopShipStatusFormat" xml:space="preserve">
+    <value>Test ship: Hull {0}% • Shield {1}%</value>
+  </data>
+  <data name="Debug_ShopSoldFormat" xml:space="preserve">
+    <value>Purchased on shelf: {0} / {1}</value>
+  </data>
+  <data name="Debug_ShopTokensAdded" xml:space="preserve">
+    <value>+500 energy tokens added to test balance.</value>
+  </data>
+  <data name="Debug_ShopResetDone" xml:space="preserve">
+    <value>Showcase, balance, and test ship condition reset.</value>
+  </data>
+  <data name="Shop_StationTitle" xml:space="preserve">
+    <value>ORBITAL BROKER</value>
+  </data>
+  <data name="Shop_StationSubtitle" xml:space="preserve">
+    <value>TRADING POST "ORION-7"</value>
+  </data>
+  <data name="Shop_HullFormat" xml:space="preserve">
+    <value>Hull {0}%</value>
+  </data>
+  <data name="Shop_ShieldFormat" xml:space="preserve">
+    <value>Shield {0}%</value>
+  </data>
+  <data name="Shop_LeaveButton" xml:space="preserve">
+    <value>UNDOCK STATION</value>
+  </data>
+  <data name="Shop_BadgeService" xml:space="preserve">
+    <value>SERVICE</value>
+  </data>
+  <data name="Shop_SoldStamp" xml:space="preserve">
+    <value>SOLD</value>
+  </data>
+  <data name="Shop_StackOwnedFormat" xml:space="preserve">
+    <value>Installed: {0}/{1}</value>
+  </data>
+  <data name="Shop_StackUpgradeFormat" xml:space="preserve">
+    <value>Level {0}/{1} → {2}/{1}</value>
+  </data>
+  <data name="Shop_BuyNeedMoreFormat" xml:space="preserve">
+    <value>NEED {0} MORE</value>
+  </data>
+  <data name="Shop_BuyForFormat" xml:space="preserve">
+    <value>BUY FOR {0}</value>
+  </data>
+  <data name="Shop_Quote_Greeting" xml:space="preserve">
+    <value>"Clean docking, pilot. Browse modules and patch up your hull at your pace."</value>
+  </data>
+  <data name="Shop_Quote_AllSold" xml:space="preserve">
+    <value>"Shelves are cleared — fly safe out there, pilot. Come back anytime!"</value>
+  </data>
+  <data name="Shop_Quote_Purchased" xml:space="preserve">
+    <value>"Fair trade. Mounting that onto your Swift right away!"</value>
+  </data>
+  <data name="Shop_Quote_NotEnoughFormat" xml:space="preserve">
+    <value>"Short by {0} energy tokens. Take down a few patrols first!"</value>
+  </data>
+  <data name="Shop_Quote_AlreadySold" xml:space="preserve">
+    <value>"That slot is already bought out. Check the rest of my stock."</value>
+  </data>
+  <data name="Shop_Quote_InspectLegend" xml:space="preserve">
+    <value>"Rare frontier hardware — turns your Swift into a plasma storm."</value>
+  </data>
+  <data name="Shop_Quote_InspectService" xml:space="preserve">
+    <value>"Fresh power cells and nano-welding. Your ship will be ready in seconds."</value>
+  </data>
+  <data name="Shop_Quote_InspectDefault" xml:space="preserve">
+    <value>"Solid pick for your route. Today one slot is 30% off."</value>
+  </data>
+  <data name="Shop_Rarity_Common" xml:space="preserve">
+    <value>COMMON</value>
+  </data>
+  <data name="Shop_Rarity_Rare" xml:space="preserve">
+    <value>RARE</value>
+  </data>
+  <data name="Shop_Rarity_Legendary" xml:space="preserve">
+    <value>LEGENDARY</value>
+  </data>
+  <data name="Shop_Rarity_Service" xml:space="preserve">
+    <value>SERVICE</value>
+  </data>
+  <data name="Shop_Item_FireRate_Title" xml:space="preserve">
+    <value>Breech Accelerator</value>
+  </data>
+  <data name="Shop_Item_FireRate_Desc" xml:space="preserve">
+    <value>Cools weapon barrels faster and boosts fire rate by +12%.</value>
+  </data>
+  <data name="Shop_Item_HullPlating_Title" xml:space="preserve">
+    <value>Titanium Plating</value>
+  </data>
+  <data name="Shop_Item_HullPlating_Desc" xml:space="preserve">
+    <value>Increases max hull integrity by +25 and immediately patches armor.</value>
+  </data>
+  <data name="Shop_Item_Thruster_Title" xml:space="preserve">
+    <value>Afterburner Nozzle</value>
+  </data>
+  <data name="Shop_Item_Thruster_Desc" xml:space="preserve">
+    <value>Boosts ship maneuver speed by +10% and sharpens thruster response.</value>
+  </data>
+  <data name="Shop_Item_ShieldCap_Title" xml:space="preserve">
+    <value>Shield Capacitor</value>
+  </data>
+  <data name="Shop_Item_ShieldCap_Desc" xml:space="preserve">
+    <value>Adds +20 max shield capacity and shortens shield recharge delay.</value>
+  </data>
+  <data name="Shop_Item_Damage_Title" xml:space="preserve">
+    <value>Plasma Core</value>
+  </data>
+  <data name="Shop_Item_Damage_Desc" xml:space="preserve">
+    <value>Raises the power of every plasma shot by +15% for the rest of the run.</value>
+  </data>
+  <data name="Shop_Item_ChainArc_Title" xml:space="preserve">
+    <value>Chain Arc</value>
+  </data>
+  <data name="Shop_Item_ChainArc_Desc" xml:space="preserve">
+    <value>25% chance on hit to arc lightning across two nearby enemies.</value>
+  </data>
+  <data name="Shop_Item_MultiBarrel_Title" xml:space="preserve">
+    <value>Barrel Splitter</value>
+  </data>
+  <data name="Shop_Item_MultiBarrel_Desc" xml:space="preserve">
+    <value>Adds +1 extra projectile to every salvo of your primary weapon.</value>
+  </data>
+  <data name="Shop_Item_HullRepair_Title" xml:space="preserve">
+    <value>Hull Repair</value>
+  </data>
+  <data name="Shop_Item_HullRepair_Desc" xml:space="preserve">
+    <value>Dockyard nanobots restore +35% hull integrity on the spot.</value>
+  </data>
+  <data name="Shop_Item_ShieldBoost_Title" xml:space="preserve">
+    <value>Shield Overcharge</value>
+  </data>
+  <data name="Shop_Item_ShieldBoost_Desc" xml:space="preserve">
+    <value>Emergency core feed recharges your energy shield by +50%.</value>
+  </data>
 </root>
