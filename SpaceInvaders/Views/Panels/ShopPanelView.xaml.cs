@@ -84,7 +84,7 @@ namespace SpaceInvaders.Views.Panels
 
         private void HandleOfferSelected()
         {
-            ClickSounds.Play(ClickSoundKind.Select);
+            ClickSounds.Play(ClickSoundKind.Tap);
             PerformHaptic(HapticFeedbackType.Click);
         }
 
