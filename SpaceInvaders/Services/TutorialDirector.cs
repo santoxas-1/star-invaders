@@ -36,7 +36,8 @@ namespace SpaceInvaders.Services
 
         public BattleWorld World { get; } = new BattleWorld();
         public ArcadeWaveDirector ArcadeDirector { get; } = new ArcadeWaveDirector();
-        public SectorExpeditionDirector Expedition { get; } = new SectorExpeditionDirector();
+        public SectorExpeditionDirector Expedition { get; }
+        public RunWallet Wallet { get; }
 
         public bool IsTutorial { get; private set; }
         public TutorialStage Stage { get; private set; }
@@ -92,11 +93,14 @@ namespace SpaceInvaders.Services
         public event Action OnTutorialCompleted;
         public event Action OnPlayerDestroyed;
 
-        public TutorialDirector()
+        public TutorialDirector(RunWallet wallet = null)
         {
+            Wallet = wallet ?? new RunWallet();
+            Expedition = new SectorExpeditionDirector(Wallet);
             World.OnPlayerDestroyed += () => OnPlayerDestroyed?.Invoke();
             World.OnDiverTelegraphing += HandleDiverTelegraphing;
             World.OnPlayerHullDamaged += () => Expedition.NotifyHullDamaged();
+            World.OnLootCollected += amount => Wallet.Add(amount);
         }
 
         public TutorialBossEnemy ActiveBoss => _bossCoordinator.GetActiveBoss(World);
@@ -109,8 +113,10 @@ namespace SpaceInvaders.Services
             IsTutorial = isTutorial;
             World.Clear();
             World.IsEndlessAiEnabled = !isTutorial;
+            World.IsLootEnabled = !isTutorial;
             World.CurrentWaveNumber = 0;
             ArcadeDirector.Reset();
+            Wallet.ResetForNewRun();
 
             CurrentDialogKey = string.Empty;
             DialogVisibleTimer = 0;

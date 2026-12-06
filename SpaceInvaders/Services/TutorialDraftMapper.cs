@@ -90,7 +90,11 @@ namespace SpaceInvaders.Services
                     WeaponsFried = player.WeaponsFried,
                     ShieldsFried = player.ShieldsFried
                 },
-                Expedition = director.Expedition.ExportDraftDto()
+                Expedition = director.Expedition.ExportDraftDto(),
+                RunTokens = director.Wallet.Tokens,
+                RunTokensEarned = director.Wallet.TotalEarned,
+                RunTokensSpent = director.Wallet.TotalSpent,
+                WaveDroppedAnyLoot = director.World.WaveDroppedAnyLoot
             };
 
             for (int i = 0; i < director.World.Enemies.Count; i++)
@@ -129,6 +133,9 @@ namespace SpaceInvaders.Services
             world.Clear();
             world.RestoreScore(payload.Score);
             world.IsEndlessAiEnabled = !payload.IsTutorial;
+            world.IsLootEnabled = !payload.IsTutorial;
+            world.WaveDroppedAnyLoot = payload.WaveDroppedAnyLoot;
+            director.Wallet.RestoreState(payload.RunTokens, payload.RunTokensEarned, payload.RunTokensSpent);
 
             if (payload.HasRngState)
             {

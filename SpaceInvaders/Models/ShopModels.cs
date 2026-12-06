@@ -26,7 +26,8 @@ namespace SpaceInvaders.Models
         HullRepairService = 9,
         LevelArrow = 10,
         Lock = 11,
-        CloseCross = 12
+        CloseCross = 12,
+        MagnetModule = 13
     }
 
     // Настроение независимого торговца для живой реплики в шапке и шторке магазина

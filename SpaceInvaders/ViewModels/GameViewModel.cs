@@ -55,6 +55,8 @@ namespace SpaceInvaders.ViewModels
         private readonly ScoreHudAnimator _scoreHud = new ScoreHudAnimator();
         private readonly FrameLoop _loop;
         private readonly ShipProfileBalance _activeShipProfile;
+        private readonly RunWallet _wallet;
+        private readonly IShopPreviewService _shopService;
 
         public Player Player { get; }
         public GameRenderer Renderer { get; }
@@ -69,6 +71,7 @@ namespace SpaceInvaders.ViewModels
         public event Action RequestGoToMainMenu;
         public event Action RequestOpenSettings;
         public event Action RequestOpenDebugMenu;
+        public event Action RequestOpenStationShop;
         public event Action<int, int, bool> RequestOpenResults;
 
         private bool _isPaused;
@@ -80,6 +83,9 @@ namespace SpaceInvaders.ViewModels
         private bool _pendingTutorialCompletedModal;
         private bool _isMapLegendVisible;
         private bool _isBuffListVisible;
+        private bool _isStationShopVisible;
+        private int _pendingStationShopNodeId;
+        private double _pendingStationShopTimer;
         private bool _showMapFirstTimeHint;
         private double _mapFirstTimeHintTimer;
         private bool _showSectorToast;
@@ -196,6 +202,15 @@ namespace SpaceInvaders.ViewModels
         public double TopHudOpacity => ShowPauseButton ? 1.0 : 0.42;
 
         public string ScoreText => _scoreHud.ScoreText;
+        public string TokensText => Director.Wallet.Tokens.ToString();
+        public bool ShowMapTokensBadge => IsMapScreenVisible;
+        public bool ShowGameOverTokensSummary => !IsTutorial && IsGameOver;
+        public string GameOverTokensLabel => Loc("Results_TokensLabel", "Жетоны за забег");
+        public string GameOverTokensSummaryText => string.Format(
+            CurrentCulture,
+            Loc("Results_TokensSummaryFormat", "Собрано {0} · Потрачено {1}"),
+            Director.Wallet.TotalEarned,
+            Director.Wallet.TotalSpent);
 
         public bool ShowDialogBar =>
             _dialog.IsVisible && !_isPaused && !_isCountingDown && !_isGameOver && !_isTutorialCompletedModal && !IsMapScreenVisible && !IsAnyExpeditionModalOpen;
@@ -208,13 +223,28 @@ namespace SpaceInvaders.ViewModels
         public bool IsMapInteractive =>
             IsExpeditionActive &&
             Director.Expedition.Phase == ExpeditionPhase.SectorMap &&
-            !_isPaused && !_isCountingDown && !_isGameOver && !_isMapLegendVisible && !_isBuffListVisible;
+            !_isPaused && !_isCountingDown && !_isGameOver && !_isMapLegendVisible && !_isBuffListVisible && !_isStationShopVisible;
         public bool IsBuffChoiceVisible =>
             IsExpeditionActive && !_isGameOver && !_isPaused && Director.Expedition.Phase == ExpeditionPhase.BuffChoiceOverlay;
         public bool IsRespiteVisible =>
             IsExpeditionActive && !_isGameOver && !_isPaused && Director.Expedition.Phase == ExpeditionPhase.RespiteOverlay;
         public bool IsBossExtractVisible =>
             IsExpeditionActive && !_isGameOver && !_isPaused && Director.Expedition.Phase == ExpeditionPhase.BossExtractOverlay;
+        public bool IsStationShopVisible
+        {
+            get => _isStationShopVisible;
+            private set
+            {
+                if (SetProperty(ref _isStationShopVisible, value))
+                {
+                    NotifyTopHudProperties();
+                    OnPropertyChanged(nameof(IsMapInteractive));
+                    OnPropertyChanged(nameof(IsAnyExpeditionModalOpen));
+                    OnPropertyChanged(nameof(ShowMapFirstTimeHint));
+                    OnPropertyChanged(nameof(ShowReturnToShipButton));
+                }
+            }
+        }
         public bool IsMapLegendVisible
         {
             get => _isMapLegendVisible;
@@ -250,7 +280,7 @@ namespace SpaceInvaders.ViewModels
             }
         }
         public bool IsAnyExpeditionModalOpen =>
-            IsBuffChoiceVisible || IsRespiteVisible || IsBossExtractVisible || IsMapLegendVisible || IsBuffListVisible;
+            IsBuffChoiceVisible || IsRespiteVisible || IsBossExtractVisible || IsMapLegendVisible || IsBuffListVisible || IsStationShopVisible;
         public bool ShowPauseBuffsButton => IsExpeditionActive && !_isGameOver;
 
         public bool ShowSectorToast => _showSectorToast && !IsPaused && !IsGameOver && !IsMapScreenVisible && !IsAnyExpeditionModalOpen;
@@ -541,7 +571,9 @@ namespace SpaceInvaders.ViewModels
                 App.GetService<IScoreService>(),
                 App.GetService<IKeyboardService>(),
                 App.GetService<IDatabaseService>(),
-                App.GetService<IOnlineLeaderboardService>())
+                App.GetService<IOnlineLeaderboardService>(),
+                App.GetService<RunWallet>(),
+                App.GetService<IShopPreviewService>())
         {
         }
 
@@ -551,13 +583,17 @@ namespace SpaceInvaders.ViewModels
             IScoreService scoreService,
             IKeyboardService keyboardService,
             IDatabaseService databaseService = null,
-            IOnlineLeaderboardService onlineLeaderboard = null)
+            IOnlineLeaderboardService onlineLeaderboard = null,
+            RunWallet wallet = null,
+            IShopPreviewService shopService = null)
         {
             IsTutorial = isTutorial;
             _scoreService = scoreService;
             _keyboard = keyboardService;
             _database = databaseService;
             _onlineLeaderboard = onlineLeaderboard;
+            _wallet = wallet ?? new RunWallet();
+            _shopService = shopService;
             _loop = new FrameLoop(OnFrameTick);
             _loc.PropertyChanged += OnLocalizationChanged;
             Title = _loc["Menu_NewGame"];
@@ -575,10 +611,12 @@ namespace SpaceInvaders.ViewModels
 
             Renderer = new GameRenderer(profile.Sprite);
 
-            Director = new TutorialDirector();
+            Director = new TutorialDirector(_wallet);
             Director.OnDialogChanged += HandleDialogChanged;
             Director.OnTutorialCompleted += HandleTutorialCompleted;
             Director.OnPlayerDestroyed += HandlePlayerDestroyed;
+            Director.World.OnLootCollected += HandleLootCollected;
+            _wallet.Changed += HandleWalletChanged;
 
             Director.Expedition.OnZoneThemeChanged += HandleZoneThemeChanged;
             Director.Expedition.OnRequestStartDeparture += HandleRequestStartDeparture;
@@ -587,8 +625,14 @@ namespace SpaceInvaders.ViewModels
             Director.Expedition.OnSectorCleared += HandleSectorCleared;
             Director.Expedition.OnRunExtracted += HandleRunExtracted;
             Director.Expedition.OnStateChanged += HandleExpeditionStateChanged;
+            Director.Expedition.OnRequestOpenStationShop += HandleRequestOpenStationShop;
             MapController.SelectionChanged += HandleMapSelectionChanged;
             MapController.ScrollChanged += HandleMapScrollChanged;
+
+            if (!isTutorial)
+            {
+                _shopService?.AttachRunContext(Director.Expedition, Player, Director.World, _flight);
+            }
 
             PauseCommand = new Command(OnPausePressed);
             ResumeCommand = new Command(OnResumePressed);
@@ -601,6 +645,10 @@ namespace SpaceInvaders.ViewModels
             {
                 _loc.PropertyChanged -= OnLocalizationChanged;
                 StopGameLoop();
+                if (!IsTutorial)
+                {
+                    _shopService?.DetachRunContext();
+                }
                 RequestGoToMainMenu?.Invoke();
             });
             RetryCommand = new Command(OnRetryPressed);
@@ -723,6 +771,9 @@ namespace SpaceInvaders.ViewModels
             _isRunExtracted = false;
             _isMapLegendVisible = false;
             _isBuffListVisible = false;
+            _isStationShopVisible = false;
+            _pendingStationShopNodeId = 0;
+            _pendingStationShopTimer = 0;
             _showSectorToast = false;
             _showMapFirstTimeHint = false;
             _wasInMapPhase = false;
@@ -949,6 +1000,12 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(PauseBuffsText));
             OnPropertyChanged(nameof(GameOverTitle));
             OnPropertyChanged(nameof(GameOverTitleColorHex));
+            OnPropertyChanged(nameof(TokensText));
+            OnPropertyChanged(nameof(ShowMapTokensBadge));
+            OnPropertyChanged(nameof(ShowGameOverTokensSummary));
+            OnPropertyChanged(nameof(GameOverTokensLabel));
+            OnPropertyChanged(nameof(GameOverTokensSummaryText));
+            OnPropertyChanged(nameof(IsStationShopVisible));
             NotifyTopHudProperties();
             NotifySelectedNodeProperties();
             UpdateReturnToShipVisibility();
@@ -1034,6 +1091,10 @@ namespace SpaceInvaders.ViewModels
             {
                 parts.Add(string.Format(Loc("Toast_CleanHullFormat", "Чистый корпус: +{0} очков"), summary.CleanHullBonusScore));
             }
+            if (summary.TokensEarned > 0)
+            {
+                parts.Add(string.Format(Loc("Toast_TokensEarnedFormat", "+{0} жетонов"), summary.TokensEarned));
+            }
             if (summary.HullHealPercent > 0)
             {
                 parts.Add(string.Format(Loc("Toast_HullRepairFormat", "Ремонт корпуса: +{0}%"), summary.HullHealPercent));
@@ -1048,6 +1109,44 @@ namespace SpaceInvaders.ViewModels
             _sectorToastTimer = 2.6;
             OnPropertyChanged(nameof(SectorToastText));
             OnPropertyChanged(nameof(ShowSectorToast));
+        }
+
+        private void HandleLootCollected(int amount)
+        {
+            Renderer.NotifyTokenPickup();
+            ClickSounds.Play(ClickSoundKind.Select);
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        private void HandleWalletChanged()
+        {
+            OnPropertyChanged(nameof(TokensText));
+            OnPropertyChanged(nameof(GameOverTokensSummaryText));
+            RequestInvalidateSurface?.Invoke();
+        }
+
+        private void HandleRequestOpenStationShop(int nodeId)
+        {
+            _pendingStationShopNodeId = (Director.Expedition.LoopIndex * 1000) + Math.Max(1, nodeId);
+            _pendingStationShopTimer = 0.22;
+        }
+
+        public void OpenStationShopImmediate(int stationVisitKey)
+        {
+            if (_disposed || IsTutorial || _isGameOver) return;
+            _pendingStationShopNodeId = 0;
+            _pendingStationShopTimer = 0;
+            _shopService?.PrepareStationVisit(stationVisitKey, Director.Expedition.MapSeed);
+            IsStationShopVisible = true;
+            RequestOpenStationShop?.Invoke();
+        }
+
+        public void CloseStationShop()
+        {
+            if (!_isStationShopVisible) return;
+            IsStationShopVisible = false;
+            NotifyExpeditionProperties();
+            RequestInvalidateSurface?.Invoke();
         }
 
         private void HandleExpeditionStateChanged()
@@ -1071,6 +1170,9 @@ namespace SpaceInvaders.ViewModels
             _input.ResetOnScreenControls();
             _isMapLegendVisible = false;
             _isBuffListVisible = false;
+            _isStationShopVisible = false;
+            _pendingStationShopNodeId = 0;
+            _pendingStationShopTimer = 0;
             _showSectorToast = false;
             SyncScoreImmediate();
             _lastRunIsNewRecord = false;
@@ -1125,6 +1227,9 @@ namespace SpaceInvaders.ViewModels
             _isRunExtracted = false;
             _isMapLegendVisible = false;
             _isBuffListVisible = false;
+            _isStationShopVisible = false;
+            _pendingStationShopNodeId = 0;
+            _pendingStationShopTimer = 0;
             _showSectorToast = false;
             SyncScoreImmediate();
             _lastRunIsNewRecord = false;
@@ -1203,6 +1308,10 @@ namespace SpaceInvaders.ViewModels
             ResetUiStateForLaunch(startedFromDebug: false);
 
             Director.Reset(Player, IsTutorial);
+            if (!IsTutorial)
+            {
+                _shopService?.AttachRunContext(Director.Expedition, Player, Director.World, _flight);
+            }
             ApplyDevShipSettings(live: false);
             if (!IsTutorial && Director.Expedition.IsActive)
             {
@@ -1294,6 +1403,9 @@ namespace SpaceInvaders.ViewModels
             _isRunExtracted = false;
             _isMapLegendVisible = false;
             _isBuffListVisible = false;
+            _isStationShopVisible = false;
+            _pendingStationShopNodeId = 0;
+            _pendingStationShopTimer = 0;
             _showSectorToast = false;
             _sectorToastTimer = 0;
             _showMapFirstTimeHint = false;
@@ -1399,7 +1511,7 @@ namespace SpaceInvaders.ViewModels
                 world.PlayerBulletHeight = profile.BulletHeight;
             }
 
-            Director.Expedition.SetPlayerBaseline(maxHp, maxShield, speed, Player.ShieldRegenDelay);
+            Director.Expedition.SetPlayerBaseline(maxHp, maxShield, speed, Player.ShieldRegenDelay, Player.ShieldRegenRate);
             int[] stacks = new int[RunBuffInventory.BuffTypeCount];
             if (active)
             {
@@ -1595,7 +1707,16 @@ namespace SpaceInvaders.ViewModels
 
                 if (phase == ExpeditionPhase.SectorMap || phase == ExpeditionPhase.WarpPulseToSector)
                 {
-                    if (_showMapFirstTimeHint && !IsPaused && !_isMapLegendVisible && !_isBuffListVisible)
+                    if (_pendingStationShopNodeId > 0 && phase == ExpeditionPhase.SectorMap && !_isStationShopVisible)
+                    {
+                        _pendingStationShopTimer -= dt;
+                        if (_pendingStationShopTimer <= 0)
+                        {
+                            OpenStationShopImmediate(_pendingStationShopNodeId);
+                        }
+                    }
+
+                    if (_showMapFirstTimeHint && !IsPaused && !_isMapLegendVisible && !_isBuffListVisible && !_isStationShopVisible)
                     {
                         _mapFirstTimeHintTimer -= dt;
                         if (_mapFirstTimeHintTimer <= 0)
@@ -1784,6 +1905,8 @@ namespace SpaceInvaders.ViewModels
             Director.OnDialogChanged -= HandleDialogChanged;
             Director.OnTutorialCompleted -= HandleTutorialCompleted;
             Director.OnPlayerDestroyed -= HandlePlayerDestroyed;
+            Director.World.OnLootCollected -= HandleLootCollected;
+            _wallet.Changed -= HandleWalletChanged;
             Director.Expedition.OnZoneThemeChanged -= HandleZoneThemeChanged;
             Director.Expedition.OnRequestStartDeparture -= HandleRequestStartDeparture;
             Director.Expedition.OnRequestWarpPulse -= HandleRequestWarpPulse;
@@ -1791,8 +1914,13 @@ namespace SpaceInvaders.ViewModels
             Director.Expedition.OnSectorCleared -= HandleSectorCleared;
             Director.Expedition.OnRunExtracted -= HandleRunExtracted;
             Director.Expedition.OnStateChanged -= HandleExpeditionStateChanged;
+            Director.Expedition.OnRequestOpenStationShop -= HandleRequestOpenStationShop;
             MapController.SelectionChanged -= HandleMapSelectionChanged;
             MapController.ScrollChanged -= HandleMapScrollChanged;
+            if (!IsTutorial)
+            {
+                _shopService?.DetachRunContext();
+            }
             Renderer.Dispose();
         }
 

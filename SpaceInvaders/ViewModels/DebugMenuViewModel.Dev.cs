@@ -129,11 +129,11 @@ namespace SpaceInvaders.ViewModels
         private string _shopStatusMessage = string.Empty;
 
         public string ShopPreviewTokensText => string.Format(
-            Loc("Debug_ShopTokensFormat", "Тестовый баланс: {0} энергожетонов"),
+            Loc("Debug_ShopTokensFormat", "Кошелёк забега: {0} жетонов"),
             _shopPreview?.Tokens ?? 0);
 
         public string ShopPreviewHullShieldText => string.Format(
-            Loc("Debug_ShopShipStatusFormat", "Состояние стенда: Корпус {0}/{1} • Щит {2}"),
+            Loc("Debug_ShopShipStatusFormat", "Состояние корабля: Корпус {0}/{1} • Щит {2}"),
             _shopPreview?.Hull ?? 0,
             _shopPreview?.MaxHull ?? 0,
             _shopPreview?.MaxShield ?? 0);
@@ -557,7 +557,7 @@ namespace SpaceInvaders.ViewModels
         {
             if (!DebugSettings.Enabled || _shopPreview == null) return;
             _shopPreview.AddTokens(500);
-            ShopStatusMessage = Loc("Debug_ShopTokensAdded", "+500 энергожетонов добавлено на тестовый баланс.");
+            ShopStatusMessage = Loc("Debug_ShopTokensAdded", "+500 жетонов добавлено в кошелёк забега.");
         }
 
         private void ResetShopTest()

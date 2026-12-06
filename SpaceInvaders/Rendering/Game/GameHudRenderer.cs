@@ -29,6 +29,8 @@ namespace SpaceInvaders.Rendering.Game
         private int _cachedCapsuleDistance = -1;
         private string _cachedCapsuleCulture;
         private string _cachedCapsuleTitle = string.Empty;
+        private int _cachedTokensValue = -1;
+        private string _cachedTokensText = "0";
 
         public void DrawSideVitalBars(SKCanvas canvas, Player player, TutorialDirector director, RenderPalette palette, float animTime)
         {
@@ -67,7 +69,7 @@ namespace SpaceInvaders.Rendering.Game
             const float barW = 216f;
             const float barH = 10f;
             float x = ((float)GameConfig.VirtualWidth - barW) * 0.5f;
-            const float y = 26f;
+            float y = director.IsTutorial ? 26f : 48f;
 
             string bossTitle = LocalizationResourceManager.Instance["Tut_Boss_Name"];
             palette.TextPaint.Color = new SKColor(240, 246, 252, 225);
@@ -226,6 +228,74 @@ namespace SpaceInvaders.Rendering.Game
                 palette.StrokePaint.StrokeWidth = 1.4f;
                 canvas.DrawLine(jumpX - 2.6f, dotY + 1.5f, jumpX, dotY - 1.8f, palette.StrokePaint);
                 canvas.DrawLine(jumpX, dotY - 1.8f, jumpX + 2.6f, dotY + 1.5f, palette.StrokePaint);
+            }
+        }
+
+        // Компактный счётчик жетонов справа от кнопки паузы (только вне обучения и карты)
+        public void DrawTokenCounter(SKCanvas canvas, TutorialDirector director, int tokens, float pickupPulse, RenderPalette palette)
+        {
+            if (canvas == null || director == null || director.IsTutorial)
+            {
+                return;
+            }
+
+            if (tokens != _cachedTokensValue)
+            {
+                _cachedTokensValue = tokens;
+                _cachedTokensText = tokens.ToString();
+            }
+
+            const float x = 60f;
+            const float y = 13f;
+            const float boxH = 26f;
+            float boxW = Math.Max(48f, 24f + _cachedTokensText.Length * 6.8f);
+            float cx = x + boxW * 0.5f;
+            float cy = y + boxH * 0.5f;
+
+            bool scaled = pickupPulse > 0.01f;
+            if (scaled)
+            {
+                float s = 1f + 0.11f * pickupPulse;
+                canvas.Save();
+                canvas.Scale(s, s, cx, cy);
+            }
+
+            palette.FxPaint.Color = new SKColor(14, 22, 38, 182);
+            canvas.DrawRoundRect(x, y, boxW, boxH, 9f, 9f, palette.FxPaint);
+
+            palette.StrokePaint.Color = new SKColor(245, 183, 0, scaled ? (byte)230 : (byte)145);
+            palette.StrokePaint.StrokeWidth = 1.0f;
+            canvas.DrawRoundRect(x, y, boxW, boxH, 9f, 9f, palette.StrokePaint);
+
+            // Мини-иконка жетона
+            float iconCx = x + 11.5f;
+            float iconCy = cy;
+            const float rx = 4.2f;
+            const float ry = 5.0f;
+            var path = palette.ShapePath;
+            path.Reset();
+            path.MoveTo(iconCx, iconCy - ry);
+            path.LineTo(iconCx + rx, iconCy - ry * 0.48f);
+            path.LineTo(iconCx + rx, iconCy + ry * 0.48f);
+            path.LineTo(iconCx, iconCy + ry);
+            path.LineTo(iconCx - rx, iconCy + ry * 0.48f);
+            path.LineTo(iconCx - rx, iconCy - ry * 0.48f);
+            path.Close();
+
+            palette.FxPaint.Color = new SKColor(245, 183, 0, 72);
+            canvas.DrawPath(path, palette.FxPaint);
+            palette.StrokePaint.Color = new SKColor(253, 224, 71, 245);
+            palette.StrokePaint.StrokeWidth = 1.2f;
+            canvas.DrawPath(path, palette.StrokePaint);
+
+            palette.TextPaint.TextSize = 11.2f;
+            palette.TextPaint.Color = new SKColor(254, 240, 138, 245);
+            float textCenterX = x + 20f + (boxW - 23f) * 0.5f;
+            canvas.DrawText(_cachedTokensText, textCenterX, y + 17.2f, palette.TextPaint);
+
+            if (scaled)
+            {
+                canvas.Restore();
             }
         }
 

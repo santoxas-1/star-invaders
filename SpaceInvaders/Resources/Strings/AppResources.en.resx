@@ -1494,16 +1494,16 @@ Your personal scores are saved in My Records.</value>
     <value>Reset test</value>
   </data>
   <data name="Debug_ShopTokensFormat" xml:space="preserve">
-    <value>Test balance: {0} energy tokens</value>
+    <value>Run wallet: {0} tokens</value>
   </data>
   <data name="Debug_ShopShipStatusFormat" xml:space="preserve">
-    <value>Test ship: Hull {0}/{1} • Shield {2}</value>
+    <value>Ship status: Hull {0}/{1} • Shield {2}</value>
   </data>
   <data name="Debug_ShopSoldFormat" xml:space="preserve">
     <value>Purchased on shelf: {0} / {1}</value>
   </data>
   <data name="Debug_ShopTokensAdded" xml:space="preserve">
-    <value>+500 energy tokens added to test balance.</value>
+    <value>+500 tokens added to run wallet.</value>
   </data>
   <data name="Debug_ShopResetDone" xml:space="preserve">
     <value>Showcase, balance, and test ship condition reset.</value>
@@ -1521,7 +1521,7 @@ Your personal scores are saved in My Records.</value>
     <value>Shield: {0}</value>
   </data>
   <data name="Shop_LeaveButton" xml:space="preserve">
-    <value>UNDOCK STATION</value>
+    <value>CONTINUE</value>
   </data>
   <data name="Shop_BadgeService" xml:space="preserve">
     <value>SERVICE</value>
@@ -1551,7 +1551,7 @@ Your personal scores are saved in My Records.</value>
     <value>"Fair trade. Mounting that onto your Swift right away!"</value>
   </data>
   <data name="Shop_Quote_NotEnoughFormat" xml:space="preserve">
-    <value>"Short by {0} energy tokens. Take down a few patrols first!"</value>
+    <value>"Short by {0} tokens. Take down a few patrols first!"</value>
   </data>
   <data name="Shop_Quote_AlreadySold" xml:space="preserve">
     <value>"That slot is already bought out. Check the rest of my stock."</value>
@@ -1605,40 +1605,40 @@ Your personal scores are saved in My Records.</value>
     <value>Breech Accelerator</value>
   </data>
   <data name="Shop_Item_FireRate_Desc" xml:space="preserve">
-    <value>Cools weapon barrels faster and boosts fire rate by +12%.</value>
+    <value>Cools weapon barrels faster and shortens the delay between shots.</value>
   </data>
   <data name="Shop_Item_HullPlating_Title" xml:space="preserve">
-    <value>Titanium Plating</value>
+    <value>Hull Armor</value>
   </data>
   <data name="Shop_Item_HullPlating_Desc" xml:space="preserve">
-    <value>Increases max hull integrity by +25 and immediately patches armor.</value>
+    <value>Increases max hull integrity and immediately patches armor.</value>
   </data>
   <data name="Shop_Item_Thruster_Title" xml:space="preserve">
-    <value>Afterburner Nozzle</value>
+    <value>Maneuvering Thrusters</value>
   </data>
   <data name="Shop_Item_Thruster_Desc" xml:space="preserve">
-    <value>Boosts ship maneuver speed by +10% and sharpens thruster response.</value>
+    <value>Boosts ship maneuver speed and sharpens thruster response.</value>
   </data>
   <data name="Shop_Item_ShieldCap_Title" xml:space="preserve">
-    <value>Shield Capacitor</value>
+    <value>Energy Shield</value>
   </data>
   <data name="Shop_Item_ShieldCap_Desc" xml:space="preserve">
-    <value>Adds +20 max shield capacity and shortens shield recharge delay.</value>
+    <value>Raises shield capacity and speeds up shield regeneration.</value>
   </data>
   <data name="Shop_Item_Damage_Title" xml:space="preserve">
-    <value>Plasma Core</value>
+    <value>Weapon Damage</value>
   </data>
   <data name="Shop_Item_Damage_Desc" xml:space="preserve">
-    <value>Raises the power of every plasma shot by +15% for the rest of the run.</value>
+    <value>Raises the power of every plasma shot for the rest of the run.</value>
   </data>
   <data name="Shop_Item_ChainArc_Title" xml:space="preserve">
-    <value>Chain Arc</value>
+    <value>Chain Lightning</value>
   </data>
   <data name="Shop_Item_ChainArc_Desc" xml:space="preserve">
     <value>25% chance on hit to arc lightning across two nearby enemies.</value>
   </data>
   <data name="Shop_Item_MultiBarrel_Title" xml:space="preserve">
-    <value>Barrel Splitter</value>
+    <value>Extra Barrel</value>
   </data>
   <data name="Shop_Item_MultiBarrel_Desc" xml:space="preserve">
     <value>Adds +1 extra projectile to every salvo of your primary weapon.</value>
@@ -1650,19 +1650,19 @@ Your personal scores are saved in My Records.</value>
     <value>Dockyard nanobots restore +35% hull integrity on the spot.</value>
   </data>
   <data name="Shop_Item_FireRate_Short" xml:space="preserve">
-    <value>+12% weapon fire rate</value>
+    <value>Boosts weapon fire rate</value>
   </data>
   <data name="Shop_Item_HullPlating_Short" xml:space="preserve">
-    <value>+25 max hull &amp; armor patch</value>
+    <value>+max hull &amp; armor patch</value>
   </data>
   <data name="Shop_Item_Thruster_Short" xml:space="preserve">
-    <value>+10% maneuver speed</value>
+    <value>Boosts maneuver speed</value>
   </data>
   <data name="Shop_Item_ShieldCap_Short" xml:space="preserve">
-    <value>+20 max shield capacity</value>
+    <value>+shield capacity &amp; regen</value>
   </data>
   <data name="Shop_Item_Damage_Short" xml:space="preserve">
-    <value>+15% plasma shot damage</value>
+    <value>Boosts plasma shot damage</value>
   </data>
   <data name="Shop_Item_ChainArc_Short" xml:space="preserve">
     <value>25% chance to arc across 2 foes</value>
@@ -1689,7 +1689,7 @@ Your personal scores are saved in My Records.</value>
     <value>Close item details</value>
   </data>
   <data name="Shop_TokensA11yFormat" xml:space="preserve">
-    <value>Balance: {0} energy tokens</value>
+    <value>Balance: {0} tokens</value>
   </data>
   <data name="Shop_HullA11yFormat" xml:space="preserve">
     <value>Hull: {0} of {1}</value>
@@ -1698,15 +1698,33 @@ Your personal scores are saved in My Records.</value>
     <value>Energy shield: {0}</value>
   </data>
   <data name="Shop_OfferA11yPriceFormat" xml:space="preserve">
-    <value>{0}, {1}, {2}, price {3} energy tokens</value>
+    <value>{0}, {1}, {2}, price {3} tokens</value>
   </data>
   <data name="Shop_OfferA11ySoldFormat" xml:space="preserve">
     <value>{0}, {1}, {2}, sold</value>
   </data>
   <data name="Shop_OfferA11yLockedSuffix" xml:space="preserve">
-    <value>, not enough energy tokens</value>
+    <value>, not enough tokens</value>
   </data>
   <data name="Shop_OfferA11yHullFullFormat" xml:space="preserve">
     <value>{0}, {1}, {2}, hull already full</value>
+  </data>
+  <data name="Shop_Item_Magnet_Title" xml:space="preserve">
+    <value>Token Magnet</value>
+  </data>
+  <data name="Shop_Item_Magnet_Short" xml:space="preserve">
+    <value>Pulls tokens: 60–260 px</value>
+  </data>
+  <data name="Shop_Item_Magnet_Desc" xml:space="preserve">
+    <value>Pulls tokens dropped by enemies from up to 260 px away.</value>
+  </data>
+  <data name="Shop_Quote_Inspect_Magnet" xml:space="preserve">
+    <value>"Power up this coil and dropped tokens will fly right to your hull."</value>
+  </data>
+  <data name="Results_TokensSummaryFormat" xml:space="preserve">
+    <value>Collected {0} · Spent {1}</value>
+  </data>
+  <data name="Results_TokensLabel" xml:space="preserve">
+    <value>Run tokens</value>
   </data>
 </root>

@@ -18,9 +18,15 @@ namespace SpaceInvaders.Rendering
         private readonly SectorMapRenderer _mapRenderer;
 
         private float _animTime;
+        private float _tokenPickupPulse;
         private bool _disposed;
 
         public float AnimTime => _animTime;
+
+        public void NotifyTokenPickup()
+        {
+            _tokenPickupPulse = 1f;
+        }
 
         public GameRenderer(string shipResourceName = "SpaceInvaders.Resources.Images.player_ship_2.png")
         {
@@ -58,6 +64,10 @@ namespace SpaceInvaders.Rendering
 
             float fdt = (float)dt;
             _animTime += fdt;
+            if (_tokenPickupPulse > 0f)
+            {
+                _tokenPickupPulse = Math.Max(0f, _tokenPickupPulse - fdt * 4.5f);
+            }
 
             float vh = (float)GameConfig.VirtualHeight;
             if (vh <= 0) vh = 640f;
@@ -126,6 +136,8 @@ namespace SpaceInvaders.Rendering
                 _effectsRenderer.DrawExplosions(canvas, director, _palette);
                 _effectsRenderer.DrawHitSparks(canvas, director, _palette);
                 _effectsRenderer.DrawScorePopups(canvas, director, _palette);
+                _effectsRenderer.DrawChainArcs(canvas, director, _palette);
+                _effectsRenderer.DrawLootDrops(canvas, director, _palette, _animTime);
             }
 
             _playerRenderer.DrawShipAndHint(canvas, player, director, _palette, _animTime, countdownDigit, isPausedDimmed);
@@ -139,6 +151,7 @@ namespace SpaceInvaders.Rendering
             if (director != null)
             {
                 _hudRenderer.DrawSectorProgressCapsule(canvas, director, _palette, _animTime);
+                _hudRenderer.DrawTokenCounter(canvas, director, director.Wallet.Tokens, _tokenPickupPulse, _palette);
                 _hudRenderer.DrawBossHpBar(canvas, director, _palette);
                 if (!isPausedDimmed && countdownDigit <= 0)
                 {

@@ -13,6 +13,7 @@ namespace SpaceInvaders.ViewModels
         private readonly IScoreService _scoreService;
         private readonly INavigationService _navigation;
         private readonly ILocalizationService _localization;
+        private readonly RunWallet _wallet;
 
         private static int _sessionBestScore;
         private Action _onPlayAgain;
@@ -60,6 +61,21 @@ namespace SpaceInvaders.ViewModels
 
         public string ScoreText => Score.ToString("N0", GetCulture());
         public string BestScoreText => BestScore.ToString("N0", GetCulture());
+        public bool ShowTokensSummary => _wallet != null && (_wallet.TotalEarned > 0 || _wallet.TotalSpent > 0 || _wallet.Tokens > 0);
+        public string TokensSummaryText
+        {
+            get
+            {
+                int earned = _wallet?.TotalEarned ?? 0;
+                int spent = _wallet?.TotalSpent ?? 0;
+                string format = _localization?.GetString("Results_TokensSummaryFormat");
+                if (string.IsNullOrEmpty(format) || format == "Results_TokensSummaryFormat")
+                {
+                    format = "Собрано {0} · Потрачено {1}";
+                }
+                return string.Format(GetCulture(), format, earned, spent);
+            }
+        }
 
         public ICommand PlayAgainCommand { get; }
         public ICommand BackToMenuCommand { get; }
@@ -67,15 +83,17 @@ namespace SpaceInvaders.ViewModels
         public ResultsViewModel() : this(
             App.GetService<IScoreService>(),
             App.GetService<INavigationService>(),
-            App.GetService<ILocalizationService>())
+            App.GetService<ILocalizationService>(),
+            App.GetService<RunWallet>())
         {
         }
 
-        public ResultsViewModel(IScoreService scoreService, INavigationService navigation, ILocalizationService localization = null)
+        public ResultsViewModel(IScoreService scoreService, INavigationService navigation, ILocalizationService localization = null, RunWallet wallet = null)
         {
             _scoreService = scoreService;
             _navigation = navigation;
             _localization = localization;
+            _wallet = wallet;
             Title = _localization?.GetString("Results_Title") ?? "Результаты";
             BestScore = Math.Max(_sessionBestScore, _scoreService?.SessionBestScore ?? 0);
 
@@ -163,6 +181,8 @@ namespace SpaceInvaders.ViewModels
             BestScore = Math.Max(_sessionBestScore, currentBest);
             OnPropertyChanged(nameof(ScoreText));
             OnPropertyChanged(nameof(BestScoreText));
+            OnPropertyChanged(nameof(ShowTokensSummary));
+            OnPropertyChanged(nameof(TokensSummaryText));
         }
 
         private CultureInfo GetCulture() =>

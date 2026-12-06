@@ -34,7 +34,8 @@ namespace SpaceInvaders.Services
                 Timings = LoadJson<TimingsBalance>("SpaceInvaders.Resources.Balance.timings.json") ?? new TimingsBalance(),
                 ShipsAndWeapons = LoadJson<ShipsAndWeaponsBalance>("SpaceInvaders.Resources.Balance.ships_and_weapons.json") ?? new ShipsAndWeaponsBalance(),
                 Enemies = LoadJson<EnemiesAndBossesBalance>("SpaceInvaders.Resources.Balance.enemies_and_bosses.json") ?? new EnemiesAndBossesBalance(),
-                Waves = LoadJson<WavesAndDropsBalance>("SpaceInvaders.Resources.Balance.waves_and_drops.json") ?? new WavesAndDropsBalance()
+                Waves = LoadJson<WavesAndDropsBalance>("SpaceInvaders.Resources.Balance.waves_and_drops.json") ?? new WavesAndDropsBalance(),
+                Economy = LoadJson<EconomyBalance>("SpaceInvaders.Resources.Balance.economy_and_upgrades.json") ?? new EconomyBalance()
             };
         }
 

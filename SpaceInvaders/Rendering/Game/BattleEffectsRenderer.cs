@@ -134,6 +134,121 @@ namespace SpaceInvaders.Rendering.Game
             }
         }
 
+        public void DrawChainArcs(SKCanvas canvas, TutorialDirector director, RenderPalette palette)
+        {
+            var arcs = director?.World?.ChainArcs;
+            if (arcs == null) return;
+
+            var path = palette.ShapePath;
+            for (int i = 0; i < arcs.Length; i++)
+            {
+                var arc = arcs[i];
+                if (arc.Life <= 0f || arc.MaxLife <= 0f) continue;
+
+                float alphaFactor = Math.Max(0f, Math.Min(1f, arc.Life / arc.MaxLife));
+                float mx = (arc.X1 + arc.X2) * 0.5f;
+                float my = (arc.Y1 + arc.Y2) * 0.5f;
+                float dx = arc.X2 - arc.X1;
+                float dy = arc.Y2 - arc.Y1;
+                float len = (float)Math.Sqrt(dx * dx + dy * dy);
+                float nx = len > 1f ? -dy / len : 0f;
+                float ny = len > 1f ? dx / len : 0f;
+                float jitter = (i % 2 == 0 ? 1f : -1f) * Math.Min(12f, len * 0.14f);
+
+                path.Reset();
+                path.MoveTo(arc.X1, arc.Y1);
+                path.LineTo(mx + nx * jitter, my + ny * jitter);
+                path.LineTo(arc.X2, arc.Y2);
+
+                palette.StrokePaint.Color = new SKColor(56, 220, 255, (byte)(150 * alphaFactor));
+                palette.StrokePaint.StrokeWidth = 4.2f;
+                canvas.DrawPath(path, palette.StrokePaint);
+
+                palette.StrokePaint.Color = new SKColor(230, 252, 255, (byte)(245 * alphaFactor));
+                palette.StrokePaint.StrokeWidth = 1.6f;
+                canvas.DrawPath(path, palette.StrokePaint);
+            }
+        }
+
+        public void DrawLootDrops(SKCanvas canvas, TutorialDirector director, RenderPalette palette, float animTime)
+        {
+            var world = director?.World;
+            if (world == null || world.ActiveLootCount <= 0) return;
+
+            var drops = world.LootDrops;
+            int count = world.ActiveLootCount;
+            var path = palette.ShapePath;
+
+            for (int i = 0; i < count; i++)
+            {
+                var drop = drops[i];
+                if (!drop.Active) continue;
+
+                SKColor outer;
+                SKColor core;
+                float baseR;
+                switch (drop.Kind)
+                {
+                    case LootDropKind.Large:
+                        outer = new SKColor(255, 196, 0);
+                        core = new SKColor(255, 248, 179);
+                        baseR = 6.4f;
+                        break;
+                    case LootDropKind.Medium:
+                        outer = new SKColor(251, 176, 18);
+                        core = new SKColor(254, 243, 150);
+                        baseR = 5.4f;
+                        break;
+                    default:
+                        outer = new SKColor(245, 183, 0);
+                        core = new SKColor(254, 240, 138);
+                        baseR = 4.6f;
+                        break;
+                }
+
+                float pulse = 0.90f + 0.14f * (float)Math.Sin(animTime * 7.5f + drop.X * 0.12f);
+                float r = baseR * pulse;
+
+                // Лёгкий световой хвостик за падающим жетоном
+                float speed = (float)Math.Sqrt(drop.VX * drop.VX + drop.VY * drop.VY);
+                if (speed > 10f)
+                {
+                    float trailLen = Math.Min(18f, 6f + speed * 0.055f);
+                    float tx = drop.X - (drop.VX / speed) * trailLen;
+                    float ty = drop.Y - (drop.VY / speed) * trailLen;
+                    palette.StrokePaint.Color = new SKColor(outer.Red, outer.Green, outer.Blue, 120);
+                    palette.StrokePaint.StrokeWidth = Math.Max(1.6f, r * 0.44f);
+                    canvas.DrawLine(drop.X, drop.Y, tx, ty, palette.StrokePaint);
+                }
+
+                // Мягкое свечение
+                palette.GlowPaint.Color = new SKColor(outer.Red, outer.Green, outer.Blue, 155);
+                canvas.DrawCircle(drop.X, drop.Y, r * 1.45f, palette.GlowPaint);
+
+                // Шестигранный корпус жетона с яркой сердцевиной и белой обводкой
+                float rx = r * 0.86f;
+                float ry = r * 1.06f;
+                path.Reset();
+                path.MoveTo(drop.X, drop.Y - ry);
+                path.LineTo(drop.X + rx, drop.Y - ry * 0.48f);
+                path.LineTo(drop.X + rx, drop.Y + ry * 0.48f);
+                path.LineTo(drop.X, drop.Y + ry);
+                path.LineTo(drop.X - rx, drop.Y + ry * 0.48f);
+                path.LineTo(drop.X - rx, drop.Y - ry * 0.48f);
+                path.Close();
+
+                palette.FxPaint.Color = new SKColor(outer.Red, outer.Green, outer.Blue, 232);
+                canvas.DrawPath(path, palette.FxPaint);
+
+                palette.FxPaint.Color = core;
+                canvas.DrawCircle(drop.X, drop.Y, r * 0.40f, palette.FxPaint);
+
+                palette.StrokePaint.Color = new SKColor(255, 255, 255, 232);
+                palette.StrokePaint.StrokeWidth = 1.15f;
+                canvas.DrawPath(path, palette.StrokePaint);
+            }
+        }
+
         private static string FormatPoints(int points)
         {
             switch (points)
