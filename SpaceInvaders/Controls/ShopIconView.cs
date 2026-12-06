@@ -130,8 +130,8 @@ namespace SpaceInvaders.Controls
                 case ShopIconKind.HullRepairService:
                     DrawHullRepairService(canvas, cx, cy, s, stroke, sk);
                     break;
-                case ShopIconKind.ShieldBoostService:
-                    DrawShieldBoostService(canvas, cx, cy, s, stroke, sk);
+                case ShopIconKind.LevelArrow:
+                    DrawLevelArrow(canvas, cx, cy, w, h);
                     break;
             }
         }
@@ -346,23 +346,23 @@ namespace SpaceInvaders.Controls
             canvas.DrawRoundRect(cx - thick * 0.5f, cy - arm, thick, arm * 2f, thick * 0.35f, thick * 0.35f, _fillPaint);
         }
 
-        private void DrawShieldBoostService(SKCanvas canvas, float cx, float cy, float s, float stroke, SKColor sk)
+        private void DrawLevelArrow(SKCanvas canvas, float cx, float cy, float w, float h)
         {
-            canvas.DrawCircle(cx, cy, s * 0.30f, _glowPaint);
-            // Внешняя энергетическая сфера и молния перезарядки
-            _strokePaint.StrokeWidth = stroke * 0.9f;
-            canvas.DrawCircle(cx, cy, s * 0.33f, _strokePaint);
+            float stroke = Math.Max(2.0f, h * 0.18f);
+            _strokePaint.StrokeWidth = stroke;
+
+            float halfW = w * 0.36f;
+            float headLen = Math.Min(halfW * 0.85f, h * 0.35f);
+            float leftX = cx - halfW;
+            float rightX = cx + halfW;
+
+            canvas.DrawLine(leftX, cy, rightX, cy, _strokePaint);
 
             _path.Reset();
-            _path.MoveTo(cx + s * 0.06f, cy - s * 0.22f);
-            _path.LineTo(cx - s * 0.11f, cy + s * 0.02f);
-            _path.LineTo(cx + s * 0.02f, cy + s * 0.02f);
-            _path.LineTo(cx - s * 0.06f, cy + s * 0.22f);
-            _path.LineTo(cx + s * 0.11f, cy - s * 0.02f);
-            _path.LineTo(cx - s * 0.02f, cy - s * 0.02f);
-            _path.Close();
-            _fillPaint.Color = sk;
-            canvas.DrawPath(_path, _fillPaint);
+            _path.MoveTo(rightX - headLen, cy - headLen);
+            _path.LineTo(rightX, cy);
+            _path.LineTo(rightX - headLen, cy + headLen);
+            canvas.DrawPath(_path, _strokePaint);
         }
     }
 }

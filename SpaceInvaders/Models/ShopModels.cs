@@ -24,7 +24,7 @@ namespace SpaceInvaders.Models
         ChainArcModule = 7,
         MultiBarrelModule = 8,
         HullRepairService = 9,
-        ShieldBoostService = 10
+        LevelArrow = 10
     }
 
     // Настроение независимого торговца для живой реплики в шапке магазина
@@ -60,7 +60,6 @@ namespace SpaceInvaders.Models
         public int DiscountPercent { get; set; }
         public bool IsSold { get; set; }
         public int HullHealPercent { get; set; }
-        public int ShieldHealPercent { get; set; }
 
         public bool HasDiscount => DiscountPercent > 0;
 

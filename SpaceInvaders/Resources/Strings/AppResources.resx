@@ -1482,7 +1482,7 @@
     <value>Витрина космического магазина</value>
   </data>
   <data name="Debug_ShopCardNote" xml:space="preserve">
-    <value>Открывает экран магазина с независимым торговцем, сеткой 3×2 и окном осмотра. Все тестовые кнопки вынесены сюда.</value>
+    <value>Открывает полноэкранный магазин с независимым торговцем, лентой предложений и окном осмотра. Все тестовые кнопки вынесены сюда.</value>
   </data>
   <data name="Debug_ShopOpenButton" xml:space="preserve">
     <value>Открыть магазин</value>
@@ -1497,7 +1497,7 @@
     <value>Тестовый баланс: {0} энергожетонов</value>
   </data>
   <data name="Debug_ShopShipStatusFormat" xml:space="preserve">
-    <value>Состояние стенда: Корпус {0}% • Щит {1}%</value>
+    <value>Состояние стенда: Корпус {0}/{1} • Щит {2}</value>
   </data>
   <data name="Debug_ShopSoldFormat" xml:space="preserve">
     <value>Куплено на витрине: {0} / {1}</value>
@@ -1514,11 +1514,11 @@
   <data name="Shop_StationSubtitle" xml:space="preserve">
     <value>ТОРГОВЫЙ ПОСТ «ОРИОН-7»</value>
   </data>
-  <data name="Shop_HullFormat" xml:space="preserve">
-    <value>Корпус {0}%</value>
+  <data name="Shop_HullLabel" xml:space="preserve">
+    <value>Корпус</value>
   </data>
-  <data name="Shop_ShieldFormat" xml:space="preserve">
-    <value>Щит {0}%</value>
+  <data name="Shop_ShieldValueFormat" xml:space="preserve">
+    <value>Щит: {0}</value>
   </data>
   <data name="Shop_LeaveButton" xml:space="preserve">
     <value>ПОКИНУТЬ СТАНЦИЮ</value>
@@ -1532,8 +1532,8 @@
   <data name="Shop_StackOwnedFormat" xml:space="preserve">
     <value>Установлено: {0}/{1}</value>
   </data>
-  <data name="Shop_StackUpgradeFormat" xml:space="preserve">
-    <value>Уровень {0}/{1} → {2}/{1}</value>
+  <data name="Shop_StackCurrentFormat" xml:space="preserve">
+    <value>Уровень {0}/{1}</value>
   </data>
   <data name="Shop_BuyNeedMoreFormat" xml:space="preserve">
     <value>НЕ ХВАТАЕТ {0}</value>
@@ -1624,11 +1624,5 @@
   </data>
   <data name="Shop_Item_HullRepair_Desc" xml:space="preserve">
     <value>Нано-роботы доков восстанавливают +35% прочности корпуса прямо на месте.</value>
-  </data>
-  <data name="Shop_Item_ShieldBoost_Title" xml:space="preserve">
-    <value>Зарядка щита</value>
-  </data>
-  <data name="Shop_Item_ShieldBoost_Desc" xml:space="preserve">
-    <value>Экстренная подпитка ядра заряжает энергощит корабля на +50%.</value>
   </data>
 </root>

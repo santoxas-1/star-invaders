@@ -10,7 +10,7 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.Tests
 {
-    // Модульные тесты витрины магазина, скидок, покупок и вкладки «Магазин» в меню разработчика
+    // Модульные тесты витрины магазина, скидок, покупок, показателей корпуса/щита и вкладки «Магазин»
     [TestClass]
     public class ShopPreviewTests
     {
@@ -47,16 +47,19 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void ShopPreviewService_InitialState_HasSixOffers_OneDiscount_AndTwoServices()
+        public void ShopPreviewService_InitialState_HasFiveOffers_OneDiscount_AndFullShield()
         {
             var service = new ShopPreviewService();
 
             Assert.AreEqual(ShopPreviewService.DefaultInitialTokens, service.Tokens);
-            Assert.AreEqual(ShopPreviewService.DefaultInitialHullPercent, service.HullPercent);
-            Assert.AreEqual(ShopPreviewService.DefaultInitialShieldPercent, service.ShieldPercent);
-            Assert.AreEqual(6, service.Offers.Count);
+            Assert.AreEqual(ShopPreviewService.DefaultInitialHull, service.Hull);
+            Assert.AreEqual(ShopPreviewService.DefaultInitialMaxHull, service.MaxHull);
+            Assert.AreEqual(ShopPreviewService.DefaultInitialMaxShield, service.MaxShield);
+            Assert.AreEqual(5, service.Offers.Count);
             Assert.AreEqual(4, service.Offers.Count(o => !o.IsService));
-            Assert.AreEqual(2, service.Offers.Count(o => o.IsService));
+            Assert.AreEqual(1, service.Offers.Count(o => o.IsService));
+            Assert.AreEqual("HullRepair", service.Offers[4].Key);
+            Assert.IsFalse(service.Offers.Any(o => o.Key == "ShieldBoost"));
             Assert.AreEqual(1, service.Offers.Count(o => o.HasDiscount && o.DiscountPercent == 30));
             Assert.IsTrue(service.Offers.Any(o => o.Rarity == ShopItemRarity.Common));
             Assert.IsTrue(service.Offers.Any(o => o.Rarity == ShopItemRarity.Rare));
@@ -65,7 +68,7 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void ShopPreviewService_BuyModuleAndServices_UpdatesTokensStacksAndShipCondition()
+        public void ShopPreviewService_BuyModuleAndHullRepair_UpdatesTokensStacksAndHullNumbers()
         {
             var service = new ShopPreviewService();
             var commonSlot = service.Offers.First(o => o.Rarity == ShopItemRarity.Common);
@@ -81,16 +84,15 @@ namespace SpaceInvaders.Tests
             // Повторная покупка того же слота запрещена
             Assert.AreEqual(ShopPurchaseOutcome.AlreadySold, service.TryBuySelected());
 
-            // Покупаем ремонт корпуса (+35%) и заряд щита (+50%)
+            // Покупаем ремонт корпуса (+35% от MaxHull)
             service.AddTokens(500);
             service.SelectOffer(4);
+            int hullBeforeRepair = service.Hull;
             Assert.AreEqual(ShopPurchaseOutcome.Success, service.TryBuySelected());
-            Assert.AreEqual(100, service.HullPercent);
-
-            service.SelectOffer(5);
-            Assert.AreEqual(ShopPurchaseOutcome.Success, service.TryBuySelected());
-            Assert.AreEqual(100, service.ShieldPercent);
-            Assert.AreEqual(3, service.SoldCount);
+            Assert.IsTrue(service.Hull > hullBeforeRepair);
+            Assert.AreEqual(service.MaxHull, service.Hull);
+            Assert.AreEqual(ShopPreviewService.DefaultInitialMaxShield, service.MaxShield);
+            Assert.AreEqual(2, service.SoldCount);
         }
 
         [TestMethod]
@@ -128,15 +130,16 @@ namespace SpaceInvaders.Tests
             service.ResetTestStand();
 
             Assert.AreEqual(ShopPreviewService.DefaultInitialTokens, service.Tokens);
-            Assert.AreEqual(ShopPreviewService.DefaultInitialHullPercent, service.HullPercent);
-            Assert.AreEqual(ShopPreviewService.DefaultInitialShieldPercent, service.ShieldPercent);
+            Assert.AreEqual(ShopPreviewService.DefaultInitialHull, service.Hull);
+            Assert.AreEqual(ShopPreviewService.DefaultInitialMaxHull, service.MaxHull);
+            Assert.AreEqual(ShopPreviewService.DefaultInitialMaxShield, service.MaxShield);
             Assert.AreEqual(0, service.SoldCount);
             Assert.AreEqual(ShopMerchantMood.Greeting, service.LastMood);
             Assert.AreEqual(1, service.Offers.Count(o => o.HasDiscount));
         }
 
         [TestMethod]
-        public void ShopViewModel_And_DebugMenuViewModel_ReflectShopStateAndOpenCommand()
+        public void ShopViewModel_And_DebugMenuViewModel_ReflectPillListLevelArrowAndShipNumbers()
         {
             DebugSettings.Enabled = true;
             var shopService = new ShopPreviewService();
@@ -145,9 +148,15 @@ namespace SpaceInvaders.Tests
 
             Assert.AreEqual(7, debugVm.DebugTabs.Count);
             Assert.AreEqual("shop", debugVm.DebugTabs[6].Key);
-            Assert.IsNotNull(shopVm.Offer0);
-            Assert.IsNotNull(shopVm.Offer5);
+            Assert.AreEqual(5, shopVm.Offers.Count);
             Assert.IsTrue(shopVm.HasSelectedItem);
+            Assert.AreEqual("65 / 100", shopVm.HullValueText);
+            Assert.AreEqual("Щит: 100", shopVm.ShieldLabelText);
+            Assert.IsTrue(shopVm.IsSelectedUpgradePreview);
+            Assert.IsFalse(shopVm.IsSelectedStackOwned);
+            Assert.IsFalse(string.IsNullOrEmpty(shopVm.SelectedStackPrefix));
+            Assert.IsFalse(string.IsNullOrEmpty(shopVm.SelectedStackNext));
+            Assert.IsFalse(shopVm.SelectedStackPrefix.Contains("→"));
 
             bool opened = false;
             debugVm.RequestOpenShop += () => opened = true;
@@ -158,15 +167,30 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(750, shopService.Tokens);
             Assert.AreEqual("750", shopVm.TokensText);
 
-            shopVm.SelectOfferCommand.Execute(shopVm.Offer4);
-            Assert.AreEqual(4, shopService.SelectedSlotIndex);
+            // Покупка первого модуля переводит строку уровня в режим «Установлено: ...»
+            var firstItemRef = shopVm.Offers[0];
+            shopVm.SelectOfferCommand.Execute(firstItemRef);
             shopVm.BuySelectedCommand.Execute(null);
-            Assert.IsTrue(shopVm.Offer4.IsSold);
+            Assert.AreSame(firstItemRef, shopVm.Offers[0]);
+            Assert.IsTrue(shopVm.Offers[0].IsSold);
+            Assert.IsFalse(shopVm.IsSelectedUpgradePreview);
+            Assert.IsTrue(shopVm.IsSelectedStackOwned);
             Assert.IsFalse(shopVm.IsBuyButtonActive);
+
+            // Покупка ремонта корпуса обновляет числовое состояние корпуса до актуального MaxHull
+            shopVm.SelectOfferCommand.Execute(shopVm.Offers[4]);
+            Assert.AreEqual(4, shopService.SelectedSlotIndex);
+            Assert.IsFalse(shopVm.IsSelectedUpgradePreview);
+            Assert.IsFalse(shopVm.IsSelectedStackOwned);
+            shopVm.BuySelectedCommand.Execute(null);
+            Assert.IsTrue(shopVm.Offers[4].IsSold);
+            Assert.AreEqual($"{shopService.MaxHull} / {shopService.MaxHull}", shopVm.HullValueText);
 
             debugVm.ResetShopTestCommand.Execute(null);
             Assert.AreEqual(250, shopService.Tokens);
-            Assert.IsFalse(shopVm.Offer4.IsSold);
+            Assert.AreEqual("65 / 100", shopVm.HullValueText);
+            Assert.AreEqual("Щит: 100", shopVm.ShieldLabelText);
+            Assert.IsFalse(shopVm.Offers[4].IsSold);
 
             shopVm.Unsubscribe();
             debugVm.Unsubscribe();
