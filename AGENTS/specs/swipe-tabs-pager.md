@@ -77,8 +77,8 @@
 
 - Успех, если `|dx| ≥ 0.30 · W` **или** `|vx| ≥ 600 dp/s` при совпадении знаков `dx` и `vx`.
 - Успех → переключение, звука нет; откат → возврат к текущей странице.
-- Доводка/откат: `650 мс`, `Easing.SinInOut` (мягкий старт и финиш, без перелёта) — обновлено в `v0.6046`; программный тап по вкладке — `650 мс + 90 мс` за пропущенную вкладку (не больше `1000 мс`).
-- **Цепочка:** новый жест начинается от текущего `TranslationX`; направление считается относительно текущей промежуточной позиции. Два быстрых щелчка = две страницы.
+- Доводка/откат: `220–650 мс` пропорционально оставшемуся расстоянию (`TabPagerHost.ComputeSettleDurationMs`), `Easing.CubicOut` (сразу подхватывает ход пальца и мягко тормозит у края) — обновлено в `v0.6047`; программный тап по вкладке — `650 мс + 90 мс` за пропущенную вкладку (не больше `1000 мс`) на `Easing.SinInOut`.
+- **Цепочка:** новый жест или тап во время анимации отменяет текущую анимацию на месте (`CancelAnimationInPlace`) без скачка к прошлой цели и стартует от актуального положения ленты (`_dragBaseTranslation`).
 
 ### 3.5 Индикаторы и тап
 
@@ -151,7 +151,7 @@
 | Файл | Роль |
 |---|---|
 | `SpaceInvaders/Controls/SwipeTabs/PagerGestureLogic.cs` | чистый расчёт жеста: блокировка направления (`10 dp`, соотношение `1.2`), сопротивление `0.35`, порог `1/3` ширины или бросок `600 dp/s`, `PagerSettle` (куда довести), `PagerDragOutcome` (Ignore/Vertical/Horizontal) |
-| `SpaceInvaders/Controls/SwipeTabs/TabPagerHost.cs` | `Layout<View>` на всю ширину экрана с лентой `HorizontalStrip`: слоты шириной `PageWidth`, содержимое внутри слота с полями `PageHorizontalPadding` (`20 dp`), карусель ездит `TranslationX` ленты без дополнительного разъезда; `SetPages`, `SelectIndex`, `HandleTouchBegin/Move/End/Cancel`, доводка `650 мс` (`SinInOut`), тап `650 + 90 мс` (до `1000 мс`) |
+| `SpaceInvaders/Controls/SwipeTabs/TabPagerHost.cs` | `Layout<View>` на всю ширину экрана с лентой `HorizontalStrip`: слоты шириной `PageWidth`, содержимое внутри слота с полями `PageHorizontalPadding` (`20 dp`), карусель ездит `TranslationX` ленты без дополнительного разъезда; `SetPages`, `SelectIndex`, `HandleTouchBegin/Move/End/Cancel`, доводка после свайпа `220–650 мс` (`CubicOut`), тап `650 + 90 мс` (до `1000 мс`, `SinInOut`), цепочка с текущего положения без скачка |
 | `SpaceInvaders.Android/Renderers/TabPagerHostRenderer.cs` | `VisualElementRenderer<TabPagerHost>` + `VisualElementPackager`: `OnInterceptTouchEvent` забирает жест только после горизонтальной блокировки, `VelocityTracker` → `dip/s`, мёртвые зоны `20 dp` у краёв, отмена при мультитаче и при `RequestDisallowInterceptTouchEvent` от внутреннего списка |
 | `SpaceInvaders/Views/Panels/ScoresPanelView.xaml` + `.xaml.cs` | `ScoresPager` + скрытый `ScoresPagesSource`; страницы 0/1 = онлайн-топ и локальные рекорды, общая карточка `ScoreCardTemplate`, сводка на каждую вкладку |
 | `SpaceInvaders/Views/Panels/DebugMenuPanelView.xaml` + `.xaml.cs` | `TabsPager` вместо `TabsViewportGrid`, 6 прежних `ScrollView` переносятся в карусель |

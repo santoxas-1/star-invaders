@@ -19,6 +19,7 @@ namespace SpaceInvaders.Controls.SwipeTabs
         int _selectedIndex;
         double _pageWidth;
         double _translation;
+        double _dragBaseTranslation;
         bool _animating;
         int _animatingTarget;
 
@@ -91,17 +92,19 @@ namespace SpaceInvaders.Controls.SwipeTabs
                 return;
 
             int target = ClampIndex(index);
+            bool hasPendingMotion = _animating || Math.Abs(_translation - target * PageWidth) > 0.5;
             if (_animating)
-                FinishSettle();
+                CancelAnimationInPlace();
 
-            if (target == _selectedIndex)
+            if (target == _selectedIndex && !hasPendingMotion)
                 return;
 
             int from = _selectedIndex;
-            int skipped = Math.Abs(target - from) - 1;
-            uint duration = animated ? (uint)Math.Min(1000, 650 + 90 * skipped) : 0;
+            int skipped = Math.Max(0, Math.Abs(target - from) - 1);
+            uint duration = animated ? (uint)Math.Min(MaxTabSwitchDurationMs, MaxSettleDurationMs + TabSwitchStepMs * skipped) : 0;
 
-            RaisePageSelected(target);
+            if (target != _selectedIndex)
+                RaisePageSelected(target);
 
             if (duration == 0)
             {
@@ -119,9 +122,10 @@ namespace SpaceInvaders.Controls.SwipeTabs
                 return false;
 
             if (_animating)
-                FinishSettle();
+                CancelAnimationInPlace();
 
             ConfigureLogic();
+            _dragBaseTranslation = _translation;
             return _logic.TryBegin(x, y);
         }
 
@@ -131,7 +135,7 @@ namespace SpaceInvaders.Controls.SwipeTabs
             if (outcome == PagerDragOutcome.Horizontal)
             {
                 _logic.DragTo(x);
-                _translation = _selectedIndex * PageWidth + _logic.Offset;
+                _translation = ClampDragTranslation(_dragBaseTranslation + _logic.Offset);
                 ApplyTranslation();
             }
 
@@ -221,8 +225,8 @@ namespace SpaceInvaders.Controls.SwipeTabs
             if (index < 0 || index >= _strip.PageCount)
                 return;
 
+            // Текущее _translation не сбрасываем: доезд должен стартовать от реальной позиции ленты.
             _selectedIndex = index;
-            _translation = index * PageWidth;
             ConfigureLogic();
             PageSelected?.Invoke(this, index);
         }
@@ -232,38 +236,74 @@ namespace SpaceInvaders.Controls.SwipeTabs
             _strip.TranslationX = -_translation;
         }
 
-        /// <summary>Доводка к странице: анимированно или мгновенно, если анимировать нечего.</summary>
+        double ClampDragTranslation(double raw)
+        {
+            double width = PageWidth;
+            double maxTranslation = Math.Max(0, (_strip.PageCount - 1) * width);
+            double edgeCap = width * PagerGestureLogic.EdgeResistance;
+
+            if (raw < 0)
+            {
+                double clamped = _dragBaseTranslation > 0.5
+                    ? raw * PagerGestureLogic.EdgeResistance
+                    : raw;
+                return Math.Max(-edgeCap, clamped);
+            }
+
+            if (raw > maxTranslation)
+            {
+                double excess = raw - maxTranslation;
+                double clamped = _dragBaseTranslation < maxTranslation - 0.5
+                    ? maxTranslation + excess * PagerGestureLogic.EdgeResistance
+                    : raw;
+                return Math.Min(maxTranslation + edgeCap, clamped);
+            }
+
+            return raw;
+        }
+
+        /// <summary>Длительность доводки после свайпа: масштабируется по оставшемуся пути (220–650 мс).</summary>
+        public static uint ComputeSettleDurationMs(double distance, double pageWidth)
+        {
+            double absDistance = Math.Abs(distance);
+            double safeWidth = Math.Max(1.0, pageWidth);
+            double ratio = Math.Min(1.0, absDistance / safeWidth);
+            return (uint)Math.Round(MinSettleDurationMs + (MaxSettleDurationMs - MinSettleDurationMs) * ratio);
+        }
+
+        /// <summary>Доводка к странице после пальца: подхватывает движение и мягко тормозит.</summary>
         void RunSettle(int targetIndex)
         {
             int target = ClampIndex(targetIndex);
             double to = target * PageWidth;
+            double distance = Math.Abs(to - _translation);
 
-            if (Math.Abs(to - _translation) < 0.5)
+            if (distance < 0.5)
             {
                 SnapTo(target);
                 return;
             }
 
-            _animating = true;
-            _animatingTarget = target;
-
-            var animation = new Animation(v =>
-            {
-                _translation = v;
-                ApplyTranslation();
-            }, _translation, to, Easing.Linear);
-
-            animation.Commit(this, SettleAnimationName, 16, SettleDurationMs, PagerEasing,
-                (v, c) => CompleteSettle(), () => false);
+            uint duration = ComputeSettleDurationMs(distance, PageWidth);
+            StartStripAnimation(target, to, duration, SwipeSettleEasing);
         }
 
-        void CompleteSettle()
+        void CompleteSettle(bool cancelled)
+        {
+            if (cancelled || !_animating)
+                return;
+
+            _animating = false;
+            SnapTo(_animatingTarget);
+        }
+
+        void CancelAnimationInPlace()
         {
             if (!_animating)
                 return;
 
             _animating = false;
-            SnapTo(_animatingTarget);
+            this.AbortAnimation(SettleAnimationName);
         }
 
         void FinishSettle()
@@ -271,8 +311,9 @@ namespace SpaceInvaders.Controls.SwipeTabs
             if (!_animating)
                 return;
 
+            _animating = false;
             this.AbortAnimation(SettleAnimationName);
-            CompleteSettle();
+            SnapTo(_animatingTarget);
         }
 
         void SnapTo(int targetIndex)
@@ -284,28 +325,45 @@ namespace SpaceInvaders.Controls.SwipeTabs
             ConfigureLogic();
         }
 
-        /// <summary>Программный перелист: та же доводка, но от текущей страницы к целевой.</summary>
+        /// <summary>Программный перелист (тап по вкладке): мягкий старт и мягкое торможение от текущей позиции.</summary>
         void AnimateTo(int targetIndex, uint durationMs)
+        {
+            double to = targetIndex * PageWidth;
+            if (Math.Abs(to - _translation) < 0.5)
+            {
+                SnapTo(targetIndex);
+                return;
+            }
+
+            StartStripAnimation(targetIndex, to, durationMs, TabSwitchEasing);
+        }
+
+        void StartStripAnimation(int targetIndex, double to, uint durationMs, Easing easing)
         {
             _animating = true;
             _animatingTarget = targetIndex;
 
-            double to = targetIndex * PageWidth;
             var animation = new Animation(v =>
             {
                 _translation = v;
                 ApplyTranslation();
             }, _translation, to, Easing.Linear);
 
-            animation.Commit(this, SettleAnimationName, 16, durationMs, PagerEasing,
-                (v, c) => CompleteSettle(), () => false);
+            animation.Commit(this, SettleAnimationName, 16, durationMs, easing,
+                (v, c) => CompleteSettle(c), () => false);
         }
 
         const string SettleAnimationName = "TabPagerSettle";
-        const uint SettleDurationMs = 650;
+        const uint MinSettleDurationMs = 220;
+        const uint MaxSettleDurationMs = 650;
+        const uint TabSwitchStepMs = 90;
+        const uint MaxTabSwitchDurationMs = 1000;
 
-        /// <summary>Мягкий разгон и мягкое торможение без отскока — доводка ощущается плавной.</summary>
-        static readonly Easing PagerEasing = Easing.SinInOut;
+        /// <summary>После отпускания пальца: сразу продолжает ход без паузы на старте и мягко тормозит.</summary>
+        static readonly Easing SwipeSettleEasing = Easing.CubicOut;
+
+        /// <summary>При тапе по вкладке: мягкий старт с места и мягкое торможение у цели.</summary>
+        static readonly Easing TabSwitchEasing = Easing.SinInOut;
 
         static int ClampIndex(int index, int pageCount)
         {
