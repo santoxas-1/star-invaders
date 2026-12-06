@@ -59,6 +59,9 @@ namespace SpaceInvaders.Controls
             nameof(LeadingSpacing), typeof(double), typeof(GlassButton), 8d,
             propertyChanged: OnLeadingContentChanged);
 
+        public static readonly BindableProperty SuppressTapSoundProperty = BindableProperty.Create(
+            nameof(SuppressTapSound), typeof(bool), typeof(GlassButton), false);
+
         public event EventHandler Clicked;
 
         public string Text
@@ -145,6 +148,12 @@ namespace SpaceInvaders.Controls
             set => SetValue(LeadingSpacingProperty, value);
         }
 
+        public bool SuppressTapSound
+        {
+            get => (bool)GetValue(SuppressTapSoundProperty);
+            set => SetValue(SuppressTapSoundProperty, value);
+        }
+
         public GlassButton()
         {
             InitializeComponent();
@@ -228,7 +237,10 @@ namespace SpaceInvaders.Controls
             }
 
             // Звук в момент касания, до анимации: нажатие ощущается мгновенным
-            ClickSounds.Play(ClickSoundKind.Tap);
+            if (!SuppressTapSound)
+            {
+                ClickSounds.Play(ClickSoundKind.Tap);
+            }
 
             _isAnimatingTap = true;
             try

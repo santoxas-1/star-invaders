@@ -1,10 +1,13 @@
 namespace SpaceInvaders.Services
 {
-    // Назначение звука нажатия: обычная кнопка, вкладка/тумблер, заблокированная кнопка
+    // Назначение звука: кнопки, вкладки, блокировка и отклики орбитального магазина
     public enum ClickSoundKind
     {
         Tap,
         Select,
-        Blocked
+        Blocked,
+        ShopOpen,
+        ShopBuy,
+        ShopDenied
     }
 }

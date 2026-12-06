@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:element name="root" msdata:IsDataSet="true">
@@ -1624,5 +1624,65 @@
   </data>
   <data name="Shop_Item_HullRepair_Desc" xml:space="preserve">
     <value>Нано-роботы доков восстанавливают +35% прочности корпуса прямо на месте.</value>
+  </data>
+  <data name="Shop_Item_FireRate_Short" xml:space="preserve">
+    <value>+12% к скорости стрельбы</value>
+  </data>
+  <data name="Shop_Item_HullPlating_Short" xml:space="preserve">
+    <value>+25 макс. корпус и починка</value>
+  </data>
+  <data name="Shop_Item_Thruster_Short" xml:space="preserve">
+    <value>+10% к скорости манёвров</value>
+  </data>
+  <data name="Shop_Item_ShieldCap_Short" xml:space="preserve">
+    <value>+20 к запасу энергощита</value>
+  </data>
+  <data name="Shop_Item_Damage_Short" xml:space="preserve">
+    <value>+15% к урону плазмы</value>
+  </data>
+  <data name="Shop_Item_ChainArc_Short" xml:space="preserve">
+    <value>25% шанс дуги по 2 врагам</value>
+  </data>
+  <data name="Shop_Item_MultiBarrel_Short" xml:space="preserve">
+    <value>+1 снаряд к каждому залпу</value>
+  </data>
+  <data name="Shop_Item_HullRepair_Short" xml:space="preserve">
+    <value>+35% прочности корпуса</value>
+  </data>
+  <data name="Shop_HullFullButton" xml:space="preserve">
+    <value>КОРПУС ЦЕЛ</value>
+  </data>
+  <data name="Shop_HullFullBadge" xml:space="preserve">
+    <value>Корпус цел</value>
+  </data>
+  <data name="Shop_InstalledFlash" xml:space="preserve">
+    <value>УСТАНОВЛЕНО!</value>
+  </data>
+  <data name="Shop_Quote_HullFull" xml:space="preserve">
+    <value>«Корпус и так блестит — не трать жетоны зря, пилот!»</value>
+  </data>
+  <data name="Shop_SheetCloseA11y" xml:space="preserve">
+    <value>Закрыть карточку товара</value>
+  </data>
+  <data name="Shop_TokensA11yFormat" xml:space="preserve">
+    <value>Баланс: {0} энергожетонов</value>
+  </data>
+  <data name="Shop_HullA11yFormat" xml:space="preserve">
+    <value>Корпус: {0} из {1}</value>
+  </data>
+  <data name="Shop_ShieldA11yFormat" xml:space="preserve">
+    <value>Энергощит: {0}</value>
+  </data>
+  <data name="Shop_OfferA11yPriceFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}, цена {3} энергожетонов</value>
+  </data>
+  <data name="Shop_OfferA11ySoldFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}, продано</value>
+  </data>
+  <data name="Shop_OfferA11yLockedSuffix" xml:space="preserve">
+    <value>, недостаточно энергожетонов</value>
+  </data>
+  <data name="Shop_OfferA11yHullFullFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}, корпус уже цел</value>
   </data>
 </root>

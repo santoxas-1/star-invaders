@@ -5,15 +5,23 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.Controls
 {
-    // Тонкая неоновая шкала состояния корпуса или щита в шапке магазина
+    // Тонкая неоновая шкала состояния корпуса с предпросмотром прибавки и плавным заполнением
     public sealed class ShopStatBarView : ContentView
     {
         public static readonly BindableProperty ProgressProperty = BindableProperty.Create(
             nameof(Progress), typeof(double), typeof(ShopStatBarView), 0.5d,
+            propertyChanged: OnProgressChanged);
+
+        public static readonly BindableProperty PreviewProgressProperty = BindableProperty.Create(
+            nameof(PreviewProgress), typeof(double), typeof(ShopStatBarView), 0.0d,
             propertyChanged: OnVisualPropertyChanged);
 
         public static readonly BindableProperty FillColorProperty = BindableProperty.Create(
             nameof(FillColor), typeof(Color), typeof(ShopStatBarView), Color.FromHex("#3FB950"),
+            propertyChanged: OnVisualPropertyChanged);
+
+        public static readonly BindableProperty PreviewColorProperty = BindableProperty.Create(
+            nameof(PreviewColor), typeof(Color), typeof(ShopStatBarView), Color.FromHex("#7786EFAC"),
             propertyChanged: OnVisualPropertyChanged);
 
         public static readonly BindableProperty TrackColorProperty = BindableProperty.Create(
@@ -26,6 +34,8 @@ namespace SpaceInvaders.Controls
             Style = SKPaintStyle.Fill,
             IsAntialias = true
         };
+        private double _displayedProgress = 0.5d;
+        private bool _hasInitialProgress;
 
         public double Progress
         {
@@ -33,10 +43,22 @@ namespace SpaceInvaders.Controls
             set => SetValue(ProgressProperty, value);
         }
 
+        public double PreviewProgress
+        {
+            get => (double)GetValue(PreviewProgressProperty);
+            set => SetValue(PreviewProgressProperty, value);
+        }
+
         public Color FillColor
         {
             get => (Color)GetValue(FillColorProperty);
             set => SetValue(FillColorProperty, value);
+        }
+
+        public Color PreviewColor
+        {
+            get => (Color)GetValue(PreviewColorProperty);
+            set => SetValue(PreviewColorProperty, value);
         }
 
         public Color TrackColor
@@ -49,7 +71,7 @@ namespace SpaceInvaders.Controls
         {
             InputTransparent = true;
             CascadeInputTransparent = true;
-            HeightRequest = 7;
+            HeightRequest = 8;
 
             _canvasView = new SKCanvasView
             {
@@ -57,8 +79,42 @@ namespace SpaceInvaders.Controls
                 HorizontalOptions = LayoutOptions.FillAndExpand,
                 VerticalOptions = LayoutOptions.FillAndExpand
             };
+            AutomationProperties.SetIsInAccessibleTree(_canvasView, false);
             _canvasView.PaintSurface += OnPaintSurface;
             Content = _canvasView;
+        }
+
+        private static void OnProgressChanged(BindableObject bindable, object oldValue, object newValue)
+        {
+            if (!(bindable is ShopStatBarView bar))
+            {
+                return;
+            }
+
+            double target = Clamp01((double)newValue);
+            if (!bar._hasInitialProgress || bar.Width <= 0)
+            {
+                bar._hasInitialProgress = true;
+                bar._displayedProgress = target;
+                bar._canvasView?.InvalidateSurface();
+                return;
+            }
+
+            double start = bar._displayedProgress;
+            if (Math.Abs(target - start) < 0.002)
+            {
+                bar._displayedProgress = target;
+                bar._canvasView?.InvalidateSurface();
+                return;
+            }
+
+            bar.AbortAnimation("ShopHullBarFill");
+            var anim = new Animation(v =>
+            {
+                bar._displayedProgress = v;
+                bar._canvasView?.InvalidateSurface();
+            }, start, target);
+            anim.Commit(bar, "ShopHullBarFill", 16, 280, OverlayAnimator.EaseOutCubic);
         }
 
         private static void OnVisualPropertyChanged(BindableObject bindable, object oldValue, object newValue)
@@ -68,6 +124,8 @@ namespace SpaceInvaders.Controls
                 bar._canvasView?.InvalidateSurface();
             }
         }
+
+        private static double Clamp01(double value) => Math.Max(0.0, Math.Min(1.0, value));
 
         private void OnPaintSurface(object sender, SKPaintSurfaceEventArgs e)
         {
@@ -82,10 +140,19 @@ namespace SpaceInvaders.Controls
             _paint.Color = TrackColor.ToSKColor();
             canvas.DrawRoundRect(0, 0, w, h, radius, radius, _paint);
 
-            double clamped = Math.Max(0.0, Math.Min(1.0, Progress));
-            if (clamped <= 0.001) return;
+            double current = _hasInitialProgress ? Clamp01(_displayedProgress) : Clamp01(Progress);
+            double preview = Clamp01(PreviewProgress);
 
-            float fillW = Math.Max(h, (float)(w * clamped));
+            if (preview > current + 0.001)
+            {
+                float previewW = Math.Max(h, (float)(w * preview));
+                _paint.Color = PreviewColor.ToSKColor();
+                canvas.DrawRoundRect(0, 0, previewW, h, radius, radius, _paint);
+            }
+
+            if (current <= 0.001) return;
+
+            float fillW = Math.Max(h, (float)(w * current));
             _paint.Color = FillColor.ToSKColor();
             canvas.DrawRoundRect(0, 0, fillW, h, radius, radius, _paint);
         }

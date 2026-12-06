@@ -27,6 +27,12 @@ namespace SpaceInvaders.Controls
             typeof(TapAnimation),
             0.96d);
 
+        public static readonly BindableProperty SuppressSoundProperty = BindableProperty.CreateAttached(
+            "SuppressSound",
+            typeof(bool),
+            typeof(TapAnimation),
+            false);
+
         private static readonly BindableProperty RecognizerAttachedProperty = BindableProperty.CreateAttached(
             "RecognizerAttached",
             typeof(bool),
@@ -47,6 +53,9 @@ namespace SpaceInvaders.Controls
 
         public static double GetPressedScale(BindableObject view) => (double)view.GetValue(PressedScaleProperty);
         public static void SetPressedScale(BindableObject view, double value) => view.SetValue(PressedScaleProperty, value);
+
+        public static bool GetSuppressSound(BindableObject view) => (bool)view.GetValue(SuppressSoundProperty);
+        public static void SetSuppressSound(BindableObject view, bool value) => view.SetValue(SuppressSoundProperty, value);
 
         private static void OnCommandChanged(BindableObject bindable, object oldValue, object newValue)
         {
@@ -91,7 +100,10 @@ namespace SpaceInvaders.Controls
             }
 
             // Звук в момент касания, до анимации
-            ClickSounds.Play(ClickSoundKind.Tap);
+            if (!GetSuppressSound(view))
+            {
+                ClickSounds.Play(ClickSoundKind.Tap);
+            }
 
             view.SetValue(IsBusyProperty, true);
             double scale = GetPressedScale(view);

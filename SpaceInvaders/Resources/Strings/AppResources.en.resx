@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
     <xsd:element name="root" msdata:IsDataSet="true">
@@ -1624,5 +1624,65 @@ Your personal scores are saved in My Records.</value>
   </data>
   <data name="Shop_Item_HullRepair_Desc" xml:space="preserve">
     <value>Dockyard nanobots restore +35% hull integrity on the spot.</value>
+  </data>
+  <data name="Shop_Item_FireRate_Short" xml:space="preserve">
+    <value>+12% weapon fire rate</value>
+  </data>
+  <data name="Shop_Item_HullPlating_Short" xml:space="preserve">
+    <value>+25 max hull &amp; armor patch</value>
+  </data>
+  <data name="Shop_Item_Thruster_Short" xml:space="preserve">
+    <value>+10% maneuver speed</value>
+  </data>
+  <data name="Shop_Item_ShieldCap_Short" xml:space="preserve">
+    <value>+20 max shield capacity</value>
+  </data>
+  <data name="Shop_Item_Damage_Short" xml:space="preserve">
+    <value>+15% plasma shot damage</value>
+  </data>
+  <data name="Shop_Item_ChainArc_Short" xml:space="preserve">
+    <value>25% chance to arc across 2 foes</value>
+  </data>
+  <data name="Shop_Item_MultiBarrel_Short" xml:space="preserve">
+    <value>+1 extra shot per salvo</value>
+  </data>
+  <data name="Shop_Item_HullRepair_Short" xml:space="preserve">
+    <value>+35% hull integrity</value>
+  </data>
+  <data name="Shop_HullFullButton" xml:space="preserve">
+    <value>HULL FULL</value>
+  </data>
+  <data name="Shop_HullFullBadge" xml:space="preserve">
+    <value>Hull full</value>
+  </data>
+  <data name="Shop_InstalledFlash" xml:space="preserve">
+    <value>INSTALLED!</value>
+  </data>
+  <data name="Shop_Quote_HullFull" xml:space="preserve">
+    <value>"Your hull is already spotless — save your tokens, pilot!"</value>
+  </data>
+  <data name="Shop_SheetCloseA11y" xml:space="preserve">
+    <value>Close item details</value>
+  </data>
+  <data name="Shop_TokensA11yFormat" xml:space="preserve">
+    <value>Balance: {0} energy tokens</value>
+  </data>
+  <data name="Shop_HullA11yFormat" xml:space="preserve">
+    <value>Hull: {0} of {1}</value>
+  </data>
+  <data name="Shop_ShieldA11yFormat" xml:space="preserve">
+    <value>Energy shield: {0}</value>
+  </data>
+  <data name="Shop_OfferA11yPriceFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}, price {3} energy tokens</value>
+  </data>
+  <data name="Shop_OfferA11ySoldFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}, sold</value>
+  </data>
+  <data name="Shop_OfferA11yLockedSuffix" xml:space="preserve">
+    <value>, not enough energy tokens</value>
+  </data>
+  <data name="Shop_OfferA11yHullFullFormat" xml:space="preserve">
+    <value>{0}, {1}, {2}, hull already full</value>
   </data>
 </root>

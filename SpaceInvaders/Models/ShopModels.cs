@@ -24,10 +24,12 @@ namespace SpaceInvaders.Models
         ChainArcModule = 7,
         MultiBarrelModule = 8,
         HullRepairService = 9,
-        LevelArrow = 10
+        LevelArrow = 10,
+        Lock = 11,
+        CloseCross = 12
     }
 
-    // Настроение независимого торговца для живой реплики в шапке магазина
+    // Настроение независимого торговца для живой реплики в шапке и шторке магазина
     public enum ShopMerchantMood
     {
         Greeting = 0,
@@ -35,7 +37,8 @@ namespace SpaceInvaders.Models
         Purchased = 2,
         NotEnoughTokens = 3,
         AlreadySold = 4,
-        AllSold = 5
+        AllSold = 5,
+        HullFull = 6
     }
 
     public enum ShopPurchaseOutcome
@@ -43,10 +46,11 @@ namespace SpaceInvaders.Models
         Success = 0,
         AlreadySold = 1,
         NotEnoughTokens = 2,
-        InvalidSelection = 3
+        InvalidSelection = 3,
+        HullFull = 4
     }
 
-    // Товар или услуга в одной ячейке витрины 3×2
+    // Товар или услуга в одной строке витрины магазина
     public sealed class ShopOffer
     {
         public int SlotIndex { get; set; }

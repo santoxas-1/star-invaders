@@ -41,6 +41,62 @@ VARIANTS = {
 }
 
 
+def synthesize_shop_open():
+    """Мягкий восходящий sci-fi отклик при выезде шторки осмотра."""
+    duration = 0.082
+    samples = int(SAMPLE_RATE * duration)
+    t = np.arange(samples) / SAMPLE_RATE
+    freq = 640.0 + 340.0 * (1.0 - np.exp(-t / 0.028))
+    phase = np.cumsum(2.0 * np.pi * freq / SAMPLE_RATE)
+    body = np.sin(phase) + 0.28 * np.sin(phase * 2.0)
+    body *= np.exp(-t / 0.032) * (1.0 - np.exp(-t / 0.002))
+    body *= np.clip((duration - t) / 0.006, 0.0, 1.0)
+    body = spectral_filter(body, low_hz=220.0, high_hz=4200.0)
+    peak = float(np.max(np.abs(body))) or 1.0
+    return body * (10.0 ** ((PEAK_DBFS - 2.0) / 20.0) / peak)
+
+
+def synthesize_shop_buy():
+    """Приятный двухнотный звон успешной сделки и установки модуля."""
+    duration = 0.175
+    samples = int(SAMPLE_RATE * duration)
+    t = np.arange(samples) / SAMPLE_RATE
+    split = int(0.058 * SAMPLE_RATE)
+
+    def tone(t_arr, hz, decay):
+        p = 2.0 * np.pi * hz * t_arr
+        sig = np.sin(p) + 0.30 * np.sin(2.0 * p) + 0.12 * np.sin(3.0 * p)
+        return sig * np.exp(-t_arr / decay) * (1.0 - np.exp(-t_arr / 0.0015))
+
+    body = np.zeros(samples)
+    body[:split] = tone(t[:split], 880.0, 0.045) * 0.85
+    t2 = t[split:] - t[split]
+    body[split:] += tone(t2, 1318.5, 0.075)
+    body *= np.clip((duration - t) / 0.008, 0.0, 1.0)
+    body = spectral_filter(body, low_hz=240.0, high_hz=6400.0)
+    peak = float(np.max(np.abs(body))) or 1.0
+    return body * (10.0 ** ((PEAK_DBFS + 0.5) / 20.0) / peak)
+
+
+def synthesize_shop_denied():
+    """Тихий двойной приглушённый отказ при нехватке жетонов или полном корпусе."""
+    duration = 0.135
+    samples = int(SAMPLE_RATE * duration)
+    t = np.arange(samples) / SAMPLE_RATE
+    body = np.zeros(samples)
+    for start_s, hz in ((0.0, 260.0), (0.062, 210.0)):
+        idx = int(start_s * SAMPLE_RATE)
+        dt = t[idx:] - start_s
+        p = 2.0 * np.pi * hz * dt
+        pulse = (np.sin(p) + 0.35 * np.sin(3.0 * p)) * np.exp(-dt / 0.022)
+        pulse *= (1.0 - np.exp(-dt / 0.002))
+        body[idx:] += pulse
+    body *= np.clip((duration - t) / 0.006, 0.0, 1.0)
+    body = spectral_filter(body, low_hz=110.0, high_hz=1500.0)
+    peak = float(np.max(np.abs(body))) or 1.0
+    return body * (10.0 ** ((PEAK_DBFS - 2.5) / 20.0) / peak)
+
+
 def spectral_filter(signal, low_hz=None, high_hz=None):
     """Мягкий фильтр в частотной области: убирает низкий гул и лишний верх."""
     spectrum = np.fft.rfft(signal)
@@ -87,11 +143,25 @@ def write_wav(path, signal):
         wav.writeframes(pcm.tobytes())
 
 
+SHOP_VARIANTS = {
+    "open": synthesize_shop_open,
+    "buy": synthesize_shop_buy,
+    "denied": synthesize_shop_denied,
+}
+
+
 def generate(out_dir):
     print(f"Звуки нажатия (ретро-аркадный блип) в каталог: {out_dir}")
     for kind, params in VARIANTS.items():
         signal = synthesize(**params)
         path = os.path.join(out_dir, f"ui_click_{kind}.wav")
+        write_wav(path, signal)
+        rms = 20.0 * np.log10(float(np.sqrt(np.mean(signal ** 2))) + 1e-9)
+        print(f"  [+] {os.path.basename(path)}  {len(signal) / SAMPLE_RATE * 1000:3.0f} мс  RMS {rms:5.1f} dBFS")
+
+    for kind, builder in SHOP_VARIANTS.items():
+        signal = builder()
+        path = os.path.join(out_dir, f"ui_shop_{kind}.wav")
         write_wav(path, signal)
         rms = 20.0 * np.log10(float(np.sqrt(np.mean(signal ** 2))) + 1e-9)
         print(f"  [+] {os.path.basename(path)}  {len(signal) / SAMPLE_RATE * 1000:3.0f} мс  RMS {rms:5.1f} dBFS")
