@@ -5,26 +5,26 @@
              x:Class="SpaceInvaders.Controls.ShopTileView"
              BackgroundColor="Transparent">
 
-    <!-- Горизонтальная таблетка предложения в прокручиваемой витрине магазина -->
+    <!-- Компактная горизонтальная таблетка предложения в прокручиваемой витрине магазина -->
     <Frame BackgroundColor="{Binding TileBackgroundHex}"
            BorderColor="{Binding TileBorderHex}"
            Opacity="{Binding TileOpacity}"
-           CornerRadius="20"
+           CornerRadius="16"
            HasShadow="False"
-           Padding="12,11"
-           MinimumHeightRequest="80"
+           Padding="10,7"
+           MinimumHeightRequest="62"
            controls:TapAnimation.Command="{Binding SelectCommand}"
            controls:TapAnimation.CommandParameter="{Binding .}"
            controls:TapAnimation.PressedScale="0.97">
 
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" InputTransparent="True">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" InputTransparent="True">
 
             <!-- Левая часть: иконка модуля или услуги в рамке редкости -->
             <Frame Grid.Column="0"
-                   WidthRequest="48"
-                   HeightRequest="48"
-                   CornerRadius="15"
-                   Padding="7"
+                   WidthRequest="40"
+                   HeightRequest="40"
+                   CornerRadius="12"
+                   Padding="6"
                    HasShadow="False"
                    BackgroundColor="#18FFFFFF"
                    BorderColor="{Binding AccentHex}"
@@ -37,22 +37,22 @@
             <!-- Центр: название, уровень/услуга, редкость и метка скидки -->
             <StackLayout Grid.Column="1"
                          VerticalOptions="Center"
-                         Spacing="6"
+                         Spacing="4"
                          InputTransparent="True">
 
                 <Label Text="{Binding Title}"
                        TextColor="#F0F6FC"
-                       FontSize="14.5"
+                       FontSize="13.5"
                        FontAttributes="Bold"
                        LineBreakMode="TailTruncation"
                        InputTransparent="True" />
 
                 <StackLayout Orientation="Horizontal"
-                             Spacing="6"
+                             Spacing="5"
                              InputTransparent="True">
                     <Frame IsVisible="{Binding HasBadge}"
-                           Padding="7,2"
-                           CornerRadius="8"
+                           Padding="6,1"
+                           CornerRadius="7"
                            HasShadow="False"
                            BackgroundColor="#1E94A3B8"
                            BorderColor="#4494A3B8"
@@ -60,13 +60,13 @@
                            InputTransparent="True">
                         <Label Text="{Binding BadgeText}"
                                TextColor="#CBD5E1"
-                               FontSize="10"
+                               FontSize="9.5"
                                FontAttributes="Bold"
                                InputTransparent="True" />
                     </Frame>
 
-                    <Frame Padding="7,2"
-                           CornerRadius="8"
+                    <Frame Padding="6,1"
+                           CornerRadius="7"
                            HasShadow="False"
                            BackgroundColor="#18FFFFFF"
                            BorderColor="{Binding AccentHex}"
@@ -74,14 +74,14 @@
                            InputTransparent="True">
                         <Label Text="{Binding RarityLabel}"
                                TextColor="{Binding AccentHex}"
-                               FontSize="9.5"
+                               FontSize="9"
                                FontAttributes="Bold"
                                InputTransparent="True" />
                     </Frame>
 
                     <Frame IsVisible="{Binding HasDiscount}"
-                           Padding="7,2"
-                           CornerRadius="8"
+                           Padding="6,1"
+                           CornerRadius="7"
                            HasShadow="False"
                            BackgroundColor="#D97706"
                            BorderColor="#FDE047"
@@ -89,7 +89,7 @@
                            InputTransparent="True">
                         <Label Text="{Binding DiscountTagText}"
                                TextColor="#FFFBEB"
-                               FontSize="9.5"
+                               FontSize="9"
                                FontAttributes="Bold"
                                InputTransparent="True" />
                     </Frame>
@@ -101,19 +101,19 @@
                          IsVisible="{Binding IsNotSold}"
                          VerticalOptions="Center"
                          HorizontalOptions="End"
-                         Spacing="3"
+                         Spacing="2"
                          InputTransparent="True">
 
                 <Label IsVisible="{Binding HasDiscount}"
                        Text="{Binding BasePriceText}"
                        TextColor="#94A3B8"
                        TextDecorations="Strikethrough"
-                       FontSize="10.5"
+                       FontSize="10"
                        HorizontalTextAlignment="End"
                        InputTransparent="True" />
 
-                <Frame Padding="10,6"
-                       CornerRadius="13"
+                <Frame Padding="8,4"
+                       CornerRadius="11"
                        HasShadow="False"
                        BackgroundColor="#20F5B700"
                        BorderColor="#66F5B700"
@@ -125,12 +125,12 @@
                                  InputTransparent="True">
                         <controls:ShopIconView Icon="EnergyToken"
                                                TintColor="#FDE047"
-                                               WidthRequest="14"
-                                               HeightRequest="14"
+                                               WidthRequest="13"
+                                               HeightRequest="13"
                                                VerticalOptions="Center" />
                         <Label Text="{Binding FinalPriceText}"
                                TextColor="{Binding PriceColorHex}"
-                               FontSize="13.5"
+                               FontSize="12.5"
                                FontAttributes="Bold"
                                VerticalOptions="Center"
                                InputTransparent="True" />
@@ -142,15 +142,15 @@
                    IsVisible="{Binding IsSold}"
                    VerticalOptions="Center"
                    HorizontalOptions="End"
-                   Padding="10,6"
-                   CornerRadius="12"
+                   Padding="8,4"
+                   CornerRadius="10"
                    HasShadow="False"
                    BackgroundColor="#243FB950"
                    BorderColor="#883FB950"
                    InputTransparent="True">
                 <Label Text="{Binding SoldStampText}"
                        TextColor="#86EFAC"
-                       FontSize="10.5"
+                       FontSize="10"
                        FontAttributes="Bold"
                        InputTransparent="True" />
             </Frame>
