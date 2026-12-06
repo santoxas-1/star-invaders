@@ -3,11 +3,11 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:SpaceInvaders.Controls"
              x:Class="SpaceInvaders.Views.Panels.ShopPanelView"
-             BackgroundColor="#B8040812"
+             BackgroundColor="#9E040812"
              Padding="8,10">
 
     <!-- Полноэкранный орбитальный магазин с облегчённой внешней рамкой и открытой витриной -->
-    <Frame BackgroundColor="#E6091220"
+    <Frame BackgroundColor="#CC091220"
            BorderColor="#402DD4BF"
            CornerRadius="18"
            HasShadow="False"
