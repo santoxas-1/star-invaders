@@ -18,13 +18,13 @@ namespace SpaceInvaders.Controls.SwipeTabs
 
         int _selectedIndex;
         double _pageWidth;
-        double _pageGap = DefaultPageGap;
         double _translation;
         bool _animating;
         int _animatingTarget;
 
         public TabPagerHost()
         {
+            _strip.HorizontalPadding = DefaultPageHorizontalPadding;
             Children.Add(_strip);
         }
 
@@ -45,25 +45,20 @@ namespace SpaceInvaders.Controls.SwipeTabs
         /// <summary>Активная страница (0 — самая левая).</summary>
         public int SelectedIndex => _selectedIndex;
 
-        /// <summary>Зазор между соседними страницами в DIP: виден в момент перелистывания.</summary>
-        /// <remarks>Равен отступу карточки от края экрана (20 dp), чтобы щель выглядела «своей».</remarks>
-        public const double DefaultPageGap = 20;
+        /// <summary>Боковой отступ содержимого внутри каждой страницы в DIP.</summary>
+        /// <remarks>Сама полоса страницы тянется от края до края экрана, а контент внутри сдвинут на эти поля.</remarks>
+        public const double DefaultPageHorizontalPadding = 20;
 
-        /// <summary>Доля ширины страницы, на которой зазор раскрывается полностью.</summary>
-        const double GapFullFraction = 0.15;
+        public static readonly BindableProperty PageHorizontalPaddingProperty = BindableProperty.Create(
+            nameof(PageHorizontalPadding), typeof(double), typeof(TabPagerHost), DefaultPageHorizontalPadding,
+            coerceValue: (b, v) => Math.Max(0, (double)v),
+            propertyChanged: (b, o, n) => ((TabPagerHost)b).OnPageHorizontalPaddingChanged((double)n));
 
-        /// <summary>Зазор между соседними страницами в DIP.</summary>
-        public double PageGap
+        /// <summary>Боковой отступ содержимого внутри каждой страницы в DIP (в покое совпадает с полями панели).</summary>
+        public double PageHorizontalPadding
         {
-            get => _pageGap;
-            set
-            {
-                if (value < 0)
-                    return;
-
-                _pageGap = value;
-                UpdatePageGap();
-            }
+            get => (double)GetValue(PageHorizontalPaddingProperty);
+            set => SetValue(PageHorizontalPaddingProperty, value);
         }
 
         public int PageCount => _strip.PageCount;
@@ -104,7 +99,7 @@ namespace SpaceInvaders.Controls.SwipeTabs
 
             int from = _selectedIndex;
             int skipped = Math.Abs(target - from) - 1;
-            uint duration = animated ? (uint)Math.Min(650, 380 + 100 * skipped) : 0;
+            uint duration = animated ? (uint)Math.Min(1000, 650 + 90 * skipped) : 0;
 
             RaisePageSelected(target);
 
@@ -214,6 +209,13 @@ namespace SpaceInvaders.Controls.SwipeTabs
             _logic.Enabled = IsSwipeEnabled;
         }
 
+        void OnPageHorizontalPaddingChanged(double padding)
+        {
+            _strip.HorizontalPadding = padding;
+            InvalidateMeasure();
+            ForceLayout();
+        }
+
         void RaisePageSelected(int index)
         {
             if (index < 0 || index >= _strip.PageCount)
@@ -228,49 +230,6 @@ namespace SpaceInvaders.Controls.SwipeTabs
         void ApplyTranslation()
         {
             _strip.TranslationX = -_translation;
-            UpdatePageGap();
-        }
-
-        /// <summary>
-        /// Раздвигает соседние страницы на зазор, пока карусель едет между ними.
-        /// Страницы не сжимаются: каждая сдвигается от границы на половину зазора,
-        /// поэтому в покое страница занимает экран полностью, а новая выезжает ровно от края.
-        /// </summary>
-        void UpdatePageGap()
-        {
-            var pages = _strip.Pages;
-            int count = pages.Count;
-            if (count == 0)
-                return;
-
-            double width = PageWidth;
-            double halfGap = 0;
-            int boundary = 0;
-
-            // Зазор нужен только там, где стык двух страниц реально виден в кадре.
-            // У краёв (перетаскивание за первую/последнюю страницу) стык вне экрана —
-            // сдвигать страницы нельзя, иначе у края появляется полоска фона.
-            if (width > 0 && count > 1)
-            {
-                double maxTranslation = (count - 1) * width;
-                bool seamVisible = _translation > 0.5 && _translation < maxTranslation - 0.5;
-
-                if (seamVisible)
-                {
-                    double position = _translation / width;
-                    double fraction = Math.Min(position - Math.Floor(position), 1 - (position - Math.Floor(position)));
-                    double open = Math.Min(1, fraction / GapFullFraction);
-                    halfGap = _pageGap * open / 2;
-                    boundary = Math.Min((int)Math.Floor(position), count - 2);
-                }
-            }
-
-            for (var i = 0; i < count; i++)
-            {
-                var page = pages[i];
-                if (page != null)
-                    page.TranslationX = halfGap <= 0 ? 0 : (i <= boundary ? -halfGap : halfGap);
-            }
         }
 
         /// <summary>Доводка к странице: анимированно или мгновенно, если анимировать нечего.</summary>
@@ -343,7 +302,7 @@ namespace SpaceInvaders.Controls.SwipeTabs
         }
 
         const string SettleAnimationName = "TabPagerSettle";
-        const uint SettleDurationMs = 520;
+        const uint SettleDurationMs = 650;
 
         /// <summary>Мягкий разгон и мягкое торможение без отскока — доводка ощущается плавной.</summary>
         static readonly Easing PagerEasing = Easing.SinInOut;
@@ -363,10 +322,26 @@ namespace SpaceInvaders.Controls.SwipeTabs
         sealed class HorizontalStrip : Layout<View>
         {
             readonly List<View> _pages = new List<View>();
+            double _horizontalPadding;
 
             public IReadOnlyList<View> Pages => _pages;
 
             public int PageCount => _pages.Count;
+
+            public double HorizontalPadding
+            {
+                get => _horizontalPadding;
+                set
+                {
+                    double clamped = Math.Max(0, value);
+                    if (Math.Abs(_horizontalPadding - clamped) < 0.01)
+                        return;
+
+                    _horizontalPadding = clamped;
+                    InvalidateMeasure();
+                    ForceLayout();
+                }
+            }
 
             public void SetPages(IReadOnlyList<View> pages)
             {
@@ -392,13 +367,17 @@ namespace SpaceInvaders.Controls.SwipeTabs
 
             protected override SizeRequest OnMeasure(double widthConstraint, double heightConstraint)
             {
+                double pad = _horizontalPadding;
+                double pageConstraint = double.IsInfinity(widthConstraint)
+                    ? widthConstraint
+                    : Math.Max(0, widthConstraint - 2 * pad);
                 double width = 0;
                 double height = heightConstraint;
 
                 foreach (var page in _pages)
                 {
-                    var request = page.Measure(widthConstraint, heightConstraint);
-                    width = Math.Max(width, request.Request.Width);
+                    var request = page.Measure(pageConstraint, heightConstraint);
+                    width = Math.Max(width, request.Request.Width + 2 * pad);
                     if (heightConstraint <= 0 || double.IsInfinity(heightConstraint))
                         height = Math.Max(height, request.Request.Height);
                 }
@@ -422,13 +401,19 @@ namespace SpaceInvaders.Controls.SwipeTabs
                 if (pageWidth <= 0)
                     return;
 
+                // Каждая страница занимает полный слот width/count, но её содержимое
+                // отступает на HorizontalPadding с обеих сторон — в покое те же поля 20 dp,
+                // а при свайпе полотно не обрезается в 20 dp от края экрана.
+                double pad = Math.Min(_horizontalPadding, pageWidth / 2);
+                double contentWidth = Math.Max(0, pageWidth - 2 * pad);
+
                 for (var i = 0; i < count; i++)
                 {
                     var page = _pages[i];
                     if (page == null)
                         continue;
 
-                    page.Layout(new Rectangle(x + i * pageWidth, y, pageWidth, height));
+                    page.Layout(new Rectangle(x + i * pageWidth + pad, y, contentWidth, height));
                 }
             }
         }

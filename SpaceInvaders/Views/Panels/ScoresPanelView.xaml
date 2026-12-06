@@ -72,9 +72,10 @@
 
     <!-- Таблица рекордов поверх живого космоса с 2 вкладками и оверлеем позывного -->
     <Grid Padding="0">
-        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" Padding="20,16">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" Padding="0,16">
 
             <controls:PageHeader Grid.Row="0"
+                                 Margin="20,0"
                                  Title="{Binding [Scores_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                  Subtitle="{Binding [Scores_Subtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                  TitleColor="{StaticResource SpaceGoldTitleColor}" />
@@ -83,7 +84,7 @@
             <Frame Grid.Row="1"
                    Style="{StaticResource CardFrameStyle}"
                    Padding="12,12"
-                   Margin="0,0,0,10">
+                   Margin="20,0,20,10">
                 <Grid ColumnDefinitions="*,1,*,1,*">
                     <StackLayout Grid.Column="0" Spacing="2" HorizontalOptions="Center">
                         <Label Text="{Binding [Scores_MyRank], Source={x:Static loc:LocalizationResourceManager.Instance}}"
@@ -142,11 +143,11 @@
                                       IsVisible="{Binding ShowModeTabs}"
                                       ItemsSource="{Binding ModeTabs}"
                                       SelectedKey="{Binding SelectedTabKey, Mode=TwoWay}"
-                                      Margin="0,0,0,10" />
+                                      Margin="20,0,20,10" />
 
             <!-- Область вкладок: строка статуса сети + список карточек (анимируется как единый слайд) -->
-            <!-- Карусель вкладок: обе страницы смонтированы, лента едет за пальцем -->
-            <swipe:TabPagerHost x:Name="ScoresPager" Grid.Row="3" IsClippedToBounds="True" />
+            <!-- Карусель вкладок: на всю ширину экрана, боковые поля 20 dp живут внутри страницы -->
+            <swipe:TabPagerHost x:Name="ScoresPager" Grid.Row="3" PageHorizontalPadding="20" IsClippedToBounds="True" />
 
             <!-- Скрытый «склад» страниц вкладок: код переносит их в карусель -->
             <Grid x:Name="ScoresPagesSource" Grid.Row="3" IsVisible="False">
@@ -358,7 +359,7 @@
                    CornerRadius="12"
                    HasShadow="False"
                    Padding="12,10"
-                   Margin="0,8,0,0">
+                   Margin="20,8,20,0">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <Frame Grid.Column="0"
                            MinimumWidthRequest="40"
@@ -402,7 +403,7 @@
             <controls:GlassButton Grid.Row="5"
                                   MinimumHeightRequest="48"
                                   MinHeight="48"
-                                  Margin="0,12,0,6"
+                                  Margin="20,12,20,6"
                                   Text="{Binding [Results_BackToMenu], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                                   Command="{Binding BackToMenuCommand}"
                                   FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
