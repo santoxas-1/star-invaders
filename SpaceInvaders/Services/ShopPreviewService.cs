@@ -24,6 +24,7 @@ namespace SpaceInvaders.Services
         void ResetTestStand();
         void SelectOffer(int slotIndex);
         void ClearSelection();
+        ShopPurchaseOutcome TryBuyOffer(int slotIndex);
         ShopPurchaseOutcome TryBuySelected();
     }
 
@@ -147,33 +148,18 @@ namespace SpaceInvaders.Services
 
             var offer = _offers[slotIndex];
             LastQuoteItemKey = offer.Key;
+            LastMissingTokens = 0;
 
             if (offer.IsSold)
             {
                 SelectedSlotIndex = -1;
                 LastMood = ShopMerchantMood.AlreadySold;
-                LastMissingTokens = 0;
                 StateChanged?.Invoke();
                 return;
             }
 
             SelectedSlotIndex = slotIndex;
-            if (offer.HullHealPercent > 0 && Hull >= MaxHull)
-            {
-                LastMood = ShopMerchantMood.HullFull;
-                LastMissingTokens = 0;
-            }
-            else if (Tokens < offer.FinalPrice)
-            {
-                LastMood = ShopMerchantMood.NotEnoughTokens;
-                LastMissingTokens = offer.FinalPrice - Tokens;
-            }
-            else
-            {
-                LastMood = ShopMerchantMood.Inspecting;
-                LastMissingTokens = 0;
-            }
-
+            LastMood = ShopMerchantMood.Inspecting;
             StateChanged?.Invoke();
         }
 
@@ -198,16 +184,22 @@ namespace SpaceInvaders.Services
 
         public ShopPurchaseOutcome TryBuySelected()
         {
-            if (SelectedSlotIndex < 0 || SelectedSlotIndex >= _offers.Count)
+            return TryBuyOffer(SelectedSlotIndex);
+        }
+
+        public ShopPurchaseOutcome TryBuyOffer(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= _offers.Count)
             {
                 return ShopPurchaseOutcome.InvalidSelection;
             }
 
-            var offer = _offers[SelectedSlotIndex];
+            var offer = _offers[slotIndex];
             LastQuoteItemKey = offer.Key;
 
             if (offer.IsSold)
             {
+                SelectedSlotIndex = -1;
                 LastMood = ShopMerchantMood.AlreadySold;
                 LastMissingTokens = 0;
                 StateChanged?.Invoke();
@@ -216,6 +208,7 @@ namespace SpaceInvaders.Services
 
             if (offer.HullHealPercent > 0 && Hull >= MaxHull)
             {
+                SelectedSlotIndex = slotIndex;
                 LastMood = ShopMerchantMood.HullFull;
                 LastMissingTokens = 0;
                 StateChanged?.Invoke();
@@ -225,6 +218,7 @@ namespace SpaceInvaders.Services
             int price = offer.FinalPrice;
             if (Tokens < price)
             {
+                SelectedSlotIndex = slotIndex;
                 LastMood = ShopMerchantMood.NotEnoughTokens;
                 LastMissingTokens = price - Tokens;
                 StateChanged?.Invoke();
@@ -233,6 +227,7 @@ namespace SpaceInvaders.Services
 
             Tokens -= price;
             offer.IsSold = true;
+            SelectedSlotIndex = -1;
             LastMissingTokens = 0;
 
             if (!offer.IsService && offer.StackCurrent < offer.StackMax)

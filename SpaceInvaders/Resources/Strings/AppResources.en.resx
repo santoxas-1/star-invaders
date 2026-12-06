@@ -1565,6 +1565,30 @@ Your personal scores are saved in My Records.</value>
   <data name="Shop_Quote_InspectDefault" xml:space="preserve">
     <value>"Solid pick for your route. Today one slot is 30% off."</value>
   </data>
+  <data name="Shop_Quote_Inspect_FireRate" xml:space="preserve">
+    <value>"Barrels run hot, but you'll spray plasma like a nervous turret. Don't burn your thumbs!"</value>
+  </data>
+  <data name="Shop_Quote_Inspect_HullPlating" xml:space="preserve">
+    <value>"Thicker armor means living longer, even if you insist on headbutting asteroids."</value>
+  </data>
+  <data name="Shop_Quote_Inspect_Thruster" xml:space="preserve">
+    <value>"With this nozzle your Swift can dodge its own shadow... well, almost."</value>
+  </data>
+  <data name="Shop_Quote_Inspect_ShieldCap" xml:space="preserve">
+    <value>"Catch +20 shield! Now you can face-tank lasers a bit more bravely."</value>
+  </data>
+  <data name="Shop_Quote_Inspect_Damage" xml:space="preserve">
+    <value>"Burns so bright it peels paint off enemy scouts. Just watch where you aim!"</value>
+  </data>
+  <data name="Shop_Quote_Inspect_ChainArc" xml:space="preserve">
+    <value>"One shot, two fried bogeys. Energy savings for the craftiest pilots!"</value>
+  </data>
+  <data name="Shop_Quote_Inspect_MultiBarrel" xml:space="preserve">
+    <value>"Rare frontier dual-barrel — two bolts per volley so even you can't miss!"</value>
+  </data>
+  <data name="Shop_Quote_Inspect_HullRepair" xml:space="preserve">
+    <value>"We'll patch your hull in seconds — looks like you parked it against a meteor."</value>
+  </data>
   <data name="Shop_Rarity_Common" xml:space="preserve">
     <value>COMMON</value>
   </data>

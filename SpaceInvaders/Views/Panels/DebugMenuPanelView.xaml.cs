@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using SpaceInvaders.Controls;
@@ -47,11 +47,11 @@ namespace SpaceInvaders.Views.Panels
             {
                 TabShipScroll,
                 TabCheatsScroll,
+                TabShopScroll,
                 TabTutorialScroll,
                 TabEndlessScroll,
                 TabUpdatesScroll,
-                TabProfileScroll,
-                TabShopScroll
+                TabProfileScroll
             };
 
             _viewModel = App.GetService<DebugMenuViewModel>() ?? new DebugMenuViewModel();

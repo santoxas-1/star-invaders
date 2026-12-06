@@ -162,7 +162,7 @@ namespace SpaceInvaders.Tests
             Assert.IsFalse(vm.IsTutorialTabSelected);
             Assert.AreEqual("ship", vm.DebugTabs[0].Key);
             Assert.AreEqual("cheats", vm.DebugTabs[1].Key);
-            Assert.AreEqual("shop", vm.DebugTabs[6].Key);
+            Assert.AreEqual("shop", vm.DebugTabs[2].Key);
 
             vm.SelectedTabKey = "cheats";
             Assert.IsTrue(vm.IsCheatsTabSelected);

@@ -1565,6 +1565,30 @@
   <data name="Shop_Quote_InspectDefault" xml:space="preserve">
     <value>«Хороший выбор для твоего курса. Сегодня на один слот скидка 30%»</value>
   </data>
+  <data name="Shop_Quote_Inspect_FireRate" xml:space="preserve">
+    <value>«Стволы плавятся, зато стреляешь как пулемёт. Пальцы не обожги!»</value>
+  </data>
+  <data name="Shop_Quote_Inspect_HullPlating" xml:space="preserve">
+    <value>«Толще броня — дольше живёшь, даже если летаешь носом в астероиды.»</value>
+  </data>
+  <data name="Shop_Quote_Inspect_Thruster" xml:space="preserve">
+    <value>«С этим соплом твой Стриж увернётся даже от собственной тени… ну, почти.»</value>
+  </data>
+  <data name="Shop_Quote_Inspect_ShieldCap" xml:space="preserve">
+    <value>«Лови +20 к щиту! Теперь можно чуть смелее подставлять борт под лазеры.»</value>
+  </data>
+  <data name="Shop_Quote_Inspect_Damage" xml:space="preserve">
+    <value>«Жжёт так, что у врагов отваливается краска. Главное — не зевай сам!»</value>
+  </data>
+  <data name="Shop_Quote_Inspect_ChainArc" xml:space="preserve">
+    <value>«Один выстрел — сразу двое искрят. Экономия заряда для самых хитрых!»</value>
+  </data>
+  <data name="Shop_Quote_Inspect_MultiBarrel" xml:space="preserve">
+    <value>«Редчайший ствол с окраин — два заряда вместо одного, чтобы уж точно не промазать!»</value>
+  </data>
+  <data name="Shop_Quote_Inspect_HullRepair" xml:space="preserve">
+    <value>«Залатаем корпус за секунду — а то он выглядит так, будто ты парковался об метеорит.»</value>
+  </data>
   <data name="Shop_Rarity_Common" xml:space="preserve">
     <value>ОБЫЧНЫЙ</value>
   </data>
