@@ -7,9 +7,11 @@ using Xamarin.Forms;
 
 namespace SpaceInvaders.ViewModels
 {
-    // Строка предложения в компактной витрине орбитального магазина
+    // Строка предложения в витрине орбитального магазина: тап по карточке выбирает товар, тап по кнопке цены покупает напрямую
     public sealed class ShopOfferItemViewModel : BaseViewModel
     {
+        public event Action ShakePriceRequested;
+
         public int SlotIndex { get; set; }
         public string Key { get; set; }
         public ShopIconKind IconKind { get; set; }
@@ -37,9 +39,14 @@ namespace SpaceInvaders.ViewModels
         public string TileBackgroundHex { get; set; }
         public string TileBorderHex { get; set; }
         public string PriceColorHex { get; set; }
+        public string PriceButtonFillHex { get; set; }
+        public string PriceButtonBorderHex { get; set; }
         public double TileOpacity { get; set; }
         public string AccessibilitySummary { get; set; }
         public ICommand SelectCommand { get; set; }
+        public ICommand BuyCommand { get; set; }
+
+        public void RequestPriceShake() => ShakePriceRequested?.Invoke();
 
         public void NotifyVisualChanged()
         {
@@ -69,12 +76,14 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(TileBackgroundHex));
             OnPropertyChanged(nameof(TileBorderHex));
             OnPropertyChanged(nameof(PriceColorHex));
+            OnPropertyChanged(nameof(PriceButtonFillHex));
+            OnPropertyChanged(nameof(PriceButtonBorderHex));
             OnPropertyChanged(nameof(TileOpacity));
             OnPropertyChanged(nameof(AccessibilitySummary));
         }
     }
 
-    // ViewModel полноэкранного орбитального магазина с чистой витриной и выезжающей шторкой осмотра
+    // ViewModel орбитального магазина с прямой покупкой по крупной кнопке цены и живыми репликами торговца
     public sealed class ShopViewModel : BaseViewModel
     {
         private readonly IShopPreviewService _shop;
@@ -83,17 +92,16 @@ namespace SpaceInvaders.ViewModels
 
         private IReadOnlyList<ShopOfferItemViewModel> _offers = Array.Empty<ShopOfferItemViewModel>();
         private ShopOfferItemViewModel _selectedItem;
-        private bool _isPurchaseFlash;
         private bool _disposed;
 
         public event Action RequestClose;
-        public event Action SheetOpenRequested;
+        public event Action OfferSelected;
         public event Action SoldTileTapped;
         public event Action<string> PurchaseSucceeded;
         public event Action<ShopPurchaseOutcome> PurchaseDenied;
 
         public ICommand SelectOfferCommand { get; }
-        public ICommand CloseSheetCommand { get; }
+        public ICommand BuyOfferCommand { get; }
         public ICommand BuySelectedCommand { get; }
         public ICommand LeaveCommand { get; }
 
@@ -101,9 +109,6 @@ namespace SpaceInvaders.ViewModels
 
         public ShopOfferItemViewModel SelectedItem => _selectedItem;
         public bool HasSelectedItem => _selectedItem != null;
-        public bool IsSheetOpen => _selectedItem != null;
-        public bool IsPurchaseFlash => _isPurchaseFlash;
-        public string SheetAccentHex => _selectedItem != null ? _selectedItem.AccentHex : "#2DD4BF";
 
         public string StationTitle => Loc("Shop_StationTitle", "ОРБИТАЛЬНЫЙ ТОРГОВЕЦ");
         public string StationSubtitle => Loc("Shop_StationSubtitle", "ТОРГОВЫЙ ПОСТ «ОРИОН-7»");
@@ -113,7 +118,6 @@ namespace SpaceInvaders.ViewModels
         public double HullProgress => _shop.MaxHull > 0 ? Math.Max(0.0, Math.Min(1.0, (double)_shop.Hull / _shop.MaxHull)) : 0.0;
         public string ShieldLabelText => string.Format(Loc("Shop_ShieldValueFormat", "Щит: {0}"), _shop.MaxShield);
         public string LeaveButtonText => Loc("Shop_LeaveButton", "ПОКИНУТЬ СТАНЦИЮ");
-        public string SheetCloseA11yText => Loc("Shop_SheetCloseA11y", "Закрыть карточку товара");
         public string TokensA11yText => string.Format(Loc("Shop_TokensA11yFormat", "Баланс: {0} энергожетонов"), _shop.Tokens);
         public string HullA11yText => string.Format(Loc("Shop_HullA11yFormat", "Корпус: {0} из {1}"), _shop.Hull, _shop.MaxHull);
         public string ShieldA11yText => string.Format(Loc("Shop_ShieldA11yFormat", "Энергощит: {0}"), _shop.MaxShield);
@@ -125,18 +129,6 @@ namespace SpaceInvaders.ViewModels
         public bool HasShieldGainPreview => !string.IsNullOrEmpty(ShieldGainPreviewText);
 
         public string MerchantQuote { get; private set; }
-        public string BuyButtonText { get; private set; }
-        public bool IsBuyButtonActive { get; private set; }
-        public string BuyFillHex { get; private set; }
-        public string BuyBorderHex { get; private set; }
-        public string BuyTextHex { get; private set; }
-        public double BuyButtonOpacity { get; private set; }
-
-        public bool IsSelectedUpgradePreview { get; private set; }
-        public bool IsSelectedStackOwned { get; private set; }
-        public string SelectedStackPrefix { get; private set; }
-        public string SelectedStackNext { get; private set; }
-        public string SelectedStackDetail { get; private set; }
 
         public ShopViewModel() : this(
             App.GetService<IShopPreviewService>() ?? new ShopPreviewService(),
@@ -150,7 +142,7 @@ namespace SpaceInvaders.ViewModels
             _localization = localization;
 
             SelectOfferCommand = new Command<object>(OnSelectOffer);
-            CloseSheetCommand = new Command(OnCloseSheet);
+            BuyOfferCommand = new Command<object>(OnBuyOffer);
             BuySelectedCommand = new Command(OnBuySelected);
             LeaveCommand = new Command(() => RequestClose?.Invoke());
 
@@ -174,36 +166,15 @@ namespace SpaceInvaders.ViewModels
             }
         }
 
-        // Кратковременное состояние «Установлено!» перед плавным закрытием шторки
-        public void SetPurchaseFlash(bool active)
-        {
-            if (_isPurchaseFlash == active) return;
-            _isPurchaseFlash = active;
-            UpdateInspectorState(_shop.Offers);
-            UpdateStatPreviews();
-            MerchantQuote = BuildMerchantQuote();
-            NotifyHeaderAndInspectorProperties();
-        }
-
         private void OnShopStateChanged() => RebuildFromState();
         private void OnLanguageChanged(string _) => RebuildFromState();
 
         private void OnSelectOffer(object parameter)
         {
-            int slotIndex = -1;
-            if (parameter is ShopOfferItemViewModel item)
-            {
-                slotIndex = item.SlotIndex;
-            }
-            else if (parameter is int index)
-            {
-                slotIndex = index;
-            }
-
+            int slotIndex = ExtractSlotIndex(parameter);
             if (slotIndex < 0 || slotIndex >= _shop.Offers.Count) return;
 
             bool isSold = _shop.Offers[slotIndex].IsSold;
-            _isPurchaseFlash = false;
             _shop.SelectOffer(slotIndex);
 
             if (isSold)
@@ -212,22 +183,29 @@ namespace SpaceInvaders.ViewModels
             }
             else
             {
-                SheetOpenRequested?.Invoke();
+                OfferSelected?.Invoke();
             }
         }
 
-        private void OnCloseSheet()
+        private void OnBuyOffer(object parameter)
         {
-            _isPurchaseFlash = false;
-            _shop.ClearSelection();
+            int slotIndex = ExtractSlotIndex(parameter);
+            if (slotIndex < 0 || slotIndex >= _shop.Offers.Count) return;
+
+            ExecuteBuy(slotIndex);
         }
 
         private void OnBuySelected()
         {
-            if (_isPurchaseFlash) return;
+            ExecuteBuy(_shop.SelectedSlotIndex);
+        }
 
-            string key = _selectedItem?.Key ?? string.Empty;
-            var outcome = _shop.TryBuySelected();
+        private void ExecuteBuy(int slotIndex)
+        {
+            if (slotIndex < 0 || slotIndex >= _shop.Offers.Count) return;
+
+            string key = _shop.Offers[slotIndex].Key;
+            var outcome = _shop.TryBuyOffer(slotIndex);
 
             if (outcome == ShopPurchaseOutcome.Success)
             {
@@ -235,8 +213,31 @@ namespace SpaceInvaders.ViewModels
             }
             else if (outcome == ShopPurchaseOutcome.NotEnoughTokens || outcome == ShopPurchaseOutcome.HullFull)
             {
+                if (slotIndex < _items.Count)
+                {
+                    _items[slotIndex].RequestPriceShake();
+                }
                 PurchaseDenied?.Invoke(outcome);
             }
+            else if (outcome == ShopPurchaseOutcome.AlreadySold)
+            {
+                SoldTileTapped?.Invoke();
+            }
+        }
+
+        private static int ExtractSlotIndex(object parameter)
+        {
+            if (parameter is ShopOfferItemViewModel item)
+            {
+                return item.SlotIndex;
+            }
+
+            if (parameter is int index)
+            {
+                return index;
+            }
+
+            return -1;
         }
 
         private void RebuildFromState()
@@ -283,24 +284,15 @@ namespace SpaceInvaders.ViewModels
                 ? _items[selectedIdx]
                 : null;
 
-            if (_selectedItem == null)
-            {
-                _isPurchaseFlash = false;
-            }
-
-            UpdateInspectorState(offers);
             UpdateStatPreviews();
             MerchantQuote = BuildMerchantQuote();
-            NotifyHeaderAndInspectorProperties();
+            NotifyHeaderProperties();
         }
 
-        private void NotifyHeaderAndInspectorProperties()
+        private void NotifyHeaderProperties()
         {
             OnPropertyChanged(nameof(SelectedItem));
             OnPropertyChanged(nameof(HasSelectedItem));
-            OnPropertyChanged(nameof(IsSheetOpen));
-            OnPropertyChanged(nameof(IsPurchaseFlash));
-            OnPropertyChanged(nameof(SheetAccentHex));
             OnPropertyChanged(nameof(StationTitle));
             OnPropertyChanged(nameof(StationSubtitle));
             OnPropertyChanged(nameof(TokensText));
@@ -314,22 +306,10 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(ShieldGainPreviewText));
             OnPropertyChanged(nameof(HasShieldGainPreview));
             OnPropertyChanged(nameof(LeaveButtonText));
-            OnPropertyChanged(nameof(SheetCloseA11yText));
             OnPropertyChanged(nameof(TokensA11yText));
             OnPropertyChanged(nameof(HullA11yText));
             OnPropertyChanged(nameof(ShieldA11yText));
             OnPropertyChanged(nameof(MerchantQuote));
-            OnPropertyChanged(nameof(BuyButtonText));
-            OnPropertyChanged(nameof(IsBuyButtonActive));
-            OnPropertyChanged(nameof(BuyFillHex));
-            OnPropertyChanged(nameof(BuyBorderHex));
-            OnPropertyChanged(nameof(BuyTextHex));
-            OnPropertyChanged(nameof(BuyButtonOpacity));
-            OnPropertyChanged(nameof(IsSelectedUpgradePreview));
-            OnPropertyChanged(nameof(IsSelectedStackOwned));
-            OnPropertyChanged(nameof(SelectedStackPrefix));
-            OnPropertyChanged(nameof(SelectedStackNext));
-            OnPropertyChanged(nameof(SelectedStackDetail));
         }
 
         private void ApplyOfferToItem(ShopOfferItemViewModel vm, ShopOffer offer, bool isSelected)
@@ -367,18 +347,21 @@ namespace SpaceInvaders.ViewModels
             vm.SoldStampText = Loc("Shop_SoldStamp", "ПРОДАНО");
             vm.AccentHex = accent;
             vm.TileBackgroundHex = isSelected
-                ? "#202DD4BF"
+                ? "#222DD4BF"
                 : (offer.IsSold ? "#990A111D" : "#CC0E1728");
             vm.TileBorderHex = isSelected
                 ? "#5EEAD4"
                 : (offer.IsSold ? "#28475569" : GetRarityBorderHex(offer.Rarity));
             vm.PriceColorHex = offer.IsSold
                 ? "#64748B"
-                : (isAffordable ? "#FDE047" : "#FCA5A5");
+                : (isAffordable ? "#FEF08A" : "#FCA5A5");
+            vm.PriceButtonFillHex = isAffordable ? "#2CF5B700" : "#20F85149";
+            vm.PriceButtonBorderHex = isAffordable ? "#99F5B700" : "#77F85149";
             vm.TileOpacity = offer.IsSold ? 0.56 : (isHullFullDisabled ? 0.78 : 1.0);
             vm.AccessibilitySummary = BuildOfferAccessibilitySummary(
                 title, metaLine, shortEffect, offer.FinalPrice, offer.IsSold, isHullFullDisabled, isAffordable);
             vm.SelectCommand = SelectOfferCommand;
+            vm.BuyCommand = BuyOfferCommand;
         }
 
         private string BuildOfferAccessibilitySummary(
@@ -413,112 +396,6 @@ namespace SpaceInvaders.ViewModels
                 : baseText + Loc("Shop_OfferA11yLockedSuffix", ", недостаточно энергожетонов");
         }
 
-        private void UpdateInspectorState(IReadOnlyList<ShopOffer> offers)
-        {
-            if (_selectedItem == null || _selectedItem.SlotIndex < 0 || _selectedItem.SlotIndex >= offers.Count)
-            {
-                IsSelectedUpgradePreview = false;
-                IsSelectedStackOwned = false;
-                SelectedStackPrefix = string.Empty;
-                SelectedStackNext = string.Empty;
-                SelectedStackDetail = string.Empty;
-                IsBuyButtonActive = false;
-                BuyButtonText = string.Empty;
-                BuyFillHex = "#1E3FB950";
-                BuyBorderHex = "#553FB950";
-                BuyTextHex = "#86EFAC";
-                BuyButtonOpacity = 1.0;
-                return;
-            }
-
-            var offer = offers[_selectedItem.SlotIndex];
-            if (offer.IsService)
-            {
-                IsSelectedUpgradePreview = false;
-                IsSelectedStackOwned = false;
-                SelectedStackPrefix = string.Empty;
-                SelectedStackNext = string.Empty;
-                SelectedStackDetail = string.Empty;
-            }
-            else if (offer.IsSold || offer.StackCurrent >= offer.StackMax)
-            {
-                IsSelectedUpgradePreview = false;
-                IsSelectedStackOwned = true;
-                SelectedStackPrefix = string.Empty;
-                SelectedStackNext = string.Empty;
-                SelectedStackDetail = string.Format(
-                    Loc("Shop_StackOwnedFormat", "Установлено: {0}/{1}"),
-                    offer.StackCurrent,
-                    offer.StackMax);
-            }
-            else
-            {
-                IsSelectedUpgradePreview = true;
-                IsSelectedStackOwned = false;
-                SelectedStackPrefix = string.Format(
-                    Loc("Shop_StackCurrentFormat", "Уровень {0}/{1}"),
-                    offer.StackCurrent,
-                    offer.StackMax);
-                SelectedStackNext = string.Format(
-                    "{0}/{1}",
-                    Math.Min(offer.StackMax, offer.StackCurrent + 1),
-                    offer.StackMax);
-                SelectedStackDetail = string.Empty;
-            }
-
-            if (_isPurchaseFlash)
-            {
-                IsBuyButtonActive = false;
-                BuyButtonText = Loc("Shop_InstalledFlash", "УСТАНОВЛЕНО!");
-                BuyFillHex = "#2E3FB950";
-                BuyBorderHex = "#AA86EFAC";
-                BuyTextHex = "#ECFDF5";
-                BuyButtonOpacity = 1.0;
-                return;
-            }
-
-            if (offer.IsSold)
-            {
-                IsBuyButtonActive = false;
-                BuyButtonText = Loc("Shop_SoldStamp", "ПРОДАНО");
-                BuyFillHex = "#1C3FB950";
-                BuyBorderHex = "#553FB950";
-                BuyTextHex = "#86EFAC";
-                BuyButtonOpacity = 0.78;
-                return;
-            }
-
-            if (offer.HullHealPercent > 0 && _shop.Hull >= _shop.MaxHull)
-            {
-                IsBuyButtonActive = false;
-                BuyButtonText = Loc("Shop_HullFullButton", "КОРПУС ЦЕЛ");
-                BuyFillHex = "#1E64748B";
-                BuyBorderHex = "#6694A3B8";
-                BuyTextHex = "#CBD5E1";
-                BuyButtonOpacity = 0.85;
-                return;
-            }
-
-            int missing = offer.FinalPrice - _shop.Tokens;
-            if (missing > 0)
-            {
-                IsBuyButtonActive = false;
-                BuyButtonText = string.Format(Loc("Shop_BuyNeedMoreFormat", "НЕ ХВАТАЕТ {0}"), missing);
-                BuyFillHex = "#26F85149";
-                BuyBorderHex = "#88F85149";
-                BuyTextHex = "#FCA5A5";
-                BuyButtonOpacity = 0.88;
-                return;
-            }
-
-            IsBuyButtonActive = true;
-            BuyButtonText = string.Format(Loc("Shop_BuyForFormat", "КУПИТЬ ЗА {0}"), offer.FinalPrice);
-            BuyFillHex = "#342DD4BF";
-            BuyBorderHex = "#CC5EEAD4";
-            BuyTextHex = "#ECFEFF";
-            BuyButtonOpacity = 1.0;
-        }
-
         private void UpdateStatPreviews()
         {
             double currentProgress = HullProgress;
@@ -526,7 +403,7 @@ namespace SpaceInvaders.ViewModels
             HullGainPreviewText = string.Empty;
             ShieldGainPreviewText = string.Empty;
 
-            if (_selectedItem == null || _isPurchaseFlash)
+            if (_selectedItem == null)
             {
                 return;
             }
@@ -569,11 +446,6 @@ namespace SpaceInvaders.ViewModels
 
         private string BuildMerchantQuote()
         {
-            if (_isPurchaseFlash)
-            {
-                return Loc("Shop_Quote_Purchased", "«Сделка честная. Уже монтирую на твой Стриж!»");
-            }
-
             switch (_shop.LastMood)
             {
                 case ShopMerchantMood.AllSold:
@@ -599,10 +471,22 @@ namespace SpaceInvaders.ViewModels
         {
             switch (key)
             {
+                case "FireRate":
+                    return Loc("Shop_Quote_Inspect_FireRate", "«Стволы плавятся, зато стреляешь как пулемёт. Пальцы не обожги!»");
+                case "HullPlating":
+                    return Loc("Shop_Quote_Inspect_HullPlating", "«Толще броня — дольше живёшь, даже если летаешь носом в астероиды.»");
+                case "Thruster":
+                    return Loc("Shop_Quote_Inspect_Thruster", "«С этим соплом твой Стриж увернётся даже от собственной тени… ну, почти.»");
+                case "ShieldCapacitor":
+                    return Loc("Shop_Quote_Inspect_ShieldCap", "«Лови +20 к щиту! Теперь можно чуть смелее подставлять борт под лазеры.»");
+                case "WeaponDamage":
+                    return Loc("Shop_Quote_Inspect_Damage", "«Жжёт так, что у врагов отваливается краска. Главное — не зевай сам!»");
+                case "ChainArc":
+                    return Loc("Shop_Quote_Inspect_ChainArc", "«Один выстрел — сразу двое искрят. Экономия заряда для самых хитрых!»");
                 case "MultiBarrel":
-                    return Loc("Shop_Quote_InspectLegend", "«Редчайший ствол с периферии — превращает Стриж в шквал плазмы»");
+                    return Loc("Shop_Quote_Inspect_MultiBarrel", "«Редчайший ствол с окраин — два заряда вместо одного, чтобы уж точно не промазать!»");
                 case "HullRepair":
-                    return Loc("Shop_Quote_InspectService", "«Свежая энергия и нано-сварка. Восстановим корабль за секунды»");
+                    return Loc("Shop_Quote_Inspect_HullRepair", "«Залатаем корпус за секунду — а то он выглядит так, будто ты парковался об метеорит.»");
                 default:
                     return Loc("Shop_Quote_InspectDefault", "«Хороший выбор для твоего курса. Сегодня на один слот скидка 30%»");
             }

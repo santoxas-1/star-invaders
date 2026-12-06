@@ -402,11 +402,11 @@ namespace SpaceInvaders.ViewModels
             {
                 new SegmentedTabItem("ship", Loc("Debug_TabShip", "Корабль")),
                 new SegmentedTabItem("cheats", Loc("Debug_TabCheats", "Читы")),
+                new SegmentedTabItem("shop", Loc("Debug_TabShop", "Магазин")),
                 new SegmentedTabItem("tutorial", Loc("Debug_TabTutorial", "Обучение")),
                 new SegmentedTabItem("endless", Loc("Debug_TabWaves", "Волны")),
                 new SegmentedTabItem("updates", Loc("Debug_TabUpdates", "Обновления")),
-                new SegmentedTabItem("profile", Loc("Debug_TabProfile", "Профиль")),
-                new SegmentedTabItem("shop", Loc("Debug_TabShop", "Магазин"))
+                new SegmentedTabItem("profile", Loc("Debug_TabProfile", "Профиль"))
             };
 
             UpdateChannelTabs = new List<SegmentedTabItem>

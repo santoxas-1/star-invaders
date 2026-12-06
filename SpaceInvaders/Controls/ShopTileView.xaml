@@ -5,123 +5,118 @@
              x:Class="SpaceInvaders.Controls.ShopTileView"
              BackgroundColor="Transparent">
 
-    <!-- Компактная строка витрины: иконка, название с тихим статусом и сутью эффекта, ровная цена в линию -->
+    <!-- Карточка витрины: слева/по центру выбор и фраза торговца, справа единого размера кнопка покупки -->
     <Frame BackgroundColor="{Binding TileBackgroundHex}"
            BorderColor="{Binding TileBorderHex}"
            Opacity="{Binding TileOpacity}"
            CornerRadius="14"
            HasShadow="False"
-           Padding="11,9"
-           MinimumHeightRequest="66"
+           Padding="11,10"
+           MinimumHeightRequest="74"
            AutomationProperties.IsInAccessibleTree="True"
-           AutomationProperties.Name="{Binding AccessibilitySummary}"
-           controls:TapAnimation.Command="{Binding SelectCommand}"
-           controls:TapAnimation.CommandParameter="{Binding .}"
-           controls:TapAnimation.PressedScale="0.97"
-           controls:TapAnimation.SuppressSound="True">
+           AutomationProperties.Name="{Binding AccessibilitySummary}">
 
-        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" InputTransparent="True">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
 
-            <!-- Левая часть: иконка модуля или услуги в аккуратной рамке редкости -->
-            <Frame Grid.Column="0"
-                   WidthRequest="42"
-                   HeightRequest="42"
-                   CornerRadius="10"
-                   Padding="6"
-                   HasShadow="False"
-                   BackgroundColor="#16FFFFFF"
-                   BorderColor="{Binding AccentHex}"
-                   VerticalOptions="Center"
-                   InputTransparent="True">
-                <controls:ShopIconView Icon="{Binding IconKind}"
-                                       TintColor="{Binding IconTintColor}" />
-            </Frame>
+            <!-- Левая и центральная зона карточки: выбор товара и фраза торговца -->
+            <Grid Grid.Column="0"
+                  ColumnDefinitions="Auto,*"
+                  ColumnSpacing="10"
+                  controls:TapAnimation.Command="{Binding SelectCommand}"
+                  controls:TapAnimation.CommandParameter="{Binding .}"
+                  controls:TapAnimation.PressedScale="0.98"
+                  controls:TapAnimation.SuppressSound="True">
 
-            <!-- Центр: название, спокойная подпись уровня/редкости без рамок и краткая суть эффекта -->
-            <StackLayout Grid.Column="1"
-                         VerticalOptions="Center"
-                         Spacing="2"
-                         InputTransparent="True">
-
-                <Label Text="{Binding Title}"
-                       TextColor="#F0F6FC"
-                       FontSize="14"
-                       FontAttributes="Bold"
-                       LineBreakMode="WordWrap"
-                       MaxLines="2"
-                       AutomationProperties.IsInAccessibleTree="False"
-                       InputTransparent="True" />
-
-                <Label Text="{Binding MetaLineText}"
-                       TextColor="{Binding MetaColorHex}"
-                       FontSize="11.5"
-                       FontAttributes="Bold"
-                       LineBreakMode="TailTruncation"
-                       AutomationProperties.IsInAccessibleTree="False"
-                       InputTransparent="True" />
-
-                <Label Text="{Binding ShortEffectText}"
-                       TextColor="#CBD5E1"
-                       FontSize="12"
-                       LineBreakMode="WordWrap"
-                       MaxLines="2"
-                       AutomationProperties.IsInAccessibleTree="False"
-                       InputTransparent="True" />
-            </StackLayout>
-
-            <!-- Правая часть: скидка, старая и новая цена в одну горизонтальную линию -->
-            <StackLayout Grid.Column="2"
-                         IsVisible="{Binding ShowPricePill}"
-                         Orientation="Horizontal"
-                         Spacing="5"
-                         VerticalOptions="Center"
-                         HorizontalOptions="End"
-                         InputTransparent="True">
-
-                <Frame IsVisible="{Binding HasDiscount}"
-                       Padding="5,2"
-                       CornerRadius="6"
+                <Frame Grid.Column="0"
+                       WidthRequest="44"
+                       HeightRequest="44"
+                       CornerRadius="11"
+                       Padding="6"
                        HasShadow="False"
-                       BackgroundColor="#D97706"
-                       BorderColor="#FDE047"
+                       BackgroundColor="#16FFFFFF"
+                       BorderColor="{Binding AccentHex}"
                        VerticalOptions="Center"
                        InputTransparent="True">
-                    <Label Text="{Binding DiscountTagText}"
-                           TextColor="#FFFBEB"
-                           FontSize="10.5"
-                           FontAttributes="Bold"
-                           AutomationProperties.IsInAccessibleTree="False"
-                           InputTransparent="True" />
+                    <controls:ShopIconView Icon="{Binding IconKind}"
+                                           TintColor="{Binding IconTintColor}" />
                 </Frame>
 
-                <Label IsVisible="{Binding HasDiscount}"
-                       Text="{Binding BasePriceText}"
-                       TextColor="#94A3B8"
-                       TextDecorations="Strikethrough"
-                       FontSize="11.5"
-                       VerticalOptions="Center"
-                       AutomationProperties.IsInAccessibleTree="False"
-                       InputTransparent="True" />
+                <StackLayout Grid.Column="1"
+                             VerticalOptions="Center"
+                             Spacing="2"
+                             InputTransparent="True">
 
-                <Frame Padding="8,5"
-                       CornerRadius="10"
+                    <Label Text="{Binding Title}"
+                           TextColor="#F0F6FC"
+                           FontSize="14"
+                           FontAttributes="Bold"
+                           LineBreakMode="WordWrap"
+                           MaxLines="2"
+                           AutomationProperties.IsInAccessibleTree="False"
+                           InputTransparent="True" />
+
+                    <Label Text="{Binding MetaLineText}"
+                           TextColor="{Binding MetaColorHex}"
+                           FontSize="11.5"
+                           FontAttributes="Bold"
+                           LineBreakMode="TailTruncation"
+                           AutomationProperties.IsInAccessibleTree="False"
+                           InputTransparent="True" />
+
+                    <Label Text="{Binding ShortEffectText}"
+                           TextColor="#CBD5E1"
+                           FontSize="12"
+                           LineBreakMode="WordWrap"
+                           MaxLines="2"
+                           AutomationProperties.IsInAccessibleTree="False"
+                           InputTransparent="True" />
+                </StackLayout>
+            </Grid>
+
+            <!-- Правая зона: единая по размеру (110×46) золотистая кнопка цены со стикером скидки на углу -->
+            <Grid Grid.Column="1"
+                  IsVisible="{Binding ShowPricePill}"
+                  WidthRequest="110"
+                  VerticalOptions="Center"
+                  HorizontalOptions="End"
+                  Margin="0,3,0,0"
+                  IsClippedToBounds="False">
+
+                <Frame x:Name="PriceButtonFrame"
+                       WidthRequest="110"
+                       HeightRequest="46"
+                       Padding="8,0"
+                       CornerRadius="12"
                        HasShadow="False"
-                       BackgroundColor="#20F5B700"
-                       BorderColor="#66F5B700"
+                       BackgroundColor="{Binding PriceButtonFillHex}"
+                       BorderColor="{Binding PriceButtonBorderHex}"
                        VerticalOptions="Center"
-                       InputTransparent="True">
+                       HorizontalOptions="Fill"
+                       controls:TapAnimation.Command="{Binding BuyCommand}"
+                       controls:TapAnimation.CommandParameter="{Binding .}"
+                       controls:TapAnimation.PressedScale="0.93"
+                       controls:TapAnimation.SuppressSound="True">
                     <StackLayout Orientation="Horizontal"
                                  Spacing="4"
+                                 HorizontalOptions="Center"
                                  VerticalOptions="Center"
                                  InputTransparent="True">
                         <controls:ShopIconView Icon="EnergyToken"
                                                TintColor="#FDE047"
-                                               WidthRequest="13"
-                                               HeightRequest="13"
+                                               WidthRequest="14"
+                                               HeightRequest="14"
                                                VerticalOptions="Center" />
+                        <Label IsVisible="{Binding HasDiscount}"
+                               Text="{Binding BasePriceText}"
+                               TextColor="#94A3B8"
+                               TextDecorations="Strikethrough"
+                               FontSize="11"
+                               VerticalOptions="Center"
+                               AutomationProperties.IsInAccessibleTree="False"
+                               InputTransparent="True" />
                         <Label Text="{Binding FinalPriceText}"
                                TextColor="{Binding PriceColorHex}"
-                               FontSize="13"
+                               FontSize="14.5"
                                FontAttributes="Bold"
                                VerticalOptions="Center"
                                AutomationProperties.IsInAccessibleTree="False"
@@ -134,42 +129,78 @@
                                                VerticalOptions="Center" />
                     </StackLayout>
                 </Frame>
-            </StackLayout>
 
-            <!-- Статус «Корпус цел», когда ремонт не требуется -->
-            <Frame Grid.Column="2"
+                <!-- Аккуратный угловой стикер скидки поверх верхнего края кнопки -->
+                <Frame IsVisible="{Binding HasDiscount}"
+                       Padding="6,1"
+                       CornerRadius="7"
+                       HasShadow="False"
+                       BackgroundColor="#D97706"
+                       BorderColor="#FDE047"
+                       HorizontalOptions="End"
+                       VerticalOptions="Start"
+                       Margin="0,-9,6,0"
+                       InputTransparent="True">
+                    <Label Text="{Binding DiscountTagText}"
+                           TextColor="#FFFBEB"
+                           FontSize="9.5"
+                           FontAttributes="Bold"
+                           AutomationProperties.IsInAccessibleTree="False"
+                           InputTransparent="True" />
+                </Frame>
+            </Grid>
+
+            <!-- Статус «Корпус цел» того же размера 110×46 -->
+            <Frame x:Name="HullFullButtonFrame"
+                   Grid.Column="1"
                    IsVisible="{Binding ShowHullFullPill}"
+                   WidthRequest="110"
+                   HeightRequest="46"
                    VerticalOptions="Center"
                    HorizontalOptions="End"
-                   Padding="8,5"
-                   CornerRadius="10"
+                   Padding="8,0"
+                   CornerRadius="12"
                    HasShadow="False"
                    BackgroundColor="#1A3FB950"
                    BorderColor="#5586EFAC"
-                   InputTransparent="True">
+                   controls:TapAnimation.Command="{Binding BuyCommand}"
+                   controls:TapAnimation.CommandParameter="{Binding .}"
+                   controls:TapAnimation.PressedScale="0.95"
+                   controls:TapAnimation.SuppressSound="True">
                 <Label Text="{Binding HullFullBadgeText}"
                        TextColor="#86EFAC"
-                       FontSize="11.5"
+                       FontSize="12"
                        FontAttributes="Bold"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       HorizontalTextAlignment="Center"
                        AutomationProperties.IsInAccessibleTree="False"
                        InputTransparent="True" />
             </Frame>
 
-            <!-- Штамп «ПРОДАНО» -->
-            <Frame Grid.Column="2"
+            <!-- Штамп «ПРОДАНО» того же размера 110×46 -->
+            <Frame Grid.Column="1"
                    IsVisible="{Binding IsSold}"
+                   WidthRequest="110"
+                   HeightRequest="46"
                    VerticalOptions="Center"
                    HorizontalOptions="End"
-                   Padding="8,5"
-                   CornerRadius="10"
+                   Padding="8,0"
+                   CornerRadius="12"
                    HasShadow="False"
                    BackgroundColor="#223FB950"
                    BorderColor="#773FB950"
-                   InputTransparent="True">
+                   controls:TapAnimation.Command="{Binding SelectCommand}"
+                   controls:TapAnimation.CommandParameter="{Binding .}"
+                   controls:TapAnimation.PressedScale="0.97"
+                   controls:TapAnimation.SuppressSound="True">
                 <Label Text="{Binding SoldStampText}"
                        TextColor="#86EFAC"
-                       FontSize="11"
+                       FontSize="11.5"
                        FontAttributes="Bold"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       HorizontalTextAlignment="Center"
                        AutomationProperties.IsInAccessibleTree="False"
                        InputTransparent="True" />
             </Frame>

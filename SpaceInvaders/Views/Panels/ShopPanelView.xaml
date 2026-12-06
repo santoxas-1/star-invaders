@@ -18,7 +18,7 @@
 
         <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
 
-            <!-- Верх: шапка торговца, лёгкая реплика и состояние корабля (не затемняется шторкой) -->
+            <!-- Верх: шапка торговца, живая реплика и состояние корабля с предпросмотром -->
             <StackLayout Grid.Row="0" Spacing="9">
 
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
@@ -76,17 +76,19 @@
                     </Frame>
                 </Grid>
 
-                <!-- Облегчённая реплика торговца -->
-                <Frame BackgroundColor="#0E2DD4BF"
-                       BorderColor="#282DD4BF"
+                <!-- Живая реплика торговца (уникальна для каждого товара и покупки) -->
+                <Frame BackgroundColor="#102DD4BF"
+                       BorderColor="#2D2DD4BF"
                        CornerRadius="12"
                        HasShadow="False"
-                       Padding="11,8">
+                       Padding="11,8"
+                       MinimumHeightRequest="52">
                     <Label Text="{Binding MerchantQuote}"
                            TextColor="#E2E8F0"
                            FontSize="12.5"
                            LineHeight="1.20"
-                           LineBreakMode="WordWrap" />
+                           LineBreakMode="WordWrap"
+                           VerticalOptions="Center" />
                 </Frame>
 
                 <!-- Состояние корабля: слева шкала корпуса (с предпросмотром прибавки), справа спокойный индикатор щита -->
@@ -159,7 +161,7 @@
                 </Grid>
             </StackLayout>
 
-            <!-- Центр: открытая витрина без лишней внешней рамки -->
+            <!-- Центр: открытая витрина без лишней внешней рамки и без всплывающих окон -->
             <ScrollView Grid.Row="1"
                         Padding="0,4"
                         VerticalScrollBarVisibility="Default">
@@ -174,7 +176,7 @@
                 </StackLayout>
             </ScrollView>
 
-            <!-- Низ: спокойная, не конкурирующая с покупкой кнопка выхода -->
+            <!-- Низ: спокойная, не конкурирующая с кнопками покупки кнопка выхода -->
             <controls:GlassButton Grid.Row="2"
                                   Text="{Binding LeaveButtonText}"
                                   Command="{Binding LeaveCommand}"
@@ -186,162 +188,6 @@
                                   MinHeight="48"
                                   FontSize="13.5"
                                   CharacterSpacing="1.0" />
-
-            <!-- Прозрачный перехватчик тапа по светлой шапке при открытой шторке -->
-            <BoxView x:Name="HeaderDismissCatcher"
-                     Grid.Row="0"
-                     Margin="-14,-12,-14,0"
-                     Color="Transparent"
-                     IsVisible="False">
-                <BoxView.GestureRecognizers>
-                    <TapGestureRecognizer Tapped="OnSheetDismissTapped" />
-                </BoxView.GestureRecognizers>
-            </BoxView>
-
-            <!-- Затемнение списка и выезжающая снизу шторка осмотра и покупки -->
-            <Grid x:Name="SheetOverlay"
-                  Grid.Row="1"
-                  Grid.RowSpan="2"
-                  Margin="-14,0,-14,-12"
-                  IsVisible="False">
-
-                <BoxView x:Name="SheetBackdrop"
-                         Color="#AD040812"
-                         Opacity="0">
-                    <BoxView.GestureRecognizers>
-                        <TapGestureRecognizer Tapped="OnSheetDismissTapped" />
-                    </BoxView.GestureRecognizers>
-                </BoxView>
-
-                <Frame x:Name="BottomSheet"
-                       VerticalOptions="End"
-                       CornerRadius="20"
-                       HasShadow="False"
-                       BackgroundColor="#F50D1829"
-                       BorderColor="{Binding SheetAccentHex}"
-                       Padding="16,10,16,16"
-                       Margin="6,0,6,6">
-                    <Frame.GestureRecognizers>
-                        <!-- Поглощает случайный тап по телу шторки, чтобы не закрывалась как фон -->
-                        <TapGestureRecognizer />
-                    </Frame.GestureRecognizers>
-
-                    <StackLayout Spacing="12">
-
-                        <!-- Полоска-ориентир шторки -->
-                        <BoxView WidthRequest="38"
-                                 HeightRequest="4"
-                                 CornerRadius="2"
-                                 Color="#4494A3B8"
-                                 HorizontalOptions="Center" />
-
-                        <!-- Иконка, название, редкость, уровень и кнопка закрытия -->
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                            <Frame Grid.Column="0"
-                                   WidthRequest="50"
-                                   HeightRequest="50"
-                                   CornerRadius="13"
-                                   Padding="7"
-                                   HasShadow="False"
-                                   BackgroundColor="#1AFFFFFF"
-                                   BorderColor="{Binding SelectedItem.AccentHex}"
-                                   VerticalOptions="Start">
-                                <controls:ShopIconView Icon="{Binding SelectedItem.IconKind}"
-                                                       TintColor="{Binding SelectedItem.IconTintColor}" />
-                            </Frame>
-
-                            <StackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
-                                <Label Text="{Binding SelectedItem.Title}"
-                                       TextColor="#F0F6FC"
-                                       FontSize="16"
-                                       FontAttributes="Bold"
-                                       LineBreakMode="WordWrap"
-                                       MaxLines="2" />
-
-                                <Label Text="{Binding SelectedItem.RarityLabel}"
-                                       TextColor="{Binding SelectedItem.AccentHex}"
-                                       FontSize="11.5"
-                                       FontAttributes="Bold"
-                                       CharacterSpacing="0.6" />
-
-                                <!-- Переход уровня с векторной стрелкой -->
-                                <StackLayout IsVisible="{Binding IsSelectedUpgradePreview}"
-                                             Orientation="Horizontal"
-                                             Spacing="6"
-                                             Margin="0,2,0,0"
-                                             VerticalOptions="Center">
-                                    <Label Text="{Binding SelectedStackPrefix}"
-                                           TextColor="#5EEAD4"
-                                           FontSize="12.5"
-                                           FontAttributes="Bold"
-                                           VerticalOptions="Center" />
-                                    <controls:ShopIconView Icon="LevelArrow"
-                                                           TintColor="#5EEAD4"
-                                                           WidthRequest="18"
-                                                           HeightRequest="12"
-                                                           VerticalOptions="Center" />
-                                    <Label Text="{Binding SelectedStackNext}"
-                                           TextColor="#5EEAD4"
-                                           FontSize="12.5"
-                                           FontAttributes="Bold"
-                                           VerticalOptions="Center" />
-                                </StackLayout>
-
-                                <Label IsVisible="{Binding IsSelectedStackOwned}"
-                                       Text="{Binding SelectedStackDetail}"
-                                       TextColor="#5EEAD4"
-                                       FontSize="12.5"
-                                       FontAttributes="Bold" />
-                            </StackLayout>
-
-                            <!-- Удобная зона 44×44 для кнопки закрытия шторки -->
-                            <ContentView Grid.Column="2"
-                                         WidthRequest="44"
-                                         HeightRequest="44"
-                                         VerticalOptions="Start"
-                                         AutomationProperties.IsInAccessibleTree="True"
-                                         AutomationProperties.Name="{Binding SheetCloseA11yText}"
-                                         controls:TapAnimation.Command="{Binding CloseSheetCommand}"
-                                         controls:TapAnimation.PressedScale="0.90">
-                                <Frame WidthRequest="32"
-                                       HeightRequest="32"
-                                       CornerRadius="16"
-                                       Padding="8"
-                                       HasShadow="False"
-                                       BackgroundColor="#1A94A3B8"
-                                       BorderColor="#4494A3B8"
-                                       HorizontalOptions="Center"
-                                       VerticalOptions="Center"
-                                       InputTransparent="True">
-                                    <controls:ShopIconView Icon="CloseCross"
-                                                           TintColor="#CBD5E1" />
-                                </Frame>
-                            </ContentView>
-                        </Grid>
-
-                        <Label Text="{Binding SelectedItem.Description}"
-                               TextColor="#CBD5E1"
-                               FontSize="13.5"
-                               LineHeight="1.22"
-                               LineBreakMode="WordWrap" />
-
-                        <controls:GlassButton x:Name="SheetBuyButton"
-                                              Text="{Binding BuyButtonText}"
-                                              Command="{Binding BuySelectedCommand}"
-                                              IsButtonActive="True"
-                                              SuppressTapSound="True"
-                                              Opacity="{Binding BuyButtonOpacity}"
-                                              FillColor="{Binding BuyFillHex}"
-                                              BorderColor="{Binding BuyBorderHex}"
-                                              TextColor="{Binding BuyTextHex}"
-                                              CornerRadius="14"
-                                              MinimumHeightRequest="50"
-                                              MinHeight="50"
-                                              FontSize="14.5"
-                                              CharacterSpacing="1.0" />
-                    </StackLayout>
-                </Frame>
-            </Grid>
         </Grid>
     </Frame>
 
