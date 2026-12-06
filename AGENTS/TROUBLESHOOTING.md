@@ -360,3 +360,9 @@ error MSB3021: Unable to copy file "..." to "...". The process cannot access the
 **Симптом:** при свайпе страница сдвигается на первый же кадр и стоит до конца жеста, а на отпускании возвращается (или перелистывает рывком); в логах видно move только один раз.
 **Причина:** после перехвата касания Xamarin вешает на вьюху свой OnTouchListener; View.dispatchTouchEvent сначала зовёт слушатель, и если он вернул 	rue, то OnTouchEvent для ACTION_MOVE уже не вызывается — обработчик движения в OnTouchEvent молчит.
 **Лечение:** вести жест в DispatchTouchEvent (он вызывается всегда): при _tracking и первом прошедшем ShouldTrackMove ставить _dragging = true, звать Element.HandleTouchMove(...) и возвращать 	rue; на Up/Cancel при _tracking && _dragging вызывать EndGesture. Дополнительно не переопределять RequestDisallowInterceptTouchEvent — отмена жеста по просьбе внутреннего списка ломает начало свайпа.
+
+### G21. Страница свайп-карусели появляется мгновенно вместо плавного доезда
+
+**Симптом:** после отпускания пальца (или тапа по вкладке сверху) новая страница не доезжает плавно, а мгновенно перескакивает в конечную позицию; при этом недотянутый свайп с возвратом на ту же вкладку анимируется нормально.
+**Причина:** `TabPagerHost.RaisePageSelected(index)` вызывался перед `RunSettle`/`AnimateTo` и внутри ставил `_translation = index * PageWidth;`. В результате к моменту старта анимации целевая координата уже совпадала с `_translation` (`Math.Abs(to - _translation) < 0.5`), и `RunSettle` сразу вызывал `SnapTo` без анимации.
+**Лечение:** не перезаписывать `_translation` в `RaisePageSelected` — обновлять только `_selectedIndex` и `ConfigureLogic()`. Дополнительно при прерывании анимации новым касанием/тапом останавливать её на текущей позиции (`CancelAnimationInPlace` без `SnapTo`) и не вызывать `SnapTo` при отменённой (`cancelled == true`) анимации.

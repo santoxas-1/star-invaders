@@ -1,7 +1,7 @@
 <!-- AUTO-DOCS:START arch-header -->
-# Архитектура (актуальная, `v0.6046`)
+# Архитектура (актуальная, `v0.6047`)
 
-> **Версия:** `0.6046` (`versionCode: 60046`) · **Схема `GameDraft`:** `v8` (миграция с `v1`) · **Тесты:** `164` (`23` файлов MSTest)
+> **Версия:** `0.6047` (`versionCode: 60047`) · **Схема `GameDraft`:** `v8` (миграция с `v1`) · **Тесты:** `165` (`23` файлов MSTest)
 <!-- AUTO-DOCS:END -->
 
 ## Принцип модульности
@@ -28,7 +28,7 @@
 | **Rendering/Intro** | `IntroSlideEffects`, `SlideEffectsCore` | Эффекты сюжетных слайдов интро и эпилога |
 | **Services** | `ArcadeWaveDirector`, `BalanceService`, `BattleWorld`, `ClickSoundKind`, `ClickSoundPackService`, `ClickSoundSettings`, `ClickSounds`, `DatabaseService`, `DebugSettings`, `DeterministicRng`, `DevShipSettings`, `DialogController`, `EnemyAiCoordinator`, `FrameLoop`, `GameDraftSerializer`, `GameFeelController`, `GameInputCoordinator`, `GameSessionPersistence`, `GitHubUpdateService`, `IAppPackageInstaller`, `IClickSoundPlayer`, `IDatabaseService`, `IKeyboardService`, `ILocalizationService`, `IMusicService`, `INavigationService`, `IOnlineLeaderboardService`, `IPlayerProfileService`, `IScoreService`, `IThemeService`, `IUpdateService`, `KeyboardService`, `LocalizationResourceManager`, `LocalizationService`, `LootLockerLeaderboardService`, `MusicFade`, `MusicSettings`, `NavigationService`, `NullClickSoundPlayer`, `NullMusicService`, `OnScreenControlsLayout`, `PlayerFlightController`, `ScoreHudAnimator`, `ScoreService`, `SectorExpeditionDirector`, `SectorMapController`, `SectorMapGenerator`, `ThemeService`, `TutorialBossCoordinator`, `TutorialCheckpointSeeder`, `TutorialDirector`, `TutorialDraftMapper`, `TutorialWaveSpawner` | Баланс (`Resources/Balance/*.json`), ядро `BattleWorld`, ИИ, `GameFeel`, директоры, БД, сеть, темы, локализация, навигация |
 | **SpaceInvaders.Android** | `MainActivity`, `Services/AndroidAppPackageInstaller`, `Services/AndroidClickSoundService`, `Services/AndroidMusicService` | Android-хед `v13.0`: жизненный цикл, клавиатура, установщик APK (`FileProvider`) |
-| **SpaceInvaders.Tests** | `ArcadeWaveAndAiTests`, `BalanceServiceTests`, `BattleWorldTests`, `ClickSoundPackServiceTests`, `ClickSoundSettingsTests`, `DatabaseServiceTests`, `DeterministicRngTests`, `DevShipAndCheatsTests`, `DirectorsAndControllersTests`, `GameDraftSerializerTests`, `GameFeelControllerTests`, `HudScoreCounterTests`, `LocalizationResourceManagerTests`, `MenuAndDraftSeparationTests`, `MusicFadeTests`, `MusicSettingsTests`, `OnlineLeaderboardTests`, `PlayerTests`, `SectorMapAndExpeditionTests`, `SwipeTabsPagerTests`, `TzClosureTests`, `UiRedesignTests`, `UpdateServiceTests` | Автономные MSTest-тесты (`net8.0`, 164 тест.) ядра, ИИ, баланса, БД, сети и UI-логики |
+| **SpaceInvaders.Tests** | `ArcadeWaveAndAiTests`, `BalanceServiceTests`, `BattleWorldTests`, `ClickSoundPackServiceTests`, `ClickSoundSettingsTests`, `DatabaseServiceTests`, `DeterministicRngTests`, `DevShipAndCheatsTests`, `DirectorsAndControllersTests`, `GameDraftSerializerTests`, `GameFeelControllerTests`, `HudScoreCounterTests`, `LocalizationResourceManagerTests`, `MenuAndDraftSeparationTests`, `MusicFadeTests`, `MusicSettingsTests`, `OnlineLeaderboardTests`, `PlayerTests`, `SectorMapAndExpeditionTests`, `SwipeTabsPagerTests`, `TzClosureTests`, `UiRedesignTests`, `UpdateServiceTests` | Автономные MSTest-тесты (`net8.0`, 165 тест.) ядра, ИИ, баланса, БД, сети и UI-логики |
 <!-- AUTO-DOCS:END -->
 
 ---

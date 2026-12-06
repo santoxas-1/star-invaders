@@ -203,5 +203,18 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(2, logic.CurrentIndex, "Индекс зажимается последней страницей");
             Assert.AreEqual(0f, logic.Offset, 0.01f);
         }
+
+        [TestMethod]
+        public void ComputeSettleDurationMs_ScalesLinearlyWithRemainingDistance()
+        {
+            Assert.AreEqual(220u, TabPagerHost.ComputeSettleDurationMs(0, 400),
+                "При нулевом остатке не опускается ниже минимума 220 мс");
+            Assert.AreEqual(435u, TabPagerHost.ComputeSettleDurationMs(200, 400),
+                "Половина экрана — ровно середина между 220 и 650 мс");
+            Assert.AreEqual(650u, TabPagerHost.ComputeSettleDurationMs(400, 400),
+                "Полная ширина страницы — максимальные 650 мс");
+            Assert.AreEqual(650u, TabPagerHost.ComputeSettleDurationMs(800, 400),
+                "Расстояние больше одной страницы зажимается сверху на 650 мс");
+        }
     }
 }
