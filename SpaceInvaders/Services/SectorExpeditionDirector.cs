@@ -11,6 +11,7 @@ namespace SpaceInvaders.Services
         public int Distance { get; set; }
         public int CleanHullBonusScore { get; set; }
         public int BossBonusScore { get; set; }
+        public int TokensEarned { get; set; }
         public int HullHealPercent { get; set; }
         public bool GrantsBuffChoice { get; set; }
     }
@@ -27,6 +28,8 @@ namespace SpaceInvaders.Services
         public DeterministicRng RewardRng { get; } = new DeterministicRng(1);
         public SectorMapGraph Map { get; private set; }
         public RunBuffInventory Buffs { get; } = new RunBuffInventory();
+        public RunUpgradeState Upgrades { get; } = new RunUpgradeState();
+        public RunWallet Wallet { get; private set; }
 
         public ExpeditionPhase Phase { get; private set; } = ExpeditionPhase.Combat;
         public int CurrentNodeId { get; private set; }
@@ -41,10 +44,13 @@ namespace SpaceInvaders.Services
         public List<RunBuffType> PendingBuffOffers { get; } = new List<RunBuffType>();
         public SectorClearSummary LastClearSummary { get; private set; }
 
+        private int _lastRewardedSectorWaveIndex;
+
         public double BaseMaxHp { get; private set; } = 100.0;
         public double BaseMaxShield { get; private set; } = 100.0;
         public double BaseSpeed { get; private set; } = GameConfig.PlayerBaseSpeed;
         public double BaseShieldRegenDelay { get; private set; } = 2.5;
+        public double BaseShieldRegenRate { get; private set; } = 30.0;
 
         public SectorNode CurrentNode => Map?.GetNode(CurrentNodeId);
         public int CurrentLayer => CurrentNode?.Layer ?? 1;
@@ -59,12 +65,24 @@ namespace SpaceInvaders.Services
         public event Action OnRequestStartArrival;
         public event Action<SectorClearSummary> OnSectorCleared;
         public event Action OnRunExtracted;
+        public event Action<int> OnRequestOpenStationShop;
+
+        public SectorExpeditionDirector(RunWallet wallet = null)
+        {
+            Wallet = wallet ?? new RunWallet();
+        }
+
+        public void AttachWallet(RunWallet wallet)
+        {
+            Wallet = wallet ?? new RunWallet();
+        }
 
         public void Disable()
         {
             IsActive = false;
             Map = null;
             Buffs.Reset();
+            Upgrades.Reset();
             VisitedNodeIds.Clear();
             PendingBuffOffers.Clear();
             PendingJumpTargetNodeId = 0;
@@ -73,6 +91,7 @@ namespace SpaceInvaders.Services
             PhaseTimer = 0;
             SectorWaveIndex = 0;
             SectorWaveCount = 0;
+            _lastRewardedSectorWaveIndex = 0;
         }
 
         public void StartNewRun(
@@ -92,12 +111,15 @@ namespace SpaceInvaders.Services
             Map = SectorMapGenerator.Generate(MapSeed, LoopIndex);
 
             Buffs.Reset();
+            Upgrades.Reset();
+            Wallet?.ResetForNewRun();
             VisitedNodeIds.Clear();
             PendingBuffOffers.Clear();
             PendingJumpTargetNodeId = 0;
             LastClearSummary = null;
             HasSeenMapIntroPan = false;
             PhaseTimer = 0;
+            _lastRewardedSectorWaveIndex = 0;
 
             var start = Map.GetStartNode();
             CurrentNodeId = start != null ? start.Id : 1;
@@ -146,6 +168,13 @@ namespace SpaceInvaders.Services
                 if (!ArcadeWaveDirector.HasPrimaryCombatEnemies(world))
                 {
                     ArcadeWaveDirector.ClearAmbientHazards(world);
+
+                    if (!IsBossFightNow && _lastRewardedSectorWaveIndex < SectorWaveIndex)
+                    {
+                        _lastRewardedSectorWaveIndex = SectorWaveIndex;
+                        int waveTokens = world.DropTable.GetWaveClearReward(SectorWaveIndex);
+                        Wallet?.Add(waveTokens);
+                    }
 
                     PhaseTimer += dt;
                     double waveDelay = BalanceService.Current.Config.Timings.ArcadeWaveDelaySeconds;
@@ -228,6 +257,9 @@ namespace SpaceInvaders.Services
                         int bossBonus = 150 + CurrentDistance * 35;
                         world.AddBonusScore(bossBonus);
                         summary.BossBonusScore = bossBonus;
+                        int bossTokens = world.DropTable.GetBossKillReward();
+                        Wallet?.Add(bossTokens);
+                        summary.TokensEarned = bossTokens;
                         player.HealHull(Math.Ceiling(player.MaxHp * 0.30));
                         summary.HullHealPercent = 30;
                         GenerateBuffOffers(3);
@@ -356,9 +388,11 @@ namespace SpaceInvaders.Services
             world.Clear();
             world.RestoreScore(preservedScore);
             world.IsEndlessAiEnabled = true;
+            world.IsLootEnabled = true;
 
             SectorWaveIndex = 1;
             SectorWaveCount = Math.Max(1, target.GetBaseWaveCount());
+            _lastRewardedSectorWaveIndex = 0;
             TookHullDamageInSector = false;
             SectorStartScore = preservedScore;
             Phase = ExpeditionPhase.Combat;
@@ -392,6 +426,7 @@ namespace SpaceInvaders.Services
             {
                 Phase = ExpeditionPhase.SectorMap;
                 OnStateChanged?.Invoke();
+                OnRequestOpenStationShop?.Invoke(CurrentNodeId);
                 return true;
             }
 
@@ -418,6 +453,7 @@ namespace SpaceInvaders.Services
             ApplyActiveSectorAndBuffs(player, world);
             Phase = ExpeditionPhase.SectorMap;
             OnStateChanged?.Invoke();
+            OnRequestOpenStationShop?.Invoke(CurrentNodeId);
             return true;
         }
 
@@ -446,6 +482,7 @@ namespace SpaceInvaders.Services
             world?.AddBonusScore(150);
             Phase = ExpeditionPhase.SectorMap;
             OnStateChanged?.Invoke();
+            OnRequestOpenStationShop?.Invoke(CurrentNodeId);
             return true;
         }
 
@@ -498,23 +535,39 @@ namespace SpaceInvaders.Services
             Buffs.ApplyToPlayerAndWorld(
                 player,
                 world,
-                BaseMaxHp,
-                BaseMaxShield,
-                BaseSpeed,
+                BaseMaxHp + Upgrades.GetHullBonusFlat(),
+                BaseMaxShield + Upgrades.GetShieldBonusFlat(),
+                BaseSpeed * Upgrades.GetSpeedMultiplier(),
                 BaseShieldRegenDelay,
                 extraShieldDelay,
-                bonusFireRate,
+                bonusFireRate * Upgrades.GetFireRateMultiplier(),
                 scoreMult,
                 enemyCadence);
+
+            if (player != null)
+            {
+                player.ShieldRegenRate = Upgrades.GetLevel(ShopUpgradeBranch.Shield) > 1
+                    ? Upgrades.GetShieldRegenRate()
+                    : BaseShieldRegenRate;
+            }
+
+            if (world != null)
+            {
+                world.PlayerDamageMultiplier *= Upgrades.GetDamageMultiplier();
+                world.LootMagnetRadiusPx = Upgrades.GetMagnetRadiusPx();
+                world.PlayerBonusBarrels = Upgrades.HasMultiBarrel ? 1 : 0;
+                world.PlayerHasChainArc = Upgrades.HasChainArc;
+            }
         }
 
         // Ручные характеристики корабля становятся новой базой для перелётов и усилений
-        public void SetPlayerBaseline(double maxHp, double maxShield, double speed, double shieldRegenDelay)
+        public void SetPlayerBaseline(double maxHp, double maxShield, double speed, double shieldRegenDelay, double shieldRegenRate = 30.0)
         {
             if (maxHp > 0) BaseMaxHp = maxHp;
             if (maxShield >= 0) BaseMaxShield = maxShield;
             if (speed > 20) BaseSpeed = speed;
             if (shieldRegenDelay > 0.5) BaseShieldRegenDelay = shieldRegenDelay;
+            if (shieldRegenRate > 1.0) BaseShieldRegenRate = shieldRegenRate;
         }
 
         // Двусторонняя синхронизация стеков усилений с меню разработчика
@@ -762,9 +815,10 @@ namespace SpaceInvaders.Services
             if (player.MaxShield >= 0) BaseMaxShield = player.MaxShield;
             if (player.Speed > 20) BaseSpeed = player.Speed;
             if (player.ShieldRegenDelay > 0.5) BaseShieldRegenDelay = player.ShieldRegenDelay;
+            if (player.ShieldRegenRate > 1.0) BaseShieldRegenRate = player.ShieldRegenRate;
         }
 
-        // Экспорт/восстановление черновика GameDraft v7
+        // Экспорт/восстановление черновика GameDraft v7+
         public SectorExpeditionDraftDto ExportDraftDto()
         {
             if (!IsActive) return null;
@@ -789,7 +843,11 @@ namespace SpaceInvaders.Services
                 BaseMaxHp = BaseMaxHp,
                 BaseMaxShield = BaseMaxShield,
                 BaseSpeed = BaseSpeed,
-                BaseShieldRegenDelay = BaseShieldRegenDelay
+                BaseShieldRegenDelay = BaseShieldRegenDelay,
+                ShopBranchLevels = Upgrades.ExportLevels(),
+                HasMultiBarrelModule = Upgrades.HasMultiBarrel,
+                HasChainArcModule = Upgrades.HasChainArc,
+                LastRewardedSectorWaveIndex = _lastRewardedSectorWaveIndex
             };
 
             for (int i = 0; i < PendingBuffOffers.Count; i++)
@@ -817,6 +875,8 @@ namespace SpaceInvaders.Services
             Map = SectorMapGenerator.Generate(MapSeed, LoopIndex);
 
             Buffs.RestoreStacks(dto.BuffStacks);
+            Upgrades.Restore(dto.ShopBranchLevels, dto.HasMultiBarrelModule, dto.HasChainArcModule);
+            _lastRewardedSectorWaveIndex = Math.Max(0, dto.LastRewardedSectorWaveIndex);
             BaseMaxHp = dto.BaseMaxHp > 0 ? dto.BaseMaxHp : 100.0;
             BaseMaxShield = dto.BaseMaxShield >= 0 ? dto.BaseMaxShield : 100.0;
             BaseSpeed = dto.BaseSpeed > 20 ? dto.BaseSpeed : GameConfig.PlayerBaseSpeed;

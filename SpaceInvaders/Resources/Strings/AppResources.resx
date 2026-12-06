@@ -1494,16 +1494,16 @@
     <value>Сбросить тест</value>
   </data>
   <data name="Debug_ShopTokensFormat" xml:space="preserve">
-    <value>Тестовый баланс: {0} энергожетонов</value>
+    <value>Кошелёк забега: {0} жетонов</value>
   </data>
   <data name="Debug_ShopShipStatusFormat" xml:space="preserve">
-    <value>Состояние стенда: Корпус {0}/{1} • Щит {2}</value>
+    <value>Состояние корабля: Корпус {0}/{1} • Щит {2}</value>
   </data>
   <data name="Debug_ShopSoldFormat" xml:space="preserve">
     <value>Куплено на витрине: {0} / {1}</value>
   </data>
   <data name="Debug_ShopTokensAdded" xml:space="preserve">
-    <value>+500 энергожетонов добавлено на тестовый баланс.</value>
+    <value>+500 жетонов добавлено в кошелёк забега.</value>
   </data>
   <data name="Debug_ShopResetDone" xml:space="preserve">
     <value>Витрина, баланс и стенд корабля сброшены.</value>
@@ -1521,7 +1521,7 @@
     <value>Щит: {0}</value>
   </data>
   <data name="Shop_LeaveButton" xml:space="preserve">
-    <value>ПОКИНУТЬ СТАНЦИЮ</value>
+    <value>ПРОДОЛЖИТЬ</value>
   </data>
   <data name="Shop_BadgeService" xml:space="preserve">
     <value>УСЛУГА</value>
@@ -1551,7 +1551,7 @@
     <value>«Сделка честная. Уже монтирую на твой Стриж!»</value>
   </data>
   <data name="Shop_Quote_NotEnoughFormat" xml:space="preserve">
-    <value>«Не хватает {0} энергожетонов. Сперва сбей пару патрулей!»</value>
+    <value>«Не хватает {0} жетонов. Сперва сбей пару патрулей!»</value>
   </data>
   <data name="Shop_Quote_AlreadySold" xml:space="preserve">
     <value>«Этот слот уже выкуплен. Посмотри другие товары на витрине»</value>
@@ -1605,40 +1605,40 @@
     <value>Ускоритель затвора</value>
   </data>
   <data name="Shop_Item_FireRate_Desc" xml:space="preserve">
-    <value>Ускоряет охлаждение стволов и повышает темп стрельбы на +12%.</value>
+    <value>Ускоряет охлаждение стволов и сокращает паузу между выстрелами.</value>
   </data>
   <data name="Shop_Item_HullPlating_Title" xml:space="preserve">
-    <value>Титановая плита</value>
+    <value>Броня корпуса</value>
   </data>
   <data name="Shop_Item_HullPlating_Desc" xml:space="preserve">
-    <value>Увеличивает максимальную прочность корпуса на +25 и сразу латает броню.</value>
+    <value>Увеличивает максимальную прочность корпуса и сразу латает броню.</value>
   </data>
   <data name="Shop_Item_Thruster_Title" xml:space="preserve">
-    <value>Форсажное сопло</value>
+    <value>Маневровые сопла</value>
   </data>
   <data name="Shop_Item_Thruster_Desc" xml:space="preserve">
-    <value>Повышает скорость маневров корабля на +10% и ускоряет отклик рулей.</value>
+    <value>Повышает скорость маневров корабля и ускоряет отклик рулей.</value>
   </data>
   <data name="Shop_Item_ShieldCap_Title" xml:space="preserve">
-    <value>Конденсатор щита</value>
+    <value>Энергощит</value>
   </data>
   <data name="Shop_Item_ShieldCap_Desc" xml:space="preserve">
-    <value>Добавляет +20 к запасу энергощита и сокращает паузу перед его зарядкой.</value>
+    <value>Повышает ёмкость энергощита и ускоряет его восстановление.</value>
   </data>
   <data name="Shop_Item_Damage_Title" xml:space="preserve">
-    <value>Плазмо-ядро</value>
+    <value>Урон оружия</value>
   </data>
   <data name="Shop_Item_Damage_Desc" xml:space="preserve">
-    <value>Повышает мощность каждого плазменного заряда на +15% до конца вылета.</value>
+    <value>Повышает мощность каждого плазменного заряда до конца вылета.</value>
   </data>
   <data name="Shop_Item_ChainArc_Title" xml:space="preserve">
-    <value>Цепная дуга</value>
+    <value>Цепная молния</value>
   </data>
   <data name="Shop_Item_ChainArc_Desc" xml:space="preserve">
     <value>С шансом 25% выстрел пускает электрическую дугу по двум соседним врагам.</value>
   </data>
   <data name="Shop_Item_MultiBarrel_Title" xml:space="preserve">
-    <value>Раздвоитель ствола</value>
+    <value>Доп. ствол</value>
   </data>
   <data name="Shop_Item_MultiBarrel_Desc" xml:space="preserve">
     <value>Добавляет +1 дополнительный снаряд к каждому залпу твоего оружия.</value>
@@ -1650,19 +1650,19 @@
     <value>Нано-роботы доков восстанавливают +35% прочности корпуса прямо на месте.</value>
   </data>
   <data name="Shop_Item_FireRate_Short" xml:space="preserve">
-    <value>+12% к скорости стрельбы</value>
+    <value>Ускоряет темп стрельбы</value>
   </data>
   <data name="Shop_Item_HullPlating_Short" xml:space="preserve">
-    <value>+25 макс. корпус и починка</value>
+    <value>+макс. корпус и починка</value>
   </data>
   <data name="Shop_Item_Thruster_Short" xml:space="preserve">
-    <value>+10% к скорости манёвров</value>
+    <value>Повышает скорость манёвров</value>
   </data>
   <data name="Shop_Item_ShieldCap_Short" xml:space="preserve">
-    <value>+20 к запасу энергощита</value>
+    <value>+щит и скорость зарядки</value>
   </data>
   <data name="Shop_Item_Damage_Short" xml:space="preserve">
-    <value>+15% к урону плазмы</value>
+    <value>Усиливает урон плазмы</value>
   </data>
   <data name="Shop_Item_ChainArc_Short" xml:space="preserve">
     <value>25% шанс дуги по 2 врагам</value>
@@ -1689,7 +1689,7 @@
     <value>Закрыть карточку товара</value>
   </data>
   <data name="Shop_TokensA11yFormat" xml:space="preserve">
-    <value>Баланс: {0} энергожетонов</value>
+    <value>Баланс: {0} жетонов</value>
   </data>
   <data name="Shop_HullA11yFormat" xml:space="preserve">
     <value>Корпус: {0} из {1}</value>
@@ -1698,15 +1698,33 @@
     <value>Энергощит: {0}</value>
   </data>
   <data name="Shop_OfferA11yPriceFormat" xml:space="preserve">
-    <value>{0}, {1}, {2}, цена {3} энергожетонов</value>
+    <value>{0}, {1}, {2}, цена {3} жетонов</value>
   </data>
   <data name="Shop_OfferA11ySoldFormat" xml:space="preserve">
     <value>{0}, {1}, {2}, продано</value>
   </data>
   <data name="Shop_OfferA11yLockedSuffix" xml:space="preserve">
-    <value>, недостаточно энергожетонов</value>
+    <value>, недостаточно жетонов</value>
   </data>
   <data name="Shop_OfferA11yHullFullFormat" xml:space="preserve">
     <value>{0}, {1}, {2}, корпус уже цел</value>
+  </data>
+  <data name="Shop_Item_Magnet_Title" xml:space="preserve">
+    <value>Магнит жетонов</value>
+  </data>
+  <data name="Shop_Item_Magnet_Short" xml:space="preserve">
+    <value>Притягивает жетоны: 60–260 px</value>
+  </data>
+  <data name="Shop_Item_Magnet_Desc" xml:space="preserve">
+    <value>Притягивает выпадающие с врагов жетоны на дистанции до 260 px.</value>
+  </data>
+  <data name="Shop_Quote_Inspect_Magnet" xml:space="preserve">
+    <value>«Включишь эту катушку — жетоны сами полетят к корпусу, не придётся нырять под пули.»</value>
+  </data>
+  <data name="Results_TokensSummaryFormat" xml:space="preserve">
+    <value>Собрано {0} · Потрачено {1}</value>
+  </data>
+  <data name="Results_TokensLabel" xml:space="preserve">
+    <value>Жетоны за забег</value>
   </data>
 </root>

@@ -81,6 +81,12 @@ namespace SpaceInvaders.Services
 
         // Поле схемы v8: забег изменён настройками разработчика, рекорды не отправляются
         [DataMember] public bool IsDevModifiedRun { get; set; }
+
+        // Поля схемы v9: кошелёк жетонов забега, ветки/модули магазина и флаг дропа волны
+        [DataMember] public int RunTokens { get; set; }
+        [DataMember] public int RunTokensEarned { get; set; }
+        [DataMember] public int RunTokensSpent { get; set; }
+        [DataMember] public bool WaveDroppedAnyLoot { get; set; }
     }
 
     [DataContract]
@@ -105,6 +111,10 @@ namespace SpaceInvaders.Services
         [DataMember] public double BaseMaxShield { get; set; }
         [DataMember] public double BaseSpeed { get; set; }
         [DataMember] public double BaseShieldRegenDelay { get; set; }
+        [DataMember] public int[] ShopBranchLevels { get; set; }
+        [DataMember] public bool HasMultiBarrelModule { get; set; }
+        [DataMember] public bool HasChainArcModule { get; set; }
+        [DataMember] public int LastRewardedSectorWaveIndex { get; set; }
     }
 
     [DataContract]
@@ -322,6 +332,11 @@ namespace SpaceInvaders.Services
                     MigrateV7ToV8(payload);
                 }
 
+                if (payload.SchemaVersion == 8)
+                {
+                    MigrateV8ToV9(payload);
+                }
+
                 if (!ValidatePayload(payload))
                 {
                     payload = null;
@@ -497,6 +512,22 @@ namespace SpaceInvaders.Services
         private static void MigrateV7ToV8(GameDraftPayload payload)
         {
             payload.IsDevModifiedRun = false;
+            payload.SchemaVersion = 8;
+        }
+
+        // В v9 добавлен кошелёк жетонов забега и 6 веток магазина (по умолчанию 0 жетонов, уровни 1)
+        private static void MigrateV8ToV9(GameDraftPayload payload)
+        {
+            payload.RunTokens = 0;
+            payload.RunTokensEarned = 0;
+            payload.RunTokensSpent = 0;
+            payload.WaveDroppedAnyLoot = false;
+            if (payload.Expedition != null)
+            {
+                payload.Expedition.ShopBranchLevels = new[] { 1, 1, 1, 1, 1, 1 };
+                payload.Expedition.HasMultiBarrelModule = false;
+                payload.Expedition.HasChainArcModule = false;
+            }
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
         }
 
@@ -504,6 +535,7 @@ namespace SpaceInvaders.Services
         {
             if (payload == null || payload.Player == null) return false;
             if (payload.Score < 0 || payload.ArcadeWaveNumber < 0) return false;
+            if (payload.RunTokens < 0 || payload.RunTokensEarned < 0 || payload.RunTokensSpent < 0) return false;
 
             var p = payload.Player;
             if (!IsFinite(p.X) || !IsFinite(p.Y) || !IsFinite(p.Hp) || !IsFinite(p.MaxHp) || !IsFinite(p.Shield) || !IsFinite(p.MaxShield))

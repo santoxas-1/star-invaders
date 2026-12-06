@@ -10,6 +10,7 @@ namespace SpaceInvaders.Models
         public ShipsAndWeaponsBalance ShipsAndWeapons { get; set; } = new ShipsAndWeaponsBalance();
         public EnemiesAndBossesBalance Enemies { get; set; } = new EnemiesAndBossesBalance();
         public WavesAndDropsBalance Waves { get; set; } = new WavesAndDropsBalance();
+        public EconomyBalance Economy { get; set; } = new EconomyBalance();
     }
 
     [DataContract]
@@ -206,9 +207,56 @@ namespace SpaceInvaders.Models
     }
 
     [DataContract]
+    public class PlannedDropBalance
+    {
+        [DataMember(Name = "id")] public string Id { get; set; }
+        [DataMember(Name = "name")] public string Name { get; set; }
+        [DataMember(Name = "source")] public string Source { get; set; }
+        [DataMember(Name = "chancePercent")] public double ChancePercent { get; set; }
+        [DataMember(Name = "amount")] public string Amount { get; set; }
+    }
+
+    [DataContract]
     public class WavesAndDropsBalance
     {
         [DataMember(Name = "tutorial")] public TutorialWavesBalance Tutorial { get; set; } = new TutorialWavesBalance();
         [DataMember(Name = "arcade")] public ArcadeWavesBalance Arcade { get; set; } = new ArcadeWavesBalance();
+        [DataMember(Name = "plannedDrops")] public List<PlannedDropBalance> PlannedDrops { get; set; } = new List<PlannedDropBalance>();
+    }
+
+    [DataContract]
+    public class PlannedRewardsBalance
+    {
+        [DataMember(Name = "tutorialCompletionCredits")] public int TutorialCompletionCredits { get; set; }
+        [DataMember(Name = "arcadeWaveClearBaseCredits")] public int ArcadeWaveClearBaseCredits { get; set; } = 40;
+        [DataMember(Name = "arcadeWaveBonusPerWave")] public int ArcadeWaveBonusPerWave { get; set; } = 15;
+        [DataMember(Name = "bossKillCredits")] public int BossKillCredits { get; set; } = 250;
+    }
+
+    [DataContract]
+    public class PlannedUpgradeBalance
+    {
+        [DataMember(Name = "id")] public string Id { get; set; }
+        [DataMember(Name = "name")] public string Name { get; set; }
+        [DataMember(Name = "levels")] public List<string> Levels { get; set; } = new List<string>();
+        [DataMember(Name = "prices")] public List<int> Prices { get; set; } = new List<int>();
+        [DataMember(Name = "unit")] public string Unit { get; set; }
+    }
+
+    [DataContract]
+    public class PlannedShopItemBalance
+    {
+        [DataMember(Name = "id")] public string Id { get; set; }
+        [DataMember(Name = "name")] public string Name { get; set; }
+        [DataMember(Name = "price")] public int Price { get; set; }
+        [DataMember(Name = "note")] public string Note { get; set; }
+    }
+
+    [DataContract]
+    public class EconomyBalance
+    {
+        [DataMember(Name = "plannedRewards")] public PlannedRewardsBalance PlannedRewards { get; set; } = new PlannedRewardsBalance();
+        [DataMember(Name = "plannedUpgrades")] public List<PlannedUpgradeBalance> PlannedUpgrades { get; set; } = new List<PlannedUpgradeBalance>();
+        [DataMember(Name = "plannedShopItems")] public List<PlannedShopItemBalance> PlannedShopItems { get; set; } = new List<PlannedShopItemBalance>();
     }
 }

@@ -123,6 +123,8 @@ namespace SpaceInvaders.Services
 
             world.CurrentWaveNumber = aiWave;
             world.IsEndlessAiEnabled = true;
+            world.WaveDroppedAnyLoot = false;
+            world.WaveHasPendingReinforcements = false;
 
             WaveFormationType formation = PickFormation(world.Rng);
             LastFormation = formation;
@@ -210,6 +212,7 @@ namespace SpaceInvaders.Services
             }
 
             InitialEchelonEnemyCount = scouts + divers;
+            world.WaveHasPendingReinforcements = RemainingReinforcementWaves > 0;
             NextReinforcementTriggerAliveCount = RemainingReinforcementWaves > 0
                 ? Math.Max(3, (int)Math.Floor(InitialEchelonEnemyCount * 0.45))
                 : 0;
@@ -487,18 +490,8 @@ namespace SpaceInvaders.Services
             }
         }
 
-        public static bool HasPrimaryCombatEnemies(BattleWorld world)
-        {
-            if (world == null) return false;
-            for (int i = 0; i < world.Enemies.Count; i++)
-            {
-                var enemy = world.Enemies[i];
-                if (!enemy.IsAlive) continue;
-                if (enemy is AsteroidEnemy asteroid && asteroid.IsAmbientHazard) continue;
-                return true;
-            }
-            return false;
-        }
+        public static bool HasPrimaryCombatEnemies(BattleWorld world) =>
+            world != null && world.HasAlivePrimaryEnemies();
 
         public static void ClearAmbientHazards(BattleWorld world)
         {
@@ -533,6 +526,7 @@ namespace SpaceInvaders.Services
             WaveNumber++;
             world.CurrentWaveNumber = WaveNumber;
             world.IsEndlessAiEnabled = true;
+            world.WaveDroppedAnyLoot = false;
 
             WaveFormationType formation = PickFormation(world.Rng);
             LastFormation = formation;
@@ -558,6 +552,7 @@ namespace SpaceInvaders.Services
             }
 
             InitialEchelonEnemyCount = mainScouts + mainDivers;
+            world.WaveHasPendingReinforcements = RemainingReinforcementWaves > 0;
             NextReinforcementTriggerAliveCount = RemainingReinforcementWaves > 0
                 ? Math.Max(3, (int)Math.Floor(InitialEchelonEnemyCount * 0.45))
                 : 0;
@@ -595,6 +590,7 @@ namespace SpaceInvaders.Services
             }
 
             RemainingReinforcementWaves--;
+            world.WaveHasPendingReinforcements = RemainingReinforcementWaves > 0;
             if (RemainingReinforcementWaves > 0)
             {
                 // Второй (финальный) пул подкрепления на волнах 8+: задаём следующий порог по живому экрану

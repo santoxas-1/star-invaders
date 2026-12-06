@@ -139,6 +139,9 @@ namespace SpaceInvaders.Controls
                 case ShopIconKind.CloseCross:
                     DrawCloseCross(canvas, cx, cy, s, stroke);
                     break;
+                case ShopIconKind.MagnetModule:
+                    DrawMagnetModule(canvas, cx, cy, s, stroke);
+                    break;
             }
         }
 
@@ -399,6 +402,38 @@ namespace SpaceInvaders.Controls
             float arm = s * 0.25f;
             canvas.DrawLine(cx - arm, cy - arm, cx + arm, cy + arm, _strokePaint);
             canvas.DrawLine(cx + arm, cy - arm, cx - arm, cy + arm, _strokePaint);
+        }
+
+        private void DrawMagnetModule(SKCanvas canvas, float cx, float cy, float s, float stroke)
+        {
+            canvas.DrawCircle(cx, cy, s * 0.30f, _glowPaint);
+
+            float halfW = s * 0.22f;
+            float topY = cy - s * 0.24f;
+            float arcBottomY = cy + s * 0.14f;
+
+            _path.Reset();
+            _path.MoveTo(cx - halfW, topY);
+            _path.LineTo(cx - halfW, arcBottomY - halfW * 0.2f);
+            _path.ArcTo(
+                new SKRect(cx - halfW, arcBottomY - halfW, cx + halfW, arcBottomY + halfW),
+                180f, -180f, false);
+            _path.LineTo(cx + halfW, topY);
+
+            _strokePaint.StrokeWidth = Math.Max(2.2f, stroke * 1.25f);
+            canvas.DrawPath(_path, _strokePaint);
+
+            // Полюсные наконечники и две дуги притяжения сверху
+            _fillPaint.Color = new SKColor(254, 240, 138, 240);
+            float tipH = s * 0.08f;
+            canvas.DrawRect(cx - halfW - stroke * 0.55f, topY - tipH * 0.3f, stroke * 1.1f, tipH, _fillPaint);
+            canvas.DrawRect(cx + halfW - stroke * 0.55f, topY - tipH * 0.3f, stroke * 1.1f, tipH, _fillPaint);
+
+            _strokePaint.StrokeWidth = Math.Max(1.3f, stroke * 0.7f);
+            _path.Reset();
+            _path.MoveTo(cx - s * 0.12f, cy - s * 0.33f);
+            _path.QuadTo(cx, cy - s * 0.42f, cx + s * 0.12f, cy - s * 0.33f);
+            canvas.DrawPath(_path, _strokePaint);
         }
     }
 }

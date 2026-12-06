@@ -58,7 +58,10 @@ namespace SpaceInvaders
             services.TryAddSingleton<IMusicService, NullMusicService>();
             services.TryAddSingleton<IClickSoundPlayer, NullClickSoundPlayer>();
             services.AddSingleton<IUpdateService, GitHubUpdateService>();
-            services.AddSingleton<IShopPreviewService, ShopPreviewService>();
+            services.AddSingleton<RunWallet>();
+            services.AddSingleton<IShopPreviewService>(sp => new ShopPreviewService(
+                Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<RunWallet>(sp),
+                Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<IBalanceService>(sp)));
 
             services.AddTransient<MenuViewModel>();
             services.AddTransient<SettingsViewModel>();

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Threading.Tasks;
 using SkiaSharp;
 using SkiaSharp.Views.Forms;
 using SpaceInvaders.Controls;
@@ -21,6 +22,7 @@ namespace SpaceInvaders.Views
         private GameViewModel _viewModel;
         private readonly INavigationService _navigation;
         private readonly SlidePanelHost _pausePanelHost;
+        private readonly SlidePanelHost _stationShopHost;
         private readonly Dictionary<long, SKPoint> _activeTouches = new Dictionary<long, SKPoint>();
         private long? _activeMapTouchId;
         private bool _isTransitioning;
@@ -37,6 +39,7 @@ namespace SpaceInvaders.Views
 
             _navigation = App.GetService<INavigationService>() ?? new NavigationService();
             _pausePanelHost = new SlidePanelHost(PauseScrollView, PausePanelHostGrid);
+            _stationShopHost = new SlidePanelHost(GameStageGrid, StationShopHostGrid);
         }
 
         public GamePage(bool isTutorial, bool showCompletionModal = false, DebugMoment? initialMoment = null) : this()
@@ -81,6 +84,7 @@ namespace SpaceInvaders.Views
             _viewModel.RequestOpenSettings += OnRequestOpenSettings;
             _viewModel.RequestOpenDebugMenu += OnRequestOpenDebugMenu;
             _viewModel.RequestOpenResults += OnRequestOpenResults;
+            _viewModel.RequestOpenStationShop += OnRequestOpenStationShop;
 
             if (initialMoment.HasValue)
             {
@@ -197,6 +201,10 @@ namespace SpaceInvaders.Views
             if (!_viewModel.IsPaused)
             {
                 _pausePanelHost?.ResetImmediate();
+            }
+            if (!_viewModel.IsStationShopVisible)
+            {
+                _stationShopHost?.ResetImmediate();
             }
             SyncSingleOverlay(PauseOverlay, PauseContentPanel, _viewModel.IsPaused);
             SyncSingleOverlay(RestartConfirmOverlay, RestartConfirmCard, _viewModel.IsRestartConfirmVisible);
@@ -327,6 +335,12 @@ namespace SpaceInvaders.Views
                     return true;
                 }
                 _viewModel.ResumeCommand?.Execute(null);
+                return true;
+            }
+
+            if (_stationShopHost != null && _stationShopHost.IsOpen)
+            {
+                _ = CloseStationShopAsync();
                 return true;
             }
 
@@ -481,6 +495,32 @@ namespace SpaceInvaders.Views
                 await _pausePanelHost.PopAsync();
                 _viewModel?.RefreshDebugState();
             }));
+        }
+
+        // Автооткрытие магазина станции после обслуживания на точке «Передышка»
+        private void OnRequestOpenStationShop()
+        {
+            Device.BeginInvokeOnMainThread(async () =>
+            {
+                if (_isTransitioning || _stationShopHost == null || _stationShopHost.IsOpen || _viewModel == null)
+                {
+                    return;
+                }
+
+                ClickSounds.Play(ClickSoundKind.ShopOpen);
+                await _stationShopHost.PushAsync(
+                    new ShopPanelView(() => _ = CloseStationShopAsync()),
+                    SlidePanelTransition.Vertical);
+            });
+        }
+
+        private async Task CloseStationShopAsync()
+        {
+            if (_stationShopHost != null && _stationShopHost.IsOpen)
+            {
+                await _stationShopHost.PopAsync();
+            }
+            _viewModel?.CloseStationShop();
         }
 
         // Открытие меню разработчика поверх паузы через SlidePanelHost

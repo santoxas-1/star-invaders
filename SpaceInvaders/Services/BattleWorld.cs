@@ -16,9 +16,16 @@ namespace SpaceInvaders.Services
         public List<EnemyBase> Enemies { get; } = new List<EnemyBase>();
         public List<Bullet> Bullets { get; } = new List<Bullet>();
         public List<Explosion> Explosions { get; } = new List<Explosion>();
+        public LootDropData[] LootDrops { get; } = new LootDropData[96];
+        public int ActiveLootCount { get; private set; }
+        public ChainArcEffect[] ChainArcs { get; } = new ChainArcEffect[16];
+        public LootDropTable DropTable { get; } = new LootDropTable();
 
         public int Score { get; private set; }
         public bool IsEndlessAiEnabled { get; set; }
+        public bool IsLootEnabled { get; set; }
+        public bool WaveDroppedAnyLoot { get; set; }
+        public bool WaveHasPendingReinforcements { get; set; }
         public int CurrentWaveNumber { get; set; }
         public double PlayerVx { get; private set; }
         public double PlayerVy { get; private set; }
@@ -28,6 +35,9 @@ namespace SpaceInvaders.Services
         public double PlayerFireRateMultiplier { get; set; } = 1.0;
         public double ScoreMultiplier { get; set; } = 1.0;
         public double EnemyCadenceMultiplier { get; set; } = 1.0;
+        public double LootMagnetRadiusPx { get; set; }
+        public int PlayerBonusBarrels { get; set; }
+        public bool PlayerHasChainArc { get; set; }
 
         // Ручные настройки корабля из меню разработчика; 0 означает «взять из профиля»
         public int PlayerBarrels { get; set; }
@@ -83,16 +93,22 @@ namespace SpaceInvaders.Services
         private double _prevPlayerX;
         private double _prevPlayerY;
         private bool _hasPrevPlayerPos;
+        private int _nextChainArcIndex;
 
         public event Action OnPlayerDestroyed;
         public event Action OnDiverTelegraphing;
         public event Action OnPlayerHullDamaged;
+        public event Action<int> OnLootCollected;
 
         public void Clear()
         {
             Enemies.Clear();
             Bullets.Clear();
             Explosions.Clear();
+            Array.Clear(LootDrops, 0, LootDrops.Length);
+            ActiveLootCount = 0;
+            Array.Clear(ChainArcs, 0, ChainArcs.Length);
+            _nextChainArcIndex = 0;
             Feel.Reset();
             EnemyAi.Reset();
             Score = 0;
@@ -104,10 +120,15 @@ namespace SpaceInvaders.Services
             _hasPrevPlayerPos = false;
             PlayerVx = 0;
             PlayerVy = 0;
+            WaveDroppedAnyLoot = false;
+            WaveHasPendingReinforcements = false;
             PlayerDamageMultiplier = 1.0;
             PlayerFireRateMultiplier = 1.0;
             ScoreMultiplier = 1.0;
             EnemyCadenceMultiplier = 1.0;
+            LootMagnetRadiusPx = 0;
+            PlayerBonusBarrels = 0;
+            PlayerHasChainArc = false;
         }
 
         public void AddEnemy(EnemyBase enemy)
@@ -198,7 +219,8 @@ namespace SpaceInvaders.Services
             var profile = isPrototypeShip ? ships.Vanguard : ships.Swift1;
             double fireMult = PlayerFireRateMultiplier > 0.1 ? PlayerFireRateMultiplier : 1.0;
             double dmgMult = PlayerDamageMultiplier > 0.1 ? PlayerDamageMultiplier : 1.0;
-            int barrels = PlayerBarrels > 0 ? PlayerBarrels : profile.Barrels;
+            int baseBarrels = PlayerBarrels > 0 ? PlayerBarrels : profile.Barrels;
+            int barrels = baseBarrels + Math.Max(0, PlayerBonusBarrels);
             if (barrels < 1) barrels = 1;
             if (barrels > 3) barrels = 3;
             double cooldown = PlayerFireCooldownSeconds > 0 ? PlayerFireCooldownSeconds : profile.FireCooldownSeconds;
@@ -246,6 +268,8 @@ namespace SpaceInvaders.Services
             EnemyAi.Step(enemyDt, this);
             UpdateEnemies(enemyDt, player);
             UpdateBullets(dt, player);
+            UpdateLootDrops(dt, player);
+            UpdateChainArcs(dt);
             UpdateExplosions(dt);
         }
 
@@ -355,15 +379,16 @@ namespace SpaceInvaders.Services
 
                             if (killed)
                             {
-                                double scoreMult = ScoreMultiplier > 0.1 ? ScoreMultiplier : 1.0;
-                                Score += Math.Max(1, (int)Math.Round(enemy.Points * scoreMult));
-                                Explosions.Add(new Explosion(enemy.X - 6, enemy.Y - 6, enemy.Width + 12, enemy.Height + 12, 0.36));
-                                enemy.OnKilled(this);
-                                Feel.OnEnemyKilled(enemy, Rng);
+                                HandlePlayerEnemyKilled(enemy);
                             }
                             else
                             {
                                 Feel.OnEnemyHit(hitX, hitY, Rng);
+                            }
+
+                            if (PlayerHasChainArc && Rng.NextDouble() < 0.25)
+                            {
+                                TriggerChainArc(enemy, bullet.Damage * 0.5);
                             }
                             break;
                         }
@@ -412,6 +437,269 @@ namespace SpaceInvaders.Services
                     Explosions.RemoveAt(i);
                 }
             }
+        }
+
+        private void HandlePlayerEnemyKilled(EnemyBase enemy)
+        {
+            if (enemy == null) return;
+
+            double scoreMult = ScoreMultiplier > 0.1 ? ScoreMultiplier : 1.0;
+            Score += Math.Max(1, (int)Math.Round(enemy.Points * scoreMult));
+            Explosions.Add(new Explosion(enemy.X - 6, enemy.Y - 6, enemy.Width + 12, enemy.Height + 12, 0.36));
+            enemy.OnKilled(this);
+            Feel.OnEnemyKilled(enemy, Rng);
+            TrySpawnLootForPlayerKill(enemy);
+        }
+
+        private void TriggerChainArc(EnemyBase source, double arcDamage)
+        {
+            if (source == null || arcDamage <= 0) return;
+
+            double sx = source.X + source.Width * 0.5;
+            double sy = source.Y + source.Height * 0.5;
+            const double maxRangeSq = 150.0 * 150.0;
+
+            EnemyBase first = null;
+            double firstDistSq = maxRangeSq;
+            EnemyBase second = null;
+            double secondDistSq = maxRangeSq;
+
+            for (int i = 0; i < Enemies.Count; i++)
+            {
+                var candidate = Enemies[i];
+                if (!candidate.IsAlive || ReferenceEquals(candidate, source)) continue;
+
+                double tx = candidate.X + candidate.Width * 0.5;
+                double ty = candidate.Y + candidate.Height * 0.5;
+                double dx = tx - sx;
+                double dy = ty - sy;
+                double distSq = dx * dx + dy * dy;
+                if (distSq > maxRangeSq) continue;
+
+                if (distSq < firstDistSq)
+                {
+                    second = first;
+                    secondDistSq = firstDistSq;
+                    first = candidate;
+                    firstDistSq = distSq;
+                }
+                else if (distSq < secondDistSq)
+                {
+                    second = candidate;
+                    secondDistSq = distSq;
+                }
+            }
+
+            if (first != null)
+            {
+                ApplyChainArcHit(sx, sy, first, arcDamage);
+            }
+            if (second != null)
+            {
+                ApplyChainArcHit(sx, sy, second, arcDamage);
+            }
+        }
+
+        private void ApplyChainArcHit(double fromX, double fromY, EnemyBase target, double arcDamage)
+        {
+            if (target == null || !target.IsAlive) return;
+
+            double tx = target.X + target.Width * 0.5;
+            double ty = target.Y + target.Height * 0.5;
+
+            ChainArcs[_nextChainArcIndex] = new ChainArcEffect
+            {
+                X1 = (float)fromX,
+                Y1 = (float)fromY,
+                X2 = (float)tx,
+                Y2 = (float)ty,
+                Life = 0.16f,
+                MaxLife = 0.16f
+            };
+            _nextChainArcIndex = (_nextChainArcIndex + 1) % ChainArcs.Length;
+
+            Feel.SpawnHitSparks(tx, ty, 5, 56, 220, 255, Rng);
+            if (target.ApplyDamage(arcDamage))
+            {
+                HandlePlayerEnemyKilled(target);
+            }
+        }
+
+        private void TrySpawnLootForPlayerKill(EnemyBase enemy)
+        {
+            if (!IsLootEnabled || enemy == null || enemy.Type == EnemyType.TutorialBoss)
+            {
+                return;
+            }
+
+            double cx = enemy.X + enemy.Width * 0.5;
+            double cy = enemy.Y + enemy.Height * 0.5;
+
+            if (DropTable.TryRollDrop(enemy, Rng, out LootDropKind kind, out int value))
+            {
+                SpawnLootDrop(cx, cy, kind, value);
+                WaveDroppedAnyLoot = true;
+                return;
+            }
+
+            // Страховка волны: если ни один враг ещё не уронил жетон и это последний основной враг волны
+            if (!WaveDroppedAnyLoot && !WaveHasPendingReinforcements && !HasAlivePrimaryEnemies())
+            {
+                int pityValue = DropTable.RollPitySmallValue(Rng);
+                SpawnLootDrop(cx, cy, LootDropKind.Small, pityValue);
+                WaveDroppedAnyLoot = true;
+            }
+        }
+
+        public bool SpawnLootDrop(double x, double y, LootDropKind kind, int value)
+        {
+            if (value <= 0 || ActiveLootCount >= LootDrops.Length)
+            {
+                return false;
+            }
+
+            double spreadVx = (Rng.NextDouble() * 2.0 - 1.0) * 34.0;
+            double popVy = -22.0 - Rng.NextDouble() * 14.0;
+
+            LootDrops[ActiveLootCount++] = new LootDropData
+            {
+                X = (float)x,
+                Y = (float)y,
+                VX = (float)spreadVx,
+                VY = (float)popVy,
+                Age = 0f,
+                MaxAge = 10.0f,
+                Value = value,
+                Kind = kind,
+                Active = true
+            };
+            return true;
+        }
+
+        private void UpdateLootDrops(double dt, Player player)
+        {
+            if (ActiveLootCount <= 0 || dt <= 0)
+            {
+                return;
+            }
+
+            float fdt = (float)dt;
+            float vh = (float)(GameConfig.VirtualHeight > 0 ? GameConfig.VirtualHeight : 640.0);
+            float vw = (float)GameConfig.VirtualWidth;
+            float horizDrag = (float)Math.Exp(-dt * 3.5);
+            float magnetR = (float)Math.Max(0.0, LootMagnetRadiusPx);
+            float magnetRSq = magnetR * magnetR;
+
+            bool playerAlive = player != null && player.IsAlive;
+            float pcx = playerAlive ? (float)(player.X + player.Width * 0.5) : 0f;
+            float pcy = playerAlive ? (float)(player.Y + player.Height * 0.5) : 0f;
+
+            for (int i = ActiveLootCount - 1; i >= 0; i--)
+            {
+                var drop = LootDrops[i];
+                if (!drop.Active)
+                {
+                    RemoveLootAt(i);
+                    continue;
+                }
+
+                drop.Age += fdt;
+
+                bool magnetized = false;
+                if (playerAlive && magnetR > 0.1f)
+                {
+                    float dx = pcx - drop.X;
+                    float dy = pcy - drop.Y;
+                    float distSq = dx * dx + dy * dy;
+                    if (distSq <= magnetRSq)
+                    {
+                        magnetized = true;
+                        float dist = (float)Math.Sqrt(distSq);
+                        if (dist > 0.001f)
+                        {
+                            float pullSpeed = 240f + (1f - dist / magnetR) * 260f;
+                            float desiredVx = (dx / dist) * pullSpeed;
+                            float desiredVy = (dy / dist) * pullSpeed;
+                            float steer = Math.Min(1f, fdt * 12f);
+                            drop.VX += (desiredVx - drop.VX) * steer;
+                            drop.VY += (desiredVy - drop.VY) * steer;
+                        }
+                    }
+                }
+
+                if (!magnetized)
+                {
+                    drop.VX *= horizDrag;
+                    drop.VY = Math.Min(92f, drop.VY + 95f * fdt);
+                }
+
+                drop.X += drop.VX * fdt;
+                drop.Y += drop.VY * fdt;
+
+                if (drop.X < 12f)
+                {
+                    drop.X = 12f;
+                    if (drop.VX < 0f) drop.VX = 0f;
+                }
+                else if (drop.X > vw - 12f)
+                {
+                    drop.X = vw - 12f;
+                    if (drop.VX > 0f) drop.VX = 0f;
+                }
+
+                if (playerAlive &&
+                    drop.X >= player.X - 14.0 && drop.X <= player.X + player.Width + 14.0 &&
+                    drop.Y >= player.Y - 14.0 && drop.Y <= player.Y + player.Height + 14.0)
+                {
+                    int collectedValue = drop.Value;
+                    RemoveLootAt(i);
+                    OnLootCollected?.Invoke(collectedValue);
+                    continue;
+                }
+
+                if (drop.Y > vh + 24f || drop.Age >= drop.MaxAge)
+                {
+                    RemoveLootAt(i);
+                    continue;
+                }
+
+                LootDrops[i] = drop;
+            }
+        }
+
+        private void RemoveLootAt(int index)
+        {
+            ActiveLootCount--;
+            if (index < ActiveLootCount)
+            {
+                LootDrops[index] = LootDrops[ActiveLootCount];
+            }
+            LootDrops[ActiveLootCount] = default;
+        }
+
+        private void UpdateChainArcs(double dt)
+        {
+            if (dt <= 0) return;
+            float fdt = (float)dt;
+            for (int i = 0; i < ChainArcs.Length; i++)
+            {
+                if (ChainArcs[i].Life > 0f)
+                {
+                    ChainArcs[i].Life = Math.Max(0f, ChainArcs[i].Life - fdt);
+                }
+            }
+        }
+
+        public bool HasAlivePrimaryEnemies()
+        {
+            for (int i = 0; i < Enemies.Count; i++)
+            {
+                var enemy = Enemies[i];
+                if (!enemy.IsAlive) continue;
+                if (enemy is AsteroidEnemy asteroid && asteroid.IsAmbientHazard) continue;
+                return true;
+            }
+            return false;
         }
 
         public bool HasAliveEnemies() => CountAliveEnemies() > 0;

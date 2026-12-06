@@ -48,7 +48,7 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void ShopPreviewService_InitialState_HasFiveOffers_OneDiscount_AndFullShield()
+        public void ShopPreviewService_InitialState_HasShuffledBranchesRepairAndUpToTwoUniques_OneDiscount()
         {
             var service = new ShopPreviewService();
 
@@ -56,15 +56,13 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(ShopPreviewService.DefaultInitialHull, service.Hull);
             Assert.AreEqual(ShopPreviewService.DefaultInitialMaxHull, service.MaxHull);
             Assert.AreEqual(ShopPreviewService.DefaultInitialMaxShield, service.MaxShield);
-            Assert.AreEqual(5, service.Offers.Count);
-            Assert.AreEqual(4, service.Offers.Count(o => !o.IsService));
-            Assert.AreEqual(1, service.Offers.Count(o => o.IsService));
-            Assert.AreEqual("HullRepair", service.Offers[4].Key);
+            Assert.IsTrue(service.Offers.Count >= 7 && service.Offers.Count <= 9,
+                $"Expected 7..9 offers, got {service.Offers.Count}");
+            Assert.AreEqual(1, service.Offers.Count(o => o.IsService && o.Key == "HullRepair"));
             Assert.IsFalse(service.Offers.Any(o => o.Key == "ShieldBoost"));
+            Assert.IsTrue(service.Offers.Any(o => o.Key == "TokenMagnet"));
             Assert.AreEqual(1, service.Offers.Count(o => o.HasDiscount && o.DiscountPercent == 30));
-            Assert.IsTrue(service.Offers.Any(o => o.Rarity == ShopItemRarity.Common));
-            Assert.IsTrue(service.Offers.Any(o => o.Rarity == ShopItemRarity.Rare));
-            Assert.IsTrue(service.Offers.Any(o => o.Rarity == ShopItemRarity.Legendary));
+            Assert.AreEqual(6, service.Offers.Count(o => !o.IsService && o.StackMax == 5));
             Assert.AreEqual(0, service.SoldCount);
         }
 
@@ -72,22 +70,23 @@ namespace SpaceInvaders.Tests
         public void ShopPreviewService_BuyModuleAndHullRepair_UpdatesTokensStacksAndHullNumbers()
         {
             var service = new ShopPreviewService();
-            var commonSlot = service.Offers.First(o => o.Rarity == ShopItemRarity.Common);
+            var branchSlot = service.Offers.First(o => !o.IsService && o.StackMax == 5);
             int beforeTokens = service.Tokens;
-            int beforeStack = commonSlot.StackCurrent;
+            int beforeStack = branchSlot.StackCurrent;
 
-            Assert.AreEqual(ShopPurchaseOutcome.Success, service.TryBuyOffer(commonSlot.SlotIndex));
-            Assert.AreEqual(beforeTokens - commonSlot.FinalPrice, service.Tokens);
-            Assert.IsTrue(commonSlot.IsSold);
-            Assert.AreEqual(beforeStack + 1, commonSlot.StackCurrent);
+            Assert.AreEqual(ShopPurchaseOutcome.Success, service.TryBuyOffer(branchSlot.SlotIndex));
+            Assert.AreEqual(beforeTokens - branchSlot.FinalPrice, service.Tokens);
+            Assert.IsTrue(branchSlot.IsSold);
+            Assert.AreEqual(beforeStack + 1, branchSlot.StackCurrent);
 
             // Повторная покупка того же слота запрещена
-            Assert.AreEqual(ShopPurchaseOutcome.AlreadySold, service.TryBuyOffer(commonSlot.SlotIndex));
+            Assert.AreEqual(ShopPurchaseOutcome.AlreadySold, service.TryBuyOffer(branchSlot.SlotIndex));
 
             // Покупаем ремонт корпуса (+35% от MaxHull)
             service.AddTokens(500);
+            var repairSlot = service.Offers.First(o => o.Key == "HullRepair");
             int hullBeforeRepair = service.Hull;
-            Assert.AreEqual(ShopPurchaseOutcome.Success, service.TryBuyOffer(4));
+            Assert.AreEqual(ShopPurchaseOutcome.Success, service.TryBuyOffer(repairSlot.SlotIndex));
             Assert.IsTrue(service.Hull > hullBeforeRepair);
             Assert.AreEqual(service.MaxHull, service.Hull);
             Assert.AreEqual(ShopPreviewService.DefaultInitialMaxShield, service.MaxShield);
@@ -98,9 +97,9 @@ namespace SpaceInvaders.Tests
         public void ShopPreviewService_InsufficientTokens_BlocksPurchaseAndReportsMissingAmount()
         {
             var service = new ShopPreviewService();
-            // Покупаем два слота подряд, чтобы остаток точно не покрывал следующий дорогой модуль
-            service.TryBuyOffer(0);
-            service.TryBuyOffer(1);
+            var twoCheap = service.Offers.Where(o => !o.IsService).Take(2).ToList();
+            service.TryBuyOffer(twoCheap[0].SlotIndex);
+            service.TryBuyOffer(twoCheap[1].SlotIndex);
 
             var expensive = service.Offers.FirstOrDefault(o => !o.IsSold && o.FinalPrice > service.Tokens);
             Assert.IsNotNull(expensive, "Ожидался непроданный слот дороже остатка жетонов");
@@ -124,8 +123,9 @@ namespace SpaceInvaders.Tests
         public void ShopPreviewService_ResetTestStand_RestoresDefaultsAndRotatesCatalog()
         {
             var service = new ShopPreviewService();
+            var repairSlot = service.Offers.First(o => o.Key == "HullRepair");
             service.AddTokens(500);
-            service.TryBuyOffer(4);
+            service.TryBuyOffer(repairSlot.SlotIndex);
 
             service.ResetTestStand();
 
@@ -148,7 +148,7 @@ namespace SpaceInvaders.Tests
 
             Assert.AreEqual(7, debugVm.DebugTabs.Count);
             Assert.AreEqual("shop", debugVm.DebugTabs[2].Key);
-            Assert.AreEqual(5, shopVm.Offers.Count);
+            Assert.AreEqual(shopService.Offers.Count, shopVm.Offers.Count);
             Assert.AreEqual(-1, shopService.SelectedSlotIndex);
             Assert.IsFalse(shopVm.HasSelectedItem);
             Assert.AreEqual("65 / 100", shopVm.HullValueText);
@@ -195,12 +195,13 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(ShopMerchantMood.AlreadySold, shopService.LastMood);
 
             // При выборе ремонта виден предпросмотр корпуса, а покупка обновляет полоску до MaxHull
-            shopVm.SelectOfferCommand.Execute(shopVm.Offers[4]);
+            var repairTile = shopVm.Offers.First(o => o.Key == "HullRepair");
+            shopVm.SelectOfferCommand.Execute(repairTile);
             Assert.IsTrue(shopVm.HasHullGainPreview);
             Assert.IsTrue(shopVm.HullPreviewProgress > shopVm.HullProgress);
 
-            shopVm.Offers[4].BuyCommand.Execute(shopVm.Offers[4]);
-            Assert.IsTrue(shopVm.Offers[4].IsSold);
+            repairTile.BuyCommand.Execute(repairTile);
+            Assert.IsTrue(repairTile.IsSold);
             Assert.AreEqual($"{shopService.MaxHull} / {shopService.MaxHull}", shopVm.HullValueText);
             Assert.IsFalse(shopVm.HasHullGainPreview);
 
@@ -208,7 +209,7 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(250, shopService.Tokens);
             Assert.AreEqual("65 / 100", shopVm.HullValueText);
             Assert.AreEqual("Щит: 100", shopVm.ShieldLabelText);
-            Assert.IsFalse(shopVm.Offers[4].IsSold);
+            Assert.IsFalse(shopVm.Offers.First(o => o.Key == "HullRepair").IsSold);
 
             shopVm.Unsubscribe();
             debugVm.Unsubscribe();
@@ -224,14 +225,15 @@ namespace SpaceInvaders.Tests
                 Tokens = tokens;
                 _offers = new[]
                 {
-                    new ShopOffer { SlotIndex = 0, Key = "FireRate", Rarity = ShopItemRarity.Common, BasePrice = 80 },
-                    new ShopOffer { SlotIndex = 1, Key = "HullPlating", Rarity = ShopItemRarity.Common, BasePrice = 85 },
-                    new ShopOffer { SlotIndex = 2, Key = "Thruster", Rarity = ShopItemRarity.Common, BasePrice = 75 },
-                    new ShopOffer { SlotIndex = 3, Key = "ShieldCapacitor", Rarity = ShopItemRarity.Rare, BasePrice = 120 },
-                    new ShopOffer { SlotIndex = 4, Key = "WeaponDamage", Rarity = ShopItemRarity.Rare, BasePrice = 130 },
-                    new ShopOffer { SlotIndex = 5, Key = "ChainArc", Rarity = ShopItemRarity.Rare, BasePrice = 145 },
-                    new ShopOffer { SlotIndex = 6, Key = "MultiBarrel", Rarity = ShopItemRarity.Legendary, BasePrice = 230 },
-                    new ShopOffer { SlotIndex = 7, Key = "HullRepair", Rarity = ShopItemRarity.Service, IsService = true, BasePrice = 60, HullHealPercent = 35 }
+                    new ShopOffer { SlotIndex = 0, Key = "FireRate", Rarity = ShopItemRarity.Common, BasePrice = 100, StackMax = 5 },
+                    new ShopOffer { SlotIndex = 1, Key = "HullPlating", Rarity = ShopItemRarity.Common, BasePrice = 100, StackMax = 5 },
+                    new ShopOffer { SlotIndex = 2, Key = "Thruster", Rarity = ShopItemRarity.Common, BasePrice = 100, StackMax = 5 },
+                    new ShopOffer { SlotIndex = 3, Key = "ShieldCapacitor", Rarity = ShopItemRarity.Rare, BasePrice = 100, StackMax = 5 },
+                    new ShopOffer { SlotIndex = 4, Key = "WeaponDamage", Rarity = ShopItemRarity.Rare, BasePrice = 100, StackMax = 5 },
+                    new ShopOffer { SlotIndex = 5, Key = "TokenMagnet", Rarity = ShopItemRarity.Common, BasePrice = 100, StackMax = 5 },
+                    new ShopOffer { SlotIndex = 6, Key = "ChainArc", Rarity = ShopItemRarity.Rare, BasePrice = 145, StackMax = 1 },
+                    new ShopOffer { SlotIndex = 7, Key = "MultiBarrel", Rarity = ShopItemRarity.Legendary, BasePrice = 230, StackMax = 1 },
+                    new ShopOffer { SlotIndex = 8, Key = "HullRepair", Rarity = ShopItemRarity.Service, IsService = true, BasePrice = 60, HullHealPercent = 35 }
                 };
             }
 
@@ -239,6 +241,8 @@ namespace SpaceInvaders.Tests
             public int Hull { get; }
             public int MaxHull => 100;
             public int MaxShield => 100;
+            public int NextHullGain => 20;
+            public int NextShieldGain => 15;
             public int SelectedSlotIndex { get; private set; } = -1;
             public ShopMerchantMood LastMood { get; private set; } = ShopMerchantMood.Greeting;
             public string LastQuoteItemKey { get; private set; } = string.Empty;
@@ -247,6 +251,9 @@ namespace SpaceInvaders.Tests
             public int SoldCount => 0;
             public event Action StateChanged;
 
+            public void AttachRunContext(SectorExpeditionDirector expedition, Player player, BattleWorld world, PlayerFlightController flight) { }
+            public void DetachRunContext() { }
+            public void PrepareStationVisit(int stationKey, ulong seed, bool forceRefresh = false) { }
             public void AddTokens(int amount) { }
             public void ResetTestStand() { }
             public void ClearSelection()
@@ -287,7 +294,7 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void ShopViewModel_AllEightItemsHaveDistinctQuotes_AndShieldPreviewWorks()
+        public void ShopViewModel_AllNineItemsHaveDistinctQuotes_AndShieldPreviewWorks()
         {
             var fake = new AllItemsCatalogShopService(hull: 65, tokens: 50);
             var vm = new ShopViewModel(fake, null);
@@ -300,20 +307,20 @@ namespace SpaceInvaders.Tests
                 uniqueQuotes.Add(vm.MerchantQuote);
             }
 
-            // Даже при нехватке жетонов (50 < цен всех 8 позиций) все 8 фраз при тапе уникальны
-            Assert.AreEqual(8, uniqueQuotes.Count);
+            // Даже при нехватке жетонов (50 < цен всех 9 позиций) все 9 фраз при тапе уникальны
+            Assert.AreEqual(9, uniqueQuotes.Count);
 
             // Предпросмотр щита при выборе ShieldCapacitor
             vm.SelectOfferCommand.Execute(vm.Offers[3]);
             Assert.IsTrue(vm.HasShieldGainPreview);
-            Assert.AreEqual("+20", vm.ShieldGainPreviewText);
+            Assert.AreEqual("+15", vm.ShieldGainPreviewText);
 
             // Нажатие на кнопку цены при нехватке жетонов вызывает тряску и отказ
             bool shaken = false;
             ShopPurchaseOutcome? denied = null;
-            vm.Offers[6].ShakePriceRequested += () => shaken = true;
+            vm.Offers[7].ShakePriceRequested += () => shaken = true;
             vm.PurchaseDenied += outcome => denied = outcome;
-            vm.Offers[6].BuyCommand.Execute(vm.Offers[6]);
+            vm.Offers[7].BuyCommand.Execute(vm.Offers[7]);
             Assert.IsTrue(shaken);
             Assert.AreEqual(ShopPurchaseOutcome.NotEnoughTokens, denied);
 
@@ -325,7 +332,7 @@ namespace SpaceInvaders.Tests
         {
             var fake = new AllItemsCatalogShopService(hull: 100, tokens: 500);
             var vm = new ShopViewModel(fake, null);
-            var repair = vm.Offers[7];
+            var repair = vm.Offers[8];
 
             Assert.IsTrue(repair.IsHullFullDisabled);
             Assert.IsTrue(repair.ShowHullFullPill);

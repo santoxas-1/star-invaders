@@ -88,7 +88,7 @@ namespace SpaceInvaders.ViewModels
     {
         private readonly IShopPreviewService _shop;
         private readonly ILocalizationService _localization;
-        private readonly List<ShopOfferItemViewModel> _items = new List<ShopOfferItemViewModel>(5);
+        private readonly List<ShopOfferItemViewModel> _items = new List<ShopOfferItemViewModel>(9);
 
         private IReadOnlyList<ShopOfferItemViewModel> _offers = Array.Empty<ShopOfferItemViewModel>();
         private ShopOfferItemViewModel _selectedItem;
@@ -117,8 +117,8 @@ namespace SpaceInvaders.ViewModels
         public string HullValueText => string.Format("{0} / {1}", _shop.Hull, _shop.MaxHull);
         public double HullProgress => _shop.MaxHull > 0 ? Math.Max(0.0, Math.Min(1.0, (double)_shop.Hull / _shop.MaxHull)) : 0.0;
         public string ShieldLabelText => string.Format(Loc("Shop_ShieldValueFormat", "Щит: {0}"), _shop.MaxShield);
-        public string LeaveButtonText => Loc("Shop_LeaveButton", "ПОКИНУТЬ СТАНЦИЮ");
-        public string TokensA11yText => string.Format(Loc("Shop_TokensA11yFormat", "Баланс: {0} энергожетонов"), _shop.Tokens);
+        public string LeaveButtonText => Loc("Shop_LeaveButton", "ПРОДОЛЖИТЬ");
+        public string TokensA11yText => string.Format(Loc("Shop_TokensA11yFormat", "Баланс: {0} жетонов"), _shop.Tokens);
         public string HullA11yText => string.Format(Loc("Shop_HullA11yFormat", "Корпус: {0} из {1}"), _shop.Hull, _shop.MaxHull);
         public string ShieldA11yText => string.Format(Loc("Shop_ShieldA11yFormat", "Энергощит: {0}"), _shop.MaxShield);
 
@@ -388,12 +388,12 @@ namespace SpaceInvaders.ViewModels
             }
 
             string baseText = string.Format(
-                Loc("Shop_OfferA11yPriceFormat", "{0}, {1}, {2}, цена {3} энергожетонов"),
+                Loc("Shop_OfferA11yPriceFormat", "{0}, {1}, {2}, цена {3} жетонов"),
                 title, metaLine, shortEffect, finalPrice);
 
             return isAffordable
                 ? baseText
-                : baseText + Loc("Shop_OfferA11yLockedSuffix", ", недостаточно энергожетонов");
+                : baseText + Loc("Shop_OfferA11yLockedSuffix", ", недостаточно жетонов");
         }
 
         private void UpdateStatPreviews()
@@ -433,14 +433,16 @@ namespace SpaceInvaders.ViewModels
             }
             else if (string.Equals(offer.Key, "HullPlating", StringComparison.Ordinal))
             {
-                int nextMax = _shop.MaxHull + 25;
-                int nextHull = Math.Min(nextMax, _shop.Hull + 25);
+                int gain = _shop.NextHullGain > 0 ? _shop.NextHullGain : 20;
+                int nextMax = _shop.MaxHull + gain;
+                int nextHull = Math.Min(nextMax, _shop.Hull + gain);
                 HullPreviewProgress = nextMax > 0 ? Math.Min(1.0, (double)nextHull / nextMax) : currentProgress;
-                HullGainPreviewText = "+25";
+                HullGainPreviewText = string.Format("+{0}", gain);
             }
             else if (string.Equals(offer.Key, "ShieldCapacitor", StringComparison.Ordinal))
             {
-                ShieldGainPreviewText = "+20";
+                int gain = _shop.NextShieldGain > 0 ? _shop.NextShieldGain : 15;
+                ShieldGainPreviewText = string.Format("+{0}", gain);
             }
         }
 
@@ -454,7 +456,7 @@ namespace SpaceInvaders.ViewModels
                     return Loc("Shop_Quote_Purchased", "«Сделка честная. Уже монтирую на твой Стриж!»");
                 case ShopMerchantMood.NotEnoughTokens:
                     return string.Format(
-                        Loc("Shop_Quote_NotEnoughFormat", "«Не хватает {0} энергожетонов. Сперва сбей пару патрулей!»"),
+                        Loc("Shop_Quote_NotEnoughFormat", "«Не хватает {0} жетонов. Сперва сбей пару патрулей!»"),
                         _shop.LastMissingTokens);
                 case ShopMerchantMood.HullFull:
                     return Loc("Shop_Quote_HullFull", "«Корпус и так блестит — не трать жетоны зря, пилот!»");
@@ -481,6 +483,8 @@ namespace SpaceInvaders.ViewModels
                     return Loc("Shop_Quote_Inspect_ShieldCap", "«Лови +20 к щиту! Теперь можно чуть смелее подставлять борт под лазеры.»");
                 case "WeaponDamage":
                     return Loc("Shop_Quote_Inspect_Damage", "«Жжёт так, что у врагов отваливается краска. Главное — не зевай сам!»");
+                case "TokenMagnet":
+                    return Loc("Shop_Quote_Inspect_Magnet", "«Включишь эту катушку — жетоны сами полетят к корпусу, не придётся нырять под пули.»");
                 case "ChainArc":
                     return Loc("Shop_Quote_Inspect_ChainArc", "«Один выстрел — сразу двое искрят. Экономия заряда для самых хитрых!»");
                 case "MultiBarrel":
@@ -540,9 +544,10 @@ namespace SpaceInvaders.ViewModels
                 case "HullPlating": return Loc("Shop_Item_HullPlating_Title", "Титановая плита");
                 case "Thruster": return Loc("Shop_Item_Thruster_Title", "Форсажное сопло");
                 case "ShieldCapacitor": return Loc("Shop_Item_ShieldCap_Title", "Конденсатор щита");
-                case "WeaponDamage": return Loc("Shop_Item_Damage_Title", "Плазмо-ядро");
-                case "ChainArc": return Loc("Shop_Item_ChainArc_Title", "Цепная дуга");
-                case "MultiBarrel": return Loc("Shop_Item_MultiBarrel_Title", "Раздвоитель ствола");
+                case "WeaponDamage": return Loc("Shop_Item_Damage_Title", "Урон оружия");
+                case "TokenMagnet": return Loc("Shop_Item_Magnet_Title", "Магнит жетонов");
+                case "ChainArc": return Loc("Shop_Item_ChainArc_Title", "Цепная молния");
+                case "MultiBarrel": return Loc("Shop_Item_MultiBarrel_Title", "Доп. ствол");
                 case "HullRepair": return Loc("Shop_Item_HullRepair_Title", "Ремонт корпуса");
                 default: return key;
             }
@@ -552,11 +557,12 @@ namespace SpaceInvaders.ViewModels
         {
             switch (key)
             {
-                case "FireRate": return Loc("Shop_Item_FireRate_Short", "+12% к скорости стрельбы");
-                case "HullPlating": return Loc("Shop_Item_HullPlating_Short", "+25 макс. корпус и починка");
-                case "Thruster": return Loc("Shop_Item_Thruster_Short", "+10% к скорости манёвров");
-                case "ShieldCapacitor": return Loc("Shop_Item_ShieldCap_Short", "+20 к запасу энергощита");
-                case "WeaponDamage": return Loc("Shop_Item_Damage_Short", "+15% к урону плазмы");
+                case "FireRate": return Loc("Shop_Item_FireRate_Short", "Ускоряет темп стрельбы");
+                case "HullPlating": return Loc("Shop_Item_HullPlating_Short", "+макс. корпус и починка");
+                case "Thruster": return Loc("Shop_Item_Thruster_Short", "Повышает скорость манёвров");
+                case "ShieldCapacitor": return Loc("Shop_Item_ShieldCap_Short", "+щит и скорость зарядки");
+                case "WeaponDamage": return Loc("Shop_Item_Damage_Short", "Усиливает урон плазмы");
+                case "TokenMagnet": return Loc("Shop_Item_Magnet_Short", "Притягивает жетоны: 60–260 px");
                 case "ChainArc": return Loc("Shop_Item_ChainArc_Short", "25% шанс дуги по 2 врагам");
                 case "MultiBarrel": return Loc("Shop_Item_MultiBarrel_Short", "+1 снаряд к каждому залпу");
                 case "HullRepair": return Loc("Shop_Item_HullRepair_Short", "+35% прочности корпуса");
@@ -569,15 +575,17 @@ namespace SpaceInvaders.ViewModels
             switch (key)
             {
                 case "FireRate":
-                    return Loc("Shop_Item_FireRate_Desc", "Ускоряет охлаждение стволов и повышает темп стрельбы на +12%.");
+                    return Loc("Shop_Item_FireRate_Desc", "Ускоряет охлаждение стволов и сокращает паузу между выстрелами.");
                 case "HullPlating":
-                    return Loc("Shop_Item_HullPlating_Desc", "Увеличивает максимальную прочность корпуса на +25 и сразу латает броню.");
+                    return Loc("Shop_Item_HullPlating_Desc", "Увеличивает максимальную прочность корпуса и сразу латает броню.");
                 case "Thruster":
-                    return Loc("Shop_Item_Thruster_Desc", "Повышает скорость маневров корабля на +10% и ускоряет отклик рулей.");
+                    return Loc("Shop_Item_Thruster_Desc", "Повышает скорость маневров корабля и ускоряет отклик рулей.");
                 case "ShieldCapacitor":
-                    return Loc("Shop_Item_ShieldCap_Desc", "Добавляет +20 к запасу энергощита и сокращает паузу перед его зарядкой.");
+                    return Loc("Shop_Item_ShieldCap_Desc", "Повышает ёмкость энергощита и ускоряет его восстановление.");
                 case "WeaponDamage":
-                    return Loc("Shop_Item_Damage_Desc", "Повышает мощность каждого плазменного заряда на +15% до конца вылета.");
+                    return Loc("Shop_Item_Damage_Desc", "Повышает мощность каждого плазменного заряда до конца вылета.");
+                case "TokenMagnet":
+                    return Loc("Shop_Item_Magnet_Desc", "Притягивает выпадающие с врагов жетоны на дистанции до 260 px.");
                 case "ChainArc":
                     return Loc("Shop_Item_ChainArc_Desc", "С шансом 25% выстрел пускает электрическую дугу по двум соседним врагам.");
                 case "MultiBarrel":

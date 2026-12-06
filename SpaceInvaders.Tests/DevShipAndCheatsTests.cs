@@ -242,7 +242,9 @@ namespace SpaceInvaders.Tests
 
             var draft = GameDraftSerializer.Serialize(director.ExportDraftPayload(player));
             draft.SchemaVersion = 7;
-            draft.PayloadJson = draft.PayloadJson.Replace("\"SchemaVersion\":8", "\"SchemaVersion\":7");
+            draft.PayloadJson = draft.PayloadJson.Replace(
+                $"\"SchemaVersion\":{GameDraft.CurrentSchemaVersion}",
+                "\"SchemaVersion\":7");
 
             Assert.IsTrue(GameDraftSerializer.TryDeserialize(draft, out var restored));
             Assert.AreEqual(GameDraft.CurrentSchemaVersion, restored.SchemaVersion);

@@ -75,6 +75,27 @@
                                        HorizontalTextAlignment="End" />
                             </StackLayout>
                         </Grid>
+
+                        <StackLayout IsVisible="{Binding ShowTokensSummary}" Spacing="4">
+                            <BoxView HeightRequest="1"
+                                     BackgroundColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                                     Margin="0,4" />
+                            <StackLayout Orientation="Horizontal" Spacing="6" VerticalOptions="Center">
+                                <controls:ShopIconView Icon="EnergyToken"
+                                                       TintColor="#F5B700"
+                                                       WidthRequest="14"
+                                                       HeightRequest="14"
+                                                       VerticalOptions="Center" />
+                                <Label Text="{Binding [Results_TokensLabel], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                       FontSize="12"
+                                       VerticalOptions="Center" />
+                            </StackLayout>
+                            <Label Text="{Binding TokensSummaryText}"
+                                   TextColor="#FDE68A"
+                                   FontSize="15"
+                                   FontAttributes="Bold" />
+                        </StackLayout>
                     </StackLayout>
                 </Frame>
             </ScrollView>
