@@ -108,9 +108,10 @@
         </DataTemplate>
     </ContentView.Resources>
 
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="20,16">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="0,16">
 
         <controls:PageHeader Grid.Row="0"
+                             Margin="20,0"
                              Title="{Binding [Debug_Title], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                              Subtitle="{Binding [Debug_Subtitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                              TitleColor="{StaticResource SpaceSkyTitleColor}" />
@@ -119,12 +120,13 @@
                                   IsVisible="{Binding IsDebugEnabled}"
                                   ItemsSource="{Binding DebugTabs}"
                                   SelectedKey="{Binding SelectedTabKey, Mode=TwoWay}"
-                                  Margin="0,0,0,12" />
+                                  Margin="20,0,20,12" />
 
         <StackLayout Grid.Row="2"
                      IsVisible="{Binding IsDebugDisabled}"
                      VerticalOptions="Center"
                      HorizontalOptions="Center"
+                     Margin="20,0"
                      Spacing="14">
             <Label Text="{Binding [Debug_Disabled], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                    TextColor="{StaticResource SpaceSubtitleColor}"
@@ -133,9 +135,10 @@
                    HorizontalTextAlignment="Center" />
         </StackLayout>
 
-        <!-- Карусель вкладок: страницы листаются свайпом, при смене вкладки едет вся лента -->
+        <!-- Карусель вкладок: на всю ширину экрана, боковые поля 20 dp живут внутри страницы -->
         <swipe:TabPagerHost x:Name="TabsPager"
                             Grid.Row="2"
+                            PageHorizontalPadding="20"
                             IsVisible="{Binding IsDebugEnabled}"
                             IsClippedToBounds="True" />
 
@@ -922,7 +925,7 @@
         <controls:GlassButton Grid.Row="3"
                               MinimumHeightRequest="48"
                               MinHeight="48"
-                              Margin="0,12,0,6"
+                              Margin="20,12,20,6"
                               Text="{Binding [Debug_Back], Source={x:Static loc:LocalizationResourceManager.Instance}}"
                               Command="{Binding BackCommand}"
                               FillColor="{AppThemeBinding Light={StaticResource LightSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
