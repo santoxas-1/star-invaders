@@ -341,7 +341,7 @@ def waves_extra(data: dict, from_json: bool, csv_path: Path):
             save_json("waves_and_drops.json", data)
 
     extra_rows = []
-    lines = ["## Шансы выпадения лута и бонусов `[План]`", "", "| Предмет / Бонус | Источник | Шанс (%) | Количество / Эффект |", "|---|---|---|---|"]
+    lines = ["## Шансы выпадения жетонов и бонусов `[План]`", "", "| Предмет / Бонус | Источник | Шанс (%) | Количество / Эффект |", "|---|---|---|---|"]
     for d in data.get("plannedDrops", []):
         did = d["id"]
         lines.append(f"| {d['name']} | {d['source']} | `{fmt_val(d['chancePercent'])}%` | `{d['amount']}` |")
@@ -357,10 +357,10 @@ def sync_economy(from_json: bool):
     csv_vals = {} if from_json else read_csv_values(csv_path)
 
     rew_fields = [
-        ("econ.reward.tutorial", "Награды в кредитах [План]", "Прохождение обучения", ["plannedRewards", "tutorialCompletionCredits"], "кредиты", "План", "Стартовый бонус для Ангара"),
-        ("econ.reward.wave_base", "Награды в кредитах [План]", "База за волну аркады", ["plannedRewards", "arcadeWaveClearBaseCredits"], "кредиты", "План", "Фикс за волну"),
-        ("econ.reward.wave_bonus", "Награды в кредитах [План]", "Прибавка за номер волны", ["plannedRewards", "arcadeWaveBonusPerWave"], "кредиты", "План", "За каждую волну"),
-        ("econ.reward.boss", "Награды в кредитах [План]", "Награда за босса", ["plannedRewards", "bossKillCredits"], "кредиты", "План", "Победа над боссом"),
+        ("econ.reward.tutorial", "Награды в жетонах [План]", "Прохождение обучения", ["plannedRewards", "tutorialCompletionCredits"], "жетоны", "План", "Обучение — отдельный режим: ни дропа, ни жетонов"),
+        ("econ.reward.wave_base", "Награды в жетонах [План]", "База за зачищенную волну", ["plannedRewards", "arcadeWaveClearBaseCredits"], "жетоны", "План", "Фикс за каждую волну"),
+        ("econ.reward.wave_bonus", "Награды в жетонах [План]", "Прибавка за номер волны", ["plannedRewards", "arcadeWaveBonusPerWave"], "жетоны", "План", "Умножается на номер волны в секторе"),
+        ("econ.reward.boss", "Награды в жетонах [План]", "Награда за босса", ["plannedRewards", "bossKillCredits"], "жетоны", "План", "Сразу в кошелёк, без падающих жетонов"),
     ]
 
     if not from_json and csv_vals:
@@ -386,6 +386,13 @@ def sync_economy(from_json: bool):
                     if csv_vals[rid_v] != up["levels"][i]:
                         up["levels"][i] = csv_vals[rid_v]
                         changed = True
+        for item in data.get("plannedShopItems", []):
+            rid_p = f"econ.item.{item['id']}.price"
+            if rid_p in csv_vals and csv_vals[rid_p] != "":
+                nv = parse_typed(csv_vals[rid_p], item["price"])
+                if nv != item["price"]:
+                    item["price"] = nv
+                    changed = True
         if changed:
             save_json("economy_and_upgrades.json", data)
 
@@ -394,7 +401,7 @@ def sync_economy(from_json: bool):
         rows.append([rid, section, param, fmt_val(get_path(data, path)), unit, status, note])
 
     extra_rows = []
-    md_lines = ["## Прокачка в Ангаре по уровням `1 → 5` `[План]`", "", "| Ветка | Ур. 1 | Ур. 2 | Ур. 3 | Ур. 4 | Ур. 5 | Цены (1→5) | Ед. изм. |", "|---|---|---|---|---|---|---|---|"]
+    md_lines = ["## Магазин станций: ветки прокачки по уровням `1 → 5` `[План]`", "", "| Ветка | Ур. 1 | Ур. 2 | Ур. 3 | Ур. 4 | Ур. 5 | Цены (1→5) | Ед. изм. |", "|---|---|---|---|---|---|---|---|"]
     for up in data.get("plannedUpgrades", []):
         uid = up["id"]
         lvls = " | ".join(f"`{v}`" for v in up["levels"])
@@ -402,13 +409,20 @@ def sync_economy(from_json: bool):
         md_lines.append(f"| {up['name']} | {lvls} | `{prices}` | {up['unit']} |")
         for i in range(len(up["prices"])):
             extra_rows.append([f"econ.up.{uid}.lvl{i+1}.val", up["name"], f"Уровень {i+1} — значение", up["levels"][i], up["unit"], "План", "Параметр прокачки"])
-            extra_rows.append([f"econ.up.{uid}.lvl{i+1}.price", up["name"], f"Уровень {i+1} — цена", str(up["prices"][i]), "кредиты", "План", "Стоимость улучшения"])
+            extra_rows.append([f"econ.up.{uid}.lvl{i+1}.price", up["name"], f"Уровень {i+1} — цена", str(up["prices"][i]), "жетоны", "План", "Стоимость улучшения"])
+
+    shop_items = data.get("plannedShopItems", [])
+    if shop_items:
+        md_lines += ["", "## Магазин станций: разовые товары `[План]`", "", "| Товар | Цена | Особенность |", "|---|---|---|"]
+        for item in shop_items:
+            md_lines.append(f"| {item['name']} | `{item['price']}` | {item['note']} |")
+            extra_rows.append([f"econ.item.{item['id']}.price", "Разовые товары", f"{item['name']} — цена", str(item["price"]), "жетоны", "План", item["note"]])
 
     write_csv(csv_path, rows + extra_rows)
     write_md(
         BALANCE_DIR / "economy-and-upgrades.md",
-        "Экономика, стоимость и прокачка в Ангаре",
-        "Плановые цены улучшений, оружия и наград в кредитах для Этапа 11 (`v0.7`).",
+        "Экономика забега, жетоны и магазин станций",
+        "Награды жетонами, шесть веток прокачки и разовые товары магазина на «Станции передышки» для Этапа 11 (`v0.7`).",
         rows,
         "\n".join(md_lines),
     )
@@ -417,11 +431,11 @@ def sync_economy(from_json: bool):
 def write_readme() -> None:
     content = """# Баланс и цифры игры (`Star Invaders`)
 
-Эта папка — **удобный справочник всех игровых чисел** (тайминги, прочность, урон, DPS, волны, цены в Ангаре и шансы выпадения).
+Эта папка — **удобный справочник всех игровых чисел** (тайминги, прочность, урон, DPS, волны, цены в магазине станций и шансы выпадения).
 
 Все актуальные параметры (`Статус: В игре`) здесь **синхронизированы** с JSON-конфигами игры в [`SpaceInvaders/Resources/Balance/`](../SpaceInvaders/Resources/Balance/): игра при запуске читает реальные цифры прямо из тех же конфигов.
 
-> **Плановые таблицы (`[План]`):** финальные целевые цифры для вех `v0.7–v1.0` (4 шага прокачки Ангара без «Огневой мощи», 5 пушек с Рельсотроном, 7 угроз + 3 элитные модели + 4 босса и 16 накапливаемых модулей) зафиксированы в [`docs/roadmap.md`](../docs/roadmap.md) и [`AGENTS/specs/`](../AGENTS/specs/README.md); плановые разделы JSON/CSV здесь будут синхронизированы на старте вех `v0.7–v0.9`.
+> **Плановые таблицы (`[План]`):** финальные целевые цифры для вех `v0.7–v1.0` (жетоны забега и 6 веток магазина станций, 5 пушек с Рельсотроном, 7 угроз + 3 элитные модели + 4 босса и 16 накапливаемых модулей) зафиксированы в [`docs/roadmap.md`](../docs/roadmap.md) и [`AGENTS/specs/`](../AGENTS/specs/README.md); плановые разделы JSON/CSV здесь синхронизируются на старте вех `v0.7–v0.9`.
 
 ---
 
@@ -433,7 +447,7 @@ def write_readme() -> None:
 | [`ships-and-weapons.md`](ships-and-weapons.md) | [`csv/ships_and_weapons.csv`](csv/ships_and_weapons.csv) | «Авангард», «Стриж-1», множители двигателей `1..5`, урон, скорострельность, DPS и плановое оружие |
 | [`enemies-and-bosses.md`](enemies-and-bosses.md) | [`csv/enemies_and_bosses.csv`](csv/enemies_and_bosses.csv) | HP, скорость, урон и очки астероидов, разведчика, камикадзе, босса и планового бестиария |
 | [`waves-and-drops.md`](waves-and-drops.md) | [`csv/waves_and_drops.csv`](csv/waves_and_drops.csv) | Состав волн обучения и аркады, формулы масштабирования и шансы выпадения лута `[План]` |
-| [`economy-and-upgrades.md`](economy-and-upgrades.md) | [`csv/economy_and_upgrades.csv`](csv/economy_and_upgrades.csv) | Награды в кредитах и стоимость улучшений `1..5` в Ангаре `[План]` |
+| [`economy-and-upgrades.md`](economy-and-upgrades.md) | [`csv/economy_and_upgrades.csv`](csv/economy_and_upgrades.csv) | Награды жетонами, 6 веток прокачки и разовые товары магазина станций `[План]` |
 
 ---
 
@@ -461,7 +475,7 @@ def main() -> None:
     sync_file("timings.json", "timings.csv", "timings.md", "Тайминги игры и этапов", "Все длительности, задержки, перезарядка щита и паузы этапов.", TIMING_FIELDS, args.from_json)
     sync_file("ships_and_weapons.json", "ships_and_weapons.csv", "ships-and-weapons.md", "Корабли, двигатели и оружие", "Характеристики кораблей, множители двигателей и расчёт DPS.", SHIP_FIELDS, args.from_json, ships_extra)
     sync_file("enemies_and_bosses.json", "enemies_and_bosses.csv", "enemies-and-bosses.md", "Враги и боссы", "Здоровье, скорость, урон и очки текущих и плановых врагов.", ENEMY_FIELDS, args.from_json, enemies_extra)
-    sync_file("waves_and_drops.json", "waves_and_drops.csv", "waves-and-drops.md", "Волны и шансы выпадения", "Параметры волн обучения, формулы бесконечного режима и шансы выпадения лута.", WAVE_FIELDS, args.from_json, waves_extra)
+    sync_file("waves_and_drops.json", "waves_and_drops.csv", "waves-and-drops.md", "Волны и шансы выпадения", "Параметры волн обучения, формулы бесконечного режима и шансы выпадения жетонов из противников.", WAVE_FIELDS, args.from_json, waves_extra)
     sync_economy(args.from_json)
     write_readme()
     print("Balance sync completed successfully.")

@@ -18,10 +18,16 @@
     "diverPoints": 40
   },
   "plannedDrops": [
-    { "id": "scrap_small", "name": "Малый лом (кредиты) [План]", "source": "Разведчик / осколок", "chancePercent": 45.0, "amount": "5-12" },
-    { "id": "scrap_medium", "name": "Средний лом [План]", "source": "Камикадзе / крупный астероид", "chancePercent": 65.0, "amount": "15-30" },
-    { "id": "shield_capsule", "name": "Временный барьер [План]", "source": "Элитный враг", "chancePercent": 12.0, "amount": "1-2 удара" },
-    { "id": "emp_charge", "name": "Заряд ЭМИ-бомбы [План]", "source": "Мини-босс / волна 5+", "chancePercent": 8.0, "amount": "1 заряд" },
-    { "id": "hull_repair", "name": "Ремкомплект корпуса [План]", "source": "Волна / босс", "chancePercent": 10.0, "amount": "+25 HP" }
+    { "id": "token_small", "name": "Мелкий жетон [План]", "source": "Разведчик / осколок (сбит игроком)", "chancePercent": 45.0, "amount": "5-12" },
+    { "id": "token_medium", "name": "Средний жетон [План]", "source": "Камикадзе / крупный астероид", "chancePercent": 65.0, "amount": "15-30" },
+    { "id": "token_rock", "name": "Жетоны малых камней [План]", "source": "Малый астероид / осколок", "chancePercent": 20.0, "amount": "3-6" },
+    { "id": "token_wave_last", "name": "Гарантия за волну [План]", "source": "Последний враг волны", "chancePercent": 100.0, "amount": "1 мелкий" },
+    { "id": "token_large", "name": "Крупный жетон [План]", "source": "Пока ни у кого (элиты / экономика — позже)", "chancePercent": 0.0, "amount": "40-80" },
+    { "id": "token_boss", "name": "Жетоны за босса [План]", "source": "Двухфазный Перехватчик Роя", "chancePercent": 100.0, "amount": "250 сразу (без дропа)" },
+    { "id": "auto_magnet", "name": "Импульс-магнит [План]", "source": "Волна / астероид (отдельная задача)", "chancePercent": 7.0, "amount": "Втягивает все жетоны экрана" },
+    { "id": "hull_repair", "name": "Ремкомплект корпуса [План]", "source": "Волна / босс (отдельная задача)", "chancePercent": 10.0, "amount": "+25 HP" },
+    { "id": "barrel_overload", "name": "Перегрузка ствола [План]", "source": "Элитный / волна (`v0.8`)", "chancePercent": 6.0, "amount": "Разгон огня на 5 с" },
+    { "id": "emp_wave", "name": "ЭМИ-волна [План]", "source": "Элитный / волна 5+ (`v0.8`)", "chancePercent": 6.0, "amount": "Очистка вражеских пуль" },
+    { "id": "blueprint", "name": "Чёрный ящик / Чертёж [План]", "source": "Элитный сектор / Пояс астероидов (`v0.8+`)", "chancePercent": 15.0, "amount": "Открывает пушку (+150-300 жетонов за дубль)" }
   ]
 }
