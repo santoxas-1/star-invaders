@@ -27,6 +27,24 @@ namespace SpaceInvaders.Services
             App.GetService<IClickSoundPlayer>()?.PlayPlayerShot(barrels);
         }
 
+        // Попадание по врагу (если он не умер от этого удара)
+        public static void PlayEnemyHit()
+        {
+            App.GetService<IClickSoundPlayer>()?.PlayEnemyHit();
+        }
+
+        // Взрыв уничтоженного врага
+        public static void PlayEnemyExplosion(bool isLargeTarget = false)
+        {
+            App.GetService<IClickSoundPlayer>()?.PlayEnemyExplosion(isLargeTarget);
+        }
+
+        // Подбор золотого жетона в бою
+        public static void PlayLootToken()
+        {
+            App.GetService<IClickSoundPlayer>()?.PlayLootToken();
+        }
+
         // Переключает набор звуков на всех будущих нажатиях
         public static bool ApplyPack(ClickSoundPack pack, string filePath)
         {

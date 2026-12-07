@@ -15,14 +15,17 @@ namespace SpaceInvaders.Services
         ShopOpen = 6,
         ShopBuy = 7,
         ShopDenied = 8,
-        PlayerShot = 9
+        PlayerShot = 9,
+        EnemyHit = 10,
+        EnemyExplosion = 11,
+        LootToken = 12
     }
 
     // Отклонения громкости (в дБ от текущего стандарта) и индивидуальное отключение каждого звука.
     // Настройки сохраняются в Preferences, но действуют только при включённом режиме разработчика.
     public static class DevSoundSettings
     {
-        public const int SoundCount = 10;
+        public const int SoundCount = 13;
         public const double MinDb = -24.0;
         public const double MaxDb = 12.0;
         public const double DefaultDb = 0.0;
@@ -35,8 +38,9 @@ namespace SpaceInvaders.Services
         // и оставляет +5.9 дБ запаса до потолка SoundPool 1.0
         public const float UiTapBaseVolume = 0.507f;
 
-        // Стартовая громкость выстрела игрока: 50% (+6.0 дБ запаса для подстройки в меню разработчика)
+        // Стартовая громкость боевых эффектов (выстрел, попадание, взрыв, жетон): 50% (+6.0 дБ запаса)
         public const float PlayerShotBaseVolume = 0.5f;
+        public const float CombatSfxBaseVolume = 0.5f;
 
         // Порог усиления короткого звука в дБ, при котором SoundPool упирается в потолок 1.0
         public static readonly double ClickPlayerCeilingDb = 20.0 * Math.Log10(1.0 / ClickBaseVolume);
@@ -289,9 +293,11 @@ namespace SpaceInvaders.Services
             return DebugSettings.Enabled && !GetEnabled(FromClickSoundKind(kind));
         }
 
-        public static bool IsPlayerShotMuted()
+        public static bool IsPlayerShotMuted() => IsSoundMuted(GameSoundId.PlayerShot);
+
+        public static bool IsSoundMuted(GameSoundId id)
         {
-            return DebugSettings.Enabled && !GetEnabled(GameSoundId.PlayerShot);
+            return DebugSettings.Enabled && !GetEnabled(id);
         }
 
         public static float GetBaseVolume(GameSoundId id)
@@ -299,7 +305,11 @@ namespace SpaceInvaders.Services
             switch (id)
             {
                 case GameSoundId.UiTap: return UiTapBaseVolume;
-                case GameSoundId.PlayerShot: return PlayerShotBaseVolume;
+                case GameSoundId.PlayerShot:
+                case GameSoundId.EnemyHit:
+                case GameSoundId.EnemyExplosion:
+                case GameSoundId.LootToken:
+                    return CombatSfxBaseVolume;
                 default: return ClickBaseVolume;
             }
         }
@@ -324,11 +334,10 @@ namespace SpaceInvaders.Services
             return GetOffsetDb(id) > GetPlayerCeilingDb(id) + 0.05;
         }
 
-        // Итоговая громкость для SoundPool (0.0..1.0)
-        public static float GetEffectiveClickVolume(ClickSoundKind kind, float packMultiplier = 1f)
+        // Итоговая громкость для коротких звуков (клики, магазин и боевые эффекты) в SoundPool (0.0..1.0)
+        public static float GetEffectiveSfxVolume(GameSoundId id, float multiplier = 1f)
         {
-            GameSoundId id = FromClickSoundKind(kind);
-            float baseVol = GetBaseVolume(id) * Math.Max(0f, packMultiplier);
+            float baseVol = GetBaseVolume(id) * Math.Max(0f, multiplier);
             if (!DebugSettings.Enabled)
             {
                 return Clamp01(baseVol);
@@ -343,21 +352,16 @@ namespace SpaceInvaders.Services
             return Clamp01(baseVol * linear);
         }
 
+        // Итоговая громкость для SoundPool (0.0..1.0)
+        public static float GetEffectiveClickVolume(ClickSoundKind kind, float packMultiplier = 1f)
+        {
+            return GetEffectiveSfxVolume(FromClickSoundKind(kind), packMultiplier);
+        }
+
         // Итоговая громкость выстрела игрока в SoundPool (0.0..1.0)
         public static float GetEffectivePlayerShotVolume()
         {
-            if (!DebugSettings.Enabled)
-            {
-                return Clamp01(PlayerShotBaseVolume);
-            }
-
-            if (!GetEnabled(GameSoundId.PlayerShot))
-            {
-                return 0f;
-            }
-
-            float linear = (float)DbToLinear(GetOffsetDb(GameSoundId.PlayerShot));
-            return Clamp01(PlayerShotBaseVolume * linear);
+            return GetEffectiveSfxVolume(GameSoundId.PlayerShot);
         }
 
         // Итоговый коэффициент громкости музыкального трека (может быть > 1.0 при усилении в дБ в режиме разработчика)
@@ -416,6 +420,9 @@ namespace SpaceInvaders.Services
                 case GameSoundId.ShopBuy: return "shop_buy";
                 case GameSoundId.ShopDenied: return "shop_denied";
                 case GameSoundId.PlayerShot: return "player_shot";
+                case GameSoundId.EnemyHit: return "enemy_hit";
+                case GameSoundId.EnemyExplosion: return "enemy_explosion";
+                case GameSoundId.LootToken: return "loot_token";
                 default: return "unknown";
             }
         }

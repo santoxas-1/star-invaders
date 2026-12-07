@@ -12,12 +12,19 @@ namespace SpaceInvaders.Droid.Services
     // Звуки нажатия и выстрела игрока через SoundPool: встроенные WAV из APK.
     public sealed class AndroidClickSoundService : IClickSoundPlayer, IDisposable
     {
-        private const int MaxStreams = 10;
+        private const int MaxStreams = 14;
 
         // Лёгкий разброс высоты, чтобы серия нажатий или выстрелов не звучала механически
         private const float RateJitter = 0.03f;
         private const float ShotRateJitter = 0.04f;
+        private const float ExplosionRateJitter = 0.05f;
         private const long ShotStaggerMs = 15;
+        private const long HitCooldownMs = 50;
+        private const long ExplosionCooldownMs = 45;
+        private const long LootMinGapMs = 25;
+        private const long LootChainResetMs = 650;
+        private const int LootMaxChainSteps = 8;
+        private const float LootChainStepRate = 0.045f;
 
         // Сколько ждём догрузки файла, чтобы доиграть нажатие, сделанное до готовности
         private const long PendingWindowMs = 2000;
@@ -27,17 +34,25 @@ namespace SpaceInvaders.Droid.Services
         private static readonly float[] PackVolumes = { 1f, 0.9f, 0.75f };
 
         private const int BuiltInCount = 6;
+        private const int CombatShot = 0;
+        private const int CombatHit = 1;
+        private const int CombatExplosion = 2;
+        private const int CombatLoot = 3;
+        private const int CombatCount = 4;
+
         private readonly object _sync = new object();
         private readonly SoundPool _pool;
         private readonly Handler _mainHandler;
         private readonly int[] _builtInIds = new int[BuiltInCount];
         private readonly bool[] _builtInReady = new bool[BuiltInCount];
+        private readonly int[] _combatIds = new int[CombatCount];
+        private readonly bool[] _combatReady = new bool[CombatCount];
+        private readonly long[] _combatLastMs = new long[CombatCount];
         private readonly Random _random = new Random();
 
-        private int _playerShotSoundId;
-        private bool _playerShotReady;
         private int _pendingShotBarrels;
         private long _pendingShotAtMs;
+        private int _lootChainStep;
 
         private int _packSoundId;
         private bool _packReady;
@@ -60,7 +75,10 @@ namespace SpaceInvaders.Droid.Services
             _builtInIds[(int)ClickSoundKind.ShopOpen] = Load(Resource.Raw.ui_shop_open);
             _builtInIds[(int)ClickSoundKind.ShopBuy] = Load(Resource.Raw.ui_shop_buy);
             _builtInIds[(int)ClickSoundKind.ShopDenied] = Load(Resource.Raw.ui_shop_denied);
-            _playerShotSoundId = Load(Resource.Raw.sfx_shot_blaster);
+            _combatIds[CombatShot] = Load(Resource.Raw.sfx_shot_blaster);
+            _combatIds[CombatHit] = Load(Resource.Raw.sfx_enemy_hit);
+            _combatIds[CombatExplosion] = Load(Resource.Raw.sfx_explosion_small);
+            _combatIds[CombatLoot] = Load(Resource.Raw.sfx_loot_token);
         }
 
         public bool ApplyPack(ClickSoundPack pack, string filePath)
@@ -135,31 +153,105 @@ namespace SpaceInvaders.Droid.Services
 
         public void PlayPlayerShot(int barrels = 1)
         {
-            if (_disposed || DevSoundSettings.IsPlayerShotMuted())
+            if (_disposed || DevSoundSettings.IsSoundMuted(GameSoundId.PlayerShot))
             {
                 return;
             }
 
             int clampedBarrels = barrels < 1 ? 1 : (barrels > 3 ? 3 : barrels);
-            float baseVolume = DevSoundSettings.GetEffectivePlayerShotVolume();
+            float baseVolume = DevSoundSettings.GetEffectiveSfxVolume(GameSoundId.PlayerShot);
             if (baseVolume <= 0f)
             {
                 return;
             }
 
-            bool ready;
             lock (_sync)
             {
-                ready = _playerShotReady && _playerShotSoundId > 0;
-                if (!ready)
+                if (!_combatReady[CombatShot] || _combatIds[CombatShot] <= 0)
                 {
                     _pendingShotBarrels = clampedBarrels;
-                    _pendingShotAtMs = Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000);
+                    _pendingShotAtMs = NowMs();
                     return;
                 }
             }
 
             TriggerPlayerShotBurst(clampedBarrels, baseVolume);
+        }
+
+        public void PlayEnemyHit()
+        {
+            if (_disposed || DevSoundSettings.IsSoundMuted(GameSoundId.EnemyHit))
+            {
+                return;
+            }
+
+            float volume = DevSoundSettings.GetEffectiveSfxVolume(GameSoundId.EnemyHit);
+            if (volume <= 0f)
+            {
+                return;
+            }
+
+            PlayCombatSample(CombatHit, volume, 1f, ShotRateJitter, HitCooldownMs);
+        }
+
+        public void PlayEnemyExplosion(bool isLargeTarget = false)
+        {
+            if (_disposed || DevSoundSettings.IsSoundMuted(GameSoundId.EnemyExplosion))
+            {
+                return;
+            }
+
+            float volume = DevSoundSettings.GetEffectiveSfxVolume(
+                GameSoundId.EnemyExplosion,
+                isLargeTarget ? 1.15f : 1f);
+            if (volume <= 0f)
+            {
+                return;
+            }
+
+            float baseRate = isLargeTarget ? 0.80f : 1f;
+            long cooldownMs = isLargeTarget ? 0 : ExplosionCooldownMs;
+            PlayCombatSample(CombatExplosion, volume, baseRate, ExplosionRateJitter, cooldownMs);
+        }
+
+        public void PlayLootToken()
+        {
+            if (_disposed || DevSoundSettings.IsSoundMuted(GameSoundId.LootToken))
+            {
+                return;
+            }
+
+            float volume = DevSoundSettings.GetEffectiveSfxVolume(GameSoundId.LootToken);
+            if (volume <= 0f)
+            {
+                return;
+            }
+
+            int soundId;
+            float rate;
+            lock (_sync)
+            {
+                if (_disposed || !_combatReady[CombatLoot] || _combatIds[CombatLoot] <= 0)
+                {
+                    return;
+                }
+
+                long now = NowMs();
+                long last = _combatLastMs[CombatLoot];
+                if (last > 0 && now - last < LootMinGapMs)
+                {
+                    return;
+                }
+
+                _lootChainStep = last > 0 && now - last <= LootChainResetMs
+                    ? Math.Min(LootMaxChainSteps, _lootChainStep + 1)
+                    : 0;
+                _combatLastMs[CombatLoot] = now;
+                soundId = _combatIds[CombatLoot];
+                rate = 1f + _lootChainStep * LootChainStepRate;
+            }
+
+            _pool.Play(soundId, volume, volume, 1, 0, rate);
         }
 
         public void Dispose()
@@ -192,13 +284,13 @@ namespace SpaceInvaders.Droid.Services
                     return;
                 }
 
-                if (_playerShotSoundId > 0 && sampleId == _playerShotSoundId)
+                int combatIndex = IndexOfSample(_combatIds, sampleId);
+                if (combatIndex >= 0)
                 {
-                    _playerShotReady = status == 0;
-                    if (_playerShotReady && _pendingShotBarrels > 0)
+                    _combatReady[combatIndex] = status == 0;
+                    if (combatIndex == CombatShot && _combatReady[CombatShot] && _pendingShotBarrels > 0)
                     {
-                        long shotNowMs = Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000);
-                        if (shotNowMs - _pendingShotAtMs <= PendingWindowMs)
+                        if (NowMs() - _pendingShotAtMs <= PendingWindowMs)
                         {
                             pendingBarrelsToPlay = _pendingShotBarrels;
                         }
@@ -214,7 +306,7 @@ namespace SpaceInvaders.Droid.Services
                     }
                     else
                     {
-                        int index = IndexOfBuiltIn(sampleId);
+                        int index = IndexOfSample(_builtInIds, sampleId);
                         if (index >= 0)
                         {
                             _builtInReady[index] = status == 0;
@@ -228,8 +320,7 @@ namespace SpaceInvaders.Droid.Services
                             : _builtInReady[_pendingKind];
                         if (pendingReady)
                         {
-                            long nowMs = Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000);
-                            if (nowMs - _pendingAtMs > PendingWindowMs)
+                            if (NowMs() - _pendingAtMs > PendingWindowMs)
                             {
                                 _pendingKind = -1;
                             }
@@ -245,9 +336,9 @@ namespace SpaceInvaders.Droid.Services
                 }
             }
 
-            if (pendingBarrelsToPlay > 0 && !DevSoundSettings.IsPlayerShotMuted())
+            if (pendingBarrelsToPlay > 0 && !DevSoundSettings.IsSoundMuted(GameSoundId.PlayerShot))
             {
-                float baseVol = DevSoundSettings.GetEffectivePlayerShotVolume();
+                float baseVol = DevSoundSettings.GetEffectiveSfxVolume(GameSoundId.PlayerShot);
                 if (baseVol > 0f)
                 {
                     TriggerPlayerShotBurst(pendingBarrelsToPlay, baseVol);
@@ -262,30 +353,52 @@ namespace SpaceInvaders.Droid.Services
             float perShotScale = barrels == 1 ? 1f : (barrels == 2 ? 0.85f : 0.72f);
             float shotVolume = Math.Min(1f, baseVolume * perShotScale);
 
-            PlaySinglePlayerShot(shotVolume);
+            PlayCombatSample(CombatShot, shotVolume, 1f, ShotRateJitter, 0);
             for (int i = 1; i < barrels; i++)
             {
                 long delayMs = i * ShotStaggerMs;
-                _mainHandler?.PostDelayed(() => PlaySinglePlayerShot(shotVolume), delayMs);
+                _mainHandler?.PostDelayed(() => PlayCombatSample(CombatShot, shotVolume, 1f, ShotRateJitter, 0), delayMs);
             }
         }
 
-        private void PlaySinglePlayerShot(float volume)
+        private void PlayCombatSample(int combatIndex, float volume, float baseRate, float jitterRange, long cooldownMs)
         {
             int soundId;
-            float jitter;
+            float rate;
             lock (_sync)
             {
-                if (_disposed || !_playerShotReady || _playerShotSoundId <= 0)
+                if (_disposed || !_combatReady[combatIndex] || _combatIds[combatIndex] <= 0)
                 {
                     return;
                 }
 
-                soundId = _playerShotSoundId;
-                jitter = 1f + ((float)_random.NextDouble() * 2f - 1f) * ShotRateJitter;
+                long now = NowMs();
+                if (cooldownMs > 0 && _combatLastMs[combatIndex] > 0 && now - _combatLastMs[combatIndex] < cooldownMs)
+                {
+                    return;
+                }
+
+                _combatLastMs[combatIndex] = now;
+                soundId = _combatIds[combatIndex];
+                float jitter = 1f + ((float)_random.NextDouble() * 2f - 1f) * jitterRange;
+                rate = baseRate * jitter;
             }
 
-            _pool.Play(soundId, volume, volume, 1, 0, jitter);
+            _pool.Play(soundId, volume, volume, 1, 0, rate);
+        }
+
+        private static long NowMs() => Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000);
+
+        private static int IndexOfSample(int[] ids, int sampleId)
+        {
+            for (int i = 0; i < ids.Length; i++)
+            {
+                if (ids[i] == sampleId)
+                {
+                    return i;
+                }
+            }
+            return -1;
         }
 
         private void PlayNowLocked(int index, bool usePack)
@@ -313,18 +426,6 @@ namespace SpaceInvaders.Droid.Services
             }
 
             _pool.Play(soundId, volume, volume, 1, 0, jitter);
-        }
-
-        private int IndexOfBuiltIn(int sampleId)
-        {
-            for (int i = 0; i < _builtInIds.Length; i++)
-            {
-                if (_builtInIds[i] == sampleId)
-                {
-                    return i;
-                }
-            }
-            return -1;
         }
 
         private void UnloadPackLocked()

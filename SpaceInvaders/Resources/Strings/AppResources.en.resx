@@ -1926,7 +1926,7 @@ Your personal scores are saved in My Records.</value>
     <value>BACKGROUND MUSIC (3)</value>
   </data>
   <data name="Debug_SoundsEffectsSection" xml:space="preserve">
-    <value>EFFECTS &amp; UI SOUNDS (7)</value>
+    <value>EFFECTS &amp; UI SOUNDS (10)</value>
   </data>
   <data name="Debug_SoundsGlobalSection" xml:space="preserve">
     <value>MASTER MUSIC VOLUME</value>
@@ -1973,6 +1973,24 @@ Your personal scores are saved in My Records.</value>
   <data name="Debug_Sound_PlayerShot_Desc" xml:space="preserve">
     <value>Ship blaster sound in battle and tutorial (50% base; rapid micro-burst for 2–3 barrels).</value>
   </data>
+  <data name="Debug_Sound_EnemyHit_Title" xml:space="preserve">
+    <value>Enemy Hit</value>
+  </data>
+  <data name="Debug_Sound_EnemyHit_Desc" xml:space="preserve">
+    <value>Plays when a shot hits an enemy that survives the hit (50% base, 50 ms cooldown).</value>
+  </data>
+  <data name="Debug_Sound_EnemyExplosion_Title" xml:space="preserve">
+    <value>Enemy Explosion</value>
+  </data>
+  <data name="Debug_Sound_EnemyExplosion_Desc" xml:space="preserve">
+    <value>Enemy destroyed; deeper pitch for bosses and large asteroids (50% base).</value>
+  </data>
+  <data name="Debug_Sound_LootToken_Title" xml:space="preserve">
+    <value>Token Pickup</value>
+  </data>
+  <data name="Debug_Sound_LootToken_Desc" xml:space="preserve">
+    <value>Golden token pickup in combat with ascending pitch ladder on streaks (50% base).</value>
+  </data>
   <data name="Debug_Sound_UiTap_Title" xml:space="preserve">
     <value>Standard Button Tap</value>
   </data>
@@ -1980,10 +1998,10 @@ Your personal scores are saved in My Records.</value>
     <value>Menu buttons, pause buttons, back arrow, and shop card selection.</value>
   </data>
   <data name="Debug_Sound_UiSelect_Title" xml:space="preserve">
-    <value>Tabs &amp; Token Pickup</value>
+    <value>Tabs &amp; Switches</value>
   </data>
   <data name="Debug_Sound_UiSelect_Desc" xml:space="preserve">
-    <value>Switching tabs and toggles, plus picking up golden tokens in combat.</value>
+    <value>Switching tabs and toggle switches in the UI.</value>
   </data>
   <data name="Debug_Sound_UiBlocked_Title" xml:space="preserve">
     <value>Blocked Button</value>

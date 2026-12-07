@@ -30,9 +30,9 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void Defaults_AreZeroDbAndEnabledForAllTenSounds()
+        public void Defaults_AreZeroDbAndEnabledForAllThirteenSounds()
         {
-            Assert.AreEqual(10, DevSoundSettings.SoundCount);
+            Assert.AreEqual(13, DevSoundSettings.SoundCount);
             for (int i = 0; i < DevSoundSettings.SoundCount; i++)
             {
                 var id = (GameSoundId)i;
@@ -78,6 +78,9 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(DevSoundSettings.UiTapBaseVolume, DevSoundSettings.GetEffectiveClickVolume(ClickSoundKind.Tap), 0.0001f);
             Assert.AreEqual(DevSoundSettings.ClickBaseVolume, DevSoundSettings.GetEffectiveClickVolume(ClickSoundKind.Select), 0.0001f);
             Assert.AreEqual(DevSoundSettings.PlayerShotBaseVolume, DevSoundSettings.GetEffectivePlayerShotVolume(), 0.0001f);
+            Assert.AreEqual(DevSoundSettings.CombatSfxBaseVolume, DevSoundSettings.GetEffectiveSfxVolume(GameSoundId.EnemyHit), 0.0001f);
+            Assert.AreEqual(DevSoundSettings.CombatSfxBaseVolume, DevSoundSettings.GetEffectiveSfxVolume(GameSoundId.EnemyExplosion), 0.0001f);
+            Assert.AreEqual(DevSoundSettings.CombatSfxBaseVolume, DevSoundSettings.GetEffectiveSfxVolume(GameSoundId.LootToken), 0.0001f);
             Assert.AreEqual(MusicSettings.BattleGainFromPercent(50), DevSoundSettings.GetEffectiveMusicTrackGain(MusicTrackKind.Battle, 50), 0.0001f);
         }
 
@@ -115,15 +118,18 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void DebugMenuViewModel_ExposesAllTenSoundsAndResetsCleanly()
+        public void DebugMenuViewModel_ExposesAllThirteenSoundsAndResetsCleanly()
         {
             DebugSettings.Enabled = true;
             var vm = new DebugMenuViewModel(new StubLocalizationService());
 
             Assert.IsTrue(vm.DebugTabs.Any(t => t.Key == "sounds"));
             Assert.AreEqual(3, vm.MusicSoundRows.Count);
-            Assert.AreEqual(7, vm.EffectSoundRows.Count);
+            Assert.AreEqual(10, vm.EffectSoundRows.Count);
             Assert.IsTrue(vm.EffectSoundRows.Any(r => r.SoundId == GameSoundId.PlayerShot));
+            Assert.IsTrue(vm.EffectSoundRows.Any(r => r.SoundId == GameSoundId.EnemyHit));
+            Assert.IsTrue(vm.EffectSoundRows.Any(r => r.SoundId == GameSoundId.EnemyExplosion));
+            Assert.IsTrue(vm.EffectSoundRows.Any(r => r.SoundId == GameSoundId.LootToken));
 
             var tapRow = vm.EffectSoundRows.First(r => r.SoundId == GameSoundId.UiTap);
             tapRow.IncreaseCommand.Execute(null);

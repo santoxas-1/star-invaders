@@ -70,12 +70,27 @@ namespace SpaceInvaders.ViewModels
                     dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel)
             };
 
-            var effects = new List<DebugSoundRowViewModel>(7)
+            var effects = new List<DebugSoundRowViewModel>(10)
             {
                 CreateSoundRow(
                     GameSoundId.PlayerShot,
                     Loc("Debug_Sound_PlayerShot_Title", "Выстрел игрока"),
                     Loc("Debug_Sound_PlayerShot_Desc", "Бластер корабля в бою и обучении (база 50%; для 2–3 стволов — быстрая очередь)."),
+                    dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel),
+                CreateSoundRow(
+                    GameSoundId.EnemyHit,
+                    Loc("Debug_Sound_EnemyHit_Title", "Попадание по врагу"),
+                    Loc("Debug_Sound_EnemyHit_Desc", "Звучит при попадании по врагу, пережившему удар (база 50%, пауза 50 мс)."),
+                    dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel),
+                CreateSoundRow(
+                    GameSoundId.EnemyExplosion,
+                    Loc("Debug_Sound_EnemyExplosion_Title", "Взрыв врага"),
+                    Loc("Debug_Sound_EnemyExplosion_Desc", "Уничтожение врага; у босса и большого астероида звук чуть ниже (база 50%)."),
+                    dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel),
+                CreateSoundRow(
+                    GameSoundId.LootToken,
+                    Loc("Debug_Sound_LootToken_Title", "Подбор жетона"),
+                    Loc("Debug_Sound_LootToken_Desc", "Подбор золотого жетона в бою с восходящей лесенкой тона в серии (база 50%)."),
                     dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel),
                 CreateSoundRow(
                     GameSoundId.UiTap,
@@ -84,8 +99,8 @@ namespace SpaceInvaders.ViewModels
                     dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel),
                 CreateSoundRow(
                     GameSoundId.UiSelect,
-                    Loc("Debug_Sound_UiSelect_Title", "Вкладки и подбор жетона"),
-                    Loc("Debug_Sound_UiSelect_Desc", "Переключение вкладок и тумблеров, а также подбор золотого жетона в бою."),
+                    Loc("Debug_Sound_UiSelect_Title", "Вкладки и переключатели"),
+                    Loc("Debug_Sound_UiSelect_Desc", "Переключение вкладок и тумблеров в интерфейсе."),
                     dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel),
                 CreateSoundRow(
                     GameSoundId.UiBlocked,
@@ -177,13 +192,23 @@ namespace SpaceInvaders.ViewModels
 
             if (!row.IsMusic)
             {
-                if (row.SoundId == GameSoundId.PlayerShot)
+                switch (row.SoundId)
                 {
-                    ClickSounds.PlayPlayerShot(1);
-                }
-                else
-                {
-                    ClickSounds.PlayEvenIfDisabled(DevSoundSettings.ToClickSoundKind(row.SoundId));
+                    case GameSoundId.PlayerShot:
+                        ClickSounds.PlayPlayerShot(1);
+                        break;
+                    case GameSoundId.EnemyHit:
+                        ClickSounds.PlayEnemyHit();
+                        break;
+                    case GameSoundId.EnemyExplosion:
+                        ClickSounds.PlayEnemyExplosion(false);
+                        break;
+                    case GameSoundId.LootToken:
+                        ClickSounds.PlayLootToken();
+                        break;
+                    default:
+                        ClickSounds.PlayEvenIfDisabled(DevSoundSettings.ToClickSoundKind(row.SoundId));
+                        break;
                 }
                 return;
             }
