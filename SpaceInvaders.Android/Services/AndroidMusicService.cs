@@ -19,7 +19,10 @@ namespace SpaceInvaders.Droid.Services
         private const int ChunkFrames = 4096;
 
         // Декодированные треки общие на процесс: переживают переходы между экранами
-        private static readonly object LoadGate = new object();
+        private static readonly object MenuLoadGate = new object();
+        private static readonly object ShopLoadGate = new object();
+        private static readonly object BattleLoadGate = new object();
+        private static int _prewarmStarted;
         private static short[] _menuPcm;
         private static int _menuLoopFrames;
         private static short[] _shopPcm;
@@ -555,8 +558,60 @@ namespace SpaceInvaders.Droid.Services
             }
         }
 
-        // Звук лежит в Resources/raw уже декодированным PCM: старт мгновенный,
-        // на стыке петли нет ни паузы декодера, ни щелчка.
+        private static string GetTrackKey(MusicTrackKind track)
+        {
+            switch (track)
+            {
+                case MusicTrackKind.Menu: return "menu_loop";
+                case MusicTrackKind.Shop: return "shop_loop";
+                case MusicTrackKind.Battle: return "battle_loop";
+                default: return string.Empty;
+            }
+        }
+
+        private static object GetLoadGate(MusicTrackKind track)
+        {
+            switch (track)
+            {
+                case MusicTrackKind.Menu: return MenuLoadGate;
+                case MusicTrackKind.Shop: return ShopLoadGate;
+                case MusicTrackKind.Battle: return BattleLoadGate;
+                default: return MenuLoadGate;
+            }
+        }
+
+        // Предпрогрев боя и магазина в фоне после загрузки меню, чтобы при первом
+        // запуске игры кэш успел подготовиться ещё до перехода в бой или магазин.
+        private static void QueueBackgroundPrewarmOnce()
+        {
+            if (Interlocked.Exchange(ref _prewarmStarted, 1) != 0)
+            {
+                return;
+            }
+
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    LoadPcm(MusicTrackKind.Battle);
+                    LoadPcm(MusicTrackKind.Shop);
+                }
+                catch (Exception ex)
+                {
+                    Android.Util.Log.Warn(LogTag, "background prewarm stopped: " + ex.Message);
+                }
+            })
+            {
+                IsBackground = true,
+                Priority = System.Threading.ThreadPriority.BelowNormal,
+                Name = "MusicPrewarm"
+            };
+            thread.Start();
+        }
+
+        // Треки лежат в Resources/raw сжатыми в OGG Vorbis: при первом обращении
+        // декодируются в PCM (и сохраняются во внутренний кэш), поэтому на стыке петли
+        // нет ни паузы декодера, ни щелчка.
         private static bool LoadPcm(MusicTrackKind track)
         {
             if (IsPcmReady(track))
@@ -570,7 +625,7 @@ namespace SpaceInvaders.Droid.Services
                 return false;
             }
 
-            lock (LoadGate)
+            lock (GetLoadGate(track))
             {
                 if (IsPcmReady(track))
                 {
@@ -579,40 +634,38 @@ namespace SpaceInvaders.Droid.Services
 
                 try
                 {
-                    using (var stream = Application.Context.Resources.OpenRawResource(resId))
-                    using (var buffer = new MemoryStream())
+                    short[] samples = MusicResourceLoader.LoadPcmFromOgg(GetTrackKey(track), resId, SampleRate, Channels);
+                    if (samples == null || samples.Length < Channels)
                     {
-                        stream.CopyTo(buffer);
-                        byte[] bytes = buffer.ToArray();
-
-                        if (bytes.Length < 4)
-                        {
-                            return false;
-                        }
-
-                        var samples = new short[bytes.Length / 2];
-                        Buffer.BlockCopy(bytes, 0, samples, 0, samples.Length * 2);
-                        int frames = samples.Length / Channels;
-
-                        if (track == MusicTrackKind.Menu)
-                        {
-                            _menuPcm = samples;
-                            _menuLoopFrames = frames;
-                        }
-                        else if (track == MusicTrackKind.Shop)
-                        {
-                            _shopPcm = samples;
-                            _shopLoopFrames = frames;
-                        }
-                        else if (track == MusicTrackKind.Battle)
-                        {
-                            _battlePcm = samples;
-                            _battleLoopFrames = frames;
-                        }
-
-                        Android.Util.Log.Info(LogTag, track + " loop ready: " + frames + " frames");
-                        return frames > 0;
+                        return false;
                     }
+
+                    int frames = samples.Length / Channels;
+
+                    if (track == MusicTrackKind.Menu)
+                    {
+                        _menuPcm = samples;
+                        _menuLoopFrames = frames;
+                    }
+                    else if (track == MusicTrackKind.Shop)
+                    {
+                        _shopPcm = samples;
+                        _shopLoopFrames = frames;
+                    }
+                    else if (track == MusicTrackKind.Battle)
+                    {
+                        _battlePcm = samples;
+                        _battleLoopFrames = frames;
+                    }
+
+                    Android.Util.Log.Info(LogTag, track + " loop ready: " + frames + " frames");
+
+                    if (track == MusicTrackKind.Menu && frames > 0)
+                    {
+                        QueueBackgroundPrewarmOnce();
+                    }
+
+                    return frames > 0;
                 }
                 catch (Exception ex)
                 {

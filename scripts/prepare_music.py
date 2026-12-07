@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Подготовка боевой фоновой музыки для Star Invaders (`battle_loop.pcm`).
+Подготовка боевой фоновой музыки для Star Invaders (`battle_loop.ogg`).
 
 Берёт исходный трек (WAV или MP3), приводит к формату игры (48 кГц, стерео,
 16-бит PCM s16le), отрезает тишину перед стартом, выделяет вступление и тело
-строго по тактовой сетке, сшивает бесшовный стык петли и выравнивает громкость
-под тему главного меню (`menu_loop.pcm`).
+строго по тактовой сетке, сшивает бесшовный стык петли, выравнивает громкость
+под тему главного меню (`menu_loop.ogg`) и кодирует в OGG Vorbis (192 кбит/с).
 
 Использование:
   python scripts/prepare_music.py C:\\path\\to\\track.mp3
@@ -117,15 +117,40 @@ def soft_limit(samples, ceiling_linear):
     return np.clip(out, -ceiling_linear, ceiling_linear)
 
 
+def save_audio(pcm16, output_path, bitrate="192k"):
+    """Сохраняет 16-бит стерео PCM в .ogg (libvorbis) или сырой .pcm по расширению."""
+    os.makedirs(os.path.dirname(os.path.abspath(output_path)), exist_ok=True)
+    ext = os.path.splitext(output_path)[1].lower()
+    if ext == ".pcm":
+        with open(output_path, "wb") as f:
+            f.write(pcm16.tobytes())
+        return
+
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise RuntimeError("Для кодирования '{}' нужен ffmpeg (или imageio-ffmpeg).".format(output_path))
+
+    subprocess.run(
+        [
+            ffmpeg, "-y", "-v", "error",
+            "-f", "s16le", "-ar", str(SAMPLE_RATE), "-ac", str(CHANNELS), "-i", "-",
+            "-c:a", "libvorbis", "-b:a", bitrate, output_path,
+        ],
+        input=pcm16.tobytes(),
+        check=True,
+    )
+
+
 def build_battle_loop(
     input_path,
-    output_pcm,
-    menu_pcm_path,
+    output_path,
+    menu_ref_path,
     bpm=120.0,
     intro_bars=8,
     body_bars=32,
     start_frame=None,
     preview_wav=None,
+    bitrate="192k",
 ):
     samples = load_audio_48k_stereo(input_path)
     if start_frame is None:
@@ -157,12 +182,15 @@ def build_battle_loop(
         w_out = 1.0 - w_in
         clip[-CROSSFADE_FRAMES:] = body_end_tail * w_out + pre_loop_tail * w_in
 
-    # Выравниваем громкость под menu_loop.pcm (если доступен)
+    # Выравниваем громкость под menu_loop (если доступен)
     target_lufs = -12.5
     target_rms = 0.17383
-    if menu_pcm_path and os.path.isfile(menu_pcm_path):
-        menu_arr = np.fromfile(menu_pcm_path, dtype=np.int16).astype(np.float64) / 32768.0
-        menu_arr = menu_arr.reshape(-1, CHANNELS)
+    if menu_ref_path and os.path.isfile(menu_ref_path):
+        if menu_ref_path.lower().endswith(".pcm"):
+            menu_arr = np.fromfile(menu_ref_path, dtype=np.int16).astype(np.float64) / 32768.0
+            menu_arr = menu_arr.reshape(-1, CHANNELS)
+        else:
+            menu_arr = load_audio_48k_stereo(menu_ref_path)
         target_rms = float(np.sqrt(np.mean(menu_arr ** 2)))
         menu_lufs, _ = measure_lufs(menu_arr)
         if menu_lufs is not None:
@@ -183,9 +211,7 @@ def build_battle_loop(
 
     pcm16 = np.clip(np.round(clip * 32767.0), -32768, 32767).astype(np.int16)
 
-    os.makedirs(os.path.dirname(os.path.abspath(output_pcm)), exist_ok=True)
-    with open(output_pcm, "wb") as f:
-        f.write(pcm16.tobytes())
+    save_audio(pcm16, output_path, bitrate=bitrate)
 
     if preview_wav:
         os.makedirs(os.path.dirname(os.path.abspath(preview_wav)), exist_ok=True)
@@ -201,13 +227,13 @@ def build_battle_loop(
     seam_jump = float(np.max(np.abs(norm[loop_start] - norm[-1])))
     out_lufs, out_tpk = measure_lufs(norm)
 
-    print("Готово: {}".format(output_pcm))
+    print("Готово: {}".format(output_path))
     print("  start_frame : {} ({:.4f} s)".format(start_frame, start_frame / SAMPLE_RATE))
     print("  bpm         : {:.2f}, bar_frames={}".format(bpm, bar_frames))
     print("  loop_start  : {} frames ({:.3f} s, {} bars)".format(loop_start, loop_start / SAMPLE_RATE, intro_bars))
     print("  body_frames : {} frames ({:.3f} s, {} bars)".format(body_frames, body_frames / SAMPLE_RATE, body_bars))
     print("  total_frames: {} frames ({:.3f} s)".format(total_frames, total_frames / SAMPLE_RATE))
-    print("  size_bytes  : {} ({:.2f} MB)".format(os.path.getsize(output_pcm), os.path.getsize(output_pcm) / 1e6))
+    print("  size_bytes  : {} ({:.2f} MB)".format(os.path.getsize(output_path), os.path.getsize(output_path) / 1e6))
     print("  gain_db     : {:+.2f} dB (target LUFS={:.2f})".format(gain_db, target_lufs))
     print("  output_rms  : {:.5f} ({:.2f} dBFS)".format(out_rms, 20.0 * math.log10(out_rms + 1e-12)))
     print("  output_peak : {:.5f} ({:.2f} dBFS)".format(out_peak, 20.0 * math.log10(out_peak + 1e-12)))
@@ -217,30 +243,34 @@ def build_battle_loop(
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description="Подготовка battle_loop.pcm из WAV/MP3")
+    parser = argparse.ArgumentParser(description="Подготовка battle_loop.ogg из WAV/MP3")
     parser.add_argument("input", help="Путь к исходному WAV или MP3")
-    parser.add_argument("--out", default=None, help="Выходной PCM (по умолчанию SpaceInvaders.Android/Resources/raw/battle_loop.pcm)")
+    parser.add_argument("--out", default=None, help="Выходной файл (.ogg или .pcm, по умолчанию SpaceInvaders.Android/Resources/raw/battle_loop.ogg)")
     parser.add_argument("--bpm", type=float, default=120.0, help="Темп трека в BPM (по умолчанию 120)")
     parser.add_argument("--intro-bars", type=int, default=8, help="Длина вступления в тактах (по умолчанию 8)")
     parser.add_argument("--body-bars", type=int, default=32, help="Длина зацикленного тела в тактах (по умолчанию 32)")
     parser.add_argument("--start-frame", type=int, default=None, help="Кадр начала первого такта (по умолчанию автодетект)")
+    parser.add_argument("--bitrate", default="192k", help="Битрейт OGG Vorbis (по умолчанию 192k)")
     parser.add_argument("--preview-wav", default=None, help="Опционально сохранить WAV для прослушивания")
     args = parser.parse_args(argv)
 
     project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     raw_dir = os.path.join(project_root, "SpaceInvaders.Android", "Resources", "raw")
-    output_pcm = args.out or os.path.join(raw_dir, "battle_loop.pcm")
+    output_path = args.out or os.path.join(raw_dir, "battle_loop.ogg")
+    menu_ogg = os.path.join(raw_dir, "menu_loop.ogg")
     menu_pcm = os.path.join(raw_dir, "menu_loop.pcm")
+    menu_ref = menu_ogg if os.path.isfile(menu_ogg) else menu_pcm
 
     build_battle_loop(
         input_path=args.input,
-        output_pcm=output_pcm,
-        menu_pcm_path=menu_pcm,
+        output_path=output_path,
+        menu_ref_path=menu_ref,
         bpm=args.bpm,
         intro_bars=args.intro_bars,
         body_bars=args.body_bars,
         start_frame=args.start_frame,
         preview_wav=args.preview_wav,
+        bitrate=args.bitrate,
     )
     return 0
 
