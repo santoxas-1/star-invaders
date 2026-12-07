@@ -1,4 +1,4 @@
-﻿# TROUBLESHOOTING.md — симптом → причина → лечение
+# TROUBLESHOOTING.md — симптом → причина → лечение
 
 Все записи ниже реально случались на этой машине и были решены. Тексты ошибок сохранены дословно, чтобы их можно было искать поиском.
 Формат: **Симптом** / **Причина** / **Лечение**.
@@ -366,3 +366,9 @@ error MSB3021: Unable to copy file "..." to "...". The process cannot access the
 **Симптом:** после отпускания пальца (или тапа по вкладке сверху) новая страница не доезжает плавно, а мгновенно перескакивает в конечную позицию; при этом недотянутый свайп с возвратом на ту же вкладку анимируется нормально.
 **Причина:** `TabPagerHost.RaisePageSelected(index)` вызывался перед `RunSettle`/`AnimateTo` и внутри ставил `_translation = index * PageWidth;`. В результате к моменту старта анимации целевая координата уже совпадала с `_translation` (`Math.Abs(to - _translation) < 0.5`), и `RunSettle` сразу вызывал `SnapTo` без анимации.
 **Лечение:** не перезаписывать `_translation` в `RaisePageSelected` — обновлять только `_selectedIndex` и `ConfigureLogic()`. Дополнительно при прерывании анимации новым касанием/тапом останавливать её на текущей позиции (`CancelAnimationInPlace` без `SnapTo`) и не вызывать `SnapTo` при отменённой (`cancelled == true`) анимации.
+
+### G22. `Frame` с `MinimumWidthRequest` остаётся квадратным вместо капсулы
+
+**Симптом:** окну очков в бою (`ScoreBadge` в `GamePage.xaml`) выставляется `MinimumWidthRequest = 48 * unit`, но на экране плашка получается шириной с высоту (квадрат со скруглениями), а не капсула как у счётчика жетонов.
+**Причина:** `MinimumWidthRequest`, выставленный на `Frame` из кода уже после первой раскладки и внутри `Grid` с `HorizontalOptions="End"`, не учитывается — ширина считается только по содержимому плюс `Padding` (`~29 dp` для одной цифры).
+**Лечение:** не полагаться на `MinimumWidthRequest`; задавать ширину явно по формуле капсулы жетонов: `ScoreBadge.WidthRequest = Math.Max(HudCapsuleMetrics.MinWidth, HudCapsuleMetrics.BaseWidth + текст.Length * HudCapsuleMetrics.CharWidth) * unit`, `Padding = 0`, а пересчёт вызывать и при смене размера экрана, и в `OnViewModelPropertyChanged` по `nameof(GameViewModel.ScoreText)`.
