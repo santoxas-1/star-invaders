@@ -338,9 +338,22 @@ namespace SpaceInvaders.Rendering.Game
                         Math.Max(1, arcade.BannerSectorDistance),
                         Math.Max(1, arcade.BannerWaveInSector),
                         Math.Max(1, arcade.BannerTotalSectorWaves));
-                    _cachedBannerSubtitle = arcade.BannerSectorType == SectorType.AsteroidBelt
-                        ? GetLocalizedOrFallback(loc, "Sector_Type_AsteroidBelt", "Пояс астероидов")
-                        : GetFormationTitle(arcade.LastFormation, loc);
+                    if (arcade.BannerSectorType == SectorType.AsteroidBelt)
+                    {
+                        _cachedBannerSubtitle = GetLocalizedOrFallback(loc, "Sector_Type_AsteroidBelt", "Пояс астероидов");
+                    }
+                    else if (arcade.BannerSectorType == SectorType.Convoy)
+                    {
+                        _cachedBannerSubtitle = GetLocalizedOrFallback(loc, "Sector_Type_Convoy", "Охота за конвоем");
+                    }
+                    else if (arcade.BannerSectorType == SectorType.UnknownSignal)
+                    {
+                        _cachedBannerSubtitle = GetLocalizedOrFallback(loc, "Signal_AmbushBanner", "Засада!");
+                    }
+                    else
+                    {
+                        _cachedBannerSubtitle = GetFormationTitle(arcade.LastFormation, loc);
+                    }
                 }
                 return;
             }

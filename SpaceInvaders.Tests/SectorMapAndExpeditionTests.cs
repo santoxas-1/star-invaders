@@ -14,12 +14,13 @@ namespace SpaceInvaders.Tests
         [TestMethod]
         public void SectorMapGenerator_GeneratesValid20LayerDag_WithNoCrossingsOrDanglingNodes()
         {
-            ulong[] seeds = { 42UL, 1337UL, 987654321UL };
-            int[] loops = { 0, 1 };
+            int totalShops = 0;
+            int totalConvoys = 0;
+            int totalSignals = 0;
 
-            foreach (ulong seed in seeds)
+            for (ulong seed = 1UL; seed <= 120UL; seed++)
             {
-                foreach (int loop in loops)
+                for (int loop = 0; loop <= 1; loop++)
                 {
                     var graph = SectorMapGenerator.Generate(seed, loop);
                     Assert.AreEqual(20, graph.LayersCount);
@@ -53,6 +54,9 @@ namespace SpaceInvaders.Tests
                         {
                             var parent = parents[i];
                             Assert.IsTrue(parent.OutgoingNodeIds.Count >= 1, $"Node {parent.Id} has no outgoing edges.");
+                            if (parent.Type == SectorType.Shop) totalShops++;
+                            if (parent.Type == SectorType.Convoy) totalConvoys++;
+                            if (parent.Type == SectorType.UnknownSignal) totalSignals++;
 
                             int minChildCol = int.MaxValue;
                             int maxChildCol = int.MinValue;
@@ -64,14 +68,18 @@ namespace SpaceInvaders.Tests
                                 if (child.Column < minChildCol) minChildCol = child.Column;
                                 if (child.Column > maxChildCol) maxChildCol = child.Column;
 
-                                // Запрет двух Элитных или двух Станций передышки подряд
+                                // Запрет двух Элитных, двух Магазинов или двух Неизвестных сигналов подряд
                                 if (parent.Type == SectorType.Elite)
                                 {
                                     Assert.AreNotEqual(SectorType.Elite, child.Type, "Elite -> Elite must never occur.");
                                 }
-                                if (parent.Type == SectorType.Respite)
+                                if (parent.Type == SectorType.Shop)
                                 {
-                                    Assert.AreNotEqual(SectorType.Respite, child.Type, "Respite -> Respite must never occur.");
+                                    Assert.AreNotEqual(SectorType.Shop, child.Type, "Shop -> Shop must never occur.");
+                                }
+                                if (parent.Type == SectorType.UnknownSignal)
+                                {
+                                    Assert.AreNotEqual(SectorType.UnknownSignal, child.Type, "UnknownSignal -> UnknownSignal must never occur.");
                                 }
                             }
 
@@ -81,18 +89,22 @@ namespace SpaceInvaders.Tests
                         }
                     }
 
-                    // Перед каждым боссом на слоях 3, 8, 13, 18 каждый узел имеет путь через Станцию передышки
-                    for (int preRespiteLayer = 3; preRespiteLayer <= 18; preRespiteLayer += 5)
+                    // Перед каждым боссом на слоях 3, 8, 13, 18 каждый узел имеет путь через Магазин
+                    for (int preShopLayer = 3; preShopLayer <= 18; preShopLayer += 5)
                     {
-                        var nodes = graph.GetNodesInLayer(preRespiteLayer);
+                        var nodes = graph.GetNodesInLayer(preShopLayer);
                         for (int i = 0; i < nodes.Count; i++)
                         {
-                            bool canReachRespite = nodes[i].OutgoingNodeIds.Any(id => graph.GetNode(id)?.Type == SectorType.Respite);
-                            Assert.IsTrue(canReachRespite, $"Node {nodes[i].Id} on layer {preRespiteLayer} cannot reach Respite before boss.");
+                            bool canReachShop = nodes[i].OutgoingNodeIds.Any(id => graph.GetNode(id)?.Type == SectorType.Shop);
+                            Assert.IsTrue(canReachShop, $"Node {nodes[i].Id} on layer {preShopLayer} cannot reach Shop before boss.");
                         }
                     }
                 }
             }
+
+            Assert.IsTrue(totalShops > 0, "Generated maps should contain Shop nodes.");
+            Assert.IsTrue(totalConvoys > 0, "Generated maps should contain Convoy nodes.");
+            Assert.IsTrue(totalSignals > 0, "Generated maps should contain UnknownSignal nodes.");
         }
 
         [TestMethod]
@@ -148,38 +160,34 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void SectorExpeditionDirector_RespiteBuffsAndLoop2Transition_WorkEndToEnd()
+        public void SectorExpeditionDirector_ShopUnknownSignalAndLoop2Transition_WorkEndToEnd()
         {
             var world = new BattleWorld();
             var arcade = new ArcadeWaveDirector();
             var player = new Player(150, 480, 62, 44, 195, 100, 100);
             var director = new SectorExpeditionDirector();
 
-            // Открываем карту на 3-м слое (перед предбоссовым слоем передышки 4)
+            // Открываем карту на 3-м слое (перед предбоссовым слоем магазина 4)
             director.DebugOpenMapAtLayer(world, arcade, player, targetLayer: 3, loopIndex: 0, seed: 42UL);
             Assert.AreEqual(ExpeditionPhase.SectorMap, director.Phase);
 
             var current = director.CurrentNode;
             Assert.IsNotNull(current);
-            int respiteId = current.OutgoingNodeIds.First(id => director.Map.GetNode(id).Type == SectorType.Respite);
+            int shopId = current.OutgoingNodeIds.First(id => director.Map.GetNode(id).Type == SectorType.Shop);
 
             // Посторонний узел недоступен
             var unreachable = director.Map.GetNodesInLayer(10)[0];
             Assert.IsFalse(director.CanJumpToNode(unreachable.Id));
-            Assert.IsTrue(director.CanJumpToNode(respiteId));
+            Assert.IsTrue(director.CanJumpToNode(shopId));
 
-            // Вход на Станцию передышки и выбор калибровки (+1 усиление)
-            player.Hp = 40;
-            Assert.IsTrue(director.TryStartJumpToNode(respiteId, world, player));
-            Assert.AreEqual(ExpeditionPhase.RespiteOverlay, director.Phase);
+            // Прыжок в Магазин: короткий варп-импульс -> открытие магазина на карте
+            int openedShopId = -1;
+            director.OnRequestOpenStationShop += id => openedShopId = id;
+            Assert.IsTrue(director.TryStartJumpToNode(shopId, world, player));
+            Assert.AreEqual(ExpeditionPhase.WarpPulseToSector, director.Phase);
 
-            Assert.IsTrue(director.ChooseRespiteCalibrate(world, player));
-            Assert.AreEqual(ExpeditionPhase.BuffChoiceOverlay, director.Phase);
-            Assert.AreEqual(3, director.PendingBuffOffers.Count);
-
-            var pickedBuff = director.PendingBuffOffers[0];
-            Assert.IsTrue(director.SelectBuffOffer(pickedBuff, world, player));
-            Assert.AreEqual(1, director.Buffs.GetStacks(pickedBuff));
+            director.FinishJumpIntoSector(world, arcade, player);
+            Assert.AreEqual(shopId, openedShopId);
             Assert.AreEqual(ExpeditionPhase.SectorMap, director.Phase);
 
             // Переход к 20-му боссу, победа, выбор усиления и переход на Новый круг (Дист. 21+)
@@ -318,6 +326,168 @@ namespace SpaceInvaders.Tests
             }
 
             Assert.IsTrue(hasClearCorridor, "AsteroidBelt must preserve a clear corridor >= 2.5x player ship width.");
+        }
+
+        [TestMethod]
+        public void SectorMapController_FogOfWar_Reveals2LayersAndCurrentZoneBoss()
+        {
+            var world = new BattleWorld();
+            var arcade = new ArcadeWaveDirector();
+            var player = new Player(150, 480, 62, 44, 195, 100, 100);
+            var director = new SectorExpeditionDirector();
+            director.StartNewRun(world, arcade, player, seed: 42UL, spawnFirstWave: false);
+
+            var controller = new SectorMapController();
+
+            // На 1-м слое открыты слои 1, 2, 3, а также босс текущей зоны (слой 5)
+            foreach (var node in director.Map.Nodes)
+            {
+                bool expected = node.Layer <= 3 || node.Layer == 5;
+                Assert.AreEqual(expected, controller.IsNodeRevealed(director, node),
+                    $"Unexpected fog visibility at layer {node.Layer} from layer 1.");
+            }
+
+            // При включённом свободном телепорте туман полностью снимается
+            controller.RevealAllForDebug = true;
+            foreach (var node in director.Map.Nodes)
+            {
+                Assert.IsTrue(controller.IsNodeRevealed(director, node));
+            }
+        }
+
+        [TestMethod]
+        public void ArcadeWaveDirector_ConvoySector_SpawnsCargoShipWithMultiTokenDropAndCleanEscape()
+        {
+            var world = new BattleWorld();
+            var arcade = new ArcadeWaveDirector();
+            world.SetSeed(54321UL);
+            world.IsLootEnabled = true;
+
+            var convoyNode = new SectorNode
+            {
+                Id = 9,
+                Layer = 3,
+                Column = 1,
+                Type = SectorType.Convoy,
+                Modifier = SectorEnvironmentModifier.None
+            };
+
+            arcade.SpawnSectorWave(world, convoyNode, loopIndex: 0, waveInSector: 1, totalWavesInSector: 2);
+            var cargo = world.Enemies.OfType<ConvoyCargoEnemy>().FirstOrDefault();
+            Assert.IsNotNull(cargo, "Convoy wave must spawn at least 1 ConvoyCargoEnemy.");
+
+            // Уничтожение грузовика пулей игрока даёт мульти-дроп из 3 капсул жетонов
+            var player = new Player(150, 480, 52, 44, 210, 100, 100);
+            cargo.X = 120.0;
+            cargo.Y = 100.0;
+            world.AddBullet(new Bullet(cargo.X + cargo.Width * 0.5, cargo.Y + cargo.Height * 0.5, 6, 14, -100, true, 0, cargo.MaxHp + 20.0, BulletKind.PlayerLaser));
+            world.UpdateCombat(0.016, player);
+            Assert.IsFalse(cargo.IsAlive);
+            Assert.AreEqual(3, world.ActiveLootCount);
+            int totalDropTokens = 0;
+            for (int i = 0; i < world.ActiveLootCount; i++)
+            {
+                totalDropTokens += world.LootDrops[i].Value;
+            }
+            Assert.IsTrue(totalDropTokens >= 40, $"Convoy cargo should drop >= 40 tokens, got {totalDropTokens}.");
+
+            // Если грузовик не сбить на последнем пролёте, он уходит за край экрана и не вешает волну
+            var escaping = new ConvoyCargoEnemy(GameConfig.VirtualWidth + 30.0, 100.0, cruiseVx: 60.0)
+            {
+                PassesRemaining = 1
+            };
+            escaping.Update(world, null, 0.1);
+            Assert.IsFalse(escaping.IsAlive);
+        }
+
+        [TestMethod]
+        public void SectorExpeditionDirector_UnknownSignal_InstantAndAmbushFlows_Work()
+        {
+            var wallet = new RunWallet();
+            var world = new BattleWorld();
+            var arcade = new ArcadeWaveDirector();
+            var player = new Player(150, 480, 62, 44, 195, 100, 100);
+            var director = new SectorExpeditionDirector(wallet);
+
+            DebugSettings.Enabled = true;
+            DebugSettings.FreeMapTeleport = true;
+
+            director.StartNewRun(world, arcade, player, seed: 101UL, spawnFirstWave: false);
+            var signalNodes = director.Map.Nodes.Where(n => n.Type == SectorType.UnknownSignal).ToList();
+            Assert.IsTrue(signalNodes.Count > 0);
+
+            // Выбираем узел, где есть безопасный вариант (опция 0 или 1) и проверяем мгновенное разрешение
+            var signalNode = signalNodes[0];
+            Assert.IsTrue(director.DebugExitToSectorMap(world));
+            Assert.IsTrue(director.TryDebugTeleportToNode(signalNode.Id, world, player));
+            director.FinishJumpIntoSector(world, arcade, player);
+            Assert.AreEqual(ExpeditionPhase.UnknownSignalOverlay, director.Phase);
+
+            // Если узел попал на DistressSignal, у него опция 1 безопасная; иначе опция 0 безопасная
+            int safeIdx = director.ActiveUnknownSignal == UnknownSignalKind.DistressSignal
+                ? 1
+                : (director.ActiveUnknownSignal == UnknownSignalKind.SmugglerBeacon ? 2 : 0);
+
+            var outcome = director.ChooseUnknownSignalOption(safeIdx, world, arcade, player);
+            Assert.IsNotNull(outcome);
+            Assert.IsTrue(outcome.Succeeded);
+            Assert.IsFalse(outcome.TriggeredAmbush);
+            Assert.AreEqual(ExpeditionPhase.SectorMap, director.Phase);
+
+            // Проверяем явную засаду в SmugglerBeacon (если найдётся узел) или принудительный вызов
+            var smugglerNode = signalNodes.FirstOrDefault(n =>
+            {
+                ulong h = director.MapSeed ^ ((ulong)n.Id * 7919UL) ^ ((ulong)(director.LoopIndex + 1) * 104729UL);
+                return (UnknownSignalKind)(h % 5UL) == UnknownSignalKind.SmugglerBeacon;
+            });
+            if (smugglerNode != null)
+            {
+                Assert.IsTrue(director.TryDebugTeleportToNode(smugglerNode.Id, world, player));
+                director.FinishJumpIntoSector(world, arcade, player);
+                Assert.AreEqual(UnknownSignalKind.SmugglerBeacon, director.ActiveUnknownSignal);
+
+                int tokensBefore = wallet.Tokens;
+                var ambushOutcome = director.ChooseUnknownSignalOption(1, world, arcade, player);
+                Assert.IsNotNull(ambushOutcome);
+                Assert.IsTrue(ambushOutcome.TriggeredAmbush);
+                Assert.AreEqual(ExpeditionPhase.Combat, director.Phase);
+                Assert.IsTrue(director.IsUnknownSignalAmbush);
+                Assert.IsTrue(world.Enemies.Count > 0);
+
+                world.Enemies.Clear();
+                director.StepCombat(0.05, world, arcade, player);
+                Assert.AreEqual(ExpeditionPhase.SectorClearPause, director.Phase);
+                Assert.IsTrue(wallet.Tokens >= tokensBefore + 95);
+            }
+        }
+
+        [TestMethod]
+        public void GameDraftSerializer_V11_PreservesUnknownSignalStateAndConvoyCargo()
+        {
+            var director = new TutorialDirector();
+            var player = new Player(150, 480, 62, 44, 195, 100, 100);
+            director.Reset(player, isTutorial: false, deferArcadeStart: false);
+
+            var cargo = new ConvoyCargoEnemy(110.0, 96.0, cruiseVx: 58.0, points: 120, maxHp: 95.0)
+            {
+                PassesRemaining = 2
+            };
+            cargo.Hp = 60.0;
+            director.World.AddEnemy(cargo);
+
+            var draft = GameDraftSerializer.Serialize(director.ExportDraftPayload(player));
+            Assert.IsNotNull(draft);
+            Assert.AreEqual(11, draft.SchemaVersion);
+            Assert.IsTrue(GameDraftSerializer.TryDeserialize(draft, out var restoredPayload));
+
+            var restoredCargo = restoredPayload.Enemies
+                .Select(GameDraftSerializer.FromDto)
+                .OfType<ConvoyCargoEnemy>()
+                .FirstOrDefault();
+            Assert.IsNotNull(restoredCargo);
+            Assert.AreEqual(60.0, restoredCargo.Hp, 0.01);
+            Assert.AreEqual(2, restoredCargo.PassesRemaining);
+            Assert.AreEqual(58.0, restoredCargo.CruiseVx, 0.01);
         }
     }
 }

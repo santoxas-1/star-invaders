@@ -244,9 +244,10 @@ namespace SpaceInvaders.Views
             {
                 AnimateOverlay(_viewModel.IsBuffChoiceVisible, BuffChoiceOverlay, BuffChoiceContentPanel);
             }
-            else if (e.PropertyName == nameof(GameViewModel.IsRespiteVisible))
+            else if (e.PropertyName == nameof(GameViewModel.IsUnknownSignalVisible))
             {
-                AnimateOverlay(_viewModel.IsRespiteVisible, RespiteOverlay, RespiteCard);
+                SyncBattleMusic();
+                AnimateOverlay(_viewModel.IsUnknownSignalVisible, UnknownSignalOverlay, UnknownSignalCard);
             }
             else if (e.PropertyName == nameof(GameViewModel.IsBossExtractVisible))
             {
@@ -299,7 +300,7 @@ namespace SpaceInvaders.Views
             SyncSingleOverlay(GameOverOverlay, GameOverContentPanel, _viewModel.IsGameOver);
             SyncSingleOverlay(TutorialCompletedOverlay, TutorialCompletedCard, _viewModel.IsTutorialCompletedModal);
             SyncSingleOverlay(BuffChoiceOverlay, BuffChoiceContentPanel, _viewModel.IsBuffChoiceVisible);
-            SyncSingleOverlay(RespiteOverlay, RespiteCard, _viewModel.IsRespiteVisible);
+            SyncSingleOverlay(UnknownSignalOverlay, UnknownSignalCard, _viewModel.IsUnknownSignalVisible);
             SyncSingleOverlay(BossExtractOverlay, BossExtractCard, _viewModel.IsBossExtractVisible);
             SyncSingleOverlay(MapLegendOverlay, MapLegendCard, _viewModel.IsMapLegendVisible);
             SyncSingleOverlay(BuffListOverlay, BuffListCard, _viewModel.IsBuffListVisible);
@@ -489,10 +490,10 @@ namespace SpaceInvaders.Views
             App.GetService<IMusicService>()?.SetBattlePosition(0);
         }
 
-        // Не возобновляем боевую музыку при возврате из фона, если игрок смотрит на оверлей паузы или карту
+        // Не возобновляем боевую музыку при возврате из фона, если игрок смотрит на оверлей паузы, карту или событие
         public bool ShouldResumeMusicOnAppResume()
         {
-            if (_viewModel == null || _viewModel.IsMapScreenVisible)
+            if (_viewModel == null || _viewModel.IsMapScreenVisible || _viewModel.IsUnknownSignalVisible)
             {
                 return false;
             }
@@ -508,7 +509,7 @@ namespace SpaceInvaders.Views
                 return;
             }
 
-            if (_viewModel.IsMapScreenVisible)
+            if (_viewModel.IsMapScreenVisible || _viewModel.IsUnknownSignalVisible)
             {
                 music.Stop();
                 return;

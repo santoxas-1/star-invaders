@@ -220,7 +220,9 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(165, player.MaxShield, 0.01);
 
             var target = director.Map.Nodes.First(n =>
-                n.Id != director.CurrentNodeId && n.Type != SectorType.Respite);
+                n.Id != director.CurrentNodeId &&
+                n.Type != SectorType.Shop &&
+                n.Type != SectorType.UnknownSignal);
 
             Assert.IsTrue(director.TryDebugTeleportToNode(target.Id, world, player));
             Assert.AreEqual(ExpeditionPhase.WarpPulseToSector, director.Phase);

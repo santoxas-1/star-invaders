@@ -337,4 +337,67 @@ namespace SpaceInvaders.Rendering.Game
             canvas.DrawCircle(cx, y + h * 0.48f, 9f, palette.FxPaint);
         }
     }
+
+    // Отрисовщик грузового корабля конвоя (изумрудно-золотой корпус, светящиеся контейнеры и полоска прочности)
+    public class ConvoyCargoRenderer : IEnemyRenderer
+    {
+        public void Draw(SKCanvas canvas, EnemyBase enemy, TutorialDirector director, RenderPalette palette, float animTime)
+        {
+            float x = (float)enemy.X;
+            float y = (float)enemy.Y;
+            float w = (float)enemy.Width;
+            float h = (float)enemy.Height;
+            float cx = x + w * 0.5f;
+            float cy = y + h * 0.5f;
+            float pulse = 0.7f + 0.3f * (float)Math.Sin(animTime * 6.0f);
+
+            canvas.Save();
+            EnemyKickTransform.ApplyMatrix(canvas, enemy, cx, cy);
+
+            // Мягкое золотистое свечение вокруг груза
+            palette.FxPaint.Color = new SKColor(245, 183, 0, (byte)(40 + 25 * pulse));
+            canvas.DrawOval(cx, cy, w * 0.58f, h * 0.58f, palette.FxPaint);
+
+            // Шестиугольный бронированный корпус
+            var shape = palette.ShapePath;
+            shape.Reset();
+            shape.MoveTo(x + w * 0.14f, y);
+            shape.LineTo(x + w * 0.86f, y);
+            shape.LineTo(x + w, cy);
+            shape.LineTo(x + w * 0.86f, y + h);
+            shape.LineTo(x + w * 0.14f, y + h);
+            shape.LineTo(x, cy);
+            shape.Close();
+
+            palette.FxPaint.Color = enemy.HitFlashTimer > 0
+                ? SKColors.White
+                : new SKColor(22, 78, 62);
+            canvas.DrawPath(shape, palette.FxPaint);
+
+            palette.StrokePaint.Color = new SKColor(52, 211, 153);
+            palette.StrokePaint.StrokeWidth = 1.8f;
+            canvas.DrawPath(shape, palette.StrokePaint);
+
+            // Три золотые энерго-капсулы с жетонами на борту
+            float podW = w * 0.16f;
+            float podH = h * 0.44f;
+            float podY = cy - podH * 0.5f;
+            palette.FxPaint.Color = new SKColor(250, 204, 21, (byte)(210 + 45 * pulse));
+            canvas.DrawRoundRect(x + w * 0.22f, podY, podW, podH, 2.2f, 2.2f, palette.FxPaint);
+            canvas.DrawRoundRect(cx - podW * 0.5f, podY, podW, podH, 2.2f, 2.2f, palette.FxPaint);
+            canvas.DrawRoundRect(x + w * 0.78f - podW, podY, podW, podH, 2.2f, 2.2f, palette.FxPaint);
+
+            // Полоска прочности над конвоем
+            float ratio = enemy.MaxHp > 0 ? Math.Max(0f, Math.Min(1f, (float)(enemy.Hp / enemy.MaxHp))) : 1f;
+            float barW = w * 0.82f;
+            float barX = cx - barW * 0.5f;
+            float barY = y - 7f;
+            palette.FxPaint.Color = new SKColor(15, 23, 42, 210);
+            canvas.DrawRect(barX, barY, barW, 3.2f, palette.FxPaint);
+            palette.FxPaint.Color = new SKColor(250, 204, 21, 240);
+            canvas.DrawRect(barX, barY, barW * ratio, 3.2f, palette.FxPaint);
+
+            canvas.Restore();
+        }
+    }
 }

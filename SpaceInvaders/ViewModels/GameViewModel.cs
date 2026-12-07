@@ -33,9 +33,23 @@ namespace SpaceInvaders.ViewModels
 
     public sealed class MapLegendItem
     {
+        public SectorType SectorType { get; set; }
         public string Name { get; set; }
         public string Reward { get; set; }
         public string ColorHex { get; set; }
+    }
+
+    public sealed class UnknownSignalOptionItem
+    {
+        public int OptionIndex { get; set; }
+        public string Title { get; set; }
+        public string Hint { get; set; }
+        public string AccentHex { get; set; }
+        public string BorderHex { get; set; }
+        public string FillHex { get; set; }
+        public double Opacity { get; set; }
+        public bool IsEnabled { get; set; }
+        public ICommand SelectCommand { get; set; }
     }
 
     // Модель представления игрового поля: координация боя, ввода, HUD, паузы, черновика и ресурсов рендера
@@ -90,6 +104,7 @@ namespace SpaceInvaders.ViewModels
         private bool _showMapFirstTimeHint;
         private double _mapFirstTimeHintTimer;
         private bool _showSectorToast;
+        private bool _showToastOnMap;
         private string _sectorToastText = string.Empty;
         private double _sectorToastTimer;
         private bool _startedFromDebug;
@@ -231,8 +246,8 @@ namespace SpaceInvaders.ViewModels
             !_isPaused && !_isCountingDown && !_isGameOver && !_isMapLegendVisible && !_isBuffListVisible && !_isStationShopVisible;
         public bool IsBuffChoiceVisible =>
             IsExpeditionActive && !_isGameOver && !_isPaused && Director.Expedition.Phase == ExpeditionPhase.BuffChoiceOverlay;
-        public bool IsRespiteVisible =>
-            IsExpeditionActive && !_isGameOver && !_isPaused && Director.Expedition.Phase == ExpeditionPhase.RespiteOverlay;
+        public bool IsUnknownSignalVisible =>
+            IsExpeditionActive && !_isGameOver && !_isPaused && Director.Expedition.Phase == ExpeditionPhase.UnknownSignalOverlay;
         public bool IsBossExtractVisible =>
             IsExpeditionActive && !_isGameOver && !_isPaused && Director.Expedition.Phase == ExpeditionPhase.BossExtractOverlay;
         public bool IsStationShopVisible
@@ -285,10 +300,11 @@ namespace SpaceInvaders.ViewModels
             }
         }
         public bool IsAnyExpeditionModalOpen =>
-            IsBuffChoiceVisible || IsRespiteVisible || IsBossExtractVisible || IsMapLegendVisible || IsBuffListVisible || IsStationShopVisible;
+            IsBuffChoiceVisible || IsUnknownSignalVisible || IsBossExtractVisible || IsMapLegendVisible || IsBuffListVisible || IsStationShopVisible;
         public bool ShowPauseBuffsButton => IsExpeditionActive && !_isGameOver;
 
-        public bool ShowSectorToast => _showSectorToast && !IsPaused && !IsGameOver && !IsMapScreenVisible && !IsAnyExpeditionModalOpen;
+        public bool ShowSectorToast =>
+            _showSectorToast && !IsPaused && !IsGameOver && (!IsMapScreenVisible || _showToastOnMap) && !IsAnyExpeditionModalOpen;
         public string SectorToastText => _sectorToastText;
 
         public bool ShowMapFirstTimeHint =>
@@ -304,10 +320,22 @@ namespace SpaceInvaders.ViewModels
         public string MapShieldPercentText => string.Format(
             Loc("Map_ShieldShortFormat", "Щ {0}%"),
             (int)Math.Round(Player.MaxShield > 0 ? Math.Max(0.0, Player.Shield / Player.MaxShield * 100.0) : 0.0));
-        public string MapDistanceText => string.Format(
-            Loc("Map_DistanceFormat", "ДИСТ. {0}/{1}"),
-            Director.Expedition.CurrentLayer,
-            SectorMapGraph.DefaultLayersCount);
+        public string MapDistanceText
+        {
+            get
+            {
+                int layer = Director.Expedition.CurrentLayer;
+                int bossLayer = SectorMapController.GetZoneBossLayer(layer);
+                int stepsToBoss = Math.Max(0, bossLayer - layer);
+                string dist = string.Format(
+                    Loc("Map_DistanceFormat", "ДИСТ. {0}/{1}"),
+                    layer,
+                    SectorMapGraph.DefaultLayersCount);
+                return stepsToBoss > 0
+                    ? $"{dist} • {string.Format(Loc("Map_StepsToBossFormat", "ДО БОССА: {0}"), stepsToBoss)}"
+                    : $"{dist} • {Loc("Map_AtBossLabel", "БОСС")}";
+            }
+        }
         public string MapLoopText => string.Format(
             Loc("Map_LoopFormat", "КРУГ {0}"),
             Director.Expedition.LoopIndex + 1);
@@ -321,9 +349,23 @@ namespace SpaceInvaders.ViewModels
 
         private SectorNode SelectedMapNode =>
             MapController.SelectedNodeId.HasValue ? Director.Expedition.Map?.GetNode(MapController.SelectedNodeId.Value) : null;
+        private bool IsSelectedNodeRevealed =>
+            SelectedMapNode != null && MapController.IsNodeRevealed(Director.Expedition, SelectedMapNode);
         public bool HasSelectedSectorNode => IsMapScreenVisible && SelectedMapNode != null && !MapController.IsWarpPulsing;
-        public string SelectedSectorTitle => SelectedMapNode != null ? GetSectorTypeTitle(SelectedMapNode.Type) : string.Empty;
-        public string SelectedSectorAccentHex => SelectedMapNode != null ? GetSectorAccentHex(SelectedMapNode.Type) : "#38BDF8";
+        public string SelectedSectorTitle
+        {
+            get
+            {
+                var node = SelectedMapNode;
+                if (node == null) return string.Empty;
+                if (!IsSelectedNodeRevealed) return Loc("Map_FoggedTitle", "Сектор в тумане войны");
+                if (node.Type == SectorType.Boss) return GetBossNodeTitle(node.Layer);
+                return GetSectorTypeTitle(node.Type);
+            }
+        }
+        public string SelectedSectorAccentHex => SelectedMapNode != null
+            ? (IsSelectedNodeRevealed ? GetSectorAccentHex(SelectedMapNode.Type) : "#64748B")
+            : "#38BDF8";
         public string SelectedSectorZoneText
         {
             get
@@ -334,24 +376,55 @@ namespace SpaceInvaders.ViewModels
                 return $"{GetZoneTitle(SectorNode.GetZoneForLayer(node.Layer))} • {string.Format(Loc("Map_DistanceFormat", "ДИСТ. {0}/{1}"), dist, (Director.Expedition.LoopIndex + 1) * SectorMapGraph.DefaultLayersCount)}";
             }
         }
-        public string SelectedSectorDescription => SelectedMapNode != null ? GetSectorTypeDescription(SelectedMapNode.Type) : string.Empty;
-        public string SelectedSectorRewardText => SelectedMapNode != null ? GetSectorTypeReward(SelectedMapNode.Type) : string.Empty;
+        public string SelectedSectorDescription
+        {
+            get
+            {
+                var node = SelectedMapNode;
+                if (node == null) return string.Empty;
+                if (!IsSelectedNodeRevealed)
+                {
+                    return Loc("Map_FoggedDesc", "Сектор за пределами радиуса сканера (2 шага). Подлетите ближе, чтобы распознать угрозу и награду.");
+                }
+                if (node.Type == SectorType.Boss) return GetBossNodeDescription(node.Layer);
+                return GetSectorTypeDescription(node.Type);
+            }
+        }
+        public string SelectedSectorRewardText
+        {
+            get
+            {
+                var node = SelectedMapNode;
+                if (node == null || !IsSelectedNodeRevealed) return string.Empty;
+                return GetSectorTypeReward(node.Type);
+            }
+        }
         public string SelectedSectorWavesText
         {
             get
             {
                 var node = SelectedMapNode;
                 if (node == null) return string.Empty;
+                if (!IsSelectedNodeRevealed) return "???";
+                if (node.Type == SectorType.UnknownSignal) return Loc("Map_EventLabel", "Событие");
                 int waves = node.GetBaseWaveCount();
                 return waves <= 0
                     ? Loc("Map_NoCombatWaves", "Без боя")
                     : string.Format(Loc("Map_WavesCountFormat", "Волн: {0}"), waves);
             }
         }
-        public string SelectedSectorScoreMultText => SelectedMapNode != null
-            ? string.Format(CurrentCulture, Loc("Map_ScoreMultFormat", "Очки ×{0:0.##}"), SelectedMapNode.GetBaseScoreMultiplier())
-            : string.Empty;
-        public bool HasSelectedSectorModifier => SelectedMapNode != null && SelectedMapNode.Modifier != SectorEnvironmentModifier.None;
+        public string SelectedSectorScoreMultText
+        {
+            get
+            {
+                var node = SelectedMapNode;
+                if (node == null) return string.Empty;
+                if (!IsSelectedNodeRevealed) return "???";
+                return string.Format(CurrentCulture, Loc("Map_ScoreMultFormat", "Очки ×{0:0.##}"), node.GetBaseScoreMultiplier());
+            }
+        }
+        public bool HasSelectedSectorModifier =>
+            SelectedMapNode != null && IsSelectedNodeRevealed && SelectedMapNode.Modifier != SectorEnvironmentModifier.None;
         public string SelectedSectorModifierName => SelectedMapNode != null ? GetModifierTitle(SelectedMapNode.Modifier) : string.Empty;
         public string SelectedSectorModifierDesc => SelectedMapNode != null ? GetModifierDescription(SelectedMapNode.Modifier) : string.Empty;
         public bool CanJumpToSelectedSector =>
@@ -376,6 +449,10 @@ namespace SpaceInvaders.ViewModels
             {
                 var node = SelectedMapNode;
                 if (node == null) return string.Empty;
+                if (!IsSelectedNodeRevealed)
+                {
+                    return Loc("Map_ScoutFogged", "Сектор скрыт туманом войны (дальность сканера: 2 шага)");
+                }
                 if (node.Id == Director.Expedition.CurrentNodeId)
                 {
                     return Loc("Map_ScoutCurrent", "Текущая позиция корабля");
@@ -449,23 +526,65 @@ namespace SpaceInvaders.ViewModels
 
         public IList<MapLegendItem> MapLegendItems => new List<MapLegendItem>
         {
-            new MapLegendItem { Name = GetSectorTypeTitle(SectorType.Patrol), Reward = GetSectorTypeReward(SectorType.Patrol), ColorHex = GetSectorAccentHex(SectorType.Patrol) },
-            new MapLegendItem { Name = GetSectorTypeTitle(SectorType.AsteroidBelt), Reward = GetSectorTypeReward(SectorType.AsteroidBelt), ColorHex = GetSectorAccentHex(SectorType.AsteroidBelt) },
-            new MapLegendItem { Name = GetSectorTypeTitle(SectorType.Elite), Reward = GetSectorTypeReward(SectorType.Elite), ColorHex = GetSectorAccentHex(SectorType.Elite) },
-            new MapLegendItem { Name = GetSectorTypeTitle(SectorType.Respite), Reward = GetSectorTypeReward(SectorType.Respite), ColorHex = GetSectorAccentHex(SectorType.Respite) },
-            new MapLegendItem { Name = GetSectorTypeTitle(SectorType.Boss), Reward = GetSectorTypeReward(SectorType.Boss), ColorHex = GetSectorAccentHex(SectorType.Boss) }
+            new MapLegendItem { SectorType = SectorType.Patrol, Name = GetSectorTypeTitle(SectorType.Patrol), Reward = GetSectorTypeReward(SectorType.Patrol), ColorHex = GetSectorAccentHex(SectorType.Patrol) },
+            new MapLegendItem { SectorType = SectorType.AsteroidBelt, Name = GetSectorTypeTitle(SectorType.AsteroidBelt), Reward = GetSectorTypeReward(SectorType.AsteroidBelt), ColorHex = GetSectorAccentHex(SectorType.AsteroidBelt) },
+            new MapLegendItem { SectorType = SectorType.Convoy, Name = GetSectorTypeTitle(SectorType.Convoy), Reward = GetSectorTypeReward(SectorType.Convoy), ColorHex = GetSectorAccentHex(SectorType.Convoy) },
+            new MapLegendItem { SectorType = SectorType.UnknownSignal, Name = GetSectorTypeTitle(SectorType.UnknownSignal), Reward = GetSectorTypeReward(SectorType.UnknownSignal), ColorHex = GetSectorAccentHex(SectorType.UnknownSignal) },
+            new MapLegendItem { SectorType = SectorType.Shop, Name = GetSectorTypeTitle(SectorType.Shop), Reward = GetSectorTypeReward(SectorType.Shop), ColorHex = GetSectorAccentHex(SectorType.Shop) },
+            new MapLegendItem { SectorType = SectorType.Elite, Name = GetSectorTypeTitle(SectorType.Elite), Reward = GetSectorTypeReward(SectorType.Elite), ColorHex = GetSectorAccentHex(SectorType.Elite) },
+            new MapLegendItem { SectorType = SectorType.Boss, Name = GetSectorTypeTitle(SectorType.Boss), Reward = GetSectorTypeReward(SectorType.Boss), ColorHex = GetSectorAccentHex(SectorType.Boss) }
         };
 
         public string BuffChoiceTitle => Loc("BuffChoice_Title", "УСИЛЕНИЕ КОРАБЛЯ");
         public string BuffChoiceSubtitle => Loc("BuffChoice_Subtitle", "Выберите 1 модуль на текущий вылет");
-        public string RespiteTitle => Loc("Respite_Title", "СТАНЦИЯ ПЕРЕДЫШКИ");
-        public string RespiteSubtitle => Loc("Respite_Subtitle", "Корабль в безопасной зоне. Выберите обслуживание перед боссом:");
-        public string RespiteRepairText => Loc("Respite_RepairBtn", "РЕМОНТ КОРПУСА (+50%)");
-        public string RespiteCalibrateText => Loc("Respite_CalibrateBtn", "КАЛИБРОВКА (+1 УСИЛЕНИЕ)");
-        public string RespiteHullStatusText => string.Format(
-            Loc("Respite_HullStatusFormat", "Корпус: {0}/{1} • Щит восстановлен"),
+        public string UnknownSignalTitle => GetUnknownSignalTitle(Director.Expedition.ActiveUnknownSignal);
+        public string UnknownSignalSubtitle => GetUnknownSignalDescription(Director.Expedition.ActiveUnknownSignal);
+        public string UnknownSignalStatusText => string.Format(
+            Loc("Signal_HullTokensStatusFormat", "Корпус: {0}/{1} • Жетоны: {2}"),
             (int)Math.Ceiling(Player.Hp),
-            (int)Math.Ceiling(Player.MaxHp));
+            (int)Math.Ceiling(Player.MaxHp),
+            Director.Wallet.Tokens);
+        public IList<UnknownSignalOptionItem> UnknownSignalOptions
+        {
+            get
+            {
+                var specs = Director.Expedition.GetUnknownSignalOptions();
+                var list = new List<UnknownSignalOptionItem>(specs.Count);
+                int tokens = Director.Wallet.Tokens;
+                for (int i = 0; i < specs.Count; i++)
+                {
+                    var s = specs[i];
+                    bool canAfford = s.RequiredTokens <= 0 || tokens >= s.RequiredTokens;
+                    string accent = !canAfford
+                        ? "#64748B"
+                        : (s.IsRisky ? "#F59E0B" : "#C084FC");
+                    string border = !canAfford
+                        ? "#4464748B"
+                        : (s.IsRisky ? "#77F59E0B" : "#77C084FC");
+                    string fill = !canAfford
+                        ? "#141B29"
+                        : (s.IsRisky ? "#1D1810" : "#1A1328");
+                    string hint = Loc(s.HintKey, s.HintFallback);
+                    if (!canAfford)
+                    {
+                        hint = string.Format(Loc("Signal_NeedTokensFormat", "Нужно {0} жетонов (не хватает {1})"), s.RequiredTokens, s.RequiredTokens - tokens);
+                    }
+                    list.Add(new UnknownSignalOptionItem
+                    {
+                        OptionIndex = s.OptionIndex,
+                        Title = Loc(s.TitleKey, s.TitleFallback),
+                        Hint = hint,
+                        AccentHex = accent,
+                        BorderHex = border,
+                        FillHex = fill,
+                        Opacity = canAfford ? 1.0 : 0.58,
+                        IsEnabled = canAfford,
+                        SelectCommand = SelectUnknownSignalOptionCommand
+                    });
+                }
+                return list;
+            }
+        }
 
         public string BossExtractTitleText => Director.Expedition.CurrentLayer >= SectorMapGraph.DefaultLayersCount
             ? Loc("BossExtract_LoopClearedTitle", "КРУГ ПРОЙДЕН!")
@@ -480,8 +599,8 @@ namespace SpaceInvaders.ViewModels
             : Loc("BossExtract_ContinueBtn", "ЛЕТЕТЬ ДАЛЬШЕ");
 
         public string MapLegendTitle => Loc("MapLegend_Title", "ЛЕГЕНДА КАРТЫ");
-        public string MapLegendLinesTitle => Loc("MapLegend_LinesTitle", "ТРАССЫ И УЗЛЫ");
-        public string MapLegendLinesDesc => Loc("MapLegend_LinesDesc", "Сплошная голубая — пройденный путь • Пунктир и пульсация — доступно сейчас • Тусклые — недоступные ветки");
+        public string MapLegendLinesTitle => Loc("MapLegend_LinesTitle", "ТРАССЫ И ТУМАН ВОЙНЫ");
+        public string MapLegendLinesDesc => Loc("MapLegend_LinesDesc", "Сплошная голубая — пройденный путь • Пунктир — доступно сейчас • При выборе узла подсвечивается маршрут вперёд • Туман скрывает сектора дальше 2 шагов (кроме Босса зоны)");
         public string BuffListTitle => Loc("BuffList_Title", "СБОРКА КОРАБЛЯ");
         public string BuffListEmptyText => Loc("BuffList_Empty", "Усилений пока нет.");
         public string CloseText => Loc("Common_Close", "ЗАКРЫТЬ");
@@ -556,8 +675,7 @@ namespace SpaceInvaders.ViewModels
         public ICommand JumpToSelectedSectorCommand { get; }
         public ICommand TeleportToSelectedSectorCommand { get; }
         public ICommand SelectBuffOfferCommand { get; }
-        public ICommand ChooseRespiteRepairCommand { get; }
-        public ICommand ChooseRespiteCalibrateCommand { get; }
+        public ICommand SelectUnknownSignalOptionCommand { get; }
         public ICommand ExtractRunCommand { get; }
         public ICommand ContinueExpeditionCommand { get; }
         public ICommand OpenMapLegendCommand { get; }
@@ -631,6 +749,7 @@ namespace SpaceInvaders.ViewModels
             Director.Expedition.OnRunExtracted += HandleRunExtracted;
             Director.Expedition.OnStateChanged += HandleExpeditionStateChanged;
             Director.Expedition.OnRequestOpenStationShop += HandleRequestOpenStationShop;
+            Director.Expedition.OnUnknownSignalResolved += HandleUnknownSignalResolved;
             MapController.SelectionChanged += HandleMapSelectionChanged;
             MapController.ScrollChanged += HandleMapScrollChanged;
 
@@ -695,15 +814,15 @@ namespace SpaceInvaders.ViewModels
                     SyncScoreImmediate();
                 }
             });
-            ChooseRespiteRepairCommand = new Command(() =>
+            SelectUnknownSignalOptionCommand = new Command<UnknownSignalOptionItem>(item =>
             {
-                if (!IsRespiteVisible) return;
-                Director.Expedition.ChooseRespiteRepair(Director.World, Player);
-            });
-            ChooseRespiteCalibrateCommand = new Command(() =>
-            {
-                if (!IsRespiteVisible) return;
-                if (Director.Expedition.ChooseRespiteCalibrate(Director.World, Player))
+                if (item == null || !IsUnknownSignalVisible || !item.IsEnabled) return;
+                var outcome = Director.Expedition.ChooseUnknownSignalOption(
+                    item.OptionIndex,
+                    Director.World,
+                    Director.ArcadeDirector,
+                    Player);
+                if (outcome != null && outcome.Succeeded)
                 {
                     SyncScoreImmediate();
                 }
@@ -977,7 +1096,7 @@ namespace SpaceInvaders.ViewModels
             }
             OnPropertyChanged(nameof(IsMapInteractive));
             OnPropertyChanged(nameof(IsBuffChoiceVisible));
-            OnPropertyChanged(nameof(IsRespiteVisible));
+            OnPropertyChanged(nameof(IsUnknownSignalVisible));
             OnPropertyChanged(nameof(IsBossExtractVisible));
             OnPropertyChanged(nameof(IsAnyExpeditionModalOpen));
             OnPropertyChanged(nameof(ShowPauseBuffsButton));
@@ -1000,11 +1119,10 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(MapLegendItems));
             OnPropertyChanged(nameof(BuffChoiceTitle));
             OnPropertyChanged(nameof(BuffChoiceSubtitle));
-            OnPropertyChanged(nameof(RespiteTitle));
-            OnPropertyChanged(nameof(RespiteSubtitle));
-            OnPropertyChanged(nameof(RespiteRepairText));
-            OnPropertyChanged(nameof(RespiteCalibrateText));
-            OnPropertyChanged(nameof(RespiteHullStatusText));
+            OnPropertyChanged(nameof(UnknownSignalTitle));
+            OnPropertyChanged(nameof(UnknownSignalSubtitle));
+            OnPropertyChanged(nameof(UnknownSignalStatusText));
+            OnPropertyChanged(nameof(UnknownSignalOptions));
             OnPropertyChanged(nameof(BossExtractTitleText));
             OnPropertyChanged(nameof(BossExtractSubtitleText));
             OnPropertyChanged(nameof(BossExtractExtractText));
@@ -1123,8 +1241,22 @@ namespace SpaceInvaders.ViewModels
             }
 
             _sectorToastText = string.Join(" • ", parts);
+            _showToastOnMap = false;
             _showSectorToast = true;
             _sectorToastTimer = 2.6;
+            OnPropertyChanged(nameof(SectorToastText));
+            OnPropertyChanged(nameof(ShowSectorToast));
+        }
+
+        private void HandleUnknownSignalResolved(UnknownSignalResolution resolution)
+        {
+            SyncScoreImmediate();
+            if (resolution == null || string.IsNullOrEmpty(resolution.SummaryText)) return;
+
+            _sectorToastText = resolution.SummaryText;
+            _showToastOnMap = !resolution.TriggeredAmbush;
+            _showSectorToast = true;
+            _sectorToastTimer = 2.8;
             OnPropertyChanged(nameof(SectorToastText));
             OnPropertyChanged(nameof(ShowSectorToast));
         }
@@ -1571,21 +1703,21 @@ namespace SpaceInvaders.ViewModels
             bool active = IsDevSettingsActive;
             Player.IsGodMode = active && DebugSettings.GodMode;
             Director.World.PlayerCheatDamageMultiplier = active && DebugSettings.OneShotMode ? 10.0 : 1.0;
+            MapController.RevealAllForDebug = active && DebugSettings.FreeMapTeleport;
             if (active && (DebugSettings.GodMode || DebugSettings.OneShotMode)) MarkDevModified();
             OnPropertyChanged(nameof(IsFreeMapTeleportActive));
-            OnPropertyChanged(nameof(CanTeleportToSelectedSector));
-            OnPropertyChanged(nameof(CannotJumpSelectedSector));
+            NotifySelectedNodeProperties();
             RequestInvalidateSurface?.Invoke();
         }
 
         public void NotifyDevProperties()
         {
+            MapController.RevealAllForDebug = IsFreeMapTeleportActive;
             OnPropertyChanged(nameof(IsDevModifiedRun));
             OnPropertyChanged(nameof(IsDevRunBadgeVisible));
             OnPropertyChanged(nameof(ShowDevHudBadge));
             OnPropertyChanged(nameof(IsFreeMapTeleportActive));
-            OnPropertyChanged(nameof(CanTeleportToSelectedSector));
-            OnPropertyChanged(nameof(CannotJumpSelectedSector));
+            NotifySelectedNodeProperties();
         }
 
         // Мгновенные действия из паузы
@@ -1707,6 +1839,7 @@ namespace SpaceInvaders.ViewModels
                 if (_sectorToastTimer <= 0)
                 {
                     _showSectorToast = false;
+                    _showToastOnMap = false;
                     _sectorToastTimer = 0;
                     OnPropertyChanged(nameof(ShowSectorToast));
                 }
@@ -1758,7 +1891,7 @@ namespace SpaceInvaders.ViewModels
                 }
 
                 if (phase == ExpeditionPhase.BuffChoiceOverlay ||
-                    phase == ExpeditionPhase.RespiteOverlay ||
+                    phase == ExpeditionPhase.UnknownSignalOverlay ||
                     phase == ExpeditionPhase.BossExtractOverlay)
                 {
                     Renderer.Update(dt, null);
@@ -1935,6 +2068,7 @@ namespace SpaceInvaders.ViewModels
             Director.Expedition.OnRunExtracted -= HandleRunExtracted;
             Director.Expedition.OnStateChanged -= HandleExpeditionStateChanged;
             Director.Expedition.OnRequestOpenStationShop -= HandleRequestOpenStationShop;
+            Director.Expedition.OnUnknownSignalResolved -= HandleUnknownSignalResolved;
             MapController.SelectionChanged -= HandleMapSelectionChanged;
             MapController.ScrollChanged -= HandleMapScrollChanged;
             if (!IsTutorial)
@@ -1950,7 +2084,9 @@ namespace SpaceInvaders.ViewModels
             {
                 case SectorType.AsteroidBelt: return Loc("Sector_Type_AsteroidBelt", "Пояс астероидов");
                 case SectorType.Elite: return Loc("Sector_Type_Elite", "Элитный сектор");
-                case SectorType.Respite: return Loc("Sector_Type_Respite", "Станция передышки");
+                case SectorType.Shop: return Loc("Sector_Type_Shop", "Магазин станции");
+                case SectorType.Convoy: return Loc("Sector_Type_Convoy", "Охота за конвоем");
+                case SectorType.UnknownSignal: return Loc("Sector_Type_UnknownSignal", "Неизвестный сигнал (?)");
                 case SectorType.Boss: return Loc("Sector_Type_Boss", "Сектор-Босс");
                 default: return Loc("Sector_Type_Patrol", "Патруль");
             }
@@ -1962,7 +2098,9 @@ namespace SpaceInvaders.ViewModels
             {
                 case SectorType.AsteroidBelt: return Loc("Sector_Type_AsteroidBelt_Desc", "Поток обломков с безопасным коридором и дозором.");
                 case SectorType.Elite: return Loc("Sector_Type_Elite_Desc", "Командир строя с 1-й волны, плотные вылазки и усиленные враги.");
-                case SectorType.Respite: return Loc("Sector_Type_Respite_Desc", "Безопасный маяк перед угрозой. Боя нет.");
+                case SectorType.Shop: return Loc("Sector_Type_Shop_Desc", "Орбитальный торговец: прокачка систем, редкие модули и ремонт корпуса за жетоны.");
+                case SectorType.Convoy: return Loc("Sector_Type_Convoy_Desc", "Эскорт и бронированные грузовые корабли конвоя. Сбивайте грузовики до их ухода!");
+                case SectorType.UnknownSignal: return Loc("Sector_Type_UnknownSignal_Desc", "Неопознанный сигнал в космосе: выбор из нескольких вариантов — награда, обмен или засада.");
                 case SectorType.Boss: return Loc("Sector_Type_Boss_Desc", "Короткая разминка и 2-фазный Перехватчик Роя.");
                 default: return Loc("Sector_Type_Patrol_Desc", "Передовой дозор Роя: Разведчики и Камикадзе.");
             }
@@ -1974,8 +2112,10 @@ namespace SpaceInvaders.ViewModels
             {
                 case SectorType.AsteroidBelt: return Loc("Sector_Type_AsteroidBelt_Reward", "Очки ×1.2 • Ремонт корпуса +15%");
                 case SectorType.Elite: return Loc("Sector_Type_Elite_Reward", "Очки ×1.5 • Выбор 1 из 3 усилений");
-                case SectorType.Respite: return Loc("Sector_Type_Respite_Reward", "Ремонт корпуса +50% или 1 усиление");
-                case SectorType.Boss: return Loc("Sector_Type_Boss_Reward", "Крупный бонус • +30% корпуса • Усиление");
+                case SectorType.Shop: return Loc("Sector_Type_Shop_Reward", "Торговля за жетоны • Заряд щита 100%");
+                case SectorType.Convoy: return Loc("Sector_Type_Convoy_Reward", "Очки ×1.25 • Повышенный фарм жетонов");
+                case SectorType.UnknownSignal: return Loc("Sector_Type_UnknownSignal_Reward", "Случайное событие (возможна засада)");
+                case SectorType.Boss: return Loc("Sector_Type_Boss_Reward", "Крупный бонус • +250 жетонов • +30% корпуса • Усиление");
                 default: return Loc("Sector_Type_Patrol_Reward", "Очки ×1.0 • +20% за чистый корпус");
             }
         }
@@ -1986,9 +2126,56 @@ namespace SpaceInvaders.ViewModels
             {
                 case SectorType.AsteroidBelt: return "#F59E0B";
                 case SectorType.Elite: return "#F85149";
-                case SectorType.Respite: return "#3FB950";
+                case SectorType.Shop: return "#2DD4BF";
+                case SectorType.Convoy: return "#22C55E";
+                case SectorType.UnknownSignal: return "#C084FC";
                 case SectorType.Boss: return "#F5B700";
                 default: return "#38BDF8";
+            }
+        }
+
+        private string GetBossNodeTitle(int layer)
+        {
+            if (layer <= 5) return Loc("Boss_NodeTitle_5", "Сектор-Босс • Страж рубежа");
+            if (layer <= 10) return Loc("Boss_NodeTitle_10", "Сектор-Босс • Разрушитель пояса");
+            if (layer <= 15) return Loc("Boss_NodeTitle_15", "Сектор-Босс • Штормовой флагман");
+            return Loc("Boss_NodeTitle_20", "Сектор-Босс • Владыка Роя");
+        }
+
+        private string GetBossNodeDescription(int layer)
+        {
+            if (layer <= 5) return Loc("Boss_NodeDesc_5", "1 разминочная волна, затем 2-фазный Перехватчик Роя: прицельные залпы и быстрая перегрузка.");
+            if (layer <= 10) return Loc("Boss_NodeDesc_10", "Усиленный флагман Пояса обломков с плотными веерными атаками и высокой прочностью.");
+            if (layer <= 15) return Loc("Boss_NodeDesc_15", "Штормовой перехватчик с ускоренными фазами огня и серией бортовых залпов.");
+            return Loc("Boss_NodeDesc_20", "Главный флагман Цитадели Роя. Победа открывает эвакуацию или переход на Новый круг!");
+        }
+
+        private string GetUnknownSignalTitle(UnknownSignalKind kind)
+        {
+            switch (kind)
+            {
+                case UnknownSignalKind.DriftingCargo: return Loc("Signal_DriftingCargo_Title", "ДРЕЙФУЮЩИЙ КОНТЕЙНЕР");
+                case UnknownSignalKind.DamagedRepairDrone: return Loc("Signal_RepairDrone_Title", "ПОВРЕЖДЁННЫЙ РЕМДРОН");
+                case UnknownSignalKind.SmugglerBeacon: return Loc("Signal_Smuggler_Title", "МАЯК КОНТРАБАНДИСТА");
+                case UnknownSignalKind.AncientResonator: return Loc("Signal_Resonator_Title", "ДРЕВНИЙ РЕЗОНАТОР");
+                default: return Loc("Signal_Distress_Title", "СИГНАЛ БЕДСТВИЯ");
+            }
+        }
+
+        private string GetUnknownSignalDescription(UnknownSignalKind kind)
+        {
+            switch (kind)
+            {
+                case UnknownSignalKind.DriftingCargo:
+                    return Loc("Signal_DriftingCargo_Desc", "В обломках грузовой капсулы мерцают энергоячейки. Можно забрать наружный груз или рискнуть взломать силовой отсек.");
+                case UnknownSignalKind.DamagedRepairDrone:
+                    return Loc("Signal_RepairDrone_Desc", "Автономный ремонтный дрон Роя дрейфует с повреждённым ядром. Реактор ещё тёплый.");
+                case UnknownSignalKind.SmugglerBeacon:
+                    return Loc("Signal_Smuggler_Desc", "На зашифрованной частоте выходит теневой торговец — предлагает нелегальный модуль, но охраняет тайник.");
+                case UnknownSignalKind.AncientResonator:
+                    return Loc("Signal_Resonator_Desc", "Неизвестный кристаллический излучатель пульсирует в такт вашему щиту.");
+                default:
+                    return Loc("Signal_Distress_Desc", "Рация «Ареса-2» поймала прерывистый сигнал бедствия. Это может быть транспорт союзников или ловушка пиратов.");
             }
         }
 

@@ -51,7 +51,7 @@
             </Grid>
         </Frame>
 
-        <!-- Неблокирующий тост о наградах за зачистку сектора -->
+        <!-- Неблокирующий тост о наградах за зачистку сектора и событиях карты -->
         <Frame IsVisible="{Binding ShowSectorToast}"
                InputTransparent="True"
                CascadeInputTransparent="True"
@@ -60,7 +60,7 @@
                CornerRadius="12"
                HasShadow="False"
                Padding="12,7"
-               Margin="56,50,56,0"
+               Margin="56,72,56,0"
                HorizontalOptions="Center"
                VerticalOptions="Start">
             <Label Text="{Binding SectorToastText}"
@@ -392,60 +392,69 @@
             </ScrollView>
         </Grid>
 
-        <!-- Модальный экран Станции передышки -->
-        <Grid x:Name="RespiteOverlay"
+        <!-- Модальный экран события «Неизвестный сигнал (?)» -->
+        <Grid x:Name="UnknownSignalOverlay"
               IsVisible="False"
               BackgroundColor="#CC050811"
-              Padding="24"
+              Padding="22"
               InputTransparent="False">
             <ScrollView VerticalOptions="Center" VerticalScrollBarVisibility="Never">
-                <Frame x:Name="RespiteCard"
+                <Frame x:Name="UnknownSignalCard"
                        VerticalOptions="Center"
                        HorizontalOptions="FillAndExpand"
                        BackgroundColor="#EB121A26"
-                       BorderColor="#663FB950"
+                       BorderColor="#88C084FC"
                        CornerRadius="18"
                        HasShadow="False"
                        Padding="0">
-                    <StackLayout Spacing="12" Padding="20,20">
-                        <Label Text="{Binding RespiteTitle}"
-                               TextColor="#3FB950"
-                               FontSize="19"
+                    <StackLayout Spacing="11" Padding="18,18">
+                        <Label Text="{Binding UnknownSignalTitle}"
+                               TextColor="#C084FC"
+                               FontSize="18.5"
                                FontAttributes="Bold"
                                CharacterSpacing="1.2"
                                HorizontalTextAlignment="Center" />
 
-                        <Label Text="{Binding RespiteSubtitle}"
+                        <Label Text="{Binding UnknownSignalSubtitle}"
                                TextColor="#D0DAE5"
-                               FontSize="14"
+                               FontSize="13.5"
+                               LineHeight="1.2"
                                LineBreakMode="WordWrap"
                                HorizontalTextAlignment="Center" />
 
-                        <Label Text="{Binding RespiteHullStatusText}"
+                        <Label Text="{Binding UnknownSignalStatusText}"
                                TextColor="#94A3B8"
-                               FontSize="12.5"
+                               FontSize="12"
                                HorizontalTextAlignment="Center"
                                Margin="0,0,0,4" />
 
-                        <controls:GlassButton Text="{Binding RespiteRepairText}"
-                                              Command="{Binding ChooseRespiteRepairCommand}"
-                                              FillColor="#2C3FB950"
-                                              BorderColor="#883FB950"
-                                              TextColor="#DCFCE7"
-                                              MinimumHeightRequest="48"
-                                              MinHeight="48"
-                                              FontSize="14"
-                                              CharacterSpacing="0.9" />
-
-                        <controls:GlassButton Text="{Binding RespiteCalibrateText}"
-                                              Command="{Binding ChooseRespiteCalibrateCommand}"
-                                              FillColor="#247DD3FC"
-                                              BorderColor="#78BAE6FD"
-                                              TextColor="#E0F2FE"
-                                              MinimumHeightRequest="48"
-                                              MinHeight="48"
-                                              FontSize="14"
-                                              CharacterSpacing="0.9" />
+                        <StackLayout BindableLayout.ItemsSource="{Binding UnknownSignalOptions}" Spacing="9">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <Frame BackgroundColor="{Binding FillHex}"
+                                           BorderColor="{Binding BorderHex}"
+                                           CornerRadius="13"
+                                           HasShadow="False"
+                                           Padding="13,10"
+                                           Opacity="{Binding Opacity}"
+                                           controls:TapAnimation.Command="{Binding SelectCommand}"
+                                           controls:TapAnimation.CommandParameter="{Binding .}">
+                                        <StackLayout Spacing="3" InputTransparent="True">
+                                            <Label Text="{Binding Title}"
+                                                   TextColor="{Binding AccentHex}"
+                                                   FontSize="14.5"
+                                                   FontAttributes="Bold"
+                                                   InputTransparent="True" />
+                                            <Label Text="{Binding Hint}"
+                                                   TextColor="#CBD5E1"
+                                                   FontSize="12"
+                                                   LineBreakMode="WordWrap"
+                                                   InputTransparent="True" />
+                                        </StackLayout>
+                                    </Frame>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </StackLayout>
                     </StackLayout>
                 </Frame>
             </ScrollView>
@@ -808,13 +817,12 @@
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate>
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
-                                        <BoxView Grid.Column="0"
-                                                 WidthRequest="12"
-                                                 HeightRequest="12"
-                                                 CornerRadius="6"
-                                                 Color="{Binding ColorHex}"
-                                                 VerticalOptions="Center" />
-                                        <StackLayout Grid.Column="1" Spacing="1">
+                                        <controls:SectorIconView Grid.Column="0"
+                                                                 WidthRequest="28"
+                                                                 HeightRequest="28"
+                                                                 SectorType="{Binding SectorType}"
+                                                                 VerticalOptions="Center" />
+                                        <StackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
                                             <Label Text="{Binding Name}"
                                                    TextColor="#F0F6FC"
                                                    FontSize="13.5"

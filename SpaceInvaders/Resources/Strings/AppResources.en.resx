@@ -1064,14 +1064,32 @@ Your personal scores are saved in My Records.</value>
   <data name="Sector_Type_Elite_Reward" xml:space="preserve">
     <value>Score ×1.5 • Choose 1 of 3 upgrades</value>
   </data>
-  <data name="Sector_Type_Respite" xml:space="preserve">
-    <value>Respite Station</value>
+  <data name="Sector_Type_Shop" xml:space="preserve">
+    <value>Station Shop</value>
   </data>
-  <data name="Sector_Type_Respite_Desc" xml:space="preserve">
-    <value>Safe beacon ahead of the threat. No combat.</value>
+  <data name="Sector_Type_Shop_Desc" xml:space="preserve">
+    <value>Orbital merchant: upgrade ship systems, rare modules, and hull repair for tokens.</value>
   </data>
-  <data name="Sector_Type_Respite_Reward" xml:space="preserve">
-    <value>Hull repair +50% or 1 upgrade</value>
+  <data name="Sector_Type_Shop_Reward" xml:space="preserve">
+    <value>Trade for tokens • 100% shield recharge</value>
+  </data>
+  <data name="Sector_Type_Convoy" xml:space="preserve">
+    <value>Convoy Hunt</value>
+  </data>
+  <data name="Sector_Type_Convoy_Desc" xml:space="preserve">
+    <value>Escort and armored cargo freighters. Destroy freighters before they escape!</value>
+  </data>
+  <data name="Sector_Type_Convoy_Reward" xml:space="preserve">
+    <value>Score ×1.25 • High token yield</value>
+  </data>
+  <data name="Sector_Type_UnknownSignal" xml:space="preserve">
+    <value>Unknown Signal (?)</value>
+  </data>
+  <data name="Sector_Type_UnknownSignal_Desc" xml:space="preserve">
+    <value>Unidentified signal in deep space: choose between reward, trade, or risky gamble.</value>
+  </data>
+  <data name="Sector_Type_UnknownSignal_Reward" xml:space="preserve">
+    <value>Random event (possible ambush)</value>
   </data>
   <data name="Sector_Type_Boss" xml:space="preserve">
     <value>Boss Sector</value>
@@ -1201,20 +1219,170 @@ Your personal scores are saved in My Records.</value>
   <data name="BuffChoice_Subtitle" xml:space="preserve">
     <value>Choose 1 upgrade for this run</value>
   </data>
-  <data name="Respite_Title" xml:space="preserve">
-    <value>RESPITE STATION</value>
+  <data name="Map_StepsToBossFormat" xml:space="preserve">
+    <value>TO BOSS: {0}</value>
   </data>
-  <data name="Respite_Subtitle" xml:space="preserve">
-    <value>Ship is in a safe zone. Choose maintenance before the boss:</value>
+  <data name="Map_AtBossLabel" xml:space="preserve">
+    <value>BOSS</value>
   </data>
-  <data name="Respite_RepairBtn" xml:space="preserve">
-    <value>HULL REPAIR (+50%)</value>
+  <data name="Map_EventLabel" xml:space="preserve">
+    <value>Event</value>
   </data>
-  <data name="Respite_CalibrateBtn" xml:space="preserve">
-    <value>CALIBRATE (+1 UPGRADE)</value>
+  <data name="Map_FoggedTitle" xml:space="preserve">
+    <value>Sector in Fog of War</value>
   </data>
-  <data name="Respite_HullStatusFormat" xml:space="preserve">
-    <value>Hull: {0}/{1} • Shield restored</value>
+  <data name="Map_FoggedDesc" xml:space="preserve">
+    <value>Sector outside scanner range (2 steps). Fly closer to identify threat and reward.</value>
+  </data>
+  <data name="Map_ScoutFogged" xml:space="preserve">
+    <value>Hidden by fog of war (scanner range: 2 steps)</value>
+  </data>
+  <data name="Boss_Short_5" xml:space="preserve">
+    <value>BOSS: WARDEN</value>
+  </data>
+  <data name="Boss_Short_10" xml:space="preserve">
+    <value>BOSS: BREAKER</value>
+  </data>
+  <data name="Boss_Short_15" xml:space="preserve">
+    <value>BOSS: STORMBRINGER</value>
+  </data>
+  <data name="Boss_Short_20" xml:space="preserve">
+    <value>BOSS: SWARM LORD</value>
+  </data>
+  <data name="Boss_NodeTitle_5" xml:space="preserve">
+    <value>Boss Sector • Frontier Warden</value>
+  </data>
+  <data name="Boss_NodeTitle_10" xml:space="preserve">
+    <value>Boss Sector • Belt Breaker</value>
+  </data>
+  <data name="Boss_NodeTitle_15" xml:space="preserve">
+    <value>Boss Sector • Storm Flagship</value>
+  </data>
+  <data name="Boss_NodeTitle_20" xml:space="preserve">
+    <value>Boss Sector • Swarm Overlord</value>
+  </data>
+  <data name="Boss_NodeDesc_5" xml:space="preserve">
+    <value>1 warmup wave, then 2-phase Swarm Interceptor: aimed volleys and rapid overcharge.</value>
+  </data>
+  <data name="Boss_NodeDesc_10" xml:space="preserve">
+    <value>Armored Debris Belt flagship with dense fan barrages and heavy hull plating.</value>
+  </data>
+  <data name="Boss_NodeDesc_15" xml:space="preserve">
+    <value>Storm interceptor with accelerated attack phases and wide wing salvos.</value>
+  </data>
+  <data name="Boss_NodeDesc_20" xml:space="preserve">
+    <value>Citadel flagship. Victory unlocks extraction or advancing to a New Loop!</value>
+  </data>
+  <data name="Signal_AmbushBanner" xml:space="preserve">
+    <value>Ambush!</value>
+  </data>
+  <data name="Signal_HullTokensStatusFormat" xml:space="preserve">
+    <value>Hull: {0}/{1} • Tokens: {2}</value>
+  </data>
+  <data name="Signal_NeedTokensFormat" xml:space="preserve">
+    <value>Requires {0} tokens ({1} more needed)</value>
+  </data>
+  <data name="Signal_DriftingCargo_Title" xml:space="preserve">
+    <value>DRIFTING CARGO POD</value>
+  </data>
+  <data name="Signal_DriftingCargo_Desc" xml:space="preserve">
+    <value>Energy cells flicker inside a drifting cargo pod. Salvage the outer rack safely or crack the armored core.</value>
+  </data>
+  <data name="Signal_DriftingCargo_Opt0" xml:space="preserve">
+    <value>Carefully salvage outer cargo</value>
+  </data>
+  <data name="Signal_DriftingCargo_Hint0" xml:space="preserve">
+    <value>Safe: +45 tokens and +100 score</value>
+  </data>
+  <data name="Signal_DriftingCargo_Opt1" xml:space="preserve">
+    <value>Crack the power vault</value>
+  </data>
+  <data name="Signal_DriftingCargo_Hint1" xml:space="preserve">
+    <value>Risk: possible ambush (1 wave) or −15% hull • Reward: +90 tokens / upgrade</value>
+  </data>
+  <data name="Signal_RepairDrone_Title" xml:space="preserve">
+    <value>DAMAGED REPAIR DRONE</value>
+  </data>
+  <data name="Signal_RepairDrone_Desc" xml:space="preserve">
+    <value>An autonomous Swarm repair drone drifts nearby with a warm core.</value>
+  </data>
+  <data name="Signal_RepairDrone_Opt0" xml:space="preserve">
+    <value>Run automated hull repair</value>
+  </data>
+  <data name="Signal_RepairDrone_Hint0" xml:space="preserve">
+    <value>Safe: +25% hull and full shield recharge</value>
+  </data>
+  <data name="Signal_RepairDrone_Opt1" xml:space="preserve">
+    <value>Scrap for energy cells</value>
+  </data>
+  <data name="Signal_RepairDrone_Hint1" xml:space="preserve">
+    <value>Safe: +50 tokens</value>
+  </data>
+  <data name="Signal_RepairDrone_Opt2" xml:space="preserve">
+    <value>Reprogram drone core</value>
+  </data>
+  <data name="Signal_RepairDrone_Hint2" xml:space="preserve">
+    <value>Risk: ambush chance (1 wave) • Reward: choose 1 of 3 upgrades</value>
+  </data>
+  <data name="Signal_Smuggler_Title" xml:space="preserve">
+    <value>SMUGGLER BEACON</value>
+  </data>
+  <data name="Signal_Smuggler_Desc" xml:space="preserve">
+    <value>A shadow merchant hails on an encrypted band, offering black-market tech while guarding a stash.</value>
+  </data>
+  <data name="Signal_Smuggler_Opt0" xml:space="preserve">
+    <value>Buy black-market module (45 tokens)</value>
+  </data>
+  <data name="Signal_Smuggler_Hint0" xml:space="preserve">
+    <value>Trade: −45 tokens → choose 1 of 3 upgrades</value>
+  </data>
+  <data name="Signal_Smuggler_Opt1" xml:space="preserve">
+    <value>Raid the stash by force</value>
+  </data>
+  <data name="Signal_Smuggler_Hint1" xml:space="preserve">
+    <value>Combat: ambush (1 wave) • Reward: +95 tokens and +150 score</value>
+  </data>
+  <data name="Signal_Smuggler_Opt2" xml:space="preserve">
+    <value>Fly past quietly</value>
+  </data>
+  <data name="Signal_Smuggler_Hint2" xml:space="preserve">
+    <value>Safe: full shield recharge and +120 score</value>
+  </data>
+  <data name="Signal_Resonator_Title" xml:space="preserve">
+    <value>ANCIENT RESONATOR</value>
+  </data>
+  <data name="Signal_Resonator_Desc" xml:space="preserve">
+    <value>An unknown crystalline emitter pulses in sync with your deflector shield.</value>
+  </data>
+  <data name="Signal_Resonator_Opt0" xml:space="preserve">
+    <value>Synchronize shields</value>
+  </data>
+  <data name="Signal_Resonator_Hint0" xml:space="preserve">
+    <value>Safe: +15% hull, full shield and +150 score</value>
+  </data>
+  <data name="Signal_Resonator_Opt1" xml:space="preserve">
+    <value>Extract peak output</value>
+  </data>
+  <data name="Signal_Resonator_Hint1" xml:space="preserve">
+    <value>Risk: −15% hull surge or ambush (1 wave) • Reward: upgrade</value>
+  </data>
+  <data name="Signal_Distress_Title" xml:space="preserve">
+    <value>DISTRESS SIGNAL</value>
+  </data>
+  <data name="Signal_Distress_Desc" xml:space="preserve">
+    <value>Ares-2 picks up an intermittent distress beacon. It could be an allied freighter or a pirate trap.</value>
+  </data>
+  <data name="Signal_Distress_Opt0" xml:space="preserve">
+    <value>Answer the beacon</value>
+  </data>
+  <data name="Signal_Distress_Hint0" xml:space="preserve">
+    <value>Risk: possible pirate ambush (1 wave) • Reward: +75 tokens and +20% hull</value>
+  </data>
+  <data name="Signal_Distress_Opt1" xml:space="preserve">
+    <value>Scan telemetry from afar</value>
+  </data>
+  <data name="Signal_Distress_Hint1" xml:space="preserve">
+    <value>Safe: +35 tokens and +100 score</value>
   </data>
   <data name="BossExtract_Title" xml:space="preserve">
     <value>BOSS DEFEATED!</value>
@@ -1239,16 +1407,16 @@ Your personal scores are saved in My Records.</value>
     <value>MAP LEGEND</value>
   </data>
   <data name="MapLegend_LinesTitle" xml:space="preserve">
-    <value>ROUTES &amp; NODES</value>
+    <value>ROUTES &amp; FOG OF WAR</value>
   </data>
   <data name="MapLegend_LinesDesc" xml:space="preserve">
-    <value>Solid cyan — visited path • Dashed &amp; pulsing — available now • Dimmed — unreachable branches</value>
+    <value>Solid cyan — visited path • Dashed — available now • Selecting a node highlights its forward path • Fog hides sectors beyond 2 steps (except the zone Boss)</value>
   </data>
   <data name="BuffList_Title" xml:space="preserve">
     <value>SHIP BUILD</value>
   </data>
   <data name="BuffList_Empty" xml:space="preserve">
-    <value>No upgrades yet. Clear Elite sectors, Respite stations, and Bosses!</value>
+    <value>No upgrades yet. Clear Elite sectors, Bosses, and explore Unknown Signals!</value>
   </data>
   <data name="Common_Close" xml:space="preserve">
     <value>CLOSE</value>

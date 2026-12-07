@@ -61,10 +61,10 @@ namespace SpaceInvaders.Services
             {
                 var parents = graph.GetNodesInLayer(layer);
                 var children = graph.GetNodesInLayer(layer + 1);
-                ConnectLayersNonCrossing(parents, children, isTargetRespiteLayer: (layer + 1) % 5 == 4, rng);
+                ConnectLayersNonCrossing(parents, children, isTargetPreBossShopLayer: (layer + 1) % 5 == 4, rng);
             }
 
-            // 3. Назначение типов комнат (гарантированная Передышка перед боссом, запрет Elite->Elite, разнообразие потомков)
+            // 3. Назначение типов комнат (гарантированный Магазин перед боссом, случайные Магазины/Конвои/Сигналы в зоне, запрет Elite->Elite и Shop->Shop)
             AssignSectorTypes(graph, loopIndex, rng);
 
             // 4. Особые условия среды на ~33% боевых узлов (на 1-м круге со слоя 3+)
@@ -80,8 +80,7 @@ namespace SpaceInvaders.Services
                 return new List<int> { 1 };
             }
 
-            // Предбоссовый слой (4, 9, 14, 19): 3 колонки дают 2 Передышки по краям + 1 опциональный боевой узел по центру
-            // (или иногда 2 колонки: 1 Передышка + 1 боевой)
+            // Предбоссовый слой (4, 9, 14, 19): 3 колонки дают 2 Магазина по краям + 1 опциональный боевой узел по центру
             if (layer % 5 == 4)
             {
                 return PickDistinctSortedColumns(3, rng);
@@ -121,7 +120,7 @@ namespace SpaceInvaders.Services
         private static void ConnectLayersNonCrossing(
             IReadOnlyList<SectorNode> parents,
             IReadOnlyList<SectorNode> children,
-            bool isTargetRespiteLayer,
+            bool isTargetPreBossShopLayer,
             DeterministicRng rng)
         {
             int m = parents.Count;
@@ -147,10 +146,10 @@ namespace SpaceInvaders.Services
             }
 
             var options = EnumerateValidCoverings(m, k);
-            if (isTargetRespiteLayer && k == 3)
+            if (isTargetPreBossShopLayer && k == 3)
             {
-                // На слое Передышки [Respite, Combat, Respite] ни один родитель не должен вести только в центральный боевой узел
-                var respiteSafe = new List<EdgeInterval[]>();
+                // На предбоссовом слое [Shop, Combat, Shop] ни один родитель не должен вести только в центральный боевой узел
+                var shopSafe = new List<EdgeInterval[]>();
                 for (int i = 0; i < options.Count; i++)
                 {
                     bool allReachOuter = true;
@@ -164,12 +163,12 @@ namespace SpaceInvaders.Services
                     }
                     if (allReachOuter)
                     {
-                        respiteSafe.Add(options[i]);
+                        shopSafe.Add(options[i]);
                     }
                 }
-                if (respiteSafe.Count > 0)
+                if (shopSafe.Count > 0)
                 {
-                    options = respiteSafe;
+                    options = shopSafe;
                 }
             }
             // Отдаём предпочтение вариантам с настоящим ветвлением (>= 2 выходов у большинства родителей)
@@ -270,19 +269,47 @@ namespace SpaceInvaders.Services
 
                 if (layer % 5 == 4)
                 {
-                    AssignRespiteLayerTypes(graph, layer, rng);
+                    AssignPreBossShopLayerTypes(graph, layer, rng);
                     continue;
                 }
 
                 var parents = graph.GetNodesInLayer(layer - 1);
                 var validAssignments = new List<SectorType[]>();
                 var candidateTypes = new SectorType[nodes.Count];
+                var nodeChoices = new SectorType[nodes.Count][];
+                for (int idx = 0; idx < nodes.Count; idx++)
+                {
+                    bool parentIsElite = HasIncomingType(graph, nodes[idx], SectorType.Elite);
+                    bool parentIsShop = HasIncomingType(graph, nodes[idx], SectorType.Shop);
+                    bool parentIsSignal = HasIncomingType(graph, nodes[idx], SectorType.UnknownSignal);
+
+                    bool allowElite = (loopIndex > 0 || layer >= 3) && (layer % 5 != 1) && !parentIsElite;
+                    bool allowMidShop = (layer % 5 == 1 || layer % 5 == 2) && (layer >= 6 || loopIndex > 0) && !parentIsShop;
+                    bool allowSignal = !parentIsSignal;
+
+                    var list = new List<SectorType>(6)
+                    {
+                        SectorType.Patrol,
+                        SectorType.AsteroidBelt,
+                        SectorType.Convoy
+                    };
+                    if (allowSignal) list.Add(SectorType.UnknownSignal);
+                    if (allowElite) list.Add(SectorType.Elite);
+                    if (allowMidShop) list.Add(SectorType.Shop);
+                    nodeChoices[idx] = list.ToArray();
+                }
 
                 void EnumerateTypes(int idx)
                 {
                     if (idx == nodes.Count)
                     {
-                        if (ParentsSatisfySiblingDiversity(parents, nodes, candidateTypes))
+                        int shopsInLayer = 0;
+                        for (int i = 0; i < nodes.Count; i++)
+                        {
+                            if (candidateTypes[i] == SectorType.Shop) shopsInLayer++;
+                        }
+
+                        if (shopsInLayer <= 1 && ParentsSatisfySiblingDiversity(parents, nodes, candidateTypes))
                         {
                             var copy = new SectorType[nodes.Count];
                             Array.Copy(candidateTypes, copy, nodes.Count);
@@ -291,13 +318,7 @@ namespace SpaceInvaders.Services
                         return;
                     }
 
-                    bool parentIsElite = HasIncomingType(graph, nodes[idx], SectorType.Elite);
-                    bool allowElite = (loopIndex > 0 || layer >= 3) && (layer % 5 != 1) && !parentIsElite;
-
-                    SectorType[] choices = allowElite
-                        ? new[] { SectorType.Patrol, SectorType.AsteroidBelt, SectorType.Elite }
-                        : new[] { SectorType.Patrol, SectorType.AsteroidBelt };
-
+                    var choices = nodeChoices[idx];
                     for (int c = 0; c < choices.Length; c++)
                     {
                         candidateTypes[idx] = choices[c];
@@ -325,35 +346,40 @@ namespace SpaceInvaders.Services
             }
         }
 
-        private static void AssignRespiteLayerTypes(SectorMapGraph graph, int layer, DeterministicRng rng)
+        private static void AssignPreBossShopLayerTypes(SectorMapGraph graph, int layer, DeterministicRng rng)
         {
             var nodes = graph.GetNodesInLayer(layer);
             var parents = graph.GetNodesInLayer(layer - 1);
             if (nodes.Count == 3)
             {
-                // [Передышка, Боевой, Передышка]: гарантирует Передышку от ЛЮБОГО родителя,
+                // [Магазин, Боевой, Магазин]: гарантирует Магазин от ЛЮБОГО родителя,
                 // даёт опцию "жадного" боевого сектора по центру и соблюдает разнообразие потомков
                 bool allowEliteCenter = !HasIncomingType(graph, nodes[1], SectorType.Elite) && rng.NextDouble() < 0.30;
-                SectorType centerType = allowEliteCenter
-                    ? SectorType.Elite
-                    : (rng.NextDouble() < 0.5 ? SectorType.Patrol : SectorType.AsteroidBelt);
+                SectorType centerType;
+                if (allowEliteCenter)
+                {
+                    centerType = SectorType.Elite;
+                }
+                else
+                {
+                    double r = rng.NextDouble();
+                    centerType = r < 0.36 ? SectorType.Patrol : (r < 0.68 ? SectorType.AsteroidBelt : SectorType.Convoy);
+                }
 
-                nodes[0].Type = SectorType.Respite;
+                nodes[0].Type = SectorType.Shop;
                 nodes[1].Type = centerType;
-                nodes[2].Type = SectorType.Respite;
+                nodes[2].Type = SectorType.Shop;
                 return;
             }
 
-            // Фоллбэк для 1–2 узлов: делаем все узлы Передышкой (разнообразие при 1 потомке соблюдено),
-            // либо 1 боевой, если достижимость Передышки для всех родителей сохраняется
+            // Фоллбэк для 1–2 узлов: делаем все узлы Магазином, либо 1 боевой, если достижимость Магазина сохраняется
             for (int i = 0; i < nodes.Count; i++)
             {
-                nodes[i].Type = SectorType.Respite;
+                nodes[i].Type = SectorType.Shop;
             }
 
             if (nodes.Count == 2)
             {
-                // Проверяем, можно ли сделать узел 0 боевым (узел 1 — Передышка, если все родители ведут в 1)
                 bool allReach1 = AllParentsReachChildIndex(parents, nodes[1].Id);
                 if (allReach1)
                 {
@@ -448,26 +474,44 @@ namespace SpaceInvaders.Services
                 double w = 1.0;
                 int eliteCount = 0;
                 int asteroidCount = 0;
+                int convoyCount = 0;
+                int signalCount = 0;
+                int shopCount = 0;
                 for (int j = 0; j < valid[i].Length; j++)
                 {
                     switch (valid[i][j])
                     {
                         case SectorType.Patrol:
-                            w *= 1.35;
+                            w *= 1.30;
                             break;
                         case SectorType.AsteroidBelt:
                             asteroidCount++;
-                            w *= 1.05;
+                            w *= 1.00;
+                            break;
+                        case SectorType.Convoy:
+                            convoyCount++;
+                            w *= 0.85;
+                            break;
+                        case SectorType.UnknownSignal:
+                            signalCount++;
+                            w *= 0.90;
+                            break;
+                        case SectorType.Shop:
+                            shopCount++;
+                            w *= 0.65;
                             break;
                         case SectorType.Elite:
                             eliteCount++;
-                            w *= (layer >= 8 || loopIndex > 0) ? 0.85 : 0.65;
+                            w *= (layer >= 8 || loopIndex > 0) ? 0.82 : 0.62;
                             break;
                     }
                 }
 
                 if (eliteCount > 1) w *= 0.25;
-                if (asteroidCount > 2) w *= 0.35;
+                if (asteroidCount > 1) w *= 0.45;
+                if (convoyCount > 1) w *= 0.28;
+                if (signalCount > 1) w *= 0.22;
+                if (shopCount > 1) w *= 0.05;
 
                 weights[i] = w;
                 totalWeight += w;
@@ -492,7 +536,7 @@ namespace SpaceInvaders.Services
             for (int i = 0; i < graph.Nodes.Count; i++)
             {
                 var node = graph.Nodes[i];
-                if (node.Type != SectorType.Patrol && node.Type != SectorType.Elite)
+                if (node.Type != SectorType.Patrol && node.Type != SectorType.Elite && node.Type != SectorType.Convoy)
                 {
                     node.Modifier = SectorEnvironmentModifier.None;
                     continue;

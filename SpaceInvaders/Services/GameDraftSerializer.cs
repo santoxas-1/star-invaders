@@ -118,6 +118,12 @@ namespace SpaceInvaders.Services
         [DataMember] public bool HasMultiBarrelModule { get; set; }
         [DataMember] public bool HasChainArcModule { get; set; }
         [DataMember] public int LastRewardedSectorWaveIndex { get; set; }
+
+        // Поля схемы v11: события «Неизвестный сигнал (?)» и засада
+        [DataMember] public int ActiveUnknownSignalKind { get; set; }
+        [DataMember] public bool IsUnknownSignalAmbush { get; set; }
+        [DataMember] public int PendingAmbushRewardTokens { get; set; }
+        [DataMember] public bool PendingAmbushGrantsBuff { get; set; }
     }
 
     [DataContract]
@@ -218,10 +224,11 @@ namespace SpaceInvaders.Services
         [DataMember] public int VisualTintIndex { get; set; }
         [DataMember] public bool IsAmbientHazard { get; set; }
 
-        // Поля босса
+        // Поля босса и грузового конвоя
         [DataMember] public int BossPhase { get; set; }
         [DataMember] public int AttackPatternIndex { get; set; }
         [DataMember] public double ChargeProgress { get; set; }
+        [DataMember] public int ConvoyPassesRemaining { get; set; }
     }
 
     [DataContract]
@@ -343,6 +350,11 @@ namespace SpaceInvaders.Services
                 if (payload.SchemaVersion == 9)
                 {
                     MigrateV9ToV10(payload);
+                }
+
+                if (payload.SchemaVersion == 10)
+                {
+                    MigrateV10ToV11(payload);
                 }
 
                 if (!ValidatePayload(payload))
@@ -543,6 +555,23 @@ namespace SpaceInvaders.Services
         private static void MigrateV9ToV10(GameDraftPayload payload)
         {
             payload.BattleMusicFrame = Math.Max(0, payload.BattleMusicFrame);
+            payload.SchemaVersion = 10;
+        }
+
+        // В v11 добавлены события «Неизвестный сигнал (?)» и засада (старые RespiteOverlay приземляются на карту)
+        private static void MigrateV10ToV11(GameDraftPayload payload)
+        {
+            if (payload.Expedition != null)
+            {
+                if (payload.Expedition.Phase == (int)ExpeditionPhase.UnknownSignalOverlay)
+                {
+                    payload.Expedition.Phase = (int)ExpeditionPhase.SectorMap;
+                }
+                payload.Expedition.ActiveUnknownSignalKind = 0;
+                payload.Expedition.IsUnknownSignalAmbush = false;
+                payload.Expedition.PendingAmbushRewardTokens = 0;
+                payload.Expedition.PendingAmbushGrantsBuff = false;
+            }
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
         }
 
@@ -669,6 +698,13 @@ namespace SpaceInvaders.Services
                     dto.AttackPatternIndex = boss.AttackPatternIndex;
                     dto.ChargeProgress = boss.ChargeProgress;
                     break;
+
+                case ConvoyCargoEnemy convoy:
+                    dto.CruiseVx = convoy.CruiseVx;
+                    dto.HomeY = convoy.BaseY;
+                    dto.SwayPhase = convoy.BobPhase;
+                    dto.ConvoyPassesRemaining = convoy.PassesRemaining;
+                    break;
             }
 
             return dto;
@@ -778,6 +814,20 @@ namespace SpaceInvaders.Services
                         ShootTimer = dto.ShootTimer,
                         AttackPatternIndex = dto.AttackPatternIndex,
                         ChargeProgress = dto.ChargeProgress
+                    };
+                    break;
+
+                case EnemyType.ConvoyCargo:
+                    enemy = new ConvoyCargoEnemy(
+                        dto.X,
+                        dto.Y,
+                        dto.CruiseVx != 0 ? dto.CruiseVx : 54.0,
+                        dto.Points > 0 ? dto.Points : 120,
+                        dto.MaxHp > 0 ? dto.MaxHp : 110.0)
+                    {
+                        BaseY = dto.HomeY > 0 ? dto.HomeY : dto.Y,
+                        BobPhase = dto.SwayPhase,
+                        PassesRemaining = dto.ConvoyPassesRemaining > 0 ? dto.ConvoyPassesRemaining : 1
                     };
                     break;
 

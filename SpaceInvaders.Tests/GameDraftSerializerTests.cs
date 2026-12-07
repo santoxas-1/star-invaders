@@ -341,7 +341,7 @@ namespace SpaceInvaders.Tests
             payload.BattleMusicFrame = 1843200;
 
             var draft = GameDraftSerializer.Serialize(payload);
-            Assert.AreEqual(10, draft.SchemaVersion);
+            Assert.AreEqual(GameDraft.CurrentSchemaVersion, draft.SchemaVersion);
             Assert.IsTrue(GameDraftSerializer.TryDeserialize(draft, out var restored));
             Assert.AreEqual(1843200, restored.BattleMusicFrame);
 

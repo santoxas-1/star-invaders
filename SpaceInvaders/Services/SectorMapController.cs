@@ -14,6 +14,9 @@ namespace SpaceInvaders.Services
         public const float ReturnScrollDurationSeconds = 0.35f;
         public const float RevealDurationSeconds = 0.38f;
         public const float AnchorScreenRatioY = 0.68f;
+        public const int FogScannerRangeLayers = 2;
+
+        public bool RevealAllForDebug { get; set; }
 
         private bool _isDragging;
         private bool _exceededTapThreshold;
@@ -60,6 +63,32 @@ namespace SpaceInvaders.Services
         public float GetNodeScreenY(SectorNode node, float vh)
         {
             return vh * AnchorScreenRatioY + (GetNodeWorldY(node) - CameraY);
+        }
+
+        public static int GetZoneBossLayer(int currentLayer)
+        {
+            int clamped = Math.Max(1, currentLayer);
+            return ((clamped - 1) / 5 + 1) * 5;
+        }
+
+        public static int GetMaxRevealedLayer(int currentLayer)
+        {
+            return Math.Max(1, currentLayer) + FogScannerRangeLayers;
+        }
+
+        public bool IsNodeRevealed(SectorExpeditionDirector expedition, SectorNode node)
+        {
+            if (node == null) return false;
+            if (RevealAllForDebug || expedition == null) return true;
+            if (node.Id == expedition.CurrentNodeId || expedition.VisitedNodeIds.Contains(node.Id)) return true;
+
+            int currentLayer = expedition.CurrentLayer;
+            if (node.Layer <= GetMaxRevealedLayer(currentLayer)) return true;
+
+            // Босс текущей зоны (и уже пройденных зон) всегда виден сквозь туман войны
+            if (node.Type == SectorType.Boss && node.Layer <= GetZoneBossLayer(currentLayer)) return true;
+
+            return false;
         }
 
         public void OpenForMap(SectorMapGraph graph, int currentNodeId, float vh, bool playIntroPan)

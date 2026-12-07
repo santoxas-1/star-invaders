@@ -9,8 +9,10 @@ namespace SpaceInvaders.Models
         Patrol = 0,
         AsteroidBelt = 1,
         Elite = 2,
-        Respite = 3,
-        Boss = 4
+        Shop = 3,
+        Boss = 4,
+        UnknownSignal = 5,
+        Convoy = 6
     }
 
     // 4 цветовые космические зоны по 5 шагов карты
@@ -41,6 +43,41 @@ namespace SpaceInvaders.Models
         HullPlating = 4      // Титановая обшивка
     }
 
+    // Тип случайного события в узле «Неизвестный сигнал (?)»
+    public enum UnknownSignalKind
+    {
+        DriftingCargo = 0,       // Дрейфующий контейнер
+        DamagedRepairDrone = 1,  // Повреждённый ремдрон
+        SmugglerBeacon = 2,      // Контрабандист-перехватчик
+        AncientResonator = 3,    // Древний резонатор
+        DistressSignal = 4       // Сигнал бедствия
+    }
+
+    // Вариант выбора внутри события «Неизвестный сигнал (?)»
+    public sealed class UnknownSignalOptionSpec
+    {
+        public int OptionIndex { get; set; }
+        public string TitleKey { get; set; }
+        public string TitleFallback { get; set; }
+        public string HintKey { get; set; }
+        public string HintFallback { get; set; }
+        public int RequiredTokens { get; set; }
+        public bool IsRisky { get; set; }
+    }
+
+    // Итог выбора варианта в «Неизвестном сигнале (?)»
+    public sealed class UnknownSignalResolution
+    {
+        public bool Succeeded { get; set; }
+        public bool TriggeredAmbush { get; set; }
+        public bool RequestsBuffChoice { get; set; }
+        public int TokensDelta { get; set; }
+        public int ScoreDelta { get; set; }
+        public int HullDelta { get; set; }
+        public bool RestoredShield { get; set; }
+        public string SummaryText { get; set; }
+    }
+
     // Текущая фаза экспедиции в бесконечном режиме
     public enum ExpeditionPhase
     {
@@ -50,7 +87,7 @@ namespace SpaceInvaders.Models
         SectorMap = 3,
         WarpPulseToSector = 4,
         BuffChoiceOverlay = 5,
-        RespiteOverlay = 6,
+        UnknownSignalOverlay = 6,
         BossExtractOverlay = 7
     }
 
@@ -74,7 +111,9 @@ namespace SpaceInvaders.Models
                 case SectorType.Patrol: return 3;
                 case SectorType.AsteroidBelt: return 2;
                 case SectorType.Elite: return 3;
-                case SectorType.Respite: return 0;
+                case SectorType.Shop: return 0;
+                case SectorType.UnknownSignal: return 0;
+                case SectorType.Convoy: return 2;
                 case SectorType.Boss: return 2; // 1 короткая разминочная волна + Босс
                 default: return 3;
             }
@@ -87,6 +126,8 @@ namespace SpaceInvaders.Models
             {
                 case SectorType.AsteroidBelt: typeMult = 1.20; break;
                 case SectorType.Elite: typeMult = 1.50; break;
+                case SectorType.Convoy: typeMult = 1.25; break;
+                case SectorType.UnknownSignal: typeMult = 1.15; break;
                 case SectorType.Boss: typeMult = 1.40; break;
                 default: typeMult = 1.00; break;
             }
