@@ -80,5 +80,35 @@ namespace SpaceInvaders.Tests
             Assert.IsFalse(player.IsAlive, "Player should die when HP drops to zero.");
             Assert.IsTrue(destroyedRaised, "OnPlayerDestroyed must be raised when player dies.");
         }
+
+        [TestMethod]
+        public void UpdatePlayerShooting_RaisesOnPlayerFiredWithBarrelCount()
+        {
+            var world = new BattleWorld();
+            var player = new Player(150, 480, 62, 44, 195) { WeaponsEnabled = true };
+            int lastBarrels = 0;
+            int fireCount = 0;
+            world.OnPlayerFired += barrels =>
+            {
+                fireCount++;
+                lastBarrels = barrels;
+            };
+
+            world.UpdatePlayerShooting(0.016, player, isTouching: true, isPrototypeShip: false);
+            Assert.AreEqual(1, fireCount);
+            Assert.AreEqual(1, lastBarrels);
+
+            world.Clear();
+            world.PlayerBonusBarrels = 1;
+            world.UpdatePlayerShooting(0.016, player, isTouching: true, isPrototypeShip: false);
+            Assert.AreEqual(2, fireCount);
+            Assert.AreEqual(2, lastBarrels);
+
+            world.Clear();
+            world.PlayerBonusBarrels = 1;
+            world.UpdatePlayerShooting(0.016, player, isTouching: true, isPrototypeShip: true);
+            Assert.AreEqual(3, fireCount);
+            Assert.AreEqual(3, lastBarrels);
+        }
     }
 }

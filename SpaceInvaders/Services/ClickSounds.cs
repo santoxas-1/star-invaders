@@ -21,6 +21,12 @@ namespace SpaceInvaders.Services
             App.GetService<IClickSoundPlayer>()?.Play(kind);
         }
 
+        // Выстрел корабля игрока в бою (работает независимо от тумблера кликов меню)
+        public static void PlayPlayerShot(int barrels = 1)
+        {
+            App.GetService<IClickSoundPlayer>()?.PlayPlayerShot(barrels);
+        }
+
         // Переключает набор звуков на всех будущих нажатиях
         public static bool ApplyPack(ClickSoundPack pack, string filePath)
         {

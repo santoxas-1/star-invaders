@@ -52,7 +52,11 @@ namespace SpaceInvaders.ViewModels
             _defaultStatusText = defaultStatusText ?? "По умолчанию (0.0 дБ)";
             _mutedStatusText = mutedStatusText ?? "Отключён";
             _multiplierFormat = multiplierFormat ?? "Множитель: ×{0:0.00}";
-            _ceilingWarningText = ceilingWarningText ?? "Потолок плеера (+4.4 дБ): выше усилим при зашивке";
+            string ceilingTemplate = ceilingWarningText ?? "Потолок плеера (+{0:0.0} дБ): выше усилим при зашивке в код";
+            double ceilingDb = DevSoundSettings.GetPlayerCeilingDb(soundId);
+            _ceilingWarningText = ceilingTemplate.Contains("{0")
+                ? string.Format(CultureInfo.InvariantCulture, ceilingTemplate, ceilingDb)
+                : ceilingTemplate;
             _promptHint = promptHint ?? "Введите отклонение в дБ (от -24 до +12)";
             _promptAccept = promptAccept ?? "OK";
             _promptCancel = promptCancel ?? "Отмена";
@@ -178,7 +182,7 @@ namespace SpaceInvaders.ViewModels
         public bool IsWarningVisible =>
             !IsMusic &&
             _isSoundEnabled &&
-            _offsetDb > DevSoundSettings.ClickPlayerCeilingDb + 0.05;
+            _offsetDb > DevSoundSettings.GetPlayerCeilingDb(SoundId) + 0.05;
 
         public ICommand DecreaseCommand { get; }
         public ICommand IncreaseCommand { get; }

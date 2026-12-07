@@ -9,6 +9,10 @@ namespace SpaceInvaders.Services
         {
         }
 
+        public void PlayPlayerShot(int barrels = 1)
+        {
+        }
+
         public bool ApplyPack(ClickSoundPack pack, string filePath)
         {
             return true;

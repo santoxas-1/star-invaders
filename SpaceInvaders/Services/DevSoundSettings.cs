@@ -14,14 +14,15 @@ namespace SpaceInvaders.Services
         UiBlocked = 5,
         ShopOpen = 6,
         ShopBuy = 7,
-        ShopDenied = 8
+        ShopDenied = 8,
+        PlayerShot = 9
     }
 
     // Отклонения громкости (в дБ от текущего стандарта) и индивидуальное отключение каждого звука.
     // Настройки сохраняются в Preferences, но действуют только при включённом режиме разработчика.
     public static class DevSoundSettings
     {
-        public const int SoundCount = 9;
+        public const int SoundCount = 10;
         public const double MinDb = -24.0;
         public const double MaxDb = 12.0;
         public const double DefaultDb = 0.0;
@@ -30,19 +31,29 @@ namespace SpaceInvaders.Services
         // Базовая громкость коротких звуков в SoundPool (0.6 ≈ -4.44 дБ от потолка 1.0)
         public const float ClickBaseVolume = 0.6f;
 
+        // Усиленный в файле (-0.1 dBFS) чёткий клик: на 0.507 даёт ровно +4.4 дБ к прежней громкости
+        // и оставляет +5.9 дБ запаса до потолка SoundPool 1.0
+        public const float UiTapBaseVolume = 0.507f;
+
+        // Стартовая громкость выстрела игрока: 50% (+6.0 дБ запаса для подстройки в меню разработчика)
+        public const float PlayerShotBaseVolume = 0.5f;
+
         // Порог усиления короткого звука в дБ, при котором SoundPool упирается в потолок 1.0
         public static readonly double ClickPlayerCeilingDb = 20.0 * Math.Log10(1.0 / ClickBaseVolume);
 
         private const string KeyPrefix = "debug.sound.";
+        private const string MigrationV07012Key = "debug.sound.migration_v07012_done";
 
         private static readonly object SyncRoot = new object();
         private static readonly double[] CachedDb = new double[SoundCount];
         private static readonly bool[] CachedEnabled = new bool[SoundCount];
         private static readonly bool[] LoadedDb = new bool[SoundCount];
         private static readonly bool[] LoadedEnabled = new bool[SoundCount];
+        private static bool _migrated;
 
         public static double GetOffsetDb(GameSoundId id)
         {
+            EnsureDefaultsMigrated();
             int idx = (int)id;
             if (idx < 0 || idx >= SoundCount) return DefaultDb;
 
@@ -78,6 +89,7 @@ namespace SpaceInvaders.Services
 
         public static void SetOffsetDb(GameSoundId id, double offsetDb)
         {
+            EnsureDefaultsMigrated();
             int idx = (int)id;
             if (idx < 0 || idx >= SoundCount) return;
 
@@ -100,6 +112,7 @@ namespace SpaceInvaders.Services
 
         public static bool GetEnabled(GameSoundId id)
         {
+            EnsureDefaultsMigrated();
             int idx = (int)id;
             if (idx < 0 || idx >= SoundCount) return true;
 
@@ -134,6 +147,7 @@ namespace SpaceInvaders.Services
 
         public static void SetEnabled(GameSoundId id, bool enabled)
         {
+            EnsureDefaultsMigrated();
             int idx = (int)id;
             if (idx < 0 || idx >= SoundCount) return;
 
@@ -275,6 +289,31 @@ namespace SpaceInvaders.Services
             return DebugSettings.Enabled && !GetEnabled(FromClickSoundKind(kind));
         }
 
+        public static bool IsPlayerShotMuted()
+        {
+            return DebugSettings.Enabled && !GetEnabled(GameSoundId.PlayerShot);
+        }
+
+        public static float GetBaseVolume(GameSoundId id)
+        {
+            switch (id)
+            {
+                case GameSoundId.UiTap: return UiTapBaseVolume;
+                case GameSoundId.PlayerShot: return PlayerShotBaseVolume;
+                default: return ClickBaseVolume;
+            }
+        }
+
+        public static double GetPlayerCeilingDb(GameSoundId id)
+        {
+            if (IsMusic(id))
+            {
+                return MaxDb;
+            }
+
+            return 20.0 * Math.Log10(1.0 / GetBaseVolume(id));
+        }
+
         public static bool IsClickAbovePlayerCeiling(GameSoundId id)
         {
             if (IsMusic(id) || !DebugSettings.Enabled || !GetEnabled(id))
@@ -282,19 +321,19 @@ namespace SpaceInvaders.Services
                 return false;
             }
 
-            return GetOffsetDb(id) > ClickPlayerCeilingDb + 0.05;
+            return GetOffsetDb(id) > GetPlayerCeilingDb(id) + 0.05;
         }
 
         // Итоговая громкость для SoundPool (0.0..1.0)
         public static float GetEffectiveClickVolume(ClickSoundKind kind, float packMultiplier = 1f)
         {
-            float baseVol = ClickBaseVolume * Math.Max(0f, packMultiplier);
+            GameSoundId id = FromClickSoundKind(kind);
+            float baseVol = GetBaseVolume(id) * Math.Max(0f, packMultiplier);
             if (!DebugSettings.Enabled)
             {
                 return Clamp01(baseVol);
             }
 
-            GameSoundId id = FromClickSoundKind(kind);
             if (!GetEnabled(id))
             {
                 return 0f;
@@ -302,6 +341,23 @@ namespace SpaceInvaders.Services
 
             float linear = (float)DbToLinear(GetOffsetDb(id));
             return Clamp01(baseVol * linear);
+        }
+
+        // Итоговая громкость выстрела игрока в SoundPool (0.0..1.0)
+        public static float GetEffectivePlayerShotVolume()
+        {
+            if (!DebugSettings.Enabled)
+            {
+                return Clamp01(PlayerShotBaseVolume);
+            }
+
+            if (!GetEnabled(GameSoundId.PlayerShot))
+            {
+                return 0f;
+            }
+
+            float linear = (float)DbToLinear(GetOffsetDb(GameSoundId.PlayerShot));
+            return Clamp01(PlayerShotBaseVolume * linear);
         }
 
         // Итоговый коэффициент громкости музыкального трека (может быть > 1.0 при усилении в дБ в режиме разработчика)
@@ -359,7 +415,40 @@ namespace SpaceInvaders.Services
                 case GameSoundId.ShopOpen: return "shop_open";
                 case GameSoundId.ShopBuy: return "shop_buy";
                 case GameSoundId.ShopDenied: return "shop_denied";
+                case GameSoundId.PlayerShot: return "player_shot";
                 default: return "unknown";
+            }
+        }
+
+        // Одноразовый сброс старых поправок для музыки боя (-2.0 дБ) и кнопки (+4.4 дБ),
+        // чтобы прежние калибровки из меню разработчика не сложились с новыми стандартами в коде.
+        private static void EnsureDefaultsMigrated()
+        {
+            lock (SyncRoot)
+            {
+                if (_migrated)
+                {
+                    return;
+                }
+                _migrated = true;
+            }
+
+            try
+            {
+                if (Preferences.Get(MigrationV07012Key, false))
+                {
+                    return;
+                }
+
+                Preferences.Set(DbKey(GameSoundId.MusicBattle), DefaultDb);
+                Preferences.Set(EnabledKey(GameSoundId.MusicBattle), true);
+                Preferences.Set(DbKey(GameSoundId.UiTap), DefaultDb);
+                Preferences.Set(EnabledKey(GameSoundId.UiTap), true);
+                Preferences.Set(MigrationV07012Key, true);
+            }
+            catch (Exception)
+            {
+                // В тестовом хосте net8.0 хранилище Preferences недоступно
             }
         }
     }

@@ -46,7 +46,7 @@ namespace SpaceInvaders.ViewModels
             string defaultStatus = Loc("Debug_SoundsDefaultStatus", "По умолчанию (как сейчас)");
             string mutedStatus = Loc("Debug_SoundsMutedStatus", "Звук отключён");
             string multiplierFmt = Loc("Debug_SoundsMultiplierFormat", "Множитель: ×{0:0.00}");
-            string ceilingWarn = Loc("Debug_SoundsCeilingWarning", "Потолок плеера (+4.4 дБ): выше усилим при зашивке в код");
+            string ceilingWarn = Loc("Debug_SoundsCeilingWarning", "Потолок плеера (+{0:0.0} дБ): выше усилим при зашивке в код");
             string promptHint = Loc("Debug_SoundsPromptHint", "Введите значение в дБ (от -24.0 до +12.0)");
             string accept = Loc("Common_Ok", "OK");
             string cancel = Loc("Common_Cancel", "Отмена");
@@ -66,12 +66,17 @@ namespace SpaceInvaders.ViewModels
                 CreateSoundRow(
                     GameSoundId.MusicBattle,
                     Loc("Debug_Sound_MusicBattle_Title", "Боевая музыка"),
-                    Loc("Debug_Sound_MusicBattle_Desc", "Звучит во время боя и обучения (сейчас +42% к музыке меню)."),
+                    Loc("Debug_Sound_MusicBattle_Desc", "Звучит во время боя и обучения (сейчас +13% к музыке меню)."),
                     dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel)
             };
 
-            var effects = new List<DebugSoundRowViewModel>(6)
+            var effects = new List<DebugSoundRowViewModel>(7)
             {
+                CreateSoundRow(
+                    GameSoundId.PlayerShot,
+                    Loc("Debug_Sound_PlayerShot_Title", "Выстрел игрока"),
+                    Loc("Debug_Sound_PlayerShot_Desc", "Бластер корабля в бою и обучении (база 50%; для 2–3 стволов — быстрая очередь)."),
+                    dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel),
                 CreateSoundRow(
                     GameSoundId.UiTap,
                     Loc("Debug_Sound_UiTap_Title", "Обычное нажатие кнопки"),
@@ -172,7 +177,14 @@ namespace SpaceInvaders.ViewModels
 
             if (!row.IsMusic)
             {
-                ClickSounds.PlayEvenIfDisabled(DevSoundSettings.ToClickSoundKind(row.SoundId));
+                if (row.SoundId == GameSoundId.PlayerShot)
+                {
+                    ClickSounds.PlayPlayerShot(1);
+                }
+                else
+                {
+                    ClickSounds.PlayEvenIfDisabled(DevSoundSettings.ToClickSoundKind(row.SoundId));
+                }
                 return;
             }
 

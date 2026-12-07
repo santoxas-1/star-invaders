@@ -1926,7 +1926,7 @@ Your personal scores are saved in My Records.</value>
     <value>BACKGROUND MUSIC (3)</value>
   </data>
   <data name="Debug_SoundsEffectsSection" xml:space="preserve">
-    <value>UI &amp; SHOP SOUNDS (6)</value>
+    <value>EFFECTS &amp; UI SOUNDS (7)</value>
   </data>
   <data name="Debug_SoundsGlobalSection" xml:space="preserve">
     <value>MASTER MUSIC VOLUME</value>
@@ -1944,7 +1944,7 @@ Your personal scores are saved in My Records.</value>
     <value>Multiplier: ×{0:0.00}</value>
   </data>
   <data name="Debug_SoundsCeilingWarning" xml:space="preserve">
-    <value>Player ceiling (+4.4 dB): higher boost requires baking into the audio asset</value>
+    <value>Player ceiling (+{0:0.0} dB): higher boost requires baking into the audio asset</value>
   </data>
   <data name="Debug_SoundsPromptHint" xml:space="preserve">
     <value>Enter offset in dB (from -24.0 to +12.0)</value>
@@ -1965,7 +1965,13 @@ Your personal scores are saved in My Records.</value>
     <value>Battle Music</value>
   </data>
   <data name="Debug_Sound_MusicBattle_Desc" xml:space="preserve">
-    <value>Plays during combat and tutorial (currently +42% over menu music).</value>
+    <value>Plays during combat and tutorial (currently +13% over menu music).</value>
+  </data>
+  <data name="Debug_Sound_PlayerShot_Title" xml:space="preserve">
+    <value>Player Shot</value>
+  </data>
+  <data name="Debug_Sound_PlayerShot_Desc" xml:space="preserve">
+    <value>Ship blaster sound in battle and tutorial (50% base; rapid micro-burst for 2–3 barrels).</value>
   </data>
   <data name="Debug_Sound_UiTap_Title" xml:space="preserve">
     <value>Standard Button Tap</value>

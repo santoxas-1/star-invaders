@@ -93,8 +93,6 @@ namespace SpaceInvaders.Views.Panels
 
         public void OnPanelAppearing()
         {
-            // Каталог наборов звука догружается с GitHub уже при открытых настройках
-            _ = _viewModel.LoadClickPacksAsync();
         }
 
         public void OnPanelDisappearing()
