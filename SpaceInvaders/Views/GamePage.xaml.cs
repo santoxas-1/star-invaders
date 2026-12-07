@@ -29,6 +29,7 @@ namespace SpaceInvaders.Views
         private bool _isTransitioning;
         private bool _isPauseShopOpen;
         private bool _musicInitializedForSession;
+        private bool _lastIsMapScreenVisible;
         private bool _wasPauseHighlighted;
         private bool _sessionStarted;
         private bool _showCompletionModal;
@@ -129,6 +130,7 @@ namespace SpaceInvaders.Views
             _initialMoment = initialMoment;
 
             _viewModel = new GameViewModel(isTutorial, showCompletionModal);
+            _lastIsMapScreenVisible = _viewModel.IsMapScreenVisible;
             BindingContext = _viewModel;
 
             _viewModel.PropertyChanged += OnViewModelPropertyChanged;
@@ -178,7 +180,16 @@ namespace SpaceInvaders.Views
             }
             else if (e.PropertyName == nameof(GameViewModel.IsMapScreenVisible))
             {
-                if (!_viewModel.IsMapScreenVisible)
+                // Сбрасываем боевую музыку в начало только при реальном переходе с карты в сектор,
+                // а не при повторных уведомлениях во время смены волн внутри одного сектора
+                bool isMapVisible = _viewModel.IsMapScreenVisible;
+                if (isMapVisible == _lastIsMapScreenVisible)
+                {
+                    return;
+                }
+
+                _lastIsMapScreenVisible = isMapVisible;
+                if (!isMapVisible)
                 {
                     App.GetService<IMusicService>()?.SetBattlePosition(0);
                 }
@@ -362,6 +373,7 @@ namespace SpaceInvaders.Views
                 App.GetService<IMusicService>()?.SetBattlePosition(startFrame);
             }
 
+            _lastIsMapScreenVisible = _viewModel.IsMapScreenVisible;
             SyncBattleMusic();
             _viewModel.StartGameLoop();
         }
