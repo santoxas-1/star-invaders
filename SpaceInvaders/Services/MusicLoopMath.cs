@@ -32,6 +32,26 @@ namespace SpaceInvaders.Services
             return Math.Max(0, frames - position);
         }
 
+        public static int ClampBattlePosition(int framePosition, int frames, int loopStart)
+        {
+            if (frames <= 0 || framePosition <= 0)
+            {
+                return 0;
+            }
+
+            if (framePosition < frames)
+            {
+                return framePosition;
+            }
+
+            if (loopStart <= 0 || loopStart >= frames)
+            {
+                return framePosition % frames;
+            }
+
+            return loopStart + (framePosition - frames) % (frames - loopStart);
+        }
+
         public static void CopyLoopChunk(
             short[] source,
             short[] destination,

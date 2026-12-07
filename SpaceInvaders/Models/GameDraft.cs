@@ -5,7 +5,7 @@ namespace SpaceInvaders.Models
     // Черновик текущей партии для раздельного автосохранения бесконечного режима и обучения
     public class GameDraft
     {
-        public const int CurrentSchemaVersion = 9;
+        public const int CurrentSchemaVersion = 10;
         public const int MinSupportedSchemaVersion = 1;
         public const int EndlessDraftId = 1;
         public const int TutorialDraftId = 2;

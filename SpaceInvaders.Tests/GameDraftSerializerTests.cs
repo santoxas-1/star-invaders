@@ -329,5 +329,32 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual((int)ScoutSwoopKind.None, restored.Enemies[3].SwoopKind, "Legacy IsSwooping must be cleared back to normal patrol.");
             Assert.IsFalse(restored.Enemies[3].IsSwooping);
         }
+
+        [TestMethod]
+        public void SerializeAndDeserialize_V10RoundtripAndV9Migration_PreserveBattleMusicFrame()
+        {
+            var director = new TutorialDirector();
+            var player = new Player(150, 480, 52, 44, 210, 100, 50);
+            director.Reset(player, isTutorial: false, deferArcadeStart: true);
+
+            var payload = director.ExportDraftPayload(player);
+            payload.BattleMusicFrame = 1843200;
+
+            var draft = GameDraftSerializer.Serialize(payload);
+            Assert.AreEqual(10, draft.SchemaVersion);
+            Assert.IsTrue(GameDraftSerializer.TryDeserialize(draft, out var restored));
+            Assert.AreEqual(1843200, restored.BattleMusicFrame);
+
+            // Черновик v9 без позиции музыки мигрирует в v10 со стартом с начала (0)
+            draft.SchemaVersion = 9;
+            draft.PayloadJson = draft.PayloadJson
+                .Replace($"\"SchemaVersion\":{GameDraft.CurrentSchemaVersion}", "\"SchemaVersion\":9")
+                .Replace("\"BattleMusicFrame\":1843200,", string.Empty)
+                .Replace(",\"BattleMusicFrame\":1843200", string.Empty);
+
+            Assert.IsTrue(GameDraftSerializer.TryDeserialize(draft, out var migrated));
+            Assert.AreEqual(GameDraft.CurrentSchemaVersion, migrated.SchemaVersion);
+            Assert.AreEqual(0, migrated.BattleMusicFrame);
+        }
     }
 }

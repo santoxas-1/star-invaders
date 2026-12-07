@@ -81,5 +81,17 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(3072000, MusicLoopLayout.BattleBodyFrames);
             Assert.AreEqual(3840000, MusicLoopLayout.BattleTotalFrames);
         }
+
+        [TestMethod]
+        public void ClampBattlePosition_HandlesZeroNegativeAndOverflowPositions()
+        {
+            int frames = 3840000;
+            int loopStart = 768000;
+
+            Assert.AreEqual(0, MusicLoopMath.ClampBattlePosition(0, frames, loopStart));
+            Assert.AreEqual(0, MusicLoopMath.ClampBattlePosition(-500, frames, loopStart));
+            Assert.AreEqual(1234567, MusicLoopMath.ClampBattlePosition(1234567, frames, loopStart));
+            Assert.AreEqual(loopStart + 100, MusicLoopMath.ClampBattlePosition(frames + 100, frames, loopStart));
+        }
     }
 }

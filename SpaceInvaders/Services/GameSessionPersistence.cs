@@ -31,7 +31,7 @@ namespace SpaceInvaders.Services
             }
         }
 
-        public async Task SaveDraftAsync(IDatabaseService database, TutorialDirector director, Player player, bool isDevModifiedRun)
+        public async Task SaveDraftAsync(IDatabaseService database, TutorialDirector director, Player player, bool isDevModifiedRun, int battleMusicFrame = 0)
         {
             if (database == null || director == null || player == null) return;
 
@@ -39,6 +39,7 @@ namespace SpaceInvaders.Services
             {
                 var payload = director.ExportDraftPayload(player);
                 payload.IsDevModifiedRun = isDevModifiedRun;
+                payload.BattleMusicFrame = Math.Max(0, battleMusicFrame);
                 var draft = GameDraftSerializer.Serialize(payload);
                 if (draft != null)
                 {

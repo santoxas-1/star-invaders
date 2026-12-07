@@ -28,6 +28,7 @@ namespace SpaceInvaders.Views
         private long? _activeMapTouchId;
         private bool _isTransitioning;
         private bool _isPauseShopOpen;
+        private bool _musicInitializedForSession;
         private bool _wasPauseHighlighted;
         private bool _sessionStarted;
         private bool _showCompletionModal;
@@ -140,6 +141,7 @@ namespace SpaceInvaders.Views
             _viewModel.RequestOpenDebugMenu += OnRequestOpenDebugMenu;
             _viewModel.RequestOpenResults += OnRequestOpenResults;
             _viewModel.RequestOpenStationShop += OnRequestOpenStationShop;
+            _viewModel.RequestResetBattleMusic += OnRequestResetBattleMusic;
 
             if (initialMoment.HasValue)
             {
@@ -176,6 +178,11 @@ namespace SpaceInvaders.Views
             }
             else if (e.PropertyName == nameof(GameViewModel.IsMapScreenVisible))
             {
+                if (!_viewModel.IsMapScreenVisible)
+                {
+                    App.GetService<IMusicService>()?.SetBattlePosition(0);
+                }
+
                 SyncBattleMusic();
             }
             else if (e.PropertyName == nameof(GameViewModel.IsRestartConfirmVisible))
@@ -312,6 +319,7 @@ namespace SpaceInvaders.Views
             _viewModel.RefreshDebugState();
             SyncOverlayStatesImmediate();
 
+            bool restoredDraft = false;
             if (!_sessionStarted)
             {
                 _sessionStarted = true;
@@ -333,17 +341,25 @@ namespace SpaceInvaders.Views
                 }
                 else
                 {
-                    bool restored = false;
                     if (!_initialMoment.HasValue && !_showCompletionModal)
                     {
-                        restored = await _viewModel.TryRestoreDraftAsync();
+                        restoredDraft = await _viewModel.TryRestoreDraftAsync();
                     }
 
-                    if (!restored)
+                    if (!restoredDraft)
                     {
                         _viewModel.StartArrivalAnimation();
                     }
                 }
+            }
+
+            if (!_musicInitializedForSession)
+            {
+                _musicInitializedForSession = true;
+                int startFrame = restoredDraft && !_viewModel.IsMapScreenVisible
+                    ? _viewModel.PendingBattleMusicFrame
+                    : 0;
+                App.GetService<IMusicService>()?.SetBattlePosition(startFrame);
             }
 
             SyncBattleMusic();
@@ -354,6 +370,7 @@ namespace SpaceInvaders.Views
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
+            int musicFrame = CaptureBattleMusicFrame();
             if (!_isTransitioning)
             {
                 App.GetService<IMusicService>()?.Stop();
@@ -368,7 +385,7 @@ namespace SpaceInvaders.Views
             _viewModel?.ResetMoveTarget();
             _viewModel?.ResetOnScreenControls();
             _viewModel?.StopGameLoop();
-            _ = _viewModel?.SaveDraftAsync();
+            _ = _viewModel?.SaveDraftAsync(musicFrame);
         }
 
         // Кнопка «Назад» на телефоне: ставит на паузу, снимает с паузы или закрывает окно завершения
@@ -437,11 +454,27 @@ namespace SpaceInvaders.Views
         // Вызывается из App.OnSleep при сворачивании приложения: пауза и сохранение черновика
         public void HandleAppSleep()
         {
+            int musicFrame = CaptureBattleMusicFrame();
             _activeTouches.Clear();
             _activeMapTouchId = null;
             _viewModel?.ResetOnScreenControls();
             _viewModel?.TriggerAutoPause();
-            _ = _viewModel?.SaveDraftAsync();
+            _ = _viewModel?.SaveDraftAsync(musicFrame);
+        }
+
+        private int CaptureBattleMusicFrame()
+        {
+            if (_viewModel == null || _viewModel.IsMapScreenVisible)
+            {
+                return 0;
+            }
+
+            return App.GetService<IMusicService>()?.BattlePositionFrames ?? 0;
+        }
+
+        private void OnRequestResetBattleMusic()
+        {
+            App.GetService<IMusicService>()?.SetBattlePosition(0);
         }
 
         // Не возобновляем боевую музыку при возврате из фона, если игрок смотрит на оверлей паузы или карту
@@ -473,7 +506,7 @@ namespace SpaceInvaders.Views
             {
                 if (!_isPauseShopOpen)
                 {
-                    music.Pause();
+                    music.PauseWithFade();
                 }
 
                 return;
@@ -577,10 +610,11 @@ namespace SpaceInvaders.Views
             if (_isTransitioning) return;
             _isTransitioning = true;
 
+            int musicFrame = CaptureBattleMusicFrame();
             App.GetService<IMusicService>()?.Stop();
             if (_viewModel != null)
             {
-                await _viewModel.SaveDraftAsync();
+                await _viewModel.SaveDraftAsync(musicFrame);
                 _viewModel.StopGameLoop();
             }
             await RootGrid.FadeTo(0, 240, Easing.CubicOut);
@@ -706,7 +740,7 @@ namespace SpaceInvaders.Views
 
             if (_viewModel?.IsPaused == true)
             {
-                App.GetService<IMusicService>()?.Pause();
+                App.GetService<IMusicService>()?.PauseWithFade();
             }
         }
 
