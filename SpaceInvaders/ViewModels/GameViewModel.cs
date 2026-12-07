@@ -72,6 +72,7 @@ namespace SpaceInvaders.ViewModels
         public event Action RequestOpenSettings;
         public event Action RequestOpenDebugMenu;
         public event Action RequestOpenStationShop;
+        public event Action RequestResetBattleMusic;
         public event Action<int, int, bool> RequestOpenResults;
 
         private bool _isPaused;
@@ -98,6 +99,9 @@ namespace SpaceInvaders.ViewModels
         private double _countdownRemaining;
         private string _currentDialogKey;
         private int _lastOpenedMapLoop = -1;
+        private int _battleMusicFrame;
+
+        public int PendingBattleMusicFrame => _battleMusicFrame;
         private int _lastOpenedMapNodeId = -1;
         private bool _wasInMapPhase;
 
@@ -768,6 +772,7 @@ namespace SpaceInvaders.ViewModels
 
             _startedFromDebug = false;
             _isDevModifiedRun = payload.IsDevModifiedRun;
+            _battleMusicFrame = Math.Max(0, payload.BattleMusicFrame);
             _isRunExtracted = false;
             _isMapLegendVisible = false;
             _isBuffListVisible = false;
@@ -815,7 +820,7 @@ namespace SpaceInvaders.ViewModels
             return true;
         }
 
-        public Task SaveDraftAsync()
+        public Task SaveDraftAsync(int? battleMusicFrame = null)
         {
             if (_disposed ||
                 _startedFromDebug ||
@@ -830,7 +835,13 @@ namespace SpaceInvaders.ViewModels
                 return Task.CompletedTask;
             }
 
-            return _persistence.SaveDraftAsync(_database, Director, Player, _isDevModifiedRun);
+            if (battleMusicFrame.HasValue)
+            {
+                _battleMusicFrame = Math.Max(0, battleMusicFrame.Value);
+            }
+
+            int frameToSave = IsMapScreenVisible ? 0 : _battleMusicFrame;
+            return _persistence.SaveDraftAsync(_database, Director, Player, _isDevModifiedRun, frameToSave);
         }
 
         public Task DeleteDraftAsync() => _persistence.DeleteDraftAsync(_database, IsTutorial);
@@ -1304,6 +1315,8 @@ namespace SpaceInvaders.ViewModels
 
         private async void OnRetryPressed()
         {
+            _battleMusicFrame = 0;
+            RequestResetBattleMusic?.Invoke();
             await DeleteDraftAsync();
             ResetUiStateForLaunch(startedFromDebug: false);
 

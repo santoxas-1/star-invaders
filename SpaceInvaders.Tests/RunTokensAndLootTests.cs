@@ -306,7 +306,7 @@ namespace SpaceInvaders.Tests
             director.Expedition.Upgrades.HasChainArc = true;
 
             var draft = GameDraftSerializer.Serialize(director.ExportDraftPayload(player));
-            Assert.AreEqual(9, draft.SchemaVersion);
+            Assert.AreEqual(GameDraft.CurrentSchemaVersion, draft.SchemaVersion);
             Assert.IsTrue(GameDraftSerializer.TryDeserialize(draft, out var roundtrip));
             Assert.AreEqual(245, roundtrip.RunTokens);
             Assert.AreEqual(345, roundtrip.RunTokensEarned);
@@ -315,9 +315,9 @@ namespace SpaceInvaders.Tests
             Assert.IsTrue(roundtrip.Expedition.HasMultiBarrelModule);
             Assert.IsTrue(roundtrip.Expedition.HasChainArcModule);
 
-            // Проверка миграции с v8 -> v9
+            // Проверка миграции с v8 -> текущая схема
             draft.SchemaVersion = 8;
-            draft.PayloadJson = draft.PayloadJson.Replace("\"SchemaVersion\":9", "\"SchemaVersion\":8");
+            draft.PayloadJson = draft.PayloadJson.Replace($"\"SchemaVersion\":{GameDraft.CurrentSchemaVersion}", "\"SchemaVersion\":8");
             Assert.IsTrue(GameDraftSerializer.TryDeserialize(draft, out var migrated));
             Assert.AreEqual(GameDraft.CurrentSchemaVersion, migrated.SchemaVersion);
         }

@@ -87,6 +87,9 @@ namespace SpaceInvaders.Services
         [DataMember] public int RunTokensEarned { get; set; }
         [DataMember] public int RunTokensSpent { get; set; }
         [DataMember] public bool WaveDroppedAnyLoot { get; set; }
+
+        // Поле схемы v10: позиция боевого трека в кадрах для «Продолжить» из главного меню
+        [DataMember] public int BattleMusicFrame { get; set; }
     }
 
     [DataContract]
@@ -337,6 +340,11 @@ namespace SpaceInvaders.Services
                     MigrateV8ToV9(payload);
                 }
 
+                if (payload.SchemaVersion == 9)
+                {
+                    MigrateV9ToV10(payload);
+                }
+
                 if (!ValidatePayload(payload))
                 {
                     payload = null;
@@ -528,6 +536,13 @@ namespace SpaceInvaders.Services
                 payload.Expedition.HasMultiBarrelModule = false;
                 payload.Expedition.HasChainArcModule = false;
             }
+            payload.SchemaVersion = 9;
+        }
+
+        // В v10 добавлена позиция боевого трека (старые черновики стартуют с начала трека)
+        private static void MigrateV9ToV10(GameDraftPayload payload)
+        {
+            payload.BattleMusicFrame = Math.Max(0, payload.BattleMusicFrame);
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
         }
 
@@ -536,6 +551,7 @@ namespace SpaceInvaders.Services
             if (payload == null || payload.Player == null) return false;
             if (payload.Score < 0 || payload.ArcadeWaveNumber < 0) return false;
             if (payload.RunTokens < 0 || payload.RunTokensEarned < 0 || payload.RunTokensSpent < 0) return false;
+            if (payload.BattleMusicFrame < 0) return false;
 
             var p = payload.Player;
             if (!IsFinite(p.X) || !IsFinite(p.Y) || !IsFinite(p.Hp) || !IsFinite(p.MaxHp) || !IsFinite(p.Shield) || !IsFinite(p.MaxShield))

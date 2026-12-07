@@ -4,12 +4,17 @@ namespace SpaceInvaders.Services
     public sealed class NullMusicService : IMusicService
     {
         public bool IsPlaying => false;
+        public int BattlePositionFrames => 0;
 
         public void PlayMenuLoop()
         {
         }
 
         public void PlayBattleLoop()
+        {
+        }
+
+        public void SetBattlePosition(int framePosition)
         {
         }
 
@@ -22,6 +27,10 @@ namespace SpaceInvaders.Services
         }
 
         public void Pause()
+        {
+        }
+
+        public void PauseWithFade()
         {
         }
 

@@ -48,6 +48,7 @@ namespace SpaceInvaders.Droid.Services
         private int _fadeElapsedMs;
         private bool _fadeActive;
         private bool _releaseAfterFade;
+        private bool _pauseAfterFade;
 
         // Новый фейд отменяет старый: поток с устаревшим номером молча выходит
         private int _fadeGeneration;
@@ -60,6 +61,31 @@ namespace SpaceInvaders.Droid.Services
                 lock (_gate)
                 {
                     return _track != null && _running && !_paused;
+                }
+            }
+        }
+
+        public int BattlePositionFrames
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _bufferTrack == MusicTrackKind.Battle ? _position : _battlePosition;
+                }
+            }
+        }
+
+        public void SetBattlePosition(int framePosition)
+        {
+            lock (_gate)
+            {
+                int frames = _battleLoopFrames > 0 ? _battleLoopFrames : MusicLoopLayout.BattleTotalFrames;
+                int clamped = MusicLoopMath.ClampBattlePosition(framePosition, frames, MusicLoopLayout.BattleLoopStartFrame);
+                _battlePosition = clamped;
+                if (_bufferTrack == MusicTrackKind.Battle)
+                {
+                    _position = clamped;
                 }
             }
         }
@@ -87,14 +113,7 @@ namespace SpaceInvaders.Droid.Services
 
             lock (_gate)
             {
-                bool wasReleasing = _releaseAfterFade;
                 var action = _state.RequestBattle(_track != null, _envelope);
-                if (wasReleasing && action == MusicTransitionAction.FadeInActive)
-                {
-                    _position = 0;
-                    _battlePosition = 0;
-                }
-
                 startTrack = ApplyTransitionLocked(action, MusicTrackKind.Battle);
                 if (action == MusicTransitionAction.FadeOutToSwitch && !IsPcmReady(MusicTrackKind.Battle))
                 {
@@ -181,14 +200,36 @@ namespace SpaceInvaders.Droid.Services
                     return;
                 }
 
-                try
+                PauseTrackImmediateLocked();
+            }
+        }
+
+        public void PauseWithFade()
+        {
+            lock (_gate)
+            {
+                if (_track == null)
                 {
-                    _track.Pause();
+                    InvalidateFadeLocked(keepPendingSwitch: true);
+                    _paused = true;
+                    return;
                 }
-                catch (Exception ex)
+
+                if (_paused)
                 {
-                    Android.Util.Log.Warn(LogTag, "pause failed: " + ex.Message);
+                    return;
                 }
+
+                if (_envelope <= 0.001f)
+                {
+                    InvalidateFadeLocked(keepPendingSwitch: true);
+                    PauseTrackImmediateLocked();
+                    return;
+                }
+
+                _releaseAfterFade = false;
+                _pauseAfterFade = true;
+                StartFadeLocked(0f, MusicFade.ScaleDuration(MusicFade.FadeOutMs, _envelope), releaseAfterCompletion: false);
             }
         }
 
@@ -203,6 +244,7 @@ namespace SpaceInvaders.Droid.Services
                     return;
                 }
 
+                _pauseAfterFade = false;
                 if (_track == null)
                 {
                     _paused = false;
@@ -232,7 +274,7 @@ namespace SpaceInvaders.Droid.Services
         {
             lock (_gate)
             {
-                _battlePosition = 0;
+                SaveCurrentPositionLocked();
                 var action = _state.StopAll(_track != null);
                 ApplyTransitionLocked(action, MusicTrackKind.None);
             }
@@ -259,6 +301,8 @@ namespace SpaceInvaders.Droid.Services
 
         private MusicTrackKind ApplyTransitionLocked(MusicTransitionAction action, MusicTrackKind targetTrack)
         {
+            _pauseAfterFade = false;
+
             switch (action)
             {
                 case MusicTransitionAction.StartActive:
@@ -773,6 +817,12 @@ namespace SpaceInvaders.Droid.Services
             _fadeActive = false;
             _fadeClock.Stop();
 
+            if (_pauseAfterFade)
+            {
+                PauseTrackImmediateLocked();
+                return true;
+            }
+
             if (_state.PendingTrack != MusicTrackKind.None && _state.IsWanted)
             {
                 MusicTrackKind next = _state.PendingTrack;
@@ -802,10 +852,31 @@ namespace SpaceInvaders.Droid.Services
         {
             _fadeActive = false;
             _releaseAfterFade = false;
+            _pauseAfterFade = false;
             _fadeGeneration++;
             if (!keepPendingSwitch && _state.PendingTrack != MusicTrackKind.None)
             {
                 _state.StopAll(_track != null);
+            }
+        }
+
+        private void PauseTrackImmediateLocked()
+        {
+            _pauseAfterFade = false;
+            _paused = true;
+
+            if (_track == null)
+            {
+                return;
+            }
+
+            try
+            {
+                _track.Pause();
+            }
+            catch (Exception ex)
+            {
+                Android.Util.Log.Warn(LogTag, "pause failed: " + ex.Message);
             }
         }
 
@@ -844,18 +915,12 @@ namespace SpaceInvaders.Droid.Services
 
         private void ReleaseTrackLocked()
         {
-            if (_bufferTrack == MusicTrackKind.Menu)
-            {
-                _menuPosition = _position;
-            }
-            else if (_bufferTrack == MusicTrackKind.Battle)
-            {
-                _battlePosition = 0;
-            }
+            SaveCurrentPositionLocked();
 
             _running = false;
             _fadeActive = false;
             _releaseAfterFade = false;
+            _pauseAfterFade = false;
             _fadeGeneration++;
             _envelope = 0f;
             _bufferTrack = MusicTrackKind.None;
