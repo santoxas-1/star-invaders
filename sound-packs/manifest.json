@@ -8,6 +8,7 @@
     { "id": "low", "title": "Низкий тон", "titleEn": "Low tone", "file": "low_tone.wav", "bytes": 7982 },
     { "id": "clean", "title": "Чистый тик", "titleEn": "Clean tick", "file": "clean_tick.wav", "bytes": 4894 },
     { "id": "arcade", "title": "Аркадный", "titleEn": "Arcade", "file": "arcade.wav", "bytes": 5336 },
-    { "id": "clicky", "title": "С щелчком", "titleEn": "Clicky", "file": "clicky.wav", "bytes": 4454 }
+    { "id": "clicky", "title": "С щелчком", "titleEn": "Clicky", "file": "clicky.wav", "bytes": 4454 },
+    { "id": "crisp_tap", "title": "Чёткий клик", "titleEn": "Crisp tap", "file": "crisp_tap.wav", "bytes": 2160 }
   ]
 }
