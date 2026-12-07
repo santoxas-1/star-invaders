@@ -5,7 +5,8 @@ namespace SpaceInvaders.Services
     {
         None = 0,
         Menu = 1,
-        Shop = 2
+        Shop = 2,
+        Battle = 3
     }
 
     // Действие плеера после изменения состояния фоновых треков
@@ -26,67 +27,42 @@ namespace SpaceInvaders.Services
         public MusicTrackKind PendingTrack { get; private set; }
         public bool IsWanted { get; private set; }
         public bool ResumeMenuAfterShop { get; private set; }
+        public bool ResumeBattleAfterShop { get; private set; }
 
         public MusicTransitionAction RequestMenu(bool hasLiveTrack, float currentEnvelope)
         {
             IsWanted = true;
             ResumeMenuAfterShop = false;
+            ResumeBattleAfterShop = false;
+            return TransitionTo(MusicTrackKind.Menu, hasLiveTrack, currentEnvelope);
+        }
 
-            if (!hasLiveTrack || ActiveTrack == MusicTrackKind.None)
-            {
-                ActiveTrack = MusicTrackKind.Menu;
-                PendingTrack = MusicTrackKind.None;
-                return MusicTransitionAction.StartActive;
-            }
-
-            if (ActiveTrack == MusicTrackKind.Menu)
-            {
-                PendingTrack = MusicTrackKind.None;
-                return MusicTransitionAction.FadeInActive;
-            }
-
-            if (currentEnvelope <= 0.001f)
-            {
-                ActiveTrack = MusicTrackKind.Menu;
-                PendingTrack = MusicTrackKind.None;
-                return MusicTransitionAction.FadeInActive;
-            }
-
-            PendingTrack = MusicTrackKind.Menu;
-            return MusicTransitionAction.FadeOutToSwitch;
+        public MusicTransitionAction RequestBattle(bool hasLiveTrack, float currentEnvelope)
+        {
+            IsWanted = true;
+            ResumeMenuAfterShop = false;
+            ResumeBattleAfterShop = false;
+            return TransitionTo(MusicTrackKind.Battle, hasLiveTrack, currentEnvelope);
         }
 
         public MusicTransitionAction RequestShop(bool hasLiveTrack, float currentEnvelope)
         {
-            if (IsWanted && (ActiveTrack == MusicTrackKind.Menu || PendingTrack == MusicTrackKind.Menu))
+            if (IsWanted)
             {
-                ResumeMenuAfterShop = true;
+                if (ActiveTrack == MusicTrackKind.Menu || PendingTrack == MusicTrackKind.Menu)
+                {
+                    ResumeMenuAfterShop = true;
+                    ResumeBattleAfterShop = false;
+                }
+                else if (ActiveTrack == MusicTrackKind.Battle || PendingTrack == MusicTrackKind.Battle)
+                {
+                    ResumeBattleAfterShop = true;
+                    ResumeMenuAfterShop = false;
+                }
             }
 
             IsWanted = true;
-
-            if (!hasLiveTrack || ActiveTrack == MusicTrackKind.None)
-            {
-                ActiveTrack = MusicTrackKind.Shop;
-                PendingTrack = MusicTrackKind.None;
-                return MusicTransitionAction.StartActive;
-            }
-
-            if (ActiveTrack == MusicTrackKind.Shop)
-            {
-                PendingTrack = MusicTrackKind.None;
-                return MusicTransitionAction.FadeInActive;
-            }
-
-            if (currentEnvelope <= 0.001f)
-            {
-                ActiveTrack = MusicTrackKind.Shop;
-                PendingTrack = MusicTrackKind.None;
-                return MusicTransitionAction.FadeInActive;
-            }
-
-            PendingTrack = MusicTrackKind.Shop;
-            return MusicTransitionAction.FadeOutToSwitch;
+            return TransitionTo(MusicTrackKind.Shop, hasLiveTrack, currentEnvelope);
         }
 
         public MusicTransitionAction ExitShop(bool hasLiveTrack, float currentEnvelope)
@@ -96,33 +72,19 @@ namespace SpaceInvaders.Services
                 return MusicTransitionAction.None;
             }
 
-            if (ResumeMenuAfterShop)
+            MusicTrackKind returnTrack = ResumeBattleAfterShop
+                ? MusicTrackKind.Battle
+                : ResumeMenuAfterShop
+                    ? MusicTrackKind.Menu
+                    : MusicTrackKind.None;
+
+            ResumeMenuAfterShop = false;
+            ResumeBattleAfterShop = false;
+
+            if (returnTrack != MusicTrackKind.None)
             {
-                ResumeMenuAfterShop = false;
                 IsWanted = true;
-
-                if (!hasLiveTrack || ActiveTrack == MusicTrackKind.None)
-                {
-                    ActiveTrack = MusicTrackKind.Menu;
-                    PendingTrack = MusicTrackKind.None;
-                    return MusicTransitionAction.StartActive;
-                }
-
-                if (ActiveTrack == MusicTrackKind.Menu)
-                {
-                    PendingTrack = MusicTrackKind.None;
-                    return MusicTransitionAction.FadeInActive;
-                }
-
-                if (currentEnvelope <= 0.001f)
-                {
-                    ActiveTrack = MusicTrackKind.Menu;
-                    PendingTrack = MusicTrackKind.None;
-                    return MusicTransitionAction.FadeInActive;
-                }
-
-                PendingTrack = MusicTrackKind.Menu;
-                return MusicTransitionAction.FadeOutToSwitch;
+                return TransitionTo(returnTrack, hasLiveTrack, currentEnvelope);
             }
 
             IsWanted = false;
@@ -141,6 +103,7 @@ namespace SpaceInvaders.Services
         {
             IsWanted = false;
             ResumeMenuAfterShop = false;
+            ResumeBattleAfterShop = false;
             PendingTrack = MusicTrackKind.None;
 
             if (!hasLiveTrack)
@@ -168,6 +131,32 @@ namespace SpaceInvaders.Services
         {
             ActiveTrack = MusicTrackKind.None;
             PendingTrack = MusicTrackKind.None;
+        }
+
+        private MusicTransitionAction TransitionTo(MusicTrackKind target, bool hasLiveTrack, float currentEnvelope)
+        {
+            if (!hasLiveTrack || ActiveTrack == MusicTrackKind.None)
+            {
+                ActiveTrack = target;
+                PendingTrack = MusicTrackKind.None;
+                return MusicTransitionAction.StartActive;
+            }
+
+            if (ActiveTrack == target)
+            {
+                PendingTrack = MusicTrackKind.None;
+                return MusicTransitionAction.FadeInActive;
+            }
+
+            if (currentEnvelope <= 0.001f)
+            {
+                ActiveTrack = target;
+                PendingTrack = MusicTrackKind.None;
+                return MusicTransitionAction.FadeInActive;
+            }
+
+            PendingTrack = target;
+            return MusicTransitionAction.FadeOutToSwitch;
         }
     }
 }

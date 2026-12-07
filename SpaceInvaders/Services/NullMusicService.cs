@@ -9,6 +9,10 @@ namespace SpaceInvaders.Services
         {
         }
 
+        public void PlayBattleLoop()
+        {
+        }
+
         public void PlayShopLoop()
         {
         }
