@@ -887,7 +887,7 @@ namespace SpaceInvaders.Droid.Services
                 return;
             }
 
-            // Магазин звучит на 20 % громче меню, боевая тема — на 50 % громче меню
+            // Магазин звучит на 20 % громче меню, боевая тема — на 35 % громче меню (×1.35)
             float gain;
             switch (_bufferTrack)
             {
