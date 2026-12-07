@@ -101,5 +101,31 @@ namespace SpaceInvaders.Services
                 }
             }
         }
+
+        // Усиливает PCM-буфер в реальном времени при положительном усилении в дБ выше потолка AudioTrack
+        public static void ScalePcmInPlace(short[] buffer, float gain)
+        {
+            if (buffer == null || buffer.Length == 0 || gain <= 1.0001f)
+            {
+                return;
+            }
+
+            for (int i = 0; i < buffer.Length; i++)
+            {
+                int scaled = (int)Math.Round(buffer[i] * (double)gain);
+                if (scaled > short.MaxValue)
+                {
+                    buffer[i] = short.MaxValue;
+                }
+                else if (scaled < short.MinValue)
+                {
+                    buffer[i] = short.MinValue;
+                }
+                else
+                {
+                    buffer[i] = (short)scaled;
+                }
+            }
+        }
     }
 }

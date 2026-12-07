@@ -146,8 +146,9 @@ namespace SpaceInvaders.Tests
             var shopVm = new ShopViewModel(shopService, null);
             var debugVm = new DebugMenuViewModel(null, shopPreview: shopService);
 
-            Assert.AreEqual(7, debugVm.DebugTabs.Count);
+            Assert.AreEqual(8, debugVm.DebugTabs.Count);
             Assert.AreEqual("shop", debugVm.DebugTabs[2].Key);
+            Assert.AreEqual("sounds", debugVm.DebugTabs[3].Key);
             Assert.AreEqual(shopService.Offers.Count, shopVm.Offers.Count);
             Assert.AreEqual(-1, shopService.SelectedSlotIndex);
             Assert.IsFalse(shopVm.HasSelectedItem);

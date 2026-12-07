@@ -1727,4 +1727,103 @@
   <data name="Results_TokensLabel" xml:space="preserve">
     <value>Жетоны за забег</value>
   </data>
+  <data name="Debug_TabSounds" xml:space="preserve">
+    <value>Звуки</value>
+  </data>
+  <data name="Debug_SoundsSection" xml:space="preserve">
+    <value>КАЛИБРОВКА ЗВУКА (ДБ)</value>
+  </data>
+  <data name="Debug_SoundsIntro" xml:space="preserve">
+    <value>0.0 дБ — текущий стандарт. Отрегулируй каждый звук на слух (от −24 до +12 дБ), проверь кнопкой ▶ и передай готовые значения в дБ, чтобы закрепить их по умолчанию.</value>
+  </data>
+  <data name="Debug_SoundsResetAll" xml:space="preserve">
+    <value>Сбросить все звуки (0.0 дБ)</value>
+  </data>
+  <data name="Debug_SoundsResetDone" xml:space="preserve">
+    <value>Все звуки сброшены к стандарту (0.0 дБ).</value>
+  </data>
+  <data name="Debug_SoundsMutedPreviewHint" xml:space="preserve">
+    <value>Звук выключен тумблером справа — включите его для прослушивания.</value>
+  </data>
+  <data name="Debug_SoundsMusicSection" xml:space="preserve">
+    <value>ФОНОВАЯ МУЗЫКА (3)</value>
+  </data>
+  <data name="Debug_SoundsEffectsSection" xml:space="preserve">
+    <value>ЗВУКИ КНОПОК И МАГАЗИНА (6)</value>
+  </data>
+  <data name="Debug_SoundsGlobalSection" xml:space="preserve">
+    <value>ОБЩАЯ ГРОМКОСТЬ МУЗЫКИ</value>
+  </data>
+  <data name="Debug_SoundsDbUnit" xml:space="preserve">
+    <value>дБ</value>
+  </data>
+  <data name="Debug_SoundsDefaultStatus" xml:space="preserve">
+    <value>По умолчанию (как сейчас)</value>
+  </data>
+  <data name="Debug_SoundsMutedStatus" xml:space="preserve">
+    <value>Звук отключён</value>
+  </data>
+  <data name="Debug_SoundsMultiplierFormat" xml:space="preserve">
+    <value>Множитель: ×{0:0.00}</value>
+  </data>
+  <data name="Debug_SoundsCeilingWarning" xml:space="preserve">
+    <value>Потолок плеера (+4.4 дБ): выше усилим при зашивке в код</value>
+  </data>
+  <data name="Debug_SoundsPromptHint" xml:space="preserve">
+    <value>Введите значение в дБ (от -24.0 до +12.0)</value>
+  </data>
+  <data name="Debug_Sound_MusicMenu_Title" xml:space="preserve">
+    <value>Музыка главного меню</value>
+  </data>
+  <data name="Debug_Sound_MusicMenu_Desc" xml:space="preserve">
+    <value>Звучит в главном меню, настройках, таблице рекордов и других экранах меню.</value>
+  </data>
+  <data name="Debug_Sound_MusicShop_Title" xml:space="preserve">
+    <value>Музыка космического магазина</value>
+  </data>
+  <data name="Debug_Sound_MusicShop_Desc" xml:space="preserve">
+    <value>Включается в магазине на станции передышки (сейчас +20% к музыке меню).</value>
+  </data>
+  <data name="Debug_Sound_MusicBattle_Title" xml:space="preserve">
+    <value>Боевая музыка</value>
+  </data>
+  <data name="Debug_Sound_MusicBattle_Desc" xml:space="preserve">
+    <value>Звучит во время боя и обучения (сейчас +42% к музыке меню).</value>
+  </data>
+  <data name="Debug_Sound_UiTap_Title" xml:space="preserve">
+    <value>Обычное нажатие кнопки</value>
+  </data>
+  <data name="Debug_Sound_UiTap_Desc" xml:space="preserve">
+    <value>Кнопки меню, паузы, стрелка «Назад» и выбор товара в магазине.</value>
+  </data>
+  <data name="Debug_Sound_UiSelect_Title" xml:space="preserve">
+    <value>Вкладки и подбор жетона</value>
+  </data>
+  <data name="Debug_Sound_UiSelect_Desc" xml:space="preserve">
+    <value>Переключение вкладок и тумблеров, а также подбор золотого жетона в бою.</value>
+  </data>
+  <data name="Debug_Sound_UiBlocked_Title" xml:space="preserve">
+    <value>Заблокированная кнопка</value>
+  </data>
+  <data name="Debug_Sound_UiBlocked_Desc" xml:space="preserve">
+    <value>Нажатие по недоступной кнопке или уже проданному слоту магазина.</value>
+  </data>
+  <data name="Debug_Sound_ShopOpen_Title" xml:space="preserve">
+    <value>Открытие магазина</value>
+  </data>
+  <data name="Debug_Sound_ShopOpen_Desc" xml:space="preserve">
+    <value>Короткий отклик при входе в магазин с экрана паузы.</value>
+  </data>
+  <data name="Debug_Sound_ShopBuy_Title" xml:space="preserve">
+    <value>Успешная покупка</value>
+  </data>
+  <data name="Debug_Sound_ShopBuy_Desc" xml:space="preserve">
+    <value>Двухнотный звон при покупке улучшения или ремонта в магазине.</value>
+  </data>
+  <data name="Debug_Sound_ShopDenied_Title" xml:space="preserve">
+    <value>Отказ покупки</value>
+  </data>
+  <data name="Debug_Sound_ShopDenied_Desc" xml:space="preserve">
+    <value>Приглушённый сигнал, если не хватает жетонов или корпус уже целый.</value>
+  </data>
 </root>

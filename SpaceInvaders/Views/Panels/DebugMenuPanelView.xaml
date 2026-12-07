@@ -106,6 +106,127 @@
                 </Grid>
             </Grid>
         </DataTemplate>
+
+        <!-- Карточка калибровки звука: прослушивание, тумблер, ползунок дБ, «−/+» и ручной ввод -->
+        <DataTemplate x:Key="DebugSoundRowTemplate">
+            <Frame Style="{StaticResource CardFrameStyle}"
+                   Padding="14,12"
+                   Margin="0,0,0,10"
+                   Opacity="{Binding CardOpacity}">
+                <StackLayout Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                        <StackLayout Grid.Column="0" Spacing="2">
+                            <Label Text="{Binding TitleText}"
+                                   FontSize="14"
+                                   FontAttributes="Bold"
+                                   LineBreakMode="WordWrap"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}" />
+                            <Label Text="{Binding DescriptionText}"
+                                   FontSize="11.5"
+                                   LineBreakMode="WordWrap"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+                        </StackLayout>
+
+                        <Frame Grid.Column="1"
+                               WidthRequest="42"
+                               HeightRequest="36"
+                               Padding="0"
+                               CornerRadius="9"
+                               HasShadow="False"
+                               VerticalOptions="Center"
+                               BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                               BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                               controls:TapAnimation.Command="{Binding PreviewCommand}"
+                               controls:TapAnimation.SuppressSound="True">
+                            <Label Text="{Binding PreviewButtonText}"
+                                   FontSize="15"
+                                   FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
+                                   VerticalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                   InputTransparent="True" />
+                        </Frame>
+
+                        <Switch Grid.Column="2"
+                                IsToggled="{Binding IsSoundEnabled, Mode=TwoWay}"
+                                VerticalOptions="Center" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <Label Grid.Column="0"
+                               Text="{Binding EffectiveInfoText}"
+                               FontSize="12"
+                               VerticalOptions="Center"
+                               LineBreakMode="WordWrap"
+                               TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+
+                        <Frame Grid.Column="1"
+                               Padding="10,4"
+                               CornerRadius="8"
+                               HasShadow="False"
+                               BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                               BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                               controls:TapAnimation.Command="{Binding EditCommand}"
+                               controls:TapAnimation.SuppressSound="True">
+                            <Label Text="{Binding DbValueText}"
+                                   FontSize="13.5"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                   InputTransparent="True" />
+                        </Frame>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                        <Frame Grid.Column="0"
+                               WidthRequest="40"
+                               HeightRequest="36"
+                               Padding="0"
+                               CornerRadius="9"
+                               HasShadow="False"
+                               BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                               BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                               controls:TapAnimation.Command="{Binding DecreaseCommand}"
+                               controls:TapAnimation.SuppressSound="True">
+                            <Label Text="−" FontSize="18" FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   InputTransparent="True" />
+                        </Frame>
+
+                        <Slider Grid.Column="1"
+                                Minimum="0"
+                                Maximum="1000"
+                                Value="{Binding SliderValue, Mode=TwoWay}"
+                                MinimumTrackColor="#7DD3FC"
+                                MaximumTrackColor="#334155"
+                                ThumbColor="#7DD3FC"
+                                VerticalOptions="Center" />
+
+                        <Frame Grid.Column="2"
+                               WidthRequest="40"
+                               HeightRequest="36"
+                               Padding="0"
+                               CornerRadius="9"
+                               HasShadow="False"
+                               BackgroundColor="{AppThemeBinding Light={StaticResource LightPillFill}, Dark={StaticResource DarkPillFill}}"
+                               BorderColor="{AppThemeBinding Light={StaticResource LightBorderColor}, Dark={StaticResource DarkBorderColor}}"
+                               controls:TapAnimation.Command="{Binding IncreaseCommand}"
+                               controls:TapAnimation.SuppressSound="True">
+                            <Label Text="+" FontSize="18" FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   InputTransparent="True" />
+                        </Frame>
+                    </Grid>
+
+                    <Label IsVisible="{Binding IsWarningVisible}"
+                           Text="{Binding CeilingWarningText}"
+                           FontSize="11.5"
+                           LineBreakMode="WordWrap"
+                           TextColor="#F59E0B" />
+                </StackLayout>
+            </Frame>
+        </DataTemplate>
     </ContentView.Resources>
 
     <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="0,16">
@@ -380,6 +501,101 @@
                                    FontSize="12"
                                    TextColor="#7DD3FC"
                                    LineBreakMode="WordWrap" />
+                        </StackLayout>
+                    </Frame>
+                </StackLayout>
+            </ScrollView>
+
+            <!-- Вкладка «Звуки»: калибровка громкости каждого трека и звука в дБ -->
+            <ScrollView x:Name="TabSoundsScroll" IsVisible="False" VerticalScrollBarVisibility="Never" Padding="0,2,0,8">
+                <StackLayout Spacing="6">
+                    <Label Text="{Binding [Debug_SoundsSection], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,2,0,4" />
+
+                    <Frame Style="{StaticResource CardFrameStyle}" Padding="14,12" Margin="0,0,0,6">
+                        <StackLayout Spacing="10">
+                            <Label Text="{Binding [Debug_SoundsIntro], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   FontSize="12.5"
+                                   LineBreakMode="WordWrap"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}" />
+
+                            <controls:GlassButton Text="{Binding [Debug_SoundsResetAll], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                                  Command="{Binding ResetAllSoundsCommand}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassFill}, Dark={StaticResource DarkSecondaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassBorder}, Dark={StaticResource DarkSecondaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightCardSecondaryGlassText}, Dark={StaticResource DarkSecondaryGlassText}}"
+                                                  MinimumHeightRequest="44"
+                                                  MinHeight="44"
+                                                  FontSize="13.5"
+                                                  CharacterSpacing="0.6" />
+
+                            <Label IsVisible="{Binding HasSoundsStatusMessage}"
+                                   Text="{Binding SoundsStatusMessage}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   LineBreakMode="WordWrap"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}" />
+                        </StackLayout>
+                    </Frame>
+
+                    <Label Text="{Binding [Debug_SoundsMusicSection], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,4,0,2" />
+
+                    <StackLayout BindableLayout.ItemsSource="{Binding MusicSoundRows}"
+                                 BindableLayout.ItemTemplate="{StaticResource DebugSoundRowTemplate}"
+                                 Spacing="0" />
+
+                    <Label Text="{Binding [Debug_SoundsEffectsSection], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,6,0,2" />
+
+                    <StackLayout BindableLayout.ItemsSource="{Binding EffectSoundRows}"
+                                 BindableLayout.ItemTemplate="{StaticResource DebugSoundRowTemplate}"
+                                 Spacing="0" />
+
+                    <Label Text="{Binding [Debug_SoundsGlobalSection], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                           Style="{StaticResource SectionHeaderLabelStyle}"
+                           Margin="4,6,0,2" />
+
+                    <Frame Style="{StaticResource CardFrameStyle}" Padding="16,14">
+                        <StackLayout Spacing="10">
+                            <Label Text="{Binding [Debug_MusicVolumeTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                   FontSize="15.5"
+                                   FontAttributes="Bold" />
+
+                            <Label Text="{Binding MusicVolumeInfo}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                   FontSize="12" />
+
+                            <Frame Style="{StaticResource EntryBoxFrameStyle}">
+                                <Entry Text="{Binding MusicVolumeDraft}"
+                                       Placeholder="{Binding [Debug_MusicVolumePlaceholder], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                       PlaceholderColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
+                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
+                                       Keyboard="Numeric"
+                                       MaxLength="3"
+                                       FontSize="15"
+                                       ReturnType="Done" />
+                            </Frame>
+
+                            <Label IsVisible="{Binding HasMusicVolumeStatus}"
+                                   Text="{Binding MusicVolumeStatus}"
+                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
+                                   FontSize="12.5"
+                                   FontAttributes="Bold" />
+
+                            <controls:GlassButton Text="{Binding [Debug_MusicVolumeApply], Source={x:Static loc:LocalizationResourceManager.Instance}}"
+                                                  Command="{Binding ApplyMusicVolumeCommand}"
+                                                  FillColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
+                                                  BorderColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
+                                                  TextColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
+                                                  MinimumHeightRequest="48"
+                                                  MinHeight="48"
+                                                  FontSize="14.5"
+                                                  CharacterSpacing="1.0" />
                         </StackLayout>
                     </Frame>
                 </StackLayout>
@@ -875,46 +1091,6 @@
                                                   MinHeight="48"
                                                   FontSize="14"
                                                   CharacterSpacing="0.8" />
-                        </StackLayout>
-                    </Frame>
-
-                    <Frame Style="{StaticResource CardFrameStyle}" Padding="16,14">
-                        <StackLayout Spacing="10">
-                            <Label Text="{Binding [Debug_MusicVolumeTitle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                   TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
-                                   FontSize="15.5"
-                                   FontAttributes="Bold" />
-
-                            <Label Text="{Binding MusicVolumeInfo}"
-                                   TextColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
-                                   FontSize="12" />
-
-                            <Frame Style="{StaticResource EntryBoxFrameStyle}">
-                                <Entry Text="{Binding MusicVolumeDraft}"
-                                       Placeholder="{Binding [Debug_MusicVolumePlaceholder], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                       PlaceholderColor="{AppThemeBinding Light={StaticResource LightSecondaryTextColor}, Dark={StaticResource DarkSecondaryTextColor}}"
-                                       TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
-                                       Keyboard="Numeric"
-                                       MaxLength="3"
-                                       FontSize="15"
-                                       ReturnType="Done" />
-                            </Frame>
-
-                            <Label IsVisible="{Binding HasMusicVolumeStatus}"
-                                   Text="{Binding MusicVolumeStatus}"
-                                   TextColor="{AppThemeBinding Light={StaticResource LightSkyTextColor}, Dark={StaticResource DarkSkyTextColor}}"
-                                   FontSize="12.5"
-                                   FontAttributes="Bold" />
-
-                            <controls:GlassButton Text="{Binding [Debug_MusicVolumeApply], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                                  Command="{Binding ApplyMusicVolumeCommand}"
-                                                  FillColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassFill}, Dark={StaticResource DarkPrimaryGlassFill}}"
-                                                  BorderColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassBorder}, Dark={StaticResource DarkPrimaryGlassBorder}}"
-                                                  TextColor="{AppThemeBinding Light={StaticResource LightCardPrimaryGlassText}, Dark={StaticResource DarkPrimaryGlassText}}"
-                                                  MinimumHeightRequest="48"
-                                                  MinHeight="48"
-                                                  FontSize="14.5"
-                                                  CharacterSpacing="1.0" />
                         </StackLayout>
                     </Frame>
                 </StackLayout>

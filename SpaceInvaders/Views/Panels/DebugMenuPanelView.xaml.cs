@@ -48,6 +48,7 @@ namespace SpaceInvaders.Views.Panels
                 TabShipScroll,
                 TabCheatsScroll,
                 TabShopScroll,
+                TabSoundsScroll,
                 TabTutorialScroll,
                 TabEndlessScroll,
                 TabUpdatesScroll,
@@ -199,6 +200,7 @@ namespace SpaceInvaders.Views.Panels
 
             if (_viewModel != null)
             {
+                _viewModel.RestoreMusicAfterPreview();
                 _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
                 _viewModel.RequestBack -= HandleBack;
                 _viewModel.RequestOpenTutorial -= HandleOpenTutorial;
@@ -213,6 +215,7 @@ namespace SpaceInvaders.Views.Panels
 
         public bool OnBackButtonPressed()
         {
+            _viewModel?.RestoreMusicAfterPreview();
             _onBack?.Invoke();
             return true;
         }

@@ -1,0 +1,366 @@
+using System;
+using Xamarin.Essentials;
+
+namespace SpaceInvaders.Services
+{
+    // Идентификаторы всех звуков и музыкальных треков игры для калибровки в меню разработчика
+    public enum GameSoundId
+    {
+        MusicMenu = 0,
+        MusicShop = 1,
+        MusicBattle = 2,
+        UiTap = 3,
+        UiSelect = 4,
+        UiBlocked = 5,
+        ShopOpen = 6,
+        ShopBuy = 7,
+        ShopDenied = 8
+    }
+
+    // Отклонения громкости (в дБ от текущего стандарта) и индивидуальное отключение каждого звука.
+    // Настройки сохраняются в Preferences, но действуют только при включённом режиме разработчика.
+    public static class DevSoundSettings
+    {
+        public const int SoundCount = 9;
+        public const double MinDb = -24.0;
+        public const double MaxDb = 12.0;
+        public const double DefaultDb = 0.0;
+        public const double StepDb = 0.5;
+
+        // Базовая громкость коротких звуков в SoundPool (0.6 ≈ -4.44 дБ от потолка 1.0)
+        public const float ClickBaseVolume = 0.6f;
+
+        // Порог усиления короткого звука в дБ, при котором SoundPool упирается в потолок 1.0
+        public static readonly double ClickPlayerCeilingDb = 20.0 * Math.Log10(1.0 / ClickBaseVolume);
+
+        private const string KeyPrefix = "debug.sound.";
+
+        private static readonly object SyncRoot = new object();
+        private static readonly double[] CachedDb = new double[SoundCount];
+        private static readonly bool[] CachedEnabled = new bool[SoundCount];
+        private static readonly bool[] LoadedDb = new bool[SoundCount];
+        private static readonly bool[] LoadedEnabled = new bool[SoundCount];
+
+        public static double GetOffsetDb(GameSoundId id)
+        {
+            int idx = (int)id;
+            if (idx < 0 || idx >= SoundCount) return DefaultDb;
+
+            lock (SyncRoot)
+            {
+                if (LoadedDb[idx])
+                {
+                    return CachedDb[idx];
+                }
+            }
+
+            double loaded = DefaultDb;
+            try
+            {
+                loaded = Preferences.Get(DbKey(id), DefaultDb);
+            }
+            catch (Exception)
+            {
+                // В тестовом хосте net8.0 используется кэш в памяти
+            }
+
+            double normalized = NormalizeDb(loaded);
+            lock (SyncRoot)
+            {
+                if (!LoadedDb[idx])
+                {
+                    CachedDb[idx] = normalized;
+                    LoadedDb[idx] = true;
+                }
+                return CachedDb[idx];
+            }
+        }
+
+        public static void SetOffsetDb(GameSoundId id, double offsetDb)
+        {
+            int idx = (int)id;
+            if (idx < 0 || idx >= SoundCount) return;
+
+            double normalized = NormalizeDb(offsetDb);
+            lock (SyncRoot)
+            {
+                CachedDb[idx] = normalized;
+                LoadedDb[idx] = true;
+            }
+
+            try
+            {
+                Preferences.Set(DbKey(id), normalized);
+            }
+            catch (Exception)
+            {
+                // В тестовом хосте net8.0 значение остаётся в памяти процесса
+            }
+        }
+
+        public static bool GetEnabled(GameSoundId id)
+        {
+            int idx = (int)id;
+            if (idx < 0 || idx >= SoundCount) return true;
+
+            lock (SyncRoot)
+            {
+                if (LoadedEnabled[idx])
+                {
+                    return CachedEnabled[idx];
+                }
+            }
+
+            bool loaded = true;
+            try
+            {
+                loaded = Preferences.Get(EnabledKey(id), true);
+            }
+            catch (Exception)
+            {
+                // В тестовом хосте net8.0 используется кэш в памяти
+            }
+
+            lock (SyncRoot)
+            {
+                if (!LoadedEnabled[idx])
+                {
+                    CachedEnabled[idx] = loaded;
+                    LoadedEnabled[idx] = true;
+                }
+                return CachedEnabled[idx];
+            }
+        }
+
+        public static void SetEnabled(GameSoundId id, bool enabled)
+        {
+            int idx = (int)id;
+            if (idx < 0 || idx >= SoundCount) return;
+
+            lock (SyncRoot)
+            {
+                CachedEnabled[idx] = enabled;
+                LoadedEnabled[idx] = true;
+            }
+
+            try
+            {
+                Preferences.Set(EnabledKey(id), enabled);
+            }
+            catch (Exception)
+            {
+                // В тестовом хосте net8.0 значение остаётся в памяти процесса
+            }
+        }
+
+        public static void ResetAll()
+        {
+            for (int i = 0; i < SoundCount; i++)
+            {
+                var id = (GameSoundId)i;
+                SetOffsetDb(id, DefaultDb);
+                SetEnabled(id, true);
+            }
+        }
+
+        // Сброс кэша в памяти (для модульных тестов)
+        public static void ResetCache()
+        {
+            lock (SyncRoot)
+            {
+                for (int i = 0; i < SoundCount; i++)
+                {
+                    CachedDb[i] = DefaultDb;
+                    CachedEnabled[i] = true;
+                    LoadedDb[i] = false;
+                    LoadedEnabled[i] = false;
+                }
+            }
+        }
+
+        public static bool IsMusic(GameSoundId id)
+        {
+            return id == GameSoundId.MusicMenu ||
+                   id == GameSoundId.MusicShop ||
+                   id == GameSoundId.MusicBattle;
+        }
+
+        public static GameSoundId FromClickSoundKind(ClickSoundKind kind)
+        {
+            switch (kind)
+            {
+                case ClickSoundKind.Select: return GameSoundId.UiSelect;
+                case ClickSoundKind.Blocked: return GameSoundId.UiBlocked;
+                case ClickSoundKind.ShopOpen: return GameSoundId.ShopOpen;
+                case ClickSoundKind.ShopBuy: return GameSoundId.ShopBuy;
+                case ClickSoundKind.ShopDenied: return GameSoundId.ShopDenied;
+                default: return GameSoundId.UiTap;
+            }
+        }
+
+        public static ClickSoundKind ToClickSoundKind(GameSoundId id)
+        {
+            switch (id)
+            {
+                case GameSoundId.UiSelect: return ClickSoundKind.Select;
+                case GameSoundId.UiBlocked: return ClickSoundKind.Blocked;
+                case GameSoundId.ShopOpen: return ClickSoundKind.ShopOpen;
+                case GameSoundId.ShopBuy: return ClickSoundKind.ShopBuy;
+                case GameSoundId.ShopDenied: return ClickSoundKind.ShopDenied;
+                default: return ClickSoundKind.Tap;
+            }
+        }
+
+        public static bool TryFromMusicTrackKind(MusicTrackKind track, out GameSoundId id)
+        {
+            switch (track)
+            {
+                case MusicTrackKind.Menu:
+                    id = GameSoundId.MusicMenu;
+                    return true;
+                case MusicTrackKind.Shop:
+                    id = GameSoundId.MusicShop;
+                    return true;
+                case MusicTrackKind.Battle:
+                    id = GameSoundId.MusicBattle;
+                    return true;
+                default:
+                    id = GameSoundId.MusicMenu;
+                    return false;
+            }
+        }
+
+        public static double NormalizeDb(double db)
+        {
+            if (double.IsNaN(db) || double.IsInfinity(db))
+            {
+                return DefaultDb;
+            }
+
+            double clamped = db < MinDb ? MinDb : (db > MaxDb ? MaxDb : db);
+            double rounded = Math.Round(clamped, 1, MidpointRounding.AwayFromZero);
+            return Math.Abs(rounded) < 0.05 ? 0.0 : rounded;
+        }
+
+        public static double SnapToStep(double db)
+        {
+            double normalized = NormalizeDb(db);
+            double snapped = Math.Round(normalized / StepDb, MidpointRounding.AwayFromZero) * StepDb;
+            return NormalizeDb(snapped);
+        }
+
+        public static double DbToLinear(double db)
+        {
+            return Math.Pow(10.0, db / 20.0);
+        }
+
+        // Итоговый линейный множитель громкости для указанного звука с учётом DebugSettings.Enabled
+        public static float GetEffectiveGainMultiplier(GameSoundId id)
+        {
+            if (!DebugSettings.Enabled)
+            {
+                return 1f;
+            }
+
+            if (!GetEnabled(id))
+            {
+                return 0f;
+            }
+
+            return (float)DbToLinear(GetOffsetDb(id));
+        }
+
+        public static bool IsClickSoundMuted(ClickSoundKind kind)
+        {
+            return DebugSettings.Enabled && !GetEnabled(FromClickSoundKind(kind));
+        }
+
+        public static bool IsClickAbovePlayerCeiling(GameSoundId id)
+        {
+            if (IsMusic(id) || !DebugSettings.Enabled || !GetEnabled(id))
+            {
+                return false;
+            }
+
+            return GetOffsetDb(id) > ClickPlayerCeilingDb + 0.05;
+        }
+
+        // Итоговая громкость для SoundPool (0.0..1.0)
+        public static float GetEffectiveClickVolume(ClickSoundKind kind, float packMultiplier = 1f)
+        {
+            float baseVol = ClickBaseVolume * Math.Max(0f, packMultiplier);
+            if (!DebugSettings.Enabled)
+            {
+                return Clamp01(baseVol);
+            }
+
+            GameSoundId id = FromClickSoundKind(kind);
+            if (!GetEnabled(id))
+            {
+                return 0f;
+            }
+
+            float linear = (float)DbToLinear(GetOffsetDb(id));
+            return Clamp01(baseVol * linear);
+        }
+
+        // Итоговый коэффициент громкости музыкального трека (может быть > 1.0 при усилении в дБ в режиме разработчика)
+        public static float GetEffectiveMusicTrackGain(MusicTrackKind track, int volumePercent)
+        {
+            float baseGain = MusicSettings.GainFromPercent(volumePercent);
+            if (track == MusicTrackKind.Shop)
+            {
+                baseGain *= MusicSettings.ShopGainMultiplier;
+            }
+            else if (track == MusicTrackKind.Battle)
+            {
+                baseGain *= MusicSettings.BattleGainMultiplier;
+            }
+
+            if (!DebugSettings.Enabled)
+            {
+                return Clamp01(baseGain);
+            }
+
+            if (!TryFromMusicTrackKind(track, out GameSoundId id))
+            {
+                return Clamp01(baseGain);
+            }
+
+            if (!GetEnabled(id))
+            {
+                return 0f;
+            }
+
+            float total = baseGain * (float)DbToLinear(GetOffsetDb(id));
+            return total < 0f ? 0f : total;
+        }
+
+        private static float Clamp01(float value)
+        {
+            if (value <= 0f) return 0f;
+            if (value >= 1f) return 1f;
+            return value;
+        }
+
+        private static string DbKey(GameSoundId id) => KeyPrefix + KeySuffix(id) + ".db";
+        private static string EnabledKey(GameSoundId id) => KeyPrefix + KeySuffix(id) + ".enabled";
+
+        private static string KeySuffix(GameSoundId id)
+        {
+            switch (id)
+            {
+                case GameSoundId.MusicMenu: return "music_menu";
+                case GameSoundId.MusicShop: return "music_shop";
+                case GameSoundId.MusicBattle: return "music_battle";
+                case GameSoundId.UiTap: return "ui_tap";
+                case GameSoundId.UiSelect: return "ui_select";
+                case GameSoundId.UiBlocked: return "ui_blocked";
+                case GameSoundId.ShopOpen: return "shop_open";
+                case GameSoundId.ShopBuy: return "shop_buy";
+                case GameSoundId.ShopDenied: return "shop_denied";
+                default: return "unknown";
+            }
+        }
+    }
+}

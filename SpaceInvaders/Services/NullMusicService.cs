@@ -45,5 +45,9 @@ namespace SpaceInvaders.Services
         public void ApplyVolume(int percent)
         {
         }
+
+        public void RestorePausedBattle(int framePosition)
+        {
+        }
     }
 }
