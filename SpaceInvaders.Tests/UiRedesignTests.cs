@@ -154,19 +154,24 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void DebugMenuViewModel_ManagesSevenTabsExclusively()
+        public void DebugMenuViewModel_ManagesEightTabsExclusively()
         {
             var vm = new DebugMenuViewModel(new SwitchableLocService(), new FakeThemeService());
-            Assert.AreEqual(7, vm.DebugTabs.Count);
+            Assert.AreEqual(8, vm.DebugTabs.Count);
             Assert.IsTrue(vm.IsShipTabSelected);
             Assert.IsFalse(vm.IsTutorialTabSelected);
             Assert.AreEqual("ship", vm.DebugTabs[0].Key);
             Assert.AreEqual("cheats", vm.DebugTabs[1].Key);
             Assert.AreEqual("shop", vm.DebugTabs[2].Key);
+            Assert.AreEqual("sounds", vm.DebugTabs[3].Key);
 
             vm.SelectedTabKey = "cheats";
             Assert.IsTrue(vm.IsCheatsTabSelected);
             Assert.IsFalse(vm.IsShipTabSelected);
+
+            vm.SelectedTabKey = "sounds";
+            Assert.IsTrue(vm.IsSoundsTabSelected);
+            Assert.IsFalse(vm.IsCheatsTabSelected);
 
             vm.SelectedTabKey = "endless";
             Assert.IsFalse(vm.IsTutorialTabSelected);
@@ -174,6 +179,7 @@ namespace SpaceInvaders.Tests
             Assert.IsFalse(vm.IsUpdatesTabSelected);
             Assert.IsFalse(vm.IsProfileTabSelected);
             Assert.IsFalse(vm.IsShopTabSelected);
+            Assert.IsFalse(vm.IsSoundsTabSelected);
 
             vm.SelectedTabKey = "profile";
             Assert.IsTrue(vm.IsProfileTabSelected);

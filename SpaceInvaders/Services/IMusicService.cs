@@ -37,5 +37,8 @@ namespace SpaceInvaders.Services
 
         // Меняет громкость музыки в процентах (0–100) на лету
         void ApplyVolume(int percent);
+
+        // Возвращает боевую музыку в состояние паузы на сохранённой позиции после прослушивания в меню разработчика
+        void RestorePausedBattle(int framePosition);
     }
 }

@@ -93,5 +93,16 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(1234567, MusicLoopMath.ClampBattlePosition(1234567, frames, loopStart));
             Assert.AreEqual(loopStart + 100, MusicLoopMath.ClampBattlePosition(frames + 100, frames, loopStart));
         }
+
+        [TestMethod]
+        public void ScalePcmInPlace_AmplifiesAndClampsWithoutOverflow()
+        {
+            short[] buffer = { 1000, -1000, 25000, -25000, 0 };
+
+            MusicLoopMath.ScalePcmInPlace(buffer, 2.0f);
+
+            short[] expected = { 2000, -2000, short.MaxValue, short.MinValue, 0 };
+            CollectionAssert.AreEqual(expected, buffer);
+        }
     }
 }

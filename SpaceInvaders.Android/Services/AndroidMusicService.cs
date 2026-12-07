@@ -292,6 +292,35 @@ namespace SpaceInvaders.Droid.Services
             }
         }
 
+        public void RestorePausedBattle(int framePosition)
+        {
+            lock (_gate)
+            {
+                InvalidateFadeLocked(keepPendingSwitch: false);
+
+                int frames = _battleLoopFrames > 0 ? _battleLoopFrames : MusicLoopLayout.BattleTotalFrames;
+                int clamped = MusicLoopMath.ClampBattlePosition(framePosition, frames, MusicLoopLayout.BattleLoopStartFrame);
+                _battlePosition = clamped;
+                _state.RequestBattle(_track != null, 0f);
+
+                if (_track == null)
+                {
+                    _paused = true;
+                    return;
+                }
+
+                if (_bufferTrack != MusicTrackKind.Battle && IsPcmReady(MusicTrackKind.Battle))
+                {
+                    SwitchBufferLocked(MusicTrackKind.Battle);
+                }
+
+                _position = clamped;
+                _envelope = 0f;
+                ApplyVolumeLocked();
+                PauseTrackImmediateLocked();
+            }
+        }
+
         public void Dispose()
         {
             lock (_gate)
@@ -759,6 +788,7 @@ namespace SpaceInvaders.Droid.Services
                     short[] source;
                     int frames;
                     int startPos;
+                    float pcmBoost;
 
                     lock (_gate)
                     {
@@ -771,6 +801,7 @@ namespace SpaceInvaders.Droid.Services
                         chunkTrack = _bufferTrack;
                         GetTrackBuffer(chunkTrack, out source, out frames);
                         startPos = _position;
+                        pcmBoost = ComputeCurrentPcmBoostLocked();
                     }
 
                     if (_paused)
@@ -781,6 +812,10 @@ namespace SpaceInvaders.Droid.Services
 
                     int loopStart = GetLoopStartFrame(chunkTrack);
                     MusicLoopMath.CopyLoopChunk(source, chunk, Channels, frames, startPos, loopStart);
+                    if (pcmBoost > 1.0001f)
+                    {
+                        MusicLoopMath.ScalePcmInPlace(chunk, pcmBoost);
+                    }
                     int written = track.Write(chunk, 0, chunk.Length);
 
                     if (written <= 0)
@@ -933,6 +968,12 @@ namespace SpaceInvaders.Droid.Services
             }
         }
 
+        private float ComputeCurrentPcmBoostLocked()
+        {
+            float totalGain = DevSoundSettings.GetEffectiveMusicTrackGain(_bufferTrack, _volumePercent);
+            return totalGain > 1f ? totalGain : 1f;
+        }
+
         private void ApplyVolumeLocked()
         {
             if (_track == null)
@@ -940,21 +981,8 @@ namespace SpaceInvaders.Droid.Services
                 return;
             }
 
-            // Магазин звучит на 20 % громче меню, боевая тема — на 42 % громче меню (×1.42)
-            float gain;
-            switch (_bufferTrack)
-            {
-                case MusicTrackKind.Shop:
-                    gain = MusicSettings.ShopGainFromPercent(_volumePercent);
-                    break;
-                case MusicTrackKind.Battle:
-                    gain = MusicSettings.BattleGainFromPercent(_volumePercent);
-                    break;
-                default:
-                    gain = MusicSettings.GainFromPercent(_volumePercent);
-                    break;
-            }
-            gain *= _envelope;
+            float totalGain = DevSoundSettings.GetEffectiveMusicTrackGain(_bufferTrack, _volumePercent);
+            float gain = (totalGain > 1f ? 1f : totalGain) * _envelope;
 
             try
             {

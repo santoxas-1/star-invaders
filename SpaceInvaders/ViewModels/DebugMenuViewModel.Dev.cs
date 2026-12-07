@@ -549,6 +549,7 @@ namespace SpaceInvaders.ViewModels
         private void OpenShopPreview()
         {
             if (!DebugSettings.Enabled) return;
+            RestoreMusicAfterPreview();
             ShopStatusMessage = string.Empty;
             RequestOpenShop?.Invoke();
         }

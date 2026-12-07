@@ -103,7 +103,7 @@ namespace SpaceInvaders.Droid.Services
             }
 
             int index = (int)kind;
-            if (index < 0 || index >= BuiltInCount)
+            if (index < 0 || index >= BuiltInCount || DevSoundSettings.IsClickSoundMuted(kind))
             {
                 return;
             }
@@ -191,11 +191,19 @@ namespace SpaceInvaders.Droid.Services
 
         private void PlayNowLocked(int index, bool usePack)
         {
+            ClickSoundKind kind = (ClickSoundKind)index;
+            float packMultiplier = usePack ? PackVolumes[index] : 1f;
+            float volume = DevSoundSettings.GetEffectiveClickVolume(kind, packMultiplier);
+            if (volume <= 0f)
+            {
+                return;
+            }
+
             float jitter = 1f + ((float)_random.NextDouble() * 2f - 1f) * RateJitter;
 
             if (usePack)
             {
-                _pool.Play(_packSoundId, BaseVolume * PackVolumes[index], BaseVolume * PackVolumes[index], 1, 0, PackRates[index] * jitter);
+                _pool.Play(_packSoundId, volume, volume, 1, 0, PackRates[index] * jitter);
                 return;
             }
 
@@ -205,7 +213,7 @@ namespace SpaceInvaders.Droid.Services
                 return;
             }
 
-            _pool.Play(soundId, BaseVolume, BaseVolume, 1, 0, jitter);
+            _pool.Play(soundId, volume, volume, 1, 0, jitter);
         }
 
         private int IndexOfBuiltIn(int sampleId)

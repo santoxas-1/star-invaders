@@ -54,6 +54,7 @@ namespace SpaceInvaders.ViewModels
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsShipTabSelected));
                 OnPropertyChanged(nameof(IsCheatsTabSelected));
+                OnPropertyChanged(nameof(IsSoundsTabSelected));
                 OnPropertyChanged(nameof(IsTutorialTabSelected));
                 OnPropertyChanged(nameof(IsEndlessTabSelected));
                 OnPropertyChanged(nameof(IsUpdatesTabSelected));
@@ -64,6 +65,7 @@ namespace SpaceInvaders.ViewModels
 
         public bool IsShipTabSelected => string.Equals(_selectedTabKey, "ship", StringComparison.Ordinal);
         public bool IsCheatsTabSelected => string.Equals(_selectedTabKey, "cheats", StringComparison.Ordinal);
+        public bool IsSoundsTabSelected => string.Equals(_selectedTabKey, "sounds", StringComparison.Ordinal);
         public bool IsTutorialTabSelected => string.Equals(_selectedTabKey, "tutorial", StringComparison.Ordinal);
         public bool IsEndlessTabSelected => string.Equals(_selectedTabKey, "endless", StringComparison.Ordinal);
         public bool IsUpdatesTabSelected => string.Equals(_selectedTabKey, "updates", StringComparison.Ordinal);
@@ -266,8 +268,16 @@ namespace SpaceInvaders.ViewModels
             }
             _shopPreview.StateChanged += NotifyShopPreviewChanged;
 
-            BackCommand = new Command(() => RequestBack?.Invoke());
-            OpenTutorialCommand = new Command(() => RequestOpenTutorial?.Invoke());
+            BackCommand = new Command(() =>
+            {
+                RestoreMusicAfterPreview();
+                RequestBack?.Invoke();
+            });
+            OpenTutorialCommand = new Command(() =>
+            {
+                RestoreMusicAfterPreview();
+                RequestOpenTutorial?.Invoke();
+            });
             SelectUpdateChannelCommand = new Command<string>(SelectUpdateChannel);
             ApplyCallsignCommand = new Command(async () => await ApplyCallsignAsync());
             ApplyMusicVolumeCommand = new Command(ApplyMusicVolume);
@@ -284,6 +294,7 @@ namespace SpaceInvaders.ViewModels
             RebuildTabs();
             RebuildCategories();
             InitializeDevSettings();
+            InitializeSoundSettings();
         }
 
         public void Unsubscribe()
@@ -315,6 +326,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(IsDebugDisabled));
             NotifyChannelChanged();
             RefreshDevSettings();
+            RefreshSoundRows();
             NotifyShopPreviewChanged();
         }
 
@@ -393,6 +405,7 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(MusicVolumeInfo));
             OnPropertyChanged(nameof(EndlessAiTierInfo));
             RefreshDevLocalization();
+            RebuildSoundRows();
             NotifyShopPreviewChanged();
         }
 
@@ -403,6 +416,7 @@ namespace SpaceInvaders.ViewModels
                 new SegmentedTabItem("ship", Loc("Debug_TabShip", "Корабль")),
                 new SegmentedTabItem("cheats", Loc("Debug_TabCheats", "Читы")),
                 new SegmentedTabItem("shop", Loc("Debug_TabShop", "Магазин")),
+                new SegmentedTabItem("sounds", Loc("Debug_TabSounds", "Звуки")),
                 new SegmentedTabItem("tutorial", Loc("Debug_TabTutorial", "Обучение")),
                 new SegmentedTabItem("endless", Loc("Debug_TabWaves", "Волны")),
                 new SegmentedTabItem("updates", Loc("Debug_TabUpdates", "Обновления")),
@@ -478,6 +492,7 @@ namespace SpaceInvaders.ViewModels
                 return;
             }
 
+            RestoreMusicAfterPreview();
             EndlessStatus = string.Empty;
             RequestLaunchEndlessWave?.Invoke(EndlessWaveNumber, seed, _selectedFormation);
         }
@@ -489,6 +504,7 @@ namespace SpaceInvaders.ViewModels
                 return;
             }
 
+            RestoreMusicAfterPreview();
             EndlessStatus = string.Empty;
             switch (presetKey)
             {
