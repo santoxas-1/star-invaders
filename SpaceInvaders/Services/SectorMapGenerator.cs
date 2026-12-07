@@ -4,10 +4,11 @@ using SpaceInvaders.Models;
 
 namespace SpaceInvaders.Services
 {
-    // Процедурный генератор 20-шаговой Галактической карты с 6 констрейнтами Slay the Spire под портрет 360 px
+    // Процедурный генератор 24-шаговой Галактической карты (4 зоны по 6 слоёв) с непересекающимися ветками под портрет 360 px
     public static class SectorMapGenerator
     {
-        private static readonly float[] ColumnCenters = { 0.16f, 0.386f, 0.614f, 0.84f };
+        private const int LayersPerZone = SectorMapGraph.LayersPerZone;
+        private static readonly float[] ColumnCenters = { 0.14f, 0.38f, 0.62f, 0.86f };
 
         private struct EdgeInterval
         {
@@ -24,36 +25,44 @@ namespace SpaceInvaders.Services
             var graph = new SectorMapGraph(mapSeed, loopIndex, SectorMapGraph.DefaultLayersCount);
             int nextId = 1;
 
-            // 1. Создание узлов по слоям 1..20 (4 колонки, якорные слои 1, 5, 10, 15, 20)
+            // 1. Создание узлов по слоям 1..24 (4 колонки, якорные слои 1, 6, 12, 18, 24)
             var layerColumns = new List<int>[graph.LayersCount + 1];
             for (int layer = 1; layer <= graph.LayersCount; layer++)
             {
                 var cols = PickLayerColumns(layer, rng);
                 layerColumns[layer] = cols;
 
+                bool isSingleCenter = layer == 1 || layer % LayersPerZone == 0;
+                bool isPreBossLayer = layer % LayersPerZone == LayersPerZone - 1;
+                var createdInLayer = new List<SectorNode>(cols.Count);
+
                 for (int i = 0; i < cols.Count; i++)
                 {
                     int col = cols[i];
-                    bool isSingleCenter = layer == 1 || layer % 5 == 0;
+                    float xSpread = isPreBossLayer ? 0.055f : 0.085f;
+                    float ySpread = isPreBossLayer ? 0.18f : 0.42f;
                     float normX = isSingleCenter
                         ? 0.50f
-                        : ColumnCenters[col] + (float)((rng.NextDouble() - 0.5) * 0.055);
+                        : Clamp(ColumnCenters[col] + (float)((rng.NextDouble() - 0.5) * xSpread), 0.09f, 0.91f);
                     float jitterY = isSingleCenter
                         ? 0f
-                        : (float)((rng.NextDouble() - 0.5) * 0.24);
+                        : (float)((rng.NextDouble() - 0.5) * ySpread);
 
                     var node = new SectorNode
                     {
                         Id = nextId++,
                         Layer = layer,
                         Column = col,
-                        Type = layer % 5 == 0 ? SectorType.Boss : SectorType.Patrol,
+                        Type = layer % LayersPerZone == 0 ? SectorType.Boss : SectorType.Patrol,
                         Modifier = SectorEnvironmentModifier.None,
                         NormalizedX = normX,
                         JitterY = jitterY
                     };
+                    createdInLayer.Add(node);
                     graph.AddNode(node);
                 }
+
+                EnforceHorizontalSeparation(createdInLayer);
             }
 
             // 2. Построение непересекающихся рёбер от слоя L к L+1 без висячих узлов
@@ -61,7 +70,11 @@ namespace SpaceInvaders.Services
             {
                 var parents = graph.GetNodesInLayer(layer);
                 var children = graph.GetNodesInLayer(layer + 1);
-                ConnectLayersNonCrossing(parents, children, isTargetPreBossShopLayer: (layer + 1) % 5 == 4, rng);
+                ConnectLayersNonCrossing(
+                    parents,
+                    children,
+                    isTargetPreBossShopLayer: (layer + 1) % LayersPerZone == LayersPerZone - 1,
+                    rng);
             }
 
             // 3. Назначение типов комнат (гарантированный Магазин перед боссом, случайные Магазины/Конвои/Сигналы в зоне, запрет Elite->Elite и Shop->Shop)
@@ -75,25 +88,31 @@ namespace SpaceInvaders.Services
 
         private static List<int> PickLayerColumns(int layer, DeterministicRng rng)
         {
-            if (layer == 1 || layer % 5 == 0)
+            if (layer == 1 || layer % LayersPerZone == 0)
             {
                 return new List<int> { 1 };
             }
 
-            // Предбоссовый слой (4, 9, 14, 19): 3 колонки дают 2 Магазина по краям + 1 опциональный боевой узел по центру
-            if (layer % 5 == 4)
+            // Предбоссовый слой (5, 11, 17, 23): 3 колонки дают 2 Магазина по краям + 1 опциональный боевой узел по центру
+            if (layer % LayersPerZone == LayersPerZone - 1)
             {
                 return PickDistinctSortedColumns(3, rng);
             }
 
-            // Слой 2: всегда 2–3 ветки от стартового узла
-            int count = rng.NextDouble() < 0.52 ? 3 : 2;
+            // Обычные слои: живое чередование 2, 3 и широких 4-узловых слоёв
+            double roll = rng.NextDouble();
+            int count = roll < 0.25 ? 4 : (roll < 0.72 ? 3 : 2);
             return PickDistinctSortedColumns(count, rng);
         }
 
         private static List<int> PickDistinctSortedColumns(int count, DeterministicRng rng)
         {
-            if (count >= 3)
+            if (count >= 4)
+            {
+                return new List<int> { 0, 1, 2, 3 };
+            }
+
+            if (count == 3)
             {
                 int skip = rng.Next(4);
                 var result = new List<int>(3);
@@ -115,6 +134,42 @@ namespace SpaceInvaders.Services
             };
             int pick = rng.Next(pairs.Length);
             return new List<int>(pairs[pick]);
+        }
+
+        private static void EnforceHorizontalSeparation(List<SectorNode> layerNodes)
+        {
+            if (layerNodes == null || layerNodes.Count < 2) return;
+
+            const float minX = 0.09f;
+            const float maxX = 0.91f;
+            const float minGap = 0.145f;
+
+            for (int i = 1; i < layerNodes.Count; i++)
+            {
+                if (layerNodes[i].NormalizedX - layerNodes[i - 1].NormalizedX < minGap)
+                {
+                    layerNodes[i].NormalizedX = layerNodes[i - 1].NormalizedX + minGap;
+                }
+            }
+
+            if (layerNodes[layerNodes.Count - 1].NormalizedX > maxX)
+            {
+                layerNodes[layerNodes.Count - 1].NormalizedX = maxX;
+                for (int i = layerNodes.Count - 2; i >= 0; i--)
+                {
+                    if (layerNodes[i + 1].NormalizedX - layerNodes[i].NormalizedX < minGap)
+                    {
+                        layerNodes[i].NormalizedX = Math.Max(minX, layerNodes[i + 1].NormalizedX - minGap);
+                    }
+                }
+            }
+        }
+
+        private static float Clamp(float value, float min, float max)
+        {
+            if (value < min) return min;
+            if (value > max) return max;
+            return value;
         }
 
         private static void ConnectLayersNonCrossing(
@@ -171,9 +226,10 @@ namespace SpaceInvaders.Services
                     options = shopSafe;
                 }
             }
-            // Отдаём предпочтение вариантам с настоящим ветвлением (>= 2 выходов у большинства родителей)
+            // Допускаем асимметричные ветвления (часть родителей ветвится, часть идёт прямо),
+            // вместо принудительного превращения каждого слоя в одинаковую сетку.
             var branched = new List<EdgeInterval[]>();
-            int maxBranchedCount = 0;
+            var asymmetric = new List<EdgeInterval[]>();
             for (int i = 0; i < options.Count; i++)
             {
                 int bCount = 0;
@@ -181,23 +237,31 @@ namespace SpaceInvaders.Services
                 {
                     if (options[i][p].MaxChild > options[i][p].MinChild) bCount++;
                 }
-                if (bCount > maxBranchedCount) maxBranchedCount = bCount;
-            }
 
-            for (int i = 0; i < options.Count; i++)
-            {
-                int bCount = 0;
-                for (int p = 0; p < m; p++)
-                {
-                    if (options[i][p].MaxChild > options[i][p].MinChild) bCount++;
-                }
-                if (bCount >= Math.Max(1, maxBranchedCount - 1))
+                if (bCount >= 1)
                 {
                     branched.Add(options[i]);
+                    if (bCount < m)
+                    {
+                        asymmetric.Add(options[i]);
+                    }
                 }
             }
 
-            var pool = branched.Count > 0 ? branched : options;
+            List<EdgeInterval[]> pool;
+            if (asymmetric.Count > 0 && rng.NextDouble() < 0.60)
+            {
+                pool = asymmetric;
+            }
+            else if (branched.Count > 0)
+            {
+                pool = branched;
+            }
+            else
+            {
+                pool = options;
+            }
+
             var chosen = pool[rng.Next(pool.Count)];
 
             for (int i = 0; i < m; i++)
@@ -261,13 +325,13 @@ namespace SpaceInvaders.Services
                     continue;
                 }
 
-                if (layer % 5 == 0)
+                if (layer % LayersPerZone == 0)
                 {
                     nodes[0].Type = SectorType.Boss;
                     continue;
                 }
 
-                if (layer % 5 == 4)
+                if (layer % LayersPerZone == LayersPerZone - 1)
                 {
                     AssignPreBossShopLayerTypes(graph, layer, rng);
                     continue;
@@ -277,14 +341,15 @@ namespace SpaceInvaders.Services
                 var validAssignments = new List<SectorType[]>();
                 var candidateTypes = new SectorType[nodes.Count];
                 var nodeChoices = new SectorType[nodes.Count][];
+                int layerInZone = layer % LayersPerZone;
                 for (int idx = 0; idx < nodes.Count; idx++)
                 {
                     bool parentIsElite = HasIncomingType(graph, nodes[idx], SectorType.Elite);
                     bool parentIsShop = HasIncomingType(graph, nodes[idx], SectorType.Shop);
                     bool parentIsSignal = HasIncomingType(graph, nodes[idx], SectorType.UnknownSignal);
 
-                    bool allowElite = (loopIndex > 0 || layer >= 3) && (layer % 5 != 1) && !parentIsElite;
-                    bool allowMidShop = (layer % 5 == 1 || layer % 5 == 2) && (layer >= 6 || loopIndex > 0) && !parentIsShop;
+                    bool allowElite = (loopIndex > 0 || layer >= 3) && (layerInZone != 1) && !parentIsElite;
+                    bool allowMidShop = (layerInZone >= 1 && layerInZone <= 3) && (layer >= 4 || loopIndex > 0) && !parentIsShop;
                     bool allowSignal = !parentIsSignal;
 
                     var list = new List<SectorType>(6)

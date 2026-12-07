@@ -296,6 +296,7 @@ namespace SpaceInvaders.ViewModels
                     OnPropertyChanged(nameof(IsAnyExpeditionModalOpen));
                     OnPropertyChanged(nameof(ShowMapFirstTimeHint));
                     OnPropertyChanged(nameof(ShowReturnToShipButton));
+                    OnPropertyChanged(nameof(ShowDevHudBadge));
                 }
             }
         }
@@ -312,7 +313,6 @@ namespace SpaceInvaders.ViewModels
         public bool ShowReturnToShipButton =>
             IsMapScreenVisible && !_isPaused && !_isMapLegendVisible && !_isBuffListVisible &&
             MapController.IsShipOffComfortZone(Director.Expedition.Map, Director.Expedition.CurrentNodeId, (float)GameConfig.VirtualHeight);
-        public Thickness ReturnToShipMargin => HasSelectedSectorNode ? new Thickness(0, 0, 14, 240) : new Thickness(0, 0, 14, 22);
 
         public string MapHullPercentText => string.Format(
             Loc("Map_HullShortFormat", "К {0}%"),
@@ -328,16 +328,16 @@ namespace SpaceInvaders.ViewModels
                 int bossLayer = SectorMapController.GetZoneBossLayer(layer);
                 int stepsToBoss = Math.Max(0, bossLayer - layer);
                 string dist = string.Format(
-                    Loc("Map_DistanceFormat", "ДИСТ. {0}/{1}"),
+                    Loc("Map_ShortDistanceFormat", "{0}/{1}"),
                     layer,
                     SectorMapGraph.DefaultLayersCount);
                 return stepsToBoss > 0
-                    ? $"{dist} • {string.Format(Loc("Map_StepsToBossFormat", "ДО БОССА: {0}"), stepsToBoss)}"
+                    ? $"{dist} • {string.Format(Loc("Map_ShortStepsToBossFormat", "Б:{0}"), stepsToBoss)}"
                     : $"{dist} • {Loc("Map_AtBossLabel", "БОСС")}";
             }
         }
         public string MapLoopText => string.Format(
-            Loc("Map_LoopFormat", "КРУГ {0}"),
+            Loc("Map_ShortLoopFormat", "К{0}"),
             Director.Expedition.LoopIndex + 1);
         public bool ShowMapLoopBadge => Director.Expedition.LoopIndex > 0;
         public string MapBuffsButtonText => string.Format(
@@ -1082,7 +1082,6 @@ namespace SpaceInvaders.ViewModels
             OnPropertyChanged(nameof(CannotJumpSelectedSector));
             OnPropertyChanged(nameof(SelectedSectorScoutStatusText));
             OnPropertyChanged(nameof(ShowMapFirstTimeHint));
-            OnPropertyChanged(nameof(ReturnToShipMargin));
         }
 
         private void NotifyExpeditionProperties()
@@ -1093,7 +1092,9 @@ namespace SpaceInvaders.ViewModels
             {
                 _lastIsMapScreenVisible = mapVisible;
                 OnPropertyChanged(nameof(IsMapScreenVisible));
+                OnPropertyChanged(nameof(ShowDevHudBadge));
             }
+            OnPropertyChanged(nameof(ShowDevHudBadge));
             OnPropertyChanged(nameof(IsMapInteractive));
             OnPropertyChanged(nameof(IsBuffChoiceVisible));
             OnPropertyChanged(nameof(IsUnknownSignalVisible));
@@ -2136,17 +2137,19 @@ namespace SpaceInvaders.ViewModels
 
         private string GetBossNodeTitle(int layer)
         {
-            if (layer <= 5) return Loc("Boss_NodeTitle_5", "Сектор-Босс • Страж рубежа");
-            if (layer <= 10) return Loc("Boss_NodeTitle_10", "Сектор-Босс • Разрушитель пояса");
-            if (layer <= 15) return Loc("Boss_NodeTitle_15", "Сектор-Босс • Штормовой флагман");
+            int layersPerZone = SectorMapGraph.LayersPerZone;
+            if (layer <= layersPerZone) return Loc("Boss_NodeTitle_5", "Сектор-Босс • Страж рубежа");
+            if (layer <= layersPerZone * 2) return Loc("Boss_NodeTitle_10", "Сектор-Босс • Разрушитель пояса");
+            if (layer <= layersPerZone * 3) return Loc("Boss_NodeTitle_15", "Сектор-Босс • Штормовой флагман");
             return Loc("Boss_NodeTitle_20", "Сектор-Босс • Владыка Роя");
         }
 
         private string GetBossNodeDescription(int layer)
         {
-            if (layer <= 5) return Loc("Boss_NodeDesc_5", "1 разминочная волна, затем 2-фазный Перехватчик Роя: прицельные залпы и быстрая перегрузка.");
-            if (layer <= 10) return Loc("Boss_NodeDesc_10", "Усиленный флагман Пояса обломков с плотными веерными атаками и высокой прочностью.");
-            if (layer <= 15) return Loc("Boss_NodeDesc_15", "Штормовой перехватчик с ускоренными фазами огня и серией бортовых залпов.");
+            int layersPerZone = SectorMapGraph.LayersPerZone;
+            if (layer <= layersPerZone) return Loc("Boss_NodeDesc_5", "1 разминочная волна, затем 2-фазный Перехватчик Роя: прицельные залпы и быстрая перегрузка.");
+            if (layer <= layersPerZone * 2) return Loc("Boss_NodeDesc_10", "Усиленный флагман Пояса обломков с плотными веерными атаками и высокой прочностью.");
+            if (layer <= layersPerZone * 3) return Loc("Boss_NodeDesc_15", "Штормовой перехватчик с ускоренными фазами огня и серией бортовых залпов.");
             return Loc("Boss_NodeDesc_20", "Главный флагман Цитадели Роя. Победа открывает эвакуацию или переход на Новый круг!");
         }
 

@@ -143,17 +143,19 @@ namespace SpaceInvaders.Models
 
         public static SectorZoneTheme GetZoneForLayer(int layer)
         {
-            if (layer <= 5) return SectorZoneTheme.Frontier;
-            if (layer <= 10) return SectorZoneTheme.DebrisBelt;
-            if (layer <= 15) return SectorZoneTheme.IonStorm;
+            if (layer <= SectorMapGraph.LayersPerZone) return SectorZoneTheme.Frontier;
+            if (layer <= SectorMapGraph.LayersPerZone * 2) return SectorZoneTheme.DebrisBelt;
+            if (layer <= SectorMapGraph.LayersPerZone * 3) return SectorZoneTheme.IonStorm;
             return SectorZoneTheme.SwarmCitadel;
         }
     }
 
-    // Граф Галактической карты на один 20-шаговый круг
+    // Граф Галактической карты на один 24-шаговый круг (4 этапа по 6 слоёв)
     public sealed class SectorMapGraph
     {
-        public const int DefaultLayersCount = 20;
+        public const int LayersPerZone = 6;
+        public const int ZonesCount = 4;
+        public const int DefaultLayersCount = LayersPerZone * ZonesCount;
         public const int ColumnsCount = 4;
 
         public ulong MapSeed { get; }

@@ -1143,7 +1143,9 @@ namespace SpaceInvaders.Services
             PendingJumpTargetNodeId = 0;
             HasSeenMapIntroPan = true;
 
-            int clampedBossLayer = Math.Max(5, Math.Min(SectorMapGraph.DefaultLayersCount, ((bossLayer + 2) / 5) * 5));
+            int layersPerZone = SectorMapGraph.LayersPerZone;
+            int snappedBossLayer = ((Math.Max(1, bossLayer) + layersPerZone - 1) / layersPerZone) * layersPerZone;
+            int clampedBossLayer = Math.Max(layersPerZone, Math.Min(SectorMapGraph.DefaultLayersCount, snappedBossLayer));
             var layerNodes = Map.GetNodesInLayer(clampedBossLayer);
             var bossNode = layerNodes.Count > 0 ? layerNodes[0] : Map.GetStartNode();
 

@@ -1,10 +1,15 @@
 using System;
+using System.Security.Cryptography;
+using System.Threading;
 
 namespace SpaceInvaders.Services
 {
     // Детерминированный ГПСЧ на базе SplitMix64 для воспроизводимых волн, сидов и тестов
     public sealed class DeterministicRng
     {
+        private static long _seedCounter;
+        private static readonly RandomNumberGenerator CryptoRng = RandomNumberGenerator.Create();
+
         public ulong Seed { get; private set; }
         public ulong State { get; private set; }
 
@@ -22,9 +27,17 @@ namespace SpaceInvaders.Services
 
         public static ulong CreateDefaultSeed()
         {
+            byte[] buf = new byte[8];
+            lock (CryptoRng)
+            {
+                CryptoRng.GetBytes(buf);
+            }
+            ulong crypto = BitConverter.ToUInt64(buf, 0);
             ulong ticks = (ulong)DateTime.UtcNow.Ticks;
+            ulong seq = (ulong)Interlocked.Increment(ref _seedCounter) * 0x9E3779B97F4A7C15UL;
             ulong env = (ulong)(uint)Environment.TickCount;
-            return ticks ^ (env << 32) ^ 0xA0761D6478BD642FUL;
+            ulong mixed = crypto ^ ticks ^ seq ^ (env << 32) ^ 0xA0761D6478BD642FUL;
+            return mixed != 0 ? mixed : 0x517CC1B727220A95UL;
         }
 
         public void Reset(ulong seed)

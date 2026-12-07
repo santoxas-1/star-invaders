@@ -152,27 +152,28 @@ namespace SpaceInvaders.Rendering.Game
 
             float anchorOffset = vh * SectorMapController.AnchorScreenRatioY - controller.CameraY;
 
-            // Границы 4 зон: стыки строго посередине между 5/6, 10/11 и 15/16 слоями,
+            // Границы 4 зон: стыки строго посередине между 6/7, 12/13 и 18/19 слоями,
             // нижняя граница 1-й зоны уходит ниже экрана, верхняя 4-й — выше экрана (без единого пробела)
-            for (int zoneIndex = 0; zoneIndex < 4; zoneIndex++)
+            int layersPerZone = SectorMapGraph.LayersPerZone;
+            for (int zoneIndex = 0; zoneIndex < SectorMapGraph.ZonesCount; zoneIndex++)
             {
-                int firstLayer = zoneIndex * 5 + 1;
+                int firstLayer = zoneIndex * layersPerZone + 1;
                 if (firstLayer > graph.LayersCount) break;
 
                 float botScreenY = zoneIndex == 0
                     ? vh + 120f
                     : anchorOffset - ((firstLayer - 1) - 0.5f) * SectorMapController.LayerSpacing;
 
-                float topScreenY = zoneIndex == 3
+                float topScreenY = zoneIndex == SectorMapGraph.ZonesCount - 1
                     ? -120f
-                    : anchorOffset - ((zoneIndex * 5 + 5 - 1) + 0.5f) * SectorMapController.LayerSpacing;
+                    : anchorOffset - ((zoneIndex * layersPerZone + layersPerZone - 1) + 0.5f) * SectorMapController.LayerSpacing;
 
                 float drawTop = Math.Max(-120f, topScreenY);
                 float drawBot = Math.Min(vh + 120f, botScreenY);
                 if (drawBot > drawTop)
                 {
                     SKColor bandColor = GetZoneTintColor((SectorZoneTheme)zoneIndex);
-                    float solidTop = zoneIndex < 3 ? Math.Max(drawTop, topScreenY + transitionHalfPx) : drawTop;
+                    float solidTop = zoneIndex < SectorMapGraph.ZonesCount - 1 ? Math.Max(drawTop, topScreenY + transitionHalfPx) : drawTop;
                     float solidBot = zoneIndex > 0 ? Math.Min(drawBot, botScreenY - transitionHalfPx) : drawBot;
                     if (solidBot > solidTop)
                     {
@@ -183,9 +184,9 @@ namespace SpaceInvaders.Rendering.Game
             }
 
             // Плавный градиентный перелив на 3 стыках между зонами + тонкий светящийся рубеж и подписи
-            for (int zoneIndex = 0; zoneIndex < 4; zoneIndex++)
+            for (int zoneIndex = 0; zoneIndex < SectorMapGraph.ZonesCount; zoneIndex++)
             {
-                int firstLayer = zoneIndex * 5 + 1;
+                int firstLayer = zoneIndex * layersPerZone + 1;
                 if (firstLayer > graph.LayersCount) break;
 
                 SectorZoneTheme theme = (SectorZoneTheme)zoneIndex;
@@ -908,9 +909,10 @@ namespace SpaceInvaders.Rendering.Game
 
         private static string GetBossShortName(LocalizationResourceManager loc, int layer)
         {
-            if (layer <= 5) return GetLoc(loc, "Boss_Short_5", "БОСС: СТРАЖ");
-            if (layer <= 10) return GetLoc(loc, "Boss_Short_10", "БОСС: РАЗРУШИТЕЛЬ");
-            if (layer <= 15) return GetLoc(loc, "Boss_Short_15", "БОСС: ШТОРМОВОЙ");
+            int layersPerZone = SectorMapGraph.LayersPerZone;
+            if (layer <= layersPerZone) return GetLoc(loc, "Boss_Short_5", "БОСС: СТРАЖ");
+            if (layer <= layersPerZone * 2) return GetLoc(loc, "Boss_Short_10", "БОСС: РАЗРУШИТЕЛЬ");
+            if (layer <= layersPerZone * 3) return GetLoc(loc, "Boss_Short_15", "БОСС: ШТОРМОВОЙ");
             return GetLoc(loc, "Boss_Short_20", "БОСС: ВЛАДЫКА РОЯ");
         }
 

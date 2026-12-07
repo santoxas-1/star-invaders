@@ -162,13 +162,14 @@ namespace SpaceInvaders.Services
             if (node.Type == SectorType.Boss)
             {
                 // Короткая разминочная волна (0.75x) перед боссом
-                scouts = Math.Min(8, 5 + (node.Layer >= 10 ? 2 : 0) + (loopIndex > 0 ? 1 : 0));
-                divers = node.Layer >= 10 ? 2 : 1;
+                int zone2Start = SectorMapGraph.LayersPerZone * 2;
+                scouts = Math.Min(8, 5 + (node.Layer >= zone2Start ? 2 : 0) + (loopIndex > 0 ? 1 : 0));
+                divers = node.Layer >= zone2Start ? 2 : 1;
             }
             else if (node.Type == SectorType.Convoy)
             {
                 // Конвой: лёгкий эскорт + бронированные грузовые корабли с золотыми жетонами
-                scouts = Math.Min(7, 4 + waveInSector + node.Layer / 5);
+                scouts = Math.Min(7, 4 + waveInSector + node.Layer / SectorMapGraph.LayersPerZone);
                 divers = waveInSector >= 2 ? 2 : 1;
             }
             else if (node.Type == SectorType.UnknownSignal)
@@ -392,10 +393,11 @@ namespace SpaceInvaders.Services
         private static void SpawnSectorBoss(BattleWorld world, int layer, int loopIndex)
         {
             var bossCfg = BalanceService.Current.Config.Enemies.TutorialBoss;
+            int layersPerZone = SectorMapGraph.LayersPerZone;
             double baseBossHp;
-            if (layer <= 5) baseBossHp = 1800.0;
-            else if (layer <= 10) baseBossHp = 2400.0;
-            else if (layer <= 15) baseBossHp = 3100.0;
+            if (layer <= layersPerZone) baseBossHp = 1800.0;
+            else if (layer <= layersPerZone * 2) baseBossHp = 2400.0;
+            else if (layer <= layersPerZone * 3) baseBossHp = 3100.0;
             else baseBossHp = 3900.0;
 
             double hp = Math.Round(baseBossHp * (1.0 + 0.38 * Math.Max(0, loopIndex)));
@@ -454,33 +456,34 @@ namespace SpaceInvaders.Services
 
         private static void SpawnSectorBossPhase2Escort(BattleWorld world, int bossLayer, int loopIndex)
         {
-            if (bossLayer < 10 && loopIndex == 0)
+            int layersPerZone = SectorMapGraph.LayersPerZone;
+            if (bossLayer <= layersPerZone && loopIndex == 0)
             {
-                return; // Дистанция 5 на 1-м круге — чистая дуэль с боссом
+                return; // Босс 1-й зоны на 1-м круге — чистая дуэль с боссом
             }
 
             var enemiesCfg = BalanceService.Current.Config.Enemies;
             var arcade = BalanceService.Current.Config.Waves.Arcade;
             double hpMult = 1.0 + 0.08 * (bossLayer - 1) + 0.35 * Math.Max(0, loopIndex);
-            int aiTier = EnemyAiCoordinator.GetAiTier(Math.Max(5, bossLayer));
+            int aiTier = EnemyAiCoordinator.GetAiTier(Math.Max(layersPerZone, bossLayer));
 
-            if (bossLayer <= 10)
+            if (bossLayer <= layersPerZone * 2)
             {
-                // Дист. 10: звено из 2–3 Камикадзе
+                // Босс 2-й зоны (слой 12): звено из 2–3 Камикадзе
                 int diverCount = loopIndex > 0 ? 3 : 2;
                 SpawnDiversByFormation(world, WaveFormationType.FlankPincer, diverCount, Math.Round(arcade.DiverHp * hpMult, 1), arcade.DiverPoints, enemiesCfg.Diver.Width, enemiesCfg.Diver.Height, aiTier, columnOffset: 50);
                 return;
             }
 
-            if (bossLayer <= 15)
+            if (bossLayer <= layersPerZone * 3)
             {
-                // Дист. 15: 2 Разведчика (один — Командир) + 1 Камикадзе
+                // Босс 3-й зоны (слой 18): 2 Разведчика (один — Командир) + 1 Камикадзе
                 SpawnBossEscortScouts(world, 2, Math.Round(arcade.ScoutBaseHp * hpMult, 1), arcade.ScoutPoints, enemiesCfg.Scout.Width, enemiesCfg.Scout.Height, aiTier);
                 SpawnDiversByFormation(world, WaveFormationType.Line, 1, Math.Round(arcade.DiverHp * hpMult, 1), arcade.DiverPoints, enemiesCfg.Diver.Width, enemiesCfg.Diver.Height, aiTier, columnOffset: 60);
                 return;
             }
 
-            // Дист. 20: 2 Разведчика (Командир) + 2 Камикадзе + 2 дрейфующих астероида
+            // Босс 4-й зоны (слой 24): 2 Разведчика (Командир) + 2 Камикадзе + 2 дрейфующих астероида
             SpawnBossEscortScouts(world, 2, Math.Round(arcade.ScoutBaseHp * hpMult, 1), arcade.ScoutPoints, enemiesCfg.Scout.Width, enemiesCfg.Scout.Height, aiTier);
             SpawnDiversByFormation(world, WaveFormationType.FlankPincer, 2, Math.Round(arcade.DiverHp * hpMult, 1), arcade.DiverPoints, enemiesCfg.Diver.Width, enemiesCfg.Diver.Height, aiTier, columnOffset: 70);
             SpawnAmbientDebris(world, count: 2, hpMult: hpMult);

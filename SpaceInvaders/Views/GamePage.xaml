@@ -72,78 +72,91 @@
                    InputTransparent="True" />
         </Frame>
 
-        <!-- Верхняя полоса статуса на Галактической карте (справа от шестерёнки паузы) -->
+        <!-- Верхняя полоса статуса на Галактической карте (справа от шестерёнки паузы, точная высота 44 dp) -->
         <Frame x:Name="MapTopStatusBar"
                IsVisible="{Binding IsMapScreenVisible}"
                Opacity="{Binding TopHudOpacity}"
                BackgroundColor="#D60E1626"
                BorderColor="#557DD3FC"
-               CornerRadius="14"
+               CornerRadius="13"
+               HeightRequest="44"
+               MinimumHeightRequest="44"
                HasShadow="False"
-               Padding="10,7"
+               Padding="9,0"
                Margin="62,12,10,0"
                HorizontalOptions="FillAndExpand"
                VerticalOptions="Start">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
-                <StackLayout Grid.Column="0" Spacing="1" VerticalOptions="Center">
-                    <StackLayout Orientation="Horizontal" Spacing="6">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto"
+                  ColumnSpacing="6"
+                  VerticalOptions="FillAndExpand">
+                <StackLayout Grid.Column="0"
+                             Spacing="0"
+                             VerticalOptions="Center">
+                    <StackLayout Orientation="Horizontal" Spacing="4">
                         <Label Text="{Binding MapDistanceText}"
                                TextColor="#E2E8F0"
-                               FontSize="11.5"
-                               FontAttributes="Bold" />
+                               FontSize="11"
+                               FontAttributes="Bold"
+                               LineBreakMode="NoWrap" />
                         <Label IsVisible="{Binding ShowMapLoopBadge}"
                                Text="{Binding MapLoopText}"
                                TextColor="#F5B700"
-                               FontSize="11"
-                               FontAttributes="Bold" />
+                               FontSize="10.5"
+                               FontAttributes="Bold"
+                               LineBreakMode="NoWrap" />
                     </StackLayout>
-                    <StackLayout Orientation="Horizontal" Spacing="8">
+                    <StackLayout Orientation="Horizontal" Spacing="7">
                         <Label Text="{Binding MapHullPercentText}"
                                TextColor="#3FB950"
-                               FontSize="11"
-                               FontAttributes="Bold" />
+                               FontSize="10.5"
+                               FontAttributes="Bold"
+                               LineBreakMode="NoWrap" />
                         <Label Text="{Binding MapShieldPercentText}"
                                TextColor="#38BDF8"
-                               FontSize="11"
-                               FontAttributes="Bold" />
+                               FontSize="10.5"
+                               FontAttributes="Bold"
+                               LineBreakMode="NoWrap" />
                     </StackLayout>
                 </StackLayout>
 
                 <StackLayout Grid.Column="1"
                              Orientation="Horizontal"
-                             Spacing="8"
+                             Spacing="6"
                              VerticalOptions="Center"
-                             Margin="0,0,2,0">
+                             Margin="0,0,1,0">
                     <Label Text="{Binding ScoreText}"
                            TextColor="{StaticResource GoldColor}"
-                           FontSize="14"
+                           FontSize="13.5"
                            FontAttributes="Bold"
-                           VerticalOptions="Center" />
+                           VerticalOptions="Center"
+                           LineBreakMode="NoWrap" />
                     <Frame IsVisible="{Binding ShowMapTokensBadge}"
-                           Padding="8,3"
-                           CornerRadius="10"
+                           Padding="7,2"
+                           CornerRadius="9"
                            HasShadow="False"
                            BackgroundColor="#2B220B"
                            BorderColor="#66F5B700"
                            VerticalOptions="Center">
-                        <StackLayout Orientation="Horizontal" Spacing="5" VerticalOptions="Center">
+                        <StackLayout Orientation="Horizontal" Spacing="4" VerticalOptions="Center">
                             <controls:ShopIconView Icon="EnergyToken"
                                                    TintColor="#F5B700"
-                                                   WidthRequest="13"
-                                                   HeightRequest="13"
+                                                   WidthRequest="12"
+                                                   HeightRequest="12"
                                                    VerticalOptions="Center" />
                             <Label Text="{Binding TokensText}"
                                    TextColor="#FDE68A"
-                                   FontSize="13"
+                                   FontSize="12.5"
                                    FontAttributes="Bold"
-                                   VerticalOptions="Center" />
+                                   VerticalOptions="Center"
+                                   LineBreakMode="NoWrap" />
                         </StackLayout>
                     </Frame>
                 </StackLayout>
 
                 <Frame Grid.Column="2"
+                       HeightRequest="28"
                        CornerRadius="9"
-                       Padding="8,5"
+                       Padding="8,0"
                        HasShadow="False"
                        BackgroundColor="#247DD3FC"
                        BorderColor="#66BAE6FD"
@@ -154,6 +167,8 @@
                            TextColor="#BAE6FD"
                            FontSize="10.5"
                            FontAttributes="Bold"
+                           VerticalTextAlignment="Center"
+                           LineBreakMode="NoWrap"
                            InputTransparent="True" />
                 </Frame>
 
@@ -199,36 +214,40 @@
                    InputTransparent="True" />
         </Frame>
 
-        <!-- Кнопка возврата камеры к кораблю -->
-        <Frame IsVisible="{Binding ShowReturnToShipButton}"
-               Margin="{Binding ReturnToShipMargin}"
-               CornerRadius="14"
-               Padding="12,8"
-               HasShadow="False"
-               BackgroundColor="#E0121E32"
-               BorderColor="#78BAE6FD"
-               HorizontalOptions="End"
-               VerticalOptions="End"
-               controls:TapAnimation.Command="{Binding ReturnToShipCommand}"
-               controls:TapAnimation.PressedScale="0.93">
-            <Label Text="{Binding MapReturnToShipText}"
-                   TextColor="#BAE6FD"
-                   FontSize="12"
-                   FontAttributes="Bold"
-                   InputTransparent="True" />
-        </Frame>
+        <!-- Нижний блок: кнопка «К кораблю» всегда ровно в 8 dp над карточкой выбранного сектора -->
+        <StackLayout Orientation="Vertical"
+                     Spacing="8"
+                     Margin="12,0,12,14"
+                     HorizontalOptions="FillAndExpand"
+                     VerticalOptions="End"
+                     InputTransparent="True"
+                     CascadeInputTransparent="False">
+            <Frame IsVisible="{Binding ShowReturnToShipButton}"
+                   Margin="0,0,2,0"
+                   CornerRadius="14"
+                   Padding="12,8"
+                   HasShadow="False"
+                   BackgroundColor="#E0121E32"
+                   BorderColor="#78BAE6FD"
+                   HorizontalOptions="End"
+                   controls:TapAnimation.Command="{Binding ReturnToShipCommand}"
+                   controls:TapAnimation.PressedScale="0.93">
+                <Label Text="{Binding MapReturnToShipText}"
+                       TextColor="#BAE6FD"
+                       FontSize="12"
+                       FontAttributes="Bold"
+                       InputTransparent="True" />
+            </Frame>
 
-        <!-- Нижняя выдвижная стеклянная карточка выбранного сектора -->
-        <Frame x:Name="SectorDetailCard"
-               IsVisible="{Binding HasSelectedSectorNode}"
-               BackgroundColor="#EE0D1524"
-               BorderColor="{Binding SelectedSectorAccentHex}"
-               CornerRadius="18"
-               HasShadow="False"
-               Padding="16,14"
-               Margin="12,0,12,14"
-               HorizontalOptions="FillAndExpand"
-               VerticalOptions="End">
+            <!-- Нижняя выдвижная стеклянная карточка выбранного сектора -->
+            <Frame x:Name="SectorDetailCard"
+                   IsVisible="{Binding HasSelectedSectorNode}"
+                   BackgroundColor="#EE0D1524"
+                   BorderColor="{Binding SelectedSectorAccentHex}"
+                   CornerRadius="18"
+                   HasShadow="False"
+                   Padding="16,14"
+                   HorizontalOptions="FillAndExpand">
             <StackLayout Spacing="7">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                     <BoxView Grid.Column="0"
@@ -324,7 +343,8 @@
                        HorizontalTextAlignment="Center"
                        Margin="0,4,0,0" />
             </StackLayout>
-        </Frame>
+            </Frame>
+        </StackLayout>
 
         <!-- Модальный выбор 1 из 3 усилений (Элитка / Босс / Калибровка) -->
         <Grid x:Name="BuffChoiceOverlay"

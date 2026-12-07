@@ -1222,6 +1222,15 @@
   <data name="Map_StepsToBossFormat" xml:space="preserve">
     <value>ДО БОССА: {0}</value>
   </data>
+  <data name="Map_ShortDistanceFormat" xml:space="preserve">
+    <value>{0}/{1}</value>
+  </data>
+  <data name="Map_ShortStepsToBossFormat" xml:space="preserve">
+    <value>Б:{0}</value>
+  </data>
+  <data name="Map_ShortLoopFormat" xml:space="preserve">
+    <value>К{0}</value>
+  </data>
   <data name="Map_AtBossLabel" xml:space="preserve">
     <value>БОСС</value>
   </data>
@@ -1458,19 +1467,19 @@
     <value>КАРТА (СЛОЙ 1)</value>
   </data>
   <data name="Debug_JumpBoss5" xml:space="preserve">
-    <value>БОСС 5</value>
+    <value>БОСС 6</value>
   </data>
   <data name="Debug_JumpBoss10" xml:space="preserve">
-    <value>БОСС 10</value>
+    <value>БОСС 12</value>
   </data>
   <data name="Debug_JumpBoss15" xml:space="preserve">
-    <value>БОСС 15</value>
+    <value>БОСС 18</value>
   </data>
   <data name="Debug_JumpBoss20" xml:space="preserve">
-    <value>БОСС 20</value>
+    <value>БОСС 24</value>
   </data>
   <data name="Debug_OpenLoop2" xml:space="preserve">
-    <value>НОВЫЙ КРУГ (21+)</value>
+    <value>НОВЫЙ КРУГ (25+)</value>
   </data>
   <data name="Debug_ShipSection" xml:space="preserve">
     <value>КОРАБЛЬ</value>
