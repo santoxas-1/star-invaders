@@ -116,7 +116,7 @@ namespace SpaceInvaders.Tests
         public void BattleGainFromPercent_StopsAtVolumeCeiling()
         {
             Assert.AreEqual(0.0, MusicSettings.BattleGainFromPercent(0), 0.0001);
-            Assert.AreEqual(0.675, MusicSettings.BattleGainFromPercent(50), 0.0001);
+            Assert.AreEqual(0.71, MusicSettings.BattleGainFromPercent(50), 0.0001);
             Assert.AreEqual(1.0, MusicSettings.BattleGainFromPercent(100), 0.0001);
             Assert.IsTrue(MusicSettings.BattleGainFromPercent(80) <= 1.0);
         }
