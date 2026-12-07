@@ -98,6 +98,9 @@
     <AndroidResource Include="Resources\raw\ui_shop_buy.wav" />
     <AndroidResource Include="Resources\raw\ui_shop_denied.wav" />
     <AndroidResource Include="Resources\raw\sfx_shot_blaster.wav" />
+    <AndroidResource Include="Resources\raw\sfx_loot_token.wav" />
+    <AndroidResource Include="Resources\raw\sfx_enemy_hit.wav" />
+    <AndroidResource Include="Resources\raw\sfx_explosion_small.wav" />
   </ItemGroup>
   <ItemGroup>
     <AndroidResource Include="Resources\values\styles.xml" />

@@ -110,5 +110,50 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(3, fireCount);
             Assert.AreEqual(3, lastBarrels);
         }
+
+        [TestMethod]
+        public void UpdateCombat_RaisesOnEnemyHitOnlyWhenSurviving_AndOnEnemyKilledWithLargeFlag()
+        {
+            var world = new BattleWorld();
+            var player = new Player(150, 480, 62, 44, 195);
+            int hits = 0;
+            int kills = 0;
+            bool lastLarge = false;
+            world.OnEnemyHit += () => hits++;
+            world.OnEnemyKilled += isLarge =>
+            {
+                kills++;
+                lastLarge = isLarge;
+            };
+
+            var largeAsteroid = new AsteroidEnemy(AsteroidKind.Large, 0, 100, 120, 48, 46, points: 50, maxHp: 30);
+            world.AddEnemy(largeAsteroid);
+
+            // Первый удар не добивает крупный астероид -> срабатывает только OnEnemyHit
+            world.AddBullet(new Bullet(120, 130, 4, 14, -100, isFromPlayer: true, velocityX: 0, damage: 10, kind: BulletKind.PlayerLaser));
+            world.UpdateCombat(0.016, player);
+            Assert.AreEqual(1, hits);
+            Assert.AreEqual(0, kills);
+
+            // Добивающий удар -> OnEnemyHit не дублируется, срабатывает OnEnemyKilled(true)
+            world.AddBullet(new Bullet(120, 130, 4, 14, -100, isFromPlayer: true, velocityX: 0, damage: 25, kind: BulletKind.PlayerLaser));
+            world.UpdateCombat(0.016, player);
+            Assert.AreEqual(1, hits);
+            Assert.AreEqual(1, kills);
+            Assert.IsTrue(lastLarge);
+
+            // Обычный разведчик -> OnEnemyKilled(false)
+            var scout = new ScoutEnemy(0, 0, 200, 120, 36, 34, points: 25, maxHp: 10)
+            {
+                TargetX = 200,
+                ShootTimer = 10
+            };
+            world.AddEnemy(scout);
+            world.AddBullet(new Bullet(215, 130, 4, 14, -100, isFromPlayer: true, velocityX: 0, damage: 15, kind: BulletKind.PlayerLaser));
+            world.UpdateCombat(0.016, player);
+            Assert.AreEqual(1, hits);
+            Assert.AreEqual(2, kills);
+            Assert.IsFalse(lastLarge);
+        }
     }
 }

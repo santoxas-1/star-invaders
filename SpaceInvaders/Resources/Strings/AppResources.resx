@@ -1926,7 +1926,7 @@
     <value>ФОНОВАЯ МУЗЫКА (3)</value>
   </data>
   <data name="Debug_SoundsEffectsSection" xml:space="preserve">
-    <value>ЭФФЕКТЫ И ЗВУКИ КНОПОК (7)</value>
+    <value>ЭФФЕКТЫ И ЗВУКИ КНОПОК (10)</value>
   </data>
   <data name="Debug_SoundsGlobalSection" xml:space="preserve">
     <value>ОБЩАЯ ГРОМКОСТЬ МУЗЫКИ</value>
@@ -1973,6 +1973,24 @@
   <data name="Debug_Sound_PlayerShot_Desc" xml:space="preserve">
     <value>Бластер корабля в бою и обучении (база 50%; для 2–3 стволов — быстрая очередь).</value>
   </data>
+  <data name="Debug_Sound_EnemyHit_Title" xml:space="preserve">
+    <value>Попадание по врагу</value>
+  </data>
+  <data name="Debug_Sound_EnemyHit_Desc" xml:space="preserve">
+    <value>Звучит при попадании по врагу, пережившему удар (база 50%, пауза 50 мс).</value>
+  </data>
+  <data name="Debug_Sound_EnemyExplosion_Title" xml:space="preserve">
+    <value>Взрыв врага</value>
+  </data>
+  <data name="Debug_Sound_EnemyExplosion_Desc" xml:space="preserve">
+    <value>Уничтожение врага; у босса и большого астероида звук чуть ниже (база 50%).</value>
+  </data>
+  <data name="Debug_Sound_LootToken_Title" xml:space="preserve">
+    <value>Подбор жетона</value>
+  </data>
+  <data name="Debug_Sound_LootToken_Desc" xml:space="preserve">
+    <value>Подбор золотого жетона в бою с восходящей лесенкой тона в серии (база 50%).</value>
+  </data>
   <data name="Debug_Sound_UiTap_Title" xml:space="preserve">
     <value>Обычное нажатие кнопки</value>
   </data>
@@ -1980,10 +1998,10 @@
     <value>Кнопки меню, паузы, стрелка «Назад» и выбор товара в магазине.</value>
   </data>
   <data name="Debug_Sound_UiSelect_Title" xml:space="preserve">
-    <value>Вкладки и подбор жетона</value>
+    <value>Вкладки и переключатели</value>
   </data>
   <data name="Debug_Sound_UiSelect_Desc" xml:space="preserve">
-    <value>Переключение вкладок и тумблеров, а также подбор золотого жетона в бою.</value>
+    <value>Переключение вкладок и тумблеров в интерфейсе.</value>
   </data>
   <data name="Debug_Sound_UiBlocked_Title" xml:space="preserve">
     <value>Заблокированная кнопка</value>

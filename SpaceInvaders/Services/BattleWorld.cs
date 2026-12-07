@@ -100,6 +100,8 @@ namespace SpaceInvaders.Services
         public event Action OnPlayerHullDamaged;
         public event Action<int> OnLootCollected;
         public event Action<int> OnPlayerFired;
+        public event Action OnEnemyHit;
+        public event Action<bool> OnEnemyKilled;
 
         public void Clear()
         {
@@ -386,6 +388,7 @@ namespace SpaceInvaders.Services
                             else
                             {
                                 Feel.OnEnemyHit(hitX, hitY, Rng);
+                                OnEnemyHit?.Invoke();
                             }
 
                             if (PlayerHasChainArc && Rng.NextDouble() < 0.25)
@@ -450,6 +453,9 @@ namespace SpaceInvaders.Services
             Explosions.Add(new Explosion(enemy.X - 6, enemy.Y - 6, enemy.Width + 12, enemy.Height + 12, 0.36));
             enemy.OnKilled(this);
             Feel.OnEnemyKilled(enemy, Rng);
+            bool isLargeTarget = enemy.Type == EnemyType.TutorialBoss ||
+                                 (enemy is AsteroidEnemy asteroid && asteroid.Kind == AsteroidKind.Large);
+            OnEnemyKilled?.Invoke(isLargeTarget);
             TrySpawnLootForPlayerKill(enemy);
         }
 
