@@ -104,6 +104,7 @@ namespace SpaceInvaders.ViewModels
         public int PendingBattleMusicFrame => _battleMusicFrame;
         private int _lastOpenedMapNodeId = -1;
         private bool _wasInMapPhase;
+        private bool _lastIsMapScreenVisible;
 
         public bool IsArriving => _flight.IsArriving;
         public bool IsDeparting => _flight.IsDeparting;
@@ -741,6 +742,7 @@ namespace SpaceInvaders.ViewModels
                 Renderer.SetZoneTheme(Director.Expedition.CurrentZone, immediate: true);
             }
             SyncScoreImmediate();
+            _lastIsMapScreenVisible = IsMapScreenVisible;
         }
 
         public void RefreshControlScheme()
@@ -967,7 +969,12 @@ namespace SpaceInvaders.ViewModels
         private void NotifyExpeditionProperties()
         {
             OnPropertyChanged(nameof(IsExpeditionActive));
-            OnPropertyChanged(nameof(IsMapScreenVisible));
+            bool mapVisible = IsMapScreenVisible;
+            if (mapVisible != _lastIsMapScreenVisible)
+            {
+                _lastIsMapScreenVisible = mapVisible;
+                OnPropertyChanged(nameof(IsMapScreenVisible));
+            }
             OnPropertyChanged(nameof(IsMapInteractive));
             OnPropertyChanged(nameof(IsBuffChoiceVisible));
             OnPropertyChanged(nameof(IsRespiteVisible));
