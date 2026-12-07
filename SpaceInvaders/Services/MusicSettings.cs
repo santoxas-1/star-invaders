@@ -96,6 +96,16 @@ namespace SpaceInvaders.Services
             return (float)gain;
         }
 
+        // Магазин звучит громче меню на 20 %: торговая тема должна пробиваться через звуки боя
+        public const float ShopGainMultiplier = 1.2f;
+
+        // Громкость темы магазина: громкость меню по слайдеру ×1,2 с упором в предел AudioTrack
+        public static float ShopGainFromPercent(int volumePercent)
+        {
+            float gain = GainFromPercent(volumePercent) * ShopGainMultiplier;
+            return gain > 1f ? 1f : gain;
+        }
+
         // Прижимает громкость к ближайшей ступеньке ползунка
         public static int SnapToStep(int volumePercent)
         {

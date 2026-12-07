@@ -246,9 +246,9 @@ namespace SpaceInvaders.Rendering.Game
             }
 
             const float x = 60f;
-            const float y = 13f;
-            const float boxH = 26f;
-            float boxW = Math.Max(48f, 24f + _cachedTokensText.Length * 6.8f);
+            const float y = HudCapsuleMetrics.TopOffset;
+            const float boxH = HudCapsuleMetrics.Height;
+            float boxW = Math.Max(HudCapsuleMetrics.MinWidth, HudCapsuleMetrics.BaseWidth + _cachedTokensText.Length * HudCapsuleMetrics.CharWidth);
             float cx = x + boxW * 0.5f;
             float cy = y + boxH * 0.5f;
 
@@ -261,11 +261,11 @@ namespace SpaceInvaders.Rendering.Game
             }
 
             palette.FxPaint.Color = new SKColor(14, 22, 38, 182);
-            canvas.DrawRoundRect(x, y, boxW, boxH, 9f, 9f, palette.FxPaint);
+            canvas.DrawRoundRect(x, y, boxW, boxH, HudCapsuleMetrics.Radius, HudCapsuleMetrics.Radius, palette.FxPaint);
 
             palette.StrokePaint.Color = new SKColor(245, 183, 0, scaled ? (byte)230 : (byte)145);
-            palette.StrokePaint.StrokeWidth = 1.0f;
-            canvas.DrawRoundRect(x, y, boxW, boxH, 9f, 9f, palette.StrokePaint);
+            palette.StrokePaint.StrokeWidth = HudCapsuleMetrics.BorderWidth;
+            canvas.DrawRoundRect(x, y, boxW, boxH, HudCapsuleMetrics.Radius, HudCapsuleMetrics.Radius, palette.StrokePaint);
 
             // Мини-иконка жетона
             float iconCx = x + 11.5f;
@@ -288,7 +288,7 @@ namespace SpaceInvaders.Rendering.Game
             palette.StrokePaint.StrokeWidth = 1.2f;
             canvas.DrawPath(path, palette.StrokePaint);
 
-            palette.TextPaint.TextSize = 11.2f;
+            palette.TextPaint.TextSize = HudCapsuleMetrics.TextSize;
             palette.TextPaint.Color = new SKColor(254, 240, 138, 245);
             float textCenterX = x + 20f + (boxW - 23f) * 0.5f;
             canvas.DrawText(_cachedTokensText, textCenterX, y + 17.2f, palette.TextPaint);

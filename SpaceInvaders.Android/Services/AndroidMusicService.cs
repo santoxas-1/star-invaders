@@ -762,7 +762,11 @@ namespace SpaceInvaders.Droid.Services
                 return;
             }
 
-            float gain = MusicSettings.GainFromPercent(_volumePercent) * _envelope;
+            // Магазин звучит на 20 % громче меню (см. MusicSettings.ShopGainFromPercent)
+            float gain = _bufferTrack == MusicTrackKind.Shop
+                ? MusicSettings.ShopGainFromPercent(_volumePercent)
+                : MusicSettings.GainFromPercent(_volumePercent);
+            gain *= _envelope;
 
             try
             {
