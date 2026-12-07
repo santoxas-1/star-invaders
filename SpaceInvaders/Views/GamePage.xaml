@@ -983,14 +983,10 @@
                    InputTransparent="True" />
         </Frame>
 
+        <!-- Окно очков повторяет капсулу жетонов: размеры выставляет GamePage из единиц канваса -->
         <Frame x:Name="ScoreBadge"
                IsVisible="{Binding ShowScoreCounter}"
                Opacity="{Binding TopHudOpacity}"
-               MinimumWidthRequest="76"
-               MinimumHeightRequest="42"
-               CornerRadius="12"
-               Padding="12,8"
-               Margin="0,12,10,0"
                HasShadow="False"
                BackgroundColor="#247DD3FC"
                BorderColor="#66BAE6FD"
@@ -1001,9 +997,7 @@
             <Label x:Name="LblScore"
                    Text="{Binding ScoreText}"
                    TextColor="{StaticResource GoldColor}"
-                   FontSize="16"
                    FontAttributes="Bold"
-                   CharacterSpacing="0.8"
                    HorizontalOptions="Center"
                    VerticalOptions="Center"
                    HorizontalTextAlignment="Center"

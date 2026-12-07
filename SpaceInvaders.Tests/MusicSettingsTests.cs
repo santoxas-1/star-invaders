@@ -1,3 +1,4 @@
+using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SpaceInvaders.Services;
 
@@ -72,6 +73,34 @@ namespace SpaceInvaders.Tests
             double high = MusicSettings.GainFromPercent(75);
 
             Assert.AreEqual(1.0, low + high, 0.001);
+        }
+
+        [DataTestMethod]
+        [DataRow(10)]
+        [DataRow(25)]
+        [DataRow(50)]
+        [DataRow(75)]
+        public void ShopGainFromPercent_IsTwentyPercentLouderThanMenu(int percent)
+        {
+            double menuGain = MusicSettings.GainFromPercent(percent);
+            double shopGain = MusicSettings.ShopGainFromPercent(percent);
+            double expected = Math.Min(1.0, menuGain * MusicSettings.ShopGainMultiplier);
+
+            Assert.AreEqual(expected, shopGain, 0.0005, "Магазин должен звучать на 20 % громче меню в пределах предела AudioTrack");
+            Assert.IsTrue(shopGain > menuGain, "Тема магазина всегда громче темы меню при той же настройке ползунка");
+        }
+
+        [TestMethod]
+        public void ShopGainFromPercent_StopsAtVolumeCeiling()
+        {
+            Assert.AreEqual(1.0, MusicSettings.ShopGainFromPercent(100), 0.0001, "Громкость не может превышать предел AudioTrack");
+            Assert.IsTrue(MusicSettings.ShopGainFromPercent(90) <= 1.0, "Даже с прибавкой 20 % громкость упирается в 1.0");
+        }
+
+        [TestMethod]
+        public void ShopGainFromPercent_IsSilentAtZero()
+        {
+            Assert.AreEqual(0.0, MusicSettings.ShopGainFromPercent(0), 0.0001, "При выключенной музыке магазин тоже молчит");
         }
 
         [DataTestMethod]

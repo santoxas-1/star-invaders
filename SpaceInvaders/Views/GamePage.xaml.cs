@@ -7,6 +7,7 @@ using SkiaSharp.Views.Forms;
 using SpaceInvaders.Controls;
 using SpaceInvaders.Models;
 using SpaceInvaders.Rendering;
+using SpaceInvaders.Rendering.Game;
 using SpaceInvaders.Services;
 using SpaceInvaders.ViewModels;
 using SpaceInvaders.Views.Panels;
@@ -30,6 +31,7 @@ namespace SpaceInvaders.Views
         private bool _sessionStarted;
         private bool _showCompletionModal;
         private DebugMoment? _initialMoment;
+        private double _scoreCapsuleWidth = -1;
 
         public GamePage()
         {
@@ -45,6 +47,58 @@ namespace SpaceInvaders.Views
         public GamePage(bool isTutorial, bool showCompletionModal = false, DebugMoment? initialMoment = null) : this()
         {
             InitializeGame(isTutorial, showCompletionModal, initialMoment);
+        }
+
+        protected override void OnSizeAllocated(double width, double height)
+        {
+            base.OnSizeAllocated(width, height);
+            ApplyScoreCapsuleMetrics(width);
+        }
+
+        // Окно очков повторяет капсулу жетонов боевого HUD: та же геометрия в 360-единицах канваса,
+        // поэтому на любом экране плашки совпадают по высоте, скруглению, ширине и размеру шрифта
+        private void ApplyScoreCapsuleMetrics(double pageWidth)
+        {
+            if (ScoreBadge == null || LblScore == null || pageWidth <= 0)
+            {
+                return;
+            }
+
+            if (Math.Abs(pageWidth - _scoreCapsuleWidth) < 0.5)
+            {
+                return;
+            }
+
+            _scoreCapsuleWidth = pageWidth;
+
+            const double rightMarginDp = 10.0;
+            double unit = pageWidth / GameConfig.VirtualWidth;
+
+            ScoreBadge.HeightRequest = HudCapsuleMetrics.Height * unit;
+            ScoreBadge.CornerRadius = (float)(HudCapsuleMetrics.Radius * unit);
+            ScoreBadge.Padding = new Thickness(0);
+            ScoreBadge.Margin = new Thickness(0, HudCapsuleMetrics.TopOffset * unit, rightMarginDp, 0);
+            LblScore.FontSize = HudCapsuleMetrics.TextSize * unit;
+
+            ApplyScoreCapsuleWidth();
+        }
+
+        // Ширина капсулы очков считается по той же формуле, что и у капсулы жетонов:
+        // базовая ширина плюс один символ на цифру, иначе короткое число даёт квадрат вместо капсулы
+        private void ApplyScoreCapsuleWidth()
+        {
+            if (ScoreBadge == null || LblScore == null || _scoreCapsuleWidth <= 0)
+            {
+                return;
+            }
+
+            double unit = _scoreCapsuleWidth / GameConfig.VirtualWidth;
+            string text = LblScore.Text ?? string.Empty;
+            float width = Math.Max(
+                HudCapsuleMetrics.MinWidth,
+                HudCapsuleMetrics.BaseWidth + text.Length * HudCapsuleMetrics.CharWidth);
+
+            ScoreBadge.WidthRequest = width * unit;
         }
 
         public void ApplyQueryAttributes(IDictionary<string, string> query)
@@ -97,7 +151,11 @@ namespace SpaceInvaders.Views
         {
             if (_viewModel == null) return;
 
-            if (e.PropertyName == nameof(GameViewModel.IsPaused))
+            if (e.PropertyName == nameof(GameViewModel.ScoreText))
+            {
+                ApplyScoreCapsuleWidth();
+            }
+            else if (e.PropertyName == nameof(GameViewModel.IsPaused))
             {
                 Device.BeginInvokeOnMainThread(async () =>
                 {
