@@ -122,6 +122,15 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
+        public void MenuAndMapGainFromPercent_MatchOneDbReductionAndEqualEachOther()
+        {
+            Assert.AreEqual(0.0, MusicSettings.MenuGainFromPercent(0), 0.0001);
+            Assert.AreEqual(0.4455, MusicSettings.MenuGainFromPercent(50), 0.0005);
+            Assert.AreEqual(MusicSettings.MenuGainFromPercent(50), MusicSettings.MapGainFromPercent(50), 0.0001);
+            Assert.AreEqual(MusicSettings.MenuGainFromPercent(100), MusicSettings.MapGainFromPercent(100), 0.0001);
+        }
+
+        [TestMethod]
         public void ShopGainFromPercent_IsSilentAtZero()
         {
             Assert.AreEqual(0.0, MusicSettings.ShopGainFromPercent(0), 0.0001, "При выключенной музыке магазин тоже молчит");

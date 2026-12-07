@@ -30,9 +30,9 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void Defaults_AreZeroDbAndEnabledForAllThirteenSounds()
+        public void Defaults_AreZeroDbAndEnabledForAllFourteenSounds()
         {
-            Assert.AreEqual(13, DevSoundSettings.SoundCount);
+            Assert.AreEqual(14, DevSoundSettings.SoundCount);
             for (int i = 0; i < DevSoundSettings.SoundCount; i++)
             {
                 var id = (GameSoundId)i;
@@ -81,6 +81,8 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(DevSoundSettings.CombatSfxBaseVolume, DevSoundSettings.GetEffectiveSfxVolume(GameSoundId.EnemyHit), 0.0001f);
             Assert.AreEqual(DevSoundSettings.CombatSfxBaseVolume, DevSoundSettings.GetEffectiveSfxVolume(GameSoundId.EnemyExplosion), 0.0001f);
             Assert.AreEqual(DevSoundSettings.CombatSfxBaseVolume, DevSoundSettings.GetEffectiveSfxVolume(GameSoundId.LootToken), 0.0001f);
+            Assert.AreEqual(MusicSettings.MenuGainFromPercent(50), DevSoundSettings.GetEffectiveMusicTrackGain(MusicTrackKind.Menu, 50), 0.0001f);
+            Assert.AreEqual(MusicSettings.MapGainFromPercent(50), DevSoundSettings.GetEffectiveMusicTrackGain(MusicTrackKind.Map, 50), 0.0001f);
             Assert.AreEqual(MusicSettings.BattleGainFromPercent(50), DevSoundSettings.GetEffectiveMusicTrackGain(MusicTrackKind.Battle, 50), 0.0001f);
         }
 
@@ -100,9 +102,9 @@ namespace SpaceInvaders.Tests
             Assert.IsTrue(DevSoundSettings.IsClickAbovePlayerCeiling(GameSoundId.UiTap));
             Assert.AreEqual(1.0f, DevSoundSettings.GetEffectiveClickVolume(ClickSoundKind.Tap), 0.0001f);
 
-            DevSoundSettings.SetOffsetDb(GameSoundId.PlayerShot, 5.5);
+            DevSoundSettings.SetOffsetDb(GameSoundId.PlayerShot, 7.5);
             Assert.IsFalse(DevSoundSettings.IsClickAbovePlayerCeiling(GameSoundId.PlayerShot));
-            DevSoundSettings.SetOffsetDb(GameSoundId.PlayerShot, 6.5);
+            DevSoundSettings.SetOffsetDb(GameSoundId.PlayerShot, 8.5);
             Assert.IsTrue(DevSoundSettings.IsClickAbovePlayerCeiling(GameSoundId.PlayerShot));
             Assert.AreEqual(1.0f, DevSoundSettings.GetEffectivePlayerShotVolume(), 0.0001f);
         }
@@ -118,13 +120,14 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void DebugMenuViewModel_ExposesAllThirteenSoundsAndResetsCleanly()
+        public void DebugMenuViewModel_ExposesAllFourteenSoundsAndResetsCleanly()
         {
             DebugSettings.Enabled = true;
             var vm = new DebugMenuViewModel(new StubLocalizationService());
 
             Assert.IsTrue(vm.DebugTabs.Any(t => t.Key == "sounds"));
-            Assert.AreEqual(3, vm.MusicSoundRows.Count);
+            Assert.AreEqual(4, vm.MusicSoundRows.Count);
+            Assert.IsTrue(vm.MusicSoundRows.Any(r => r.SoundId == GameSoundId.MusicMap));
             Assert.AreEqual(10, vm.EffectSoundRows.Count);
             Assert.IsTrue(vm.EffectSoundRows.Any(r => r.SoundId == GameSoundId.PlayerShot));
             Assert.IsTrue(vm.EffectSoundRows.Any(r => r.SoundId == GameSoundId.EnemyHit));

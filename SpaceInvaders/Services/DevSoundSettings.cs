@@ -18,14 +18,15 @@ namespace SpaceInvaders.Services
         PlayerShot = 9,
         EnemyHit = 10,
         EnemyExplosion = 11,
-        LootToken = 12
+        LootToken = 12,
+        MusicMap = 13
     }
 
     // Отклонения громкости (в дБ от текущего стандарта) и индивидуальное отключение каждого звука.
     // Настройки сохраняются в Preferences, но действуют только при включённом режиме разработчика.
     public static class DevSoundSettings
     {
-        public const int SoundCount = 13;
+        public const int SoundCount = 14;
         public const double MinDb = -24.0;
         public const double MaxDb = 12.0;
         public const double DefaultDb = 0.0;
@@ -38,8 +39,9 @@ namespace SpaceInvaders.Services
         // и оставляет +5.9 дБ запаса до потолка SoundPool 1.0
         public const float UiTapBaseVolume = 0.507f;
 
-        // Стартовая громкость боевых эффектов (выстрел, попадание, взрыв, жетон): 50% (+6.0 дБ запаса)
-        public const float PlayerShotBaseVolume = 0.5f;
+        // Стартовая громкость выстрела игрока: 50% убавлено на -2.0 дБ (~39.7%, запас +8.0 дБ)
+        public const float PlayerShotBaseVolume = 0.397f;
+        // Стартовая громкость остальных боевых эффектов (попадание, взрыв, жетон): 50% (+6.0 дБ запаса)
         public const float CombatSfxBaseVolume = 0.5f;
 
         // Порог усиления короткого звука в дБ, при котором SoundPool упирается в потолок 1.0
@@ -47,6 +49,7 @@ namespace SpaceInvaders.Services
 
         private const string KeyPrefix = "debug.sound.";
         private const string MigrationV07012Key = "debug.sound.migration_v07012_done";
+        private const string MigrationV07014Key = "debug.sound.migration_v07014_done";
 
         private static readonly object SyncRoot = new object();
         private static readonly double[] CachedDb = new double[SoundCount];
@@ -199,6 +202,7 @@ namespace SpaceInvaders.Services
         public static bool IsMusic(GameSoundId id)
         {
             return id == GameSoundId.MusicMenu ||
+                   id == GameSoundId.MusicMap ||
                    id == GameSoundId.MusicShop ||
                    id == GameSoundId.MusicBattle;
         }
@@ -235,6 +239,9 @@ namespace SpaceInvaders.Services
             {
                 case MusicTrackKind.Menu:
                     id = GameSoundId.MusicMenu;
+                    return true;
+                case MusicTrackKind.Map:
+                    id = GameSoundId.MusicMap;
                     return true;
                 case MusicTrackKind.Shop:
                     id = GameSoundId.MusicShop;
@@ -305,7 +312,7 @@ namespace SpaceInvaders.Services
             switch (id)
             {
                 case GameSoundId.UiTap: return UiTapBaseVolume;
-                case GameSoundId.PlayerShot:
+                case GameSoundId.PlayerShot: return PlayerShotBaseVolume;
                 case GameSoundId.EnemyHit:
                 case GameSoundId.EnemyExplosion:
                 case GameSoundId.LootToken:
@@ -368,13 +375,20 @@ namespace SpaceInvaders.Services
         public static float GetEffectiveMusicTrackGain(MusicTrackKind track, int volumePercent)
         {
             float baseGain = MusicSettings.GainFromPercent(volumePercent);
-            if (track == MusicTrackKind.Shop)
+            switch (track)
             {
-                baseGain *= MusicSettings.ShopGainMultiplier;
-            }
-            else if (track == MusicTrackKind.Battle)
-            {
-                baseGain *= MusicSettings.BattleGainMultiplier;
+                case MusicTrackKind.Menu:
+                    baseGain *= MusicSettings.MenuGainMultiplier;
+                    break;
+                case MusicTrackKind.Map:
+                    baseGain *= MusicSettings.MapGainMultiplier;
+                    break;
+                case MusicTrackKind.Shop:
+                    baseGain *= MusicSettings.ShopGainMultiplier;
+                    break;
+                case MusicTrackKind.Battle:
+                    baseGain *= MusicSettings.BattleGainMultiplier;
+                    break;
             }
 
             if (!DebugSettings.Enabled)
@@ -411,6 +425,7 @@ namespace SpaceInvaders.Services
             switch (id)
             {
                 case GameSoundId.MusicMenu: return "music_menu";
+                case GameSoundId.MusicMap: return "music_map";
                 case GameSoundId.MusicShop: return "music_shop";
                 case GameSoundId.MusicBattle: return "music_battle";
                 case GameSoundId.UiTap: return "ui_tap";
@@ -442,16 +457,23 @@ namespace SpaceInvaders.Services
 
             try
             {
-                if (Preferences.Get(MigrationV07012Key, false))
+                if (!Preferences.Get(MigrationV07012Key, false))
                 {
-                    return;
+                    Preferences.Set(DbKey(GameSoundId.MusicBattle), DefaultDb);
+                    Preferences.Set(EnabledKey(GameSoundId.MusicBattle), true);
+                    Preferences.Set(DbKey(GameSoundId.UiTap), DefaultDb);
+                    Preferences.Set(EnabledKey(GameSoundId.UiTap), true);
+                    Preferences.Set(MigrationV07012Key, true);
                 }
 
-                Preferences.Set(DbKey(GameSoundId.MusicBattle), DefaultDb);
-                Preferences.Set(EnabledKey(GameSoundId.MusicBattle), true);
-                Preferences.Set(DbKey(GameSoundId.UiTap), DefaultDb);
-                Preferences.Set(EnabledKey(GameSoundId.UiTap), true);
-                Preferences.Set(MigrationV07012Key, true);
+                if (!Preferences.Get(MigrationV07014Key, false))
+                {
+                    Preferences.Set(DbKey(GameSoundId.MusicMenu), DefaultDb);
+                    Preferences.Set(EnabledKey(GameSoundId.MusicMenu), true);
+                    Preferences.Set(DbKey(GameSoundId.PlayerShot), DefaultDb);
+                    Preferences.Set(EnabledKey(GameSoundId.PlayerShot), true);
+                    Preferences.Set(MigrationV07014Key, true);
+                }
             }
             catch (Exception)
             {

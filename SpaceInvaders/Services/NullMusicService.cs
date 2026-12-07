@@ -14,6 +14,14 @@ namespace SpaceInvaders.Services
         {
         }
 
+        public void PlayMapLoop()
+        {
+        }
+
+        public void SetMapPosition(int framePosition)
+        {
+        }
+
         public void SetBattlePosition(int framePosition)
         {
         }
@@ -47,6 +55,10 @@ namespace SpaceInvaders.Services
         }
 
         public void RestorePausedBattle(int framePosition)
+        {
+        }
+
+        public void RestorePausedMap()
         {
         }
     }

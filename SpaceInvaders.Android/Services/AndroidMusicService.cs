@@ -20,11 +20,14 @@ namespace SpaceInvaders.Droid.Services
 
         // Декодированные треки общие на процесс: переживают переходы между экранами
         private static readonly object MenuLoadGate = new object();
+        private static readonly object MapLoadGate = new object();
         private static readonly object ShopLoadGate = new object();
         private static readonly object BattleLoadGate = new object();
         private static int _prewarmStarted;
         private static short[] _menuPcm;
         private static int _menuLoopFrames;
+        private static short[] _mapPcm;
+        private static int _mapLoopFrames;
         private static short[] _shopPcm;
         private static int _shopLoopFrames;
         private static short[] _battlePcm;
@@ -37,6 +40,7 @@ namespace SpaceInvaders.Droid.Services
         private MusicTrackKind _bufferTrack = MusicTrackKind.None;
         private int _position;
         private int _menuPosition;
+        private int _mapPosition;
         private int _battlePosition;
         private int _volumePercent = MusicSettings.DefaultVolumePercent;
         private bool _starting;
@@ -93,59 +97,52 @@ namespace SpaceInvaders.Droid.Services
             }
         }
 
-        public void PlayMenuLoop()
+        public void SetMapPosition(int framePosition)
         {
-            MusicTrackKind startTrack = MusicTrackKind.None;
-
             lock (_gate)
             {
-                var action = _state.RequestMenu(_track != null, _envelope);
-                startTrack = ApplyTransitionLocked(action, MusicTrackKind.Menu);
+                int frames = _mapLoopFrames > 0 ? _mapLoopFrames : MusicLoopLayout.MapTotalFrames;
+                int clamped = MusicLoopMath.ClampBattlePosition(framePosition, frames, MusicLoopLayout.MapLoopStartFrame);
+                _mapPosition = clamped;
+                if (_bufferTrack == MusicTrackKind.Map)
+                {
+                    _position = clamped;
+                }
             }
+        }
 
-            if (startTrack != MusicTrackKind.None)
-            {
-                QueueLoadAndStart(startTrack);
-            }
+        public void PlayMenuLoop()
+        {
+            PlayTrack(MusicTrackKind.Menu, () => _state.RequestMenu(_track != null, _envelope));
         }
 
         public void PlayBattleLoop()
         {
-            MusicTrackKind startTrack = MusicTrackKind.None;
-            MusicTrackKind preloadTrack = MusicTrackKind.None;
+            PlayTrack(MusicTrackKind.Battle, () => _state.RequestBattle(_track != null, _envelope));
+        }
 
-            lock (_gate)
-            {
-                var action = _state.RequestBattle(_track != null, _envelope);
-                startTrack = ApplyTransitionLocked(action, MusicTrackKind.Battle);
-                if (action == MusicTransitionAction.FadeOutToSwitch && !IsPcmReady(MusicTrackKind.Battle))
-                {
-                    preloadTrack = MusicTrackKind.Battle;
-                }
-            }
-
-            if (startTrack != MusicTrackKind.None)
-            {
-                QueueLoadAndStart(startTrack);
-            }
-            else if (preloadTrack != MusicTrackKind.None)
-            {
-                QueuePreload(preloadTrack);
-            }
+        public void PlayMapLoop()
+        {
+            PlayTrack(MusicTrackKind.Map, () => _state.RequestMap(_track != null, _envelope));
         }
 
         public void PlayShopLoop()
+        {
+            PlayTrack(MusicTrackKind.Shop, () => _state.RequestShop(_track != null, _envelope));
+        }
+
+        private void PlayTrack(MusicTrackKind target, Func<MusicTransitionAction> requestAction)
         {
             MusicTrackKind startTrack = MusicTrackKind.None;
             MusicTrackKind preloadTrack = MusicTrackKind.None;
 
             lock (_gate)
             {
-                var action = _state.RequestShop(_track != null, _envelope);
-                startTrack = ApplyTransitionLocked(action, MusicTrackKind.Shop);
-                if (action == MusicTransitionAction.FadeOutToSwitch && !IsPcmReady(MusicTrackKind.Shop))
+                var action = requestAction();
+                startTrack = ApplyTransitionLocked(action, target);
+                if (action == MusicTransitionAction.FadeOutToSwitch && !IsPcmReady(target))
                 {
-                    preloadTrack = MusicTrackKind.Shop;
+                    preloadTrack = target;
                 }
             }
 
@@ -296,29 +293,44 @@ namespace SpaceInvaders.Droid.Services
         {
             lock (_gate)
             {
-                InvalidateFadeLocked(keepPendingSwitch: false);
-
                 int frames = _battleLoopFrames > 0 ? _battleLoopFrames : MusicLoopLayout.BattleTotalFrames;
                 int clamped = MusicLoopMath.ClampBattlePosition(framePosition, frames, MusicLoopLayout.BattleLoopStartFrame);
                 _battlePosition = clamped;
-                _state.RequestBattle(_track != null, 0f);
-
-                if (_track == null)
-                {
-                    _paused = true;
-                    return;
-                }
-
-                if (_bufferTrack != MusicTrackKind.Battle && IsPcmReady(MusicTrackKind.Battle))
-                {
-                    SwitchBufferLocked(MusicTrackKind.Battle);
-                }
-
-                _position = clamped;
-                _envelope = 0f;
-                ApplyVolumeLocked();
-                PauseTrackImmediateLocked();
+                RestorePausedTrackLocked(MusicTrackKind.Battle, clamped, () => _state.RequestBattle(_track != null, 0f));
             }
+        }
+
+        public void RestorePausedMap()
+        {
+            lock (_gate)
+            {
+                int frames = _mapLoopFrames > 0 ? _mapLoopFrames : MusicLoopLayout.MapTotalFrames;
+                int clamped = MusicLoopMath.ClampBattlePosition(_mapPosition, frames, MusicLoopLayout.MapLoopStartFrame);
+                _mapPosition = clamped;
+                RestorePausedTrackLocked(MusicTrackKind.Map, clamped, () => _state.RequestMap(_track != null, 0f));
+            }
+        }
+
+        private void RestorePausedTrackLocked(MusicTrackKind target, int clampedPosition, Action requestState)
+        {
+            InvalidateFadeLocked(keepPendingSwitch: false);
+            requestState();
+
+            if (_track == null)
+            {
+                _paused = true;
+                return;
+            }
+
+            if (_bufferTrack != target && IsPcmReady(target))
+            {
+                SwitchBufferLocked(target);
+            }
+
+            _position = clampedPosition;
+            _envelope = 0f;
+            ApplyVolumeLocked();
+            PauseTrackImmediateLocked();
         }
 
         public void Dispose()
@@ -547,6 +559,7 @@ namespace SpaceInvaders.Droid.Services
             switch (track)
             {
                 case MusicTrackKind.Menu: return Resource.Raw.menu_loop;
+                case MusicTrackKind.Map: return Resource.Raw.map_loop;
                 case MusicTrackKind.Shop: return Resource.Raw.shop_loop;
                 case MusicTrackKind.Battle: return Resource.Raw.battle_loop;
                 default: return 0;
@@ -555,7 +568,12 @@ namespace SpaceInvaders.Droid.Services
 
         private static int GetLoopStartFrame(MusicTrackKind track)
         {
-            return track == MusicTrackKind.Battle ? MusicLoopLayout.BattleLoopStartFrame : 0;
+            switch (track)
+            {
+                case MusicTrackKind.Battle: return MusicLoopLayout.BattleLoopStartFrame;
+                case MusicTrackKind.Map: return MusicLoopLayout.MapLoopStartFrame;
+                default: return 0;
+            }
         }
 
         private static bool IsPcmReady(MusicTrackKind track)
@@ -571,6 +589,10 @@ namespace SpaceInvaders.Droid.Services
                 case MusicTrackKind.Menu:
                     pcm = _menuPcm;
                     frames = _menuLoopFrames;
+                    return;
+                case MusicTrackKind.Map:
+                    pcm = _mapPcm;
+                    frames = _mapLoopFrames;
                     return;
                 case MusicTrackKind.Shop:
                     pcm = _shopPcm;
@@ -592,6 +614,7 @@ namespace SpaceInvaders.Droid.Services
             switch (track)
             {
                 case MusicTrackKind.Menu: return "menu_loop";
+                case MusicTrackKind.Map: return "map_loop";
                 case MusicTrackKind.Shop: return "shop_loop";
                 case MusicTrackKind.Battle: return "battle_loop";
                 default: return string.Empty;
@@ -603,14 +626,15 @@ namespace SpaceInvaders.Droid.Services
             switch (track)
             {
                 case MusicTrackKind.Menu: return MenuLoadGate;
+                case MusicTrackKind.Map: return MapLoadGate;
                 case MusicTrackKind.Shop: return ShopLoadGate;
                 case MusicTrackKind.Battle: return BattleLoadGate;
                 default: return MenuLoadGate;
             }
         }
 
-        // Предпрогрев боя и магазина в фоне после загрузки меню, чтобы при первом
-        // запуске игры кэш успел подготовиться ещё до перехода в бой или магазин.
+        // Предпрогрев боя, карты и магазина в фоне после загрузки меню, чтобы при первом
+        // запуске игры кэш успел подготовиться ещё до перехода на карту, в бой или магазин.
         private static void QueueBackgroundPrewarmOnce()
         {
             if (Interlocked.Exchange(ref _prewarmStarted, 1) != 0)
@@ -623,6 +647,7 @@ namespace SpaceInvaders.Droid.Services
                 try
                 {
                     LoadPcm(MusicTrackKind.Battle);
+                    LoadPcm(MusicTrackKind.Map);
                     LoadPcm(MusicTrackKind.Shop);
                 }
                 catch (Exception ex)
@@ -676,6 +701,11 @@ namespace SpaceInvaders.Droid.Services
                         _menuPcm = samples;
                         _menuLoopFrames = frames;
                     }
+                    else if (track == MusicTrackKind.Map)
+                    {
+                        _mapPcm = samples;
+                        _mapLoopFrames = frames;
+                    }
                     else if (track == MusicTrackKind.Shop)
                     {
                         _shopPcm = samples;
@@ -710,6 +740,10 @@ namespace SpaceInvaders.Droid.Services
             {
                 _menuPosition = _position;
             }
+            else if (_bufferTrack == MusicTrackKind.Map)
+            {
+                _mapPosition = _position;
+            }
             else if (_bufferTrack == MusicTrackKind.Battle)
             {
                 _battlePosition = _position;
@@ -721,6 +755,7 @@ namespace SpaceInvaders.Droid.Services
             switch (target)
             {
                 case MusicTrackKind.Menu: return _menuPosition;
+                case MusicTrackKind.Map: return _mapPosition;
                 case MusicTrackKind.Battle: return _battlePosition;
                 default: return 0;
             }

@@ -6,7 +6,8 @@ namespace SpaceInvaders.Services
         None = 0,
         Menu = 1,
         Shop = 2,
-        Battle = 3
+        Battle = 3,
+        Map = 4
     }
 
     // Действие плеера после изменения состояния фоновых треков
@@ -19,45 +20,48 @@ namespace SpaceInvaders.Services
         FadeOutAndRelease = 4
     }
 
-    // Машина состояний фоновой музыки: управляет переключением Меню <-> Магазин <-> Бой
+    // Машина состояний фоновой музыки: управляет переключением Меню <-> Магазин <-> Бой <-> Карта
     // независимо от Android AudioTrack, чтобы логику можно было проверять модульными тестами.
     public sealed class MusicTrackState
     {
+        private MusicTrackKind _returnTrackAfterShop;
+
         public MusicTrackKind ActiveTrack { get; private set; }
         public MusicTrackKind PendingTrack { get; private set; }
         public bool IsWanted { get; private set; }
-        public bool ResumeMenuAfterShop { get; private set; }
-        public bool ResumeBattleAfterShop { get; private set; }
+        public bool ResumeMenuAfterShop => _returnTrackAfterShop == MusicTrackKind.Menu;
+        public bool ResumeBattleAfterShop => _returnTrackAfterShop == MusicTrackKind.Battle;
+        public bool ResumeMapAfterShop => _returnTrackAfterShop == MusicTrackKind.Map;
 
         public MusicTransitionAction RequestMenu(bool hasLiveTrack, float currentEnvelope)
         {
             IsWanted = true;
-            ResumeMenuAfterShop = false;
-            ResumeBattleAfterShop = false;
+            _returnTrackAfterShop = MusicTrackKind.None;
             return TransitionTo(MusicTrackKind.Menu, hasLiveTrack, currentEnvelope);
         }
 
         public MusicTransitionAction RequestBattle(bool hasLiveTrack, float currentEnvelope)
         {
             IsWanted = true;
-            ResumeMenuAfterShop = false;
-            ResumeBattleAfterShop = false;
+            _returnTrackAfterShop = MusicTrackKind.None;
             return TransitionTo(MusicTrackKind.Battle, hasLiveTrack, currentEnvelope);
+        }
+
+        public MusicTransitionAction RequestMap(bool hasLiveTrack, float currentEnvelope)
+        {
+            IsWanted = true;
+            _returnTrackAfterShop = MusicTrackKind.None;
+            return TransitionTo(MusicTrackKind.Map, hasLiveTrack, currentEnvelope);
         }
 
         public MusicTransitionAction RequestShop(bool hasLiveTrack, float currentEnvelope)
         {
             if (IsWanted)
             {
-                if (ActiveTrack == MusicTrackKind.Menu || PendingTrack == MusicTrackKind.Menu)
+                MusicTrackKind current = PendingTrack != MusicTrackKind.None ? PendingTrack : ActiveTrack;
+                if (current == MusicTrackKind.Menu || current == MusicTrackKind.Battle || current == MusicTrackKind.Map)
                 {
-                    ResumeMenuAfterShop = true;
-                    ResumeBattleAfterShop = false;
-                }
-                else if (ActiveTrack == MusicTrackKind.Battle || PendingTrack == MusicTrackKind.Battle)
-                {
-                    ResumeBattleAfterShop = true;
-                    ResumeMenuAfterShop = false;
+                    _returnTrackAfterShop = current;
                 }
             }
 
@@ -72,14 +76,8 @@ namespace SpaceInvaders.Services
                 return MusicTransitionAction.None;
             }
 
-            MusicTrackKind returnTrack = ResumeBattleAfterShop
-                ? MusicTrackKind.Battle
-                : ResumeMenuAfterShop
-                    ? MusicTrackKind.Menu
-                    : MusicTrackKind.None;
-
-            ResumeMenuAfterShop = false;
-            ResumeBattleAfterShop = false;
+            MusicTrackKind returnTrack = _returnTrackAfterShop;
+            _returnTrackAfterShop = MusicTrackKind.None;
 
             if (returnTrack != MusicTrackKind.None)
             {
@@ -102,8 +100,7 @@ namespace SpaceInvaders.Services
         public MusicTransitionAction StopAll(bool hasLiveTrack)
         {
             IsWanted = false;
-            ResumeMenuAfterShop = false;
-            ResumeBattleAfterShop = false;
+            _returnTrackAfterShop = MusicTrackKind.None;
             PendingTrack = MusicTrackKind.None;
 
             if (!hasLiveTrack)

@@ -1923,7 +1923,7 @@
     <value>Звук выключен тумблером справа — включите его для прослушивания.</value>
   </data>
   <data name="Debug_SoundsMusicSection" xml:space="preserve">
-    <value>ФОНОВАЯ МУЗЫКА (3)</value>
+    <value>ФОНОВАЯ МУЗЫКА (4)</value>
   </data>
   <data name="Debug_SoundsEffectsSection" xml:space="preserve">
     <value>ЭФФЕКТЫ И ЗВУКИ КНОПОК (10)</value>
@@ -1955,6 +1955,12 @@
   <data name="Debug_Sound_MusicMenu_Desc" xml:space="preserve">
     <value>Звучит в главном меню, настройках, таблице рекордов и других экранах меню.</value>
   </data>
+  <data name="Debug_Sound_MusicMap_Title" xml:space="preserve">
+    <value>Музыка карты секторов</value>
+  </data>
+  <data name="Debug_Sound_MusicMap_Desc" xml:space="preserve">
+    <value>Звучит на звёздной карте и в «Неизвестном сигнале» (на уровне музыки меню).</value>
+  </data>
   <data name="Debug_Sound_MusicShop_Title" xml:space="preserve">
     <value>Музыка космического магазина</value>
   </data>
@@ -1971,7 +1977,7 @@
     <value>Выстрел игрока</value>
   </data>
   <data name="Debug_Sound_PlayerShot_Desc" xml:space="preserve">
-    <value>Бластер корабля в бою и обучении (база 50%; для 2–3 стволов — быстрая очередь).</value>
+    <value>Бластер корабля в бою и обучении (база ~40%; для 2–3 стволов — быстрая очередь).</value>
   </data>
   <data name="Debug_Sound_EnemyHit_Title" xml:space="preserve">
     <value>Попадание по врагу</value>

@@ -91,6 +91,7 @@
     <AndroidResource Include="Resources\raw\menu_loop.ogg" />
     <AndroidResource Include="Resources\raw\shop_loop.ogg" />
     <AndroidResource Include="Resources\raw\battle_loop.ogg" />
+    <AndroidResource Include="Resources\raw\map_loop.ogg" />
     <AndroidResource Include="Resources\raw\ui_click_tap.wav" />
     <AndroidResource Include="Resources\raw\ui_click_sel.wav" />
     <AndroidResource Include="Resources\raw\ui_click_blocked.wav" />

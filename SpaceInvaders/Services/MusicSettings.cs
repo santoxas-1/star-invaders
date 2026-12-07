@@ -96,11 +96,29 @@ namespace SpaceInvaders.Services
             return (float)gain;
         }
 
+        // Музыка главного меню убавлена на −1.0 дБ по умолчанию (×0,891)
+        public const float MenuGainMultiplier = 0.891f;
+
+        // Музыка карты секторов звучит на одном уровне с музыкой главного меню (×0,891)
+        public const float MapGainMultiplier = 0.891f;
+
         // Магазин звучит громче меню на 20 %: торговая тема должна пробиваться через звуки боя
         public const float ShopGainMultiplier = 1.2f;
 
         // Боевая музыка звучит громче меню на ~13 % (×1,42 убавлено на −2.0 дБ по итогам прослушивания в бою)
         public const float BattleGainMultiplier = 1.128f;
+
+        // Громкость темы главного меню: ползунок ×0,891 (−1.0 дБ)
+        public static float MenuGainFromPercent(int volumePercent)
+        {
+            return ScaledGainFromPercent(volumePercent, MenuGainMultiplier);
+        }
+
+        // Громкость темы карты секторов: ползунок ×0,891 (на уровне меню)
+        public static float MapGainFromPercent(int volumePercent)
+        {
+            return ScaledGainFromPercent(volumePercent, MapGainMultiplier);
+        }
 
         // Громкость темы магазина: громкость меню по слайдеру ×1,2 с упором в предел AudioTrack
         public static float ShopGainFromPercent(int volumePercent)
