@@ -68,7 +68,7 @@ namespace SpaceInvaders.Services
         public static int GetZoneBossLayer(int currentLayer)
         {
             int clamped = Math.Max(1, currentLayer);
-            return ((clamped - 1) / 5 + 1) * 5;
+            return ((clamped - 1) / SectorMapGraph.LayersPerZone + 1) * SectorMapGraph.LayersPerZone;
         }
 
         public static int GetMaxRevealedLayer(int currentLayer)
@@ -110,11 +110,12 @@ namespace SpaceInvaders.Services
 
             if (playIntroPan && graph != null)
             {
-                var layer5 = graph.GetNodesInLayer(Math.Min(5, graph.LayersCount));
-                float boss5Y = layer5.Count > 0 ? GetNodeWorldY(layer5[0]) : -4f * LayerSpacing;
+                int firstBossLayer = Math.Min(SectorMapGraph.LayersPerZone, graph.LayersCount);
+                var bossNodes = graph.GetNodesInLayer(firstBossLayer);
+                float firstBossY = bossNodes.Count > 0 ? GetNodeWorldY(bossNodes[0]) : -(firstBossLayer - 1) * LayerSpacing;
                 _isIntroPanning = true;
                 _introPanElapsed = 0f;
-                _introPanStartY = ClampCamera(graph, boss5Y + vh * 0.16f, vh);
+                _introPanStartY = ClampCamera(graph, firstBossY + vh * 0.16f, vh);
                 _introPanEndY = ClampCamera(graph, targetCamY, vh);
                 CameraY = _introPanStartY;
             }

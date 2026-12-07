@@ -12,18 +12,19 @@ namespace SpaceInvaders.Tests
     public class SectorMapAndExpeditionTests
     {
         [TestMethod]
-        public void SectorMapGenerator_GeneratesValid20LayerDag_WithNoCrossingsOrDanglingNodes()
+        public void SectorMapGenerator_GeneratesValid24LayerDag_WithNoCrossingsOrDanglingNodes()
         {
             int totalShops = 0;
             int totalConvoys = 0;
             int totalSignals = 0;
+            int totalWide4NodeLayers = 0;
 
             for (ulong seed = 1UL; seed <= 120UL; seed++)
             {
                 for (int loop = 0; loop <= 1; loop++)
                 {
                     var graph = SectorMapGenerator.Generate(seed, loop);
-                    Assert.AreEqual(20, graph.LayersCount);
+                    Assert.AreEqual(24, graph.LayersCount);
 
                     // Слой 1 — всегда стартовый Патруль без модификатора
                     var layer1 = graph.GetNodesInLayer(1);
@@ -31,8 +32,8 @@ namespace SpaceInvaders.Tests
                     Assert.AreEqual(SectorType.Patrol, layer1[0].Type);
                     Assert.AreEqual(SectorEnvironmentModifier.None, layer1[0].Modifier);
 
-                    // Слои 5, 10, 15, 20 — всегда одиночные узлы-боссы без модификатора
-                    for (int bossLayer = 5; bossLayer <= 20; bossLayer += 5)
+                    // Слои 6, 12, 18, 24 — всегда одиночные узлы-боссы без модификатора
+                    for (int bossLayer = 6; bossLayer <= 24; bossLayer += 6)
                     {
                         var bossNodes = graph.GetNodesInLayer(bossLayer);
                         Assert.AreEqual(1, bossNodes.Count, $"Boss layer {bossLayer} must have 1 node.");
@@ -48,11 +49,18 @@ namespace SpaceInvaders.Tests
                     for (int layer = 1; layer < graph.LayersCount; layer++)
                     {
                         var parents = graph.GetNodesInLayer(layer);
+                        if (parents.Count == 4) totalWide4NodeLayers++;
                         int prevMaxChildCol = -1;
 
                         for (int i = 0; i < parents.Count; i++)
                         {
                             var parent = parents[i];
+                            Assert.IsTrue(parent.NormalizedX >= 0.08f && parent.NormalizedX <= 0.92f, $"Node {parent.Id} NormalizedX out of bounds.");
+                            if (i > 0)
+                            {
+                                Assert.IsTrue(parent.NormalizedX - parents[i - 1].NormalizedX >= 0.14f, $"Nodes on layer {layer} too close horizontally.");
+                            }
+
                             Assert.IsTrue(parent.OutgoingNodeIds.Count >= 1, $"Node {parent.Id} has no outgoing edges.");
                             if (parent.Type == SectorType.Shop) totalShops++;
                             if (parent.Type == SectorType.Convoy) totalConvoys++;
@@ -89,8 +97,8 @@ namespace SpaceInvaders.Tests
                         }
                     }
 
-                    // Перед каждым боссом на слоях 3, 8, 13, 18 каждый узел имеет путь через Магазин
-                    for (int preShopLayer = 3; preShopLayer <= 18; preShopLayer += 5)
+                    // Перед каждым боссом на слоях 4, 10, 16, 22 каждый узел имеет путь через Магазин (на 5, 11, 17, 23)
+                    for (int preShopLayer = 4; preShopLayer <= 22; preShopLayer += 6)
                     {
                         var nodes = graph.GetNodesInLayer(preShopLayer);
                         for (int i = 0; i < nodes.Count; i++)
@@ -102,6 +110,7 @@ namespace SpaceInvaders.Tests
                 }
             }
 
+            Assert.IsTrue(totalWide4NodeLayers > 0, "Generated maps should include 4-node wide layers.");
             Assert.IsTrue(totalShops > 0, "Generated maps should contain Shop nodes.");
             Assert.IsTrue(totalConvoys > 0, "Generated maps should contain Convoy nodes.");
             Assert.IsTrue(totalSignals > 0, "Generated maps should contain UnknownSignal nodes.");
@@ -167,8 +176,8 @@ namespace SpaceInvaders.Tests
             var player = new Player(150, 480, 62, 44, 195, 100, 100);
             var director = new SectorExpeditionDirector();
 
-            // Открываем карту на 3-м слое (перед предбоссовым слоем магазина 4)
-            director.DebugOpenMapAtLayer(world, arcade, player, targetLayer: 3, loopIndex: 0, seed: 42UL);
+            // Открываем карту на 4-м слое (перед предбоссовым слоем магазина 5)
+            director.DebugOpenMapAtLayer(world, arcade, player, targetLayer: 4, loopIndex: 0, seed: 42UL);
             Assert.AreEqual(ExpeditionPhase.SectorMap, director.Phase);
 
             var current = director.CurrentNode;
@@ -190,8 +199,8 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(shopId, openedShopId);
             Assert.AreEqual(ExpeditionPhase.SectorMap, director.Phase);
 
-            // Переход к 20-му боссу, победа, выбор усиления и переход на Новый круг (Дист. 21+)
-            director.DebugJumpToBossLayer(world, arcade, player, bossLayer: 20, loopIndex: 0, seed: 42UL);
+            // Переход к 24-му боссу, победа, выбор усиления и переход на Новый круг (Дист. 25+)
+            director.DebugJumpToBossLayer(world, arcade, player, bossLayer: 24, loopIndex: 0, seed: 42UL);
             Assert.AreEqual(ExpeditionPhase.Combat, director.Phase);
             Assert.IsTrue(director.IsBossFightNow);
 
@@ -210,7 +219,7 @@ namespace SpaceInvaders.Tests
             director.ContinueAfterBoss(world, player);
             Assert.AreEqual(1, director.LoopIndex);
             Assert.AreEqual(1, director.CurrentLayer);
-            Assert.AreEqual(21, director.CurrentDistance);
+            Assert.AreEqual(25, director.CurrentDistance);
             Assert.AreEqual(ExpeditionPhase.SectorMap, director.Phase);
             int expectedFireRateStacks = bossBuff == RunBuffType.FireRate ? 2 : 1;
             Assert.AreEqual(expectedFireRateStacks, director.Buffs.GetStacks(RunBuffType.FireRate));
@@ -339,10 +348,10 @@ namespace SpaceInvaders.Tests
 
             var controller = new SectorMapController();
 
-            // На 1-м слое открыты слои 1, 2, 3, а также босс текущей зоны (слой 5)
+            // На 1-м слое открыты слои 1, 2, 3, а также босс текущей зоны (слой 6)
             foreach (var node in director.Map.Nodes)
             {
-                bool expected = node.Layer <= 3 || node.Layer == 5;
+                bool expected = node.Layer <= 3 || node.Layer == SectorMapGraph.LayersPerZone;
                 Assert.AreEqual(expected, controller.IsNodeRevealed(director, node),
                     $"Unexpected fog visibility at layer {node.Layer} from layer 1.");
             }
@@ -488,6 +497,44 @@ namespace SpaceInvaders.Tests
             Assert.AreEqual(60.0, restoredCargo.Hp, 0.01);
             Assert.AreEqual(2, restoredCargo.PassesRemaining);
             Assert.AreEqual(58.0, restoredCargo.CruiseVx, 0.01);
+        }
+
+        [TestMethod]
+        public void DeterministicRng_CreateDefaultSeed_GeneratesUniqueNonZeroSeedsOnConsecutiveCalls()
+        {
+            var seeds = new HashSet<ulong>();
+            for (int i = 0; i < 64; i++)
+            {
+                ulong seed = DeterministicRng.CreateDefaultSeed();
+                Assert.AreNotEqual(0UL, seed);
+                seeds.Add(seed);
+            }
+
+            Assert.AreEqual(64, seeds.Count, "Consecutive default seeds must never repeat even when called in a tight loop.");
+        }
+
+        [TestMethod]
+        public void SectorMapController_FogOfWar_RevealsZoneBossThroughLayer6()
+        {
+            var world = new BattleWorld();
+            var arcade = new ArcadeWaveDirector();
+            var player = new Player(150, 480, 62, 44, 195, 100, 100);
+            var director = new SectorExpeditionDirector();
+            director.DebugOpenMapAtLayer(world, arcade, player, targetLayer: 1, loopIndex: 0, seed: 42UL);
+
+            var controller = new SectorMapController();
+            Assert.AreEqual(6, SectorMapController.GetZoneBossLayer(1));
+            Assert.AreEqual(12, SectorMapController.GetZoneBossLayer(7));
+
+            var layer3 = director.Map.GetNodesInLayer(3)[0];
+            var layer4 = director.Map.GetNodesInLayer(4)[0];
+            var boss6 = director.Map.GetNodesInLayer(6)[0];
+            var boss12 = director.Map.GetNodesInLayer(12)[0];
+
+            Assert.IsTrue(controller.IsNodeRevealed(director, layer3));
+            Assert.IsFalse(controller.IsNodeRevealed(director, layer4));
+            Assert.IsTrue(controller.IsNodeRevealed(director, boss6));
+            Assert.IsFalse(controller.IsNodeRevealed(director, boss12));
         }
     }
 }

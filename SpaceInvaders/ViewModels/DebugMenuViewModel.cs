@@ -509,16 +509,16 @@ namespace SpaceInvaders.ViewModels
             switch (presetKey)
             {
                 case "boss5":
-                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, 5, 0, seed);
+                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, Models.SectorMapGraph.LayersPerZone, 0, seed);
                     break;
                 case "boss10":
-                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, 10, 0, seed);
+                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, Models.SectorMapGraph.LayersPerZone * 2, 0, seed);
                     break;
                 case "boss15":
-                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, 15, 0, seed);
+                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, Models.SectorMapGraph.LayersPerZone * 3, 0, seed);
                     break;
                 case "boss20":
-                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, 20, 0, seed);
+                    RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.BossLayer, Models.SectorMapGraph.DefaultLayersCount, 0, seed);
                     break;
                 case "loop2":
                     RequestLaunchSectorDebug?.Invoke(EndlessDebugMode.OpenMap, 1, 1, seed);

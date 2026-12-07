@@ -47,14 +47,14 @@
 | Пункт | Состояние |
 |---|---|
 | Текущая версия | **v0.7010** (`version.json`: `chat=7, build=10`, `versionCode=70010`) |
-| Тесты и схема `GameDraft` | **217** MSTest-тестов (`28` файлов, `SpaceInvaders.Tests`), `GameDraft.CurrentSchemaVersion = 11`, DEV-чекпоинтов: **17** |
+| Тесты и схема `GameDraft` | **219** MSTest-тестов (`28` файлов, `SpaceInvaders.Tests`), `GameDraft.CurrentSchemaVersion = 11`, DEV-чекпоинтов: **17** |
 | Стек | Xamarin.Forms `5.0.0.2196`, SkiaSharp `2.88.8`, Visual Studio 2022 Community `17.14.45` |
 <!-- AUTO-DOCS:END -->
 
 | Пункт | Состояние |
 |-------|-----------|
 | Решение | `SpaceInvaders.sln` (`SpaceInvaders` `netstandard2.0` + `SpaceInvaders.Android` `v13.0` + `SpaceInvaders.Tests` `net8.0`) |
-| Что работает | Веха `v0.7` завершена (`v0.701`) + боевая музыка (`v0.704`) + сжатие музыки в OGG Vorbis (`v0.707`) + непрерывная музыка между волнами сектора (`v0.708`) + раздел «Звуки» в Меню разработчика (`v0.709`) + редизайн Звёздной карты, Магазин, Конвой, Неизвестные сигналы и Туман войны (`v0.7010`): полный бесшовный подфон 4 зон с плавными градиентными стыками и боковой виньеткой, плавные дуги трасс с подсветкой будущего маршрута при выборе узла, улучшенные векторные иконки (`SectorIconView` в легенде `?`), мини-значки условий среды и теги боссов; «Станция передышки» удалена и заменена узлом **«Магазин»** (`SectorType.Shop`, случайно в середине зон и перед боссом, с анимацией варп-перелёта), **«Охота за конвоем»** (`SectorType.Convoy`, `ConvoyCargoEnemy` с 3-капсульным дропом жетонов), **«Неизвестный сигнал (?)»** (`SectorType.UnknownSignal`, 5 случайных событий с подсказками риска и возможностью 1-волновой засады) и **Туманом войны** на 2 шага вперёд (босс зоны всегда виден; отключается в DEV-телепорте); `GameDraft v11` (`v1..v10 → v11`, включая состояние событий и `ConvoyCargoEnemy`); единая временная валюта забега «жетоны» (`RunWallet`, старт `0`, сброс при смерти и новом забеге), физический дроп в бою через пул `LootDropData[96]` (`O(1)` swap-back удаление), подбор касанием `+14 px` и магнитом `0/60/120/180/260 px`, магазин `ShopPanelView` (6 веток `1..5`, ремонт `60`, разовые модули «Доп. ствол» и «Цепная молния»); поверх всей предыдущей базы (`v0.65`/`v0.6x` Экспедиция 20 слоёв, свайп-карусель `TabPagerHost`, музыка меню `menu_loop.ogg`, магазина `shop_loop.ogg` и боя `battle_loop.ogg`, наборы кликов `SoundPool`, калибровка всех 9 звуков в дБ, редактор корабля и читы). |
+| Что работает | Веха `v0.7` завершена (`v0.701`) + боевая музыка (`v0.704`) + сжатие музыки в OGG Vorbis (`v0.707`) + непрерывная музыка между волнами сектора (`v0.708`) + раздел «Звуки» в Меню разработчика (`v0.709`) + редизайн и полировка Звёздной карты, Магазин, Конвой, Неизвестные сигналы и Туман войны (`v0.7010`–`v0.7011`): 24 слоя (`4` зоны × `6` слоёв, боссы `6/12/18/24`, предбоссовые магазины `5/11/17/23`, Новый круг `25+`), живой непересекающийся граф с широкими 4-узловыми слоями, асимметричными ветками и безопасным разбросом X/Y, криптографически уникальный `CreateDefaultSeed()` для каждой новой игры, компактная 44 dp верхняя панель карты без перекрытия бейджем `DEV` (`ShowDevHudBadge` уведомляется в `NotifyExpeditionProperties`), привязанная кнопка «К кораблю» в `8 dp` над `SectorDetailCard`, полный бесшовный подфон 4 зон с плавными градиентными стыками, плавные дуги трасс, векторные иконки (`SectorIconView`), **«Магазин»**, **«Охота за конвоем»**, **«Неизвестный сигнал (?)»** и **Туман войны** (`2` шага вперёд + босс зоны `GetZoneBossLayer`); `GameDraft v11`, `RunWallet`, пул `LootDropData[96]`, `ShopPanelView` (6 веток `1..5`), музыка и калибровка звуков. |
 | Следующий этап | **Этап 12 — Арсенал (5 орудий), Конструктор врагов (`625+` моделей) и полный Звук (`v0.8`)** → далее Карта секторов (`v0.9`), Нарратив и Кодекс (`v1.0`, см. `docs/roadmap.md`, `AGENTS/STAGES.md` и `AGENTS/specs/v0.8-arsenal-bestiary-audio.md`) |
 | Эмулятор / Устройство | `pixel_5_-_api_28` (1080×2340, API 28, `x86_64`); реальный телефон — Huawei Pura 70 (`arm64-v8a`) |
 
@@ -85,7 +85,7 @@
 │   ├── Services\                BalanceService, BattleWorld, директоры, ИИ, GameFeel, БД, сеть, темы, локализация, навигация
 │   └── Resources\               Balance\ (*.json), Images\ (спрайты и слайды), Strings\ (RESX ru/en)
 ├── SpaceInvaders.Android\       Android-хед v13.0 (API 33), Signing.local.props.example
-├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0): 217 тестов в 28 файлах
+├── SpaceInvaders.Tests\         модульные тесты MSTest (net8.0): 219 тестов в 28 файлах
 ├── APK\                         локальный релизный APK (в .gitignore, кроме README.md)
 ├── balance\                     README.md, economy-and-upgrades.md, enemies-and-bosses.md, ships-and-weapons.md, timings.md, waves-and-drops.md + csv\*.csv (синхронизируются с Resources/Balance/*.json)
 ├── scripts\                     bump-version.ps1, clean-build.ps1, generate_assets.py, generate_sound_packs.py, generate_sounds.py, install-emulator.ps1, install-git-hooks.ps1, prepare_music.py, publish-release.ps1, sync-balance.ps1, sync-docs.ps1, sync_balance.py, sync_docs.py
