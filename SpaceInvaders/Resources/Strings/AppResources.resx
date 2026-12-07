@@ -1926,7 +1926,7 @@
     <value>ФОНОВАЯ МУЗЫКА (3)</value>
   </data>
   <data name="Debug_SoundsEffectsSection" xml:space="preserve">
-    <value>ЗВУКИ КНОПОК И МАГАЗИНА (6)</value>
+    <value>ЭФФЕКТЫ И ЗВУКИ КНОПОК (7)</value>
   </data>
   <data name="Debug_SoundsGlobalSection" xml:space="preserve">
     <value>ОБЩАЯ ГРОМКОСТЬ МУЗЫКИ</value>
@@ -1944,7 +1944,7 @@
     <value>Множитель: ×{0:0.00}</value>
   </data>
   <data name="Debug_SoundsCeilingWarning" xml:space="preserve">
-    <value>Потолок плеера (+4.4 дБ): выше усилим при зашивке в код</value>
+    <value>Потолок плеера (+{0:0.0} дБ): выше усилим при зашивке в код</value>
   </data>
   <data name="Debug_SoundsPromptHint" xml:space="preserve">
     <value>Введите значение в дБ (от -24.0 до +12.0)</value>
@@ -1965,7 +1965,13 @@
     <value>Боевая музыка</value>
   </data>
   <data name="Debug_Sound_MusicBattle_Desc" xml:space="preserve">
-    <value>Звучит во время боя и обучения (сейчас +42% к музыке меню).</value>
+    <value>Звучит во время боя и обучения (сейчас +13% к музыке меню).</value>
+  </data>
+  <data name="Debug_Sound_PlayerShot_Title" xml:space="preserve">
+    <value>Выстрел игрока</value>
+  </data>
+  <data name="Debug_Sound_PlayerShot_Desc" xml:space="preserve">
+    <value>Бластер корабля в бою и обучении (база 50%; для 2–3 стволов — быстрая очередь).</value>
   </data>
   <data name="Debug_Sound_UiTap_Title" xml:space="preserve">
     <value>Обычное нажатие кнопки</value>

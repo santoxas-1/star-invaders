@@ -99,6 +99,7 @@ namespace SpaceInvaders.Services
         public event Action OnDiverTelegraphing;
         public event Action OnPlayerHullDamaged;
         public event Action<int> OnLootCollected;
+        public event Action<int> OnPlayerFired;
 
         public void Clear()
         {
@@ -259,6 +260,7 @@ namespace SpaceInvaders.Services
 
             MuzzleFlashTimer = 0.05;
             Feel.OnPlayerFire();
+            OnPlayerFired?.Invoke(barrels);
         }
 
         public void UpdateCombat(double dt, Player player)

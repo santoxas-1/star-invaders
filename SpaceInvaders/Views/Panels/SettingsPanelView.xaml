@@ -92,28 +92,6 @@
                     </Grid>
                 </Frame>
 
-                <!-- Стиль звука нажатий: встроенный или скачанный с GitHub при выборе -->
-                <Frame Style="{StaticResource CardFrameStyle}">
-                    <StackLayout Spacing="8">
-                        <Label Text="{Binding [Settings_ClickSoundStyle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                               TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
-                               FontSize="15"
-                               FontAttributes="Bold" />
-
-                        <Picker x:Name="ClickPackPicker"
-                                Title="{Binding [Settings_ClickSoundStyle], Source={x:Static loc:LocalizationResourceManager.Instance}}"
-                                ItemsSource="{Binding ClickPackTitles}"
-                                SelectedItem="{Binding SelectedClickPackTitle, Mode=TwoWay}"
-                                TextColor="{AppThemeBinding Light={StaticResource LightTextColor}, Dark={StaticResource DarkTextColor}}"
-                                FontSize="15" />
-
-                        <Label Text="{Binding ClickPackStatus}"
-                               IsVisible="{Binding HasClickPackStatus}"
-                               TextColor="{StaticResource SpaceGoldTitleColor}"
-                               FontSize="12" />
-                    </StackLayout>
-                </Frame>
-
             </StackLayout>
         </ScrollView>
 

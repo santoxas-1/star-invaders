@@ -739,6 +739,7 @@ namespace SpaceInvaders.ViewModels
             Director.OnTutorialCompleted += HandleTutorialCompleted;
             Director.OnPlayerDestroyed += HandlePlayerDestroyed;
             Director.World.OnLootCollected += HandleLootCollected;
+            Director.World.OnPlayerFired += HandlePlayerFired;
             _wallet.Changed += HandleWalletChanged;
 
             Director.Expedition.OnZoneThemeChanged += HandleZoneThemeChanged;
@@ -1267,6 +1268,11 @@ namespace SpaceInvaders.ViewModels
             Renderer.NotifyTokenPickup();
             ClickSounds.Play(ClickSoundKind.Select);
             RequestInvalidateSurface?.Invoke();
+        }
+
+        private void HandlePlayerFired(int barrels)
+        {
+            ClickSounds.PlayPlayerShot(barrels);
         }
 
         private void HandleWalletChanged()
@@ -2060,6 +2066,7 @@ namespace SpaceInvaders.ViewModels
             Director.OnTutorialCompleted -= HandleTutorialCompleted;
             Director.OnPlayerDestroyed -= HandlePlayerDestroyed;
             Director.World.OnLootCollected -= HandleLootCollected;
+            Director.World.OnPlayerFired -= HandlePlayerFired;
             _wallet.Changed -= HandleWalletChanged;
             Director.Expedition.OnZoneThemeChanged -= HandleZoneThemeChanged;
             Director.Expedition.OnRequestStartDeparture -= HandleRequestStartDeparture;

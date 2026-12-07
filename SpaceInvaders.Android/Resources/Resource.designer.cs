@@ -21436,25 +21436,28 @@ namespace SpaceInvaders.Droid
 			public const int menu_loop = 2131623937;
 			
 			// aapt resource value: 0x7F0E0002
-			public const int shop_loop = 2131623938;
+			public const int sfx_shot_blaster = 2131623938;
 			
 			// aapt resource value: 0x7F0E0003
-			public const int ui_click_blocked = 2131623939;
+			public const int shop_loop = 2131623939;
 			
 			// aapt resource value: 0x7F0E0004
-			public const int ui_click_sel = 2131623940;
+			public const int ui_click_blocked = 2131623940;
 			
 			// aapt resource value: 0x7F0E0005
-			public const int ui_click_tap = 2131623941;
+			public const int ui_click_sel = 2131623941;
 			
 			// aapt resource value: 0x7F0E0006
-			public const int ui_shop_buy = 2131623942;
+			public const int ui_click_tap = 2131623942;
 			
 			// aapt resource value: 0x7F0E0007
-			public const int ui_shop_denied = 2131623943;
+			public const int ui_shop_buy = 2131623943;
 			
 			// aapt resource value: 0x7F0E0008
-			public const int ui_shop_open = 2131623944;
+			public const int ui_shop_denied = 2131623944;
+			
+			// aapt resource value: 0x7F0E0009
+			public const int ui_shop_open = 2131623945;
 			
 			static Raw()
 			{

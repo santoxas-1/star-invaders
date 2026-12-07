@@ -3,22 +3,21 @@ using System.Diagnostics;
 using System.IO;
 using Android.App;
 using Android.Media;
+using Android.OS;
 using SpaceInvaders.Models;
 using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Droid.Services
 {
-    // Звуки нажатия через SoundPool: встроенный набор из трёх WAV или скачанный
-    // с GitHub один файл, из которого высота берётся сдвигом проигрывания.
+    // Звуки нажатия и выстрела игрока через SoundPool: встроенные WAV из APK.
     public sealed class AndroidClickSoundService : IClickSoundPlayer, IDisposable
     {
-        private const int MaxStreams = 4;
+        private const int MaxStreams = 10;
 
-        // Чуть тише полной шкалы: клик слышен, но не перекрывает музыку меню
-        private const float BaseVolume = 0.6f;
-
-        // Лёгкий разброс высоты, чтобы серия нажатий не звучала механически
+        // Лёгкий разброс высоты, чтобы серия нажатий или выстрелов не звучала механически
         private const float RateJitter = 0.03f;
+        private const float ShotRateJitter = 0.04f;
+        private const long ShotStaggerMs = 15;
 
         // Сколько ждём догрузки файла, чтобы доиграть нажатие, сделанное до готовности
         private const long PendingWindowMs = 2000;
@@ -30,9 +29,15 @@ namespace SpaceInvaders.Droid.Services
         private const int BuiltInCount = 6;
         private readonly object _sync = new object();
         private readonly SoundPool _pool;
+        private readonly Handler _mainHandler;
         private readonly int[] _builtInIds = new int[BuiltInCount];
         private readonly bool[] _builtInReady = new bool[BuiltInCount];
         private readonly Random _random = new Random();
+
+        private int _playerShotSoundId;
+        private bool _playerShotReady;
+        private int _pendingShotBarrels;
+        private long _pendingShotAtMs;
 
         private int _packSoundId;
         private bool _packReady;
@@ -45,6 +50,7 @@ namespace SpaceInvaders.Droid.Services
         public AndroidClickSoundService()
         {
             _pool = CreatePool();
+            _mainHandler = new Handler(Looper.MainLooper);
             _pool.SetOnLoadCompleteListener(new LoadCompleteListener(this));
 
             // Загрузка идёт в фоне; нажатие до готовности доиграем после загрузки
@@ -54,6 +60,7 @@ namespace SpaceInvaders.Droid.Services
             _builtInIds[(int)ClickSoundKind.ShopOpen] = Load(Resource.Raw.ui_shop_open);
             _builtInIds[(int)ClickSoundKind.ShopBuy] = Load(Resource.Raw.ui_shop_buy);
             _builtInIds[(int)ClickSoundKind.ShopDenied] = Load(Resource.Raw.ui_shop_denied);
+            _playerShotSoundId = Load(Resource.Raw.sfx_shot_blaster);
         }
 
         public bool ApplyPack(ClickSoundPack pack, string filePath)
@@ -126,20 +133,36 @@ namespace SpaceInvaders.Droid.Services
             }
         }
 
-        public void Dispose()
+        public void PlayPlayerShot(int barrels = 1)
         {
-            if (_disposed)
+            if (_disposed || DevSoundSettings.IsPlayerShotMuted())
             {
                 return;
             }
 
-            _disposed = true;
-            _pool.Release();
-            _pool.Dispose();
+            int clampedBarrels = barrels < 1 ? 1 : (barrels > 3 ? 3 : barrels);
+            float baseVolume = DevSoundSettings.GetEffectivePlayerShotVolume();
+            if (baseVolume <= 0f)
+            {
+                return;
+            }
+
+            bool ready;
+            lock (_sync)
+            {
+                ready = _playerShotReady && _playerShotSoundId > 0;
+                if (!ready)
+                {
+                    _pendingShotBarrels = clampedBarrels;
+                    _pendingShotAtMs = Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000);
+                    return;
+                }
+            }
+
+            TriggerPlayerShotBurst(clampedBarrels, baseVolume);
         }
 
-        // Вызывается SoundPool из фонового потока после окончания загрузки файла
-        private void OnSampleLoaded(int sampleId, int status)
+        public void Dispose()
         {
             lock (_sync)
             {
@@ -148,45 +171,121 @@ namespace SpaceInvaders.Droid.Services
                     return;
                 }
 
-                bool isPack = _packSoundId > 0 && sampleId == _packSoundId;
-                if (isPack)
+                _disposed = true;
+            }
+
+            _mainHandler?.RemoveCallbacksAndMessages(null);
+            _mainHandler?.Dispose();
+            _pool.Release();
+            _pool.Dispose();
+        }
+
+        // Вызывается SoundPool из фонового потока после окончания загрузки файла
+        private void OnSampleLoaded(int sampleId, int status)
+        {
+            int pendingBarrelsToPlay = 0;
+
+            lock (_sync)
+            {
+                if (_disposed)
                 {
-                    _packReady = status == 0;
+                    return;
+                }
+
+                if (_playerShotSoundId > 0 && sampleId == _playerShotSoundId)
+                {
+                    _playerShotReady = status == 0;
+                    if (_playerShotReady && _pendingShotBarrels > 0)
+                    {
+                        long shotNowMs = Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000);
+                        if (shotNowMs - _pendingShotAtMs <= PendingWindowMs)
+                        {
+                            pendingBarrelsToPlay = _pendingShotBarrels;
+                        }
+                        _pendingShotBarrels = 0;
+                    }
                 }
                 else
                 {
-                    int index = IndexOfBuiltIn(sampleId);
-                    if (index >= 0)
+                    bool isPack = _packSoundId > 0 && sampleId == _packSoundId;
+                    if (isPack)
                     {
-                        _builtInReady[index] = status == 0;
+                        _packReady = status == 0;
+                    }
+                    else
+                    {
+                        int index = IndexOfBuiltIn(sampleId);
+                        if (index >= 0)
+                        {
+                            _builtInReady[index] = status == 0;
+                        }
+                    }
+
+                    if (_pendingKind >= 0)
+                    {
+                        bool pendingReady = _pendingIsPack
+                            ? _packReady
+                            : _builtInReady[_pendingKind];
+                        if (pendingReady)
+                        {
+                            long nowMs = Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000);
+                            if (nowMs - _pendingAtMs > PendingWindowMs)
+                            {
+                                _pendingKind = -1;
+                            }
+                            else
+                            {
+                                int kind = _pendingKind;
+                                bool usePack = _pendingIsPack;
+                                _pendingKind = -1;
+                                PlayNowLocked(kind, usePack);
+                            }
+                        }
                     }
                 }
-
-                if (_pendingKind < 0)
-                {
-                    return;
-                }
-
-                bool pendingReady = _pendingIsPack
-                    ? _packReady
-                    : _builtInReady[_pendingKind];
-                if (!pendingReady)
-                {
-                    return;
-                }
-
-                long nowMs = Stopwatch.GetTimestamp() / (Stopwatch.Frequency / 1000);
-                if (nowMs - _pendingAtMs > PendingWindowMs)
-                {
-                    _pendingKind = -1;
-                    return;
-                }
-
-                int kind = _pendingKind;
-                bool usePack = _pendingIsPack;
-                _pendingKind = -1;
-                PlayNowLocked(kind, usePack);
             }
+
+            if (pendingBarrelsToPlay > 0 && !DevSoundSettings.IsPlayerShotMuted())
+            {
+                float baseVol = DevSoundSettings.GetEffectivePlayerShotVolume();
+                if (baseVol > 0f)
+                {
+                    TriggerPlayerShotBurst(pendingBarrelsToPlay, baseVol);
+                }
+            }
+        }
+
+        private void TriggerPlayerShotBurst(int barrels, float baseVolume)
+        {
+            // При 2 и 3 стволах слегка снижаем уровень каждого импульса и разносим по 15 мс,
+            // чтобы быстрая очередь звучала объёмно без наложения и перегруза
+            float perShotScale = barrels == 1 ? 1f : (barrels == 2 ? 0.85f : 0.72f);
+            float shotVolume = Math.Min(1f, baseVolume * perShotScale);
+
+            PlaySinglePlayerShot(shotVolume);
+            for (int i = 1; i < barrels; i++)
+            {
+                long delayMs = i * ShotStaggerMs;
+                _mainHandler?.PostDelayed(() => PlaySinglePlayerShot(shotVolume), delayMs);
+            }
+        }
+
+        private void PlaySinglePlayerShot(float volume)
+        {
+            int soundId;
+            float jitter;
+            lock (_sync)
+            {
+                if (_disposed || !_playerShotReady || _playerShotSoundId <= 0)
+                {
+                    return;
+                }
+
+                soundId = _playerShotSoundId;
+                jitter = 1f + ((float)_random.NextDouble() * 2f - 1f) * ShotRateJitter;
+            }
+
+            _pool.Play(soundId, volume, volume, 1, 0, jitter);
         }
 
         private void PlayNowLocked(int index, bool usePack)
