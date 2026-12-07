@@ -110,7 +110,7 @@
     ├── SETUP.md
     ├── STAGES.md
     ├── TROUBLESHOOTING.md
-    └── specs\                   (README.md, dev-ship-editor-and-cheats.md, enemy-ai-v06x.md, scout-swarm-ai.md, swipe-tabs-pager.md, v0.7-hangar-swift.md, v0.8-arsenal-bestiary-audio.md, v0.9-sector-map-modules.md, v1.0-narrative-achievements-codex.md)
+    └── specs\                   (README.md, dev-ship-editor-and-cheats.md, enemy-ai-v06x.md, scout-swarm-ai.md, swipe-tabs-pager.md, v0.7-hangar-swift.md, v0.8-arsenal-bestiary-audio.md, v0.8-battle-music.md, v0.9-sector-map-modules.md, v1.0-narrative-achievements-codex.md)
         └── archive\             (dev-menu.md, v0.65-tz-closure.md)
 ```
 <!-- AUTO-DOCS:END -->
