@@ -131,7 +131,11 @@ namespace SpaceInvaders
                 menuPage.HandleAppResumed();
             }
 
-            GetService<IMusicService>()?.Resume();
+            var currentPage = Shell.Current?.CurrentPage ?? (MainPage as NavigationPage)?.CurrentPage;
+            if (!(currentPage is GamePage gamePage) || gamePage.ShouldResumeMusicOnAppResume())
+            {
+                GetService<IMusicService>()?.Resume();
+            }
         }
     }
 }

@@ -8,14 +8,14 @@ using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Droid.Services
 {
-    // Фоновая музыка меню и магазина без разрыва на стыке петли:
+    // Фоновая музыка меню, боя и магазина без разрыва на стыке петли:
     // PCM-буфер играет через AudioTrack и зацикливается по сэмплам.
-    // Переключение между темами и уход в бой идут по S-кривой без щелчков.
+    // Переключение между темами и уход в паузу/карту идут по S-кривой без щелчков.
     public sealed class AndroidMusicService : IMusicService
     {
         private const string LogTag = "SpaceInvadersMusic";
-        private const int SampleRate = 48000;
-        private const int Channels = 2;
+        private const int SampleRate = MusicLoopLayout.SampleRate;
+        private const int Channels = MusicLoopLayout.Channels;
         private const int ChunkFrames = 4096;
 
         // Декодированные треки общие на процесс: переживают переходы между экранами
@@ -24,6 +24,8 @@ namespace SpaceInvaders.Droid.Services
         private static int _menuLoopFrames;
         private static short[] _shopPcm;
         private static int _shopLoopFrames;
+        private static short[] _battlePcm;
+        private static int _battleLoopFrames;
 
         private readonly object _gate = new object();
         private readonly MusicTrackState _state = new MusicTrackState();
@@ -32,6 +34,7 @@ namespace SpaceInvaders.Droid.Services
         private MusicTrackKind _bufferTrack = MusicTrackKind.None;
         private int _position;
         private int _menuPosition;
+        private int _battlePosition;
         private int _volumePercent = MusicSettings.DefaultVolumePercent;
         private bool _starting;
         private volatile bool _running;
@@ -74,6 +77,38 @@ namespace SpaceInvaders.Droid.Services
             if (startTrack != MusicTrackKind.None)
             {
                 QueueLoadAndStart(startTrack);
+            }
+        }
+
+        public void PlayBattleLoop()
+        {
+            MusicTrackKind startTrack = MusicTrackKind.None;
+            MusicTrackKind preloadTrack = MusicTrackKind.None;
+
+            lock (_gate)
+            {
+                bool wasReleasing = _releaseAfterFade;
+                var action = _state.RequestBattle(_track != null, _envelope);
+                if (wasReleasing && action == MusicTransitionAction.FadeInActive)
+                {
+                    _position = 0;
+                    _battlePosition = 0;
+                }
+
+                startTrack = ApplyTransitionLocked(action, MusicTrackKind.Battle);
+                if (action == MusicTransitionAction.FadeOutToSwitch && !IsPcmReady(MusicTrackKind.Battle))
+                {
+                    preloadTrack = MusicTrackKind.Battle;
+                }
+            }
+
+            if (startTrack != MusicTrackKind.None)
+            {
+                QueueLoadAndStart(startTrack);
+            }
+            else if (preloadTrack != MusicTrackKind.None)
+            {
+                QueuePreload(preloadTrack);
             }
         }
 
@@ -138,12 +173,14 @@ namespace SpaceInvaders.Droid.Services
             {
                 InvalidateFadeLocked(keepPendingSwitch: true);
 
-                if (_track == null || _paused)
+                bool alreadyPaused = _paused;
+                _paused = true;
+
+                if (_track == null || alreadyPaused)
                 {
                     return;
                 }
 
-                _paused = true;
                 try
                 {
                     _track.Pause();
@@ -168,7 +205,12 @@ namespace SpaceInvaders.Droid.Services
 
                 if (_track == null)
                 {
-                    _starting = false;
+                    _paused = false;
+                    if (_starting)
+                    {
+                        return;
+                    }
+
                     trackToStart = _state.ActiveTrack != MusicTrackKind.None
                         ? _state.ActiveTrack
                         : MusicTrackKind.Menu;
@@ -190,6 +232,7 @@ namespace SpaceInvaders.Droid.Services
         {
             lock (_gate)
             {
+                _battlePosition = 0;
                 var action = _state.StopAll(_track != null);
                 ApplyTransitionLocked(action, MusicTrackKind.None);
             }
@@ -381,7 +424,7 @@ namespace SpaceInvaders.Droid.Services
                 {
                     _starting = false;
 
-                    if (!_state.IsWanted || _track != null)
+                    if (!_state.IsWanted || _track != null || _paused)
                     {
                         return;
                     }
@@ -429,8 +472,14 @@ namespace SpaceInvaders.Droid.Services
             {
                 case MusicTrackKind.Menu: return Resource.Raw.menu_loop;
                 case MusicTrackKind.Shop: return Resource.Raw.shop_loop;
+                case MusicTrackKind.Battle: return Resource.Raw.battle_loop;
                 default: return 0;
             }
+        }
+
+        private static int GetLoopStartFrame(MusicTrackKind track)
+        {
+            return track == MusicTrackKind.Battle ? MusicLoopLayout.BattleLoopStartFrame : 0;
         }
 
         private static bool IsPcmReady(MusicTrackKind track)
@@ -450,6 +499,10 @@ namespace SpaceInvaders.Droid.Services
                 case MusicTrackKind.Shop:
                     pcm = _shopPcm;
                     frames = _shopLoopFrames;
+                    return;
+                case MusicTrackKind.Battle:
+                    pcm = _battlePcm;
+                    frames = _battleLoopFrames;
                     return;
                 default:
                     pcm = null;
@@ -507,6 +560,11 @@ namespace SpaceInvaders.Droid.Services
                             _shopPcm = samples;
                             _shopLoopFrames = frames;
                         }
+                        else if (track == MusicTrackKind.Battle)
+                        {
+                            _battlePcm = samples;
+                            _battleLoopFrames = frames;
+                        }
 
                         Android.Util.Log.Info(LogTag, track + " loop ready: " + frames + " frames");
                         return frames > 0;
@@ -520,15 +578,33 @@ namespace SpaceInvaders.Droid.Services
             }
         }
 
-        private void SwitchBufferLocked(MusicTrackKind target)
+        private void SaveCurrentPositionLocked()
         {
             if (_bufferTrack == MusicTrackKind.Menu)
             {
                 _menuPosition = _position;
             }
+            else if (_bufferTrack == MusicTrackKind.Battle)
+            {
+                _battlePosition = _position;
+            }
+        }
 
+        private int GetSavedPositionLocked(MusicTrackKind target)
+        {
+            switch (target)
+            {
+                case MusicTrackKind.Menu: return _menuPosition;
+                case MusicTrackKind.Battle: return _battlePosition;
+                default: return 0;
+            }
+        }
+
+        private void SwitchBufferLocked(MusicTrackKind target)
+        {
+            SaveCurrentPositionLocked();
             _bufferTrack = target;
-            _position = target == MusicTrackKind.Menu ? _menuPosition : 0;
+            _position = GetSavedPositionLocked(target);
         }
 
         private void BuildAndStartLocked(MusicTrackKind track)
@@ -549,7 +625,7 @@ namespace SpaceInvaders.Droid.Services
 
             _track = new AudioTrack(attributes, format, bufferBytes, AudioTrackMode.Stream, AudioManager.AudioSessionIdGenerate);
             _bufferTrack = track;
-            _position = track == MusicTrackKind.Menu ? _menuPosition : 0;
+            _position = GetSavedPositionLocked(track);
             _paused = false;
             _running = true;
 
@@ -571,10 +647,12 @@ namespace SpaceInvaders.Droid.Services
             _feeder.Start();
         }
 
-        // Кольцевое чтение PCM: когда буфер доходит до конца, продолжение берётся
-        // из начала — стык получается ровно на границе сэмплов.
+        // Кольцевое чтение PCM: при наличии вступления первый проход идёт с 0,
+        // затем буфер зацикливается с loopStart — стык ровно на границе сэмплов.
         private void FeedLoop()
         {
+            var chunk = new short[ChunkFrames * Channels];
+
             try
             {
                 while (true)
@@ -604,7 +682,9 @@ namespace SpaceInvaders.Droid.Services
                         continue;
                     }
 
-                    int written = track.Write(BuildChunk(source, frames, startPos), 0, ChunkFrames * Channels);
+                    int loopStart = GetLoopStartFrame(chunkTrack);
+                    MusicLoopMath.CopyLoopChunk(source, chunk, Channels, frames, startPos, loopStart);
+                    int written = track.Write(chunk, 0, chunk.Length);
 
                     if (written <= 0)
                     {
@@ -616,7 +696,7 @@ namespace SpaceInvaders.Droid.Services
                     {
                         if (_running && _track != null && _bufferTrack == chunkTrack && frames > 0)
                         {
-                            _position = (_position + written / Channels) % frames;
+                            _position = MusicLoopMath.NextPosition(_position, written / Channels, frames, loopStart);
                         }
                     }
                 }
@@ -625,32 +705,6 @@ namespace SpaceInvaders.Droid.Services
             {
                 Android.Util.Log.Error(LogTag, "feeder stopped: " + ex);
             }
-        }
-
-        private static short[] BuildChunk(short[] source, int frames, int start)
-        {
-            var chunk = new short[ChunkFrames * Channels];
-
-            if (source == null || frames <= 0)
-            {
-                return chunk;
-            }
-
-            int totalSamples = frames * Channels;
-            int written = 0;
-
-            while (written < chunk.Length)
-            {
-                int sourceIndex = (start * Channels + written) % totalSamples;
-                int remaining = chunk.Length - written;
-                int available = totalSamples - sourceIndex;
-                int count = Math.Min(remaining, available);
-
-                Buffer.BlockCopy(source, sourceIndex * 2, chunk, written * 2, count * 2);
-                written += count;
-            }
-
-            return chunk;
         }
 
         // Запускает новую огибающую от текущей громкости к цели. Отдельный поток
@@ -762,10 +816,20 @@ namespace SpaceInvaders.Droid.Services
                 return;
             }
 
-            // Магазин звучит на 20 % громче меню (см. MusicSettings.ShopGainFromPercent)
-            float gain = _bufferTrack == MusicTrackKind.Shop
-                ? MusicSettings.ShopGainFromPercent(_volumePercent)
-                : MusicSettings.GainFromPercent(_volumePercent);
+            // Магазин звучит на 20 % громче меню, боевая тема — на 50 % громче меню
+            float gain;
+            switch (_bufferTrack)
+            {
+                case MusicTrackKind.Shop:
+                    gain = MusicSettings.ShopGainFromPercent(_volumePercent);
+                    break;
+                case MusicTrackKind.Battle:
+                    gain = MusicSettings.BattleGainFromPercent(_volumePercent);
+                    break;
+                default:
+                    gain = MusicSettings.GainFromPercent(_volumePercent);
+                    break;
+            }
             gain *= _envelope;
 
             try
@@ -783,6 +847,10 @@ namespace SpaceInvaders.Droid.Services
             if (_bufferTrack == MusicTrackKind.Menu)
             {
                 _menuPosition = _position;
+            }
+            else if (_bufferTrack == MusicTrackKind.Battle)
+            {
+                _battlePosition = 0;
             }
 
             _running = false;

@@ -27,6 +27,7 @@ namespace SpaceInvaders.Views
         private readonly Dictionary<long, SKPoint> _activeTouches = new Dictionary<long, SKPoint>();
         private long? _activeMapTouchId;
         private bool _isTransitioning;
+        private bool _isPauseShopOpen;
         private bool _wasPauseHighlighted;
         private bool _sessionStarted;
         private bool _showCompletionModal;
@@ -157,6 +158,8 @@ namespace SpaceInvaders.Views
             }
             else if (e.PropertyName == nameof(GameViewModel.IsPaused))
             {
+                _isPauseShopOpen = false;
+                SyncBattleMusic();
                 Device.BeginInvokeOnMainThread(async () =>
                 {
                     if (_viewModel.IsPaused)
@@ -170,6 +173,10 @@ namespace SpaceInvaders.Views
                         await OverlayAnimator.HideAsync(PauseOverlay, PauseContentPanel);
                     }
                 });
+            }
+            else if (e.PropertyName == nameof(GameViewModel.IsMapScreenVisible))
+            {
+                SyncBattleMusic();
             }
             else if (e.PropertyName == nameof(GameViewModel.IsRestartConfirmVisible))
             {
@@ -187,6 +194,11 @@ namespace SpaceInvaders.Views
             }
             else if (e.PropertyName == nameof(GameViewModel.IsGameOver))
             {
+                if (!_viewModel.IsGameOver)
+                {
+                    SyncBattleMusic();
+                }
+
                 Device.BeginInvokeOnMainThread(async () =>
                 {
                     if (_viewModel.IsGameOver)
@@ -289,13 +301,13 @@ namespace SpaceInvaders.Views
         protected override async void OnAppearing()
         {
             base.OnAppearing();
-            App.GetService<IMusicService>()?.Stop();
             if (_viewModel == null)
             {
                 InitializeGame(true, false, null);
             }
 
             _isTransitioning = false;
+            _isPauseShopOpen = false;
             RootGrid.Opacity = 1;
             _viewModel.RefreshDebugState();
             SyncOverlayStatesImmediate();
@@ -334,6 +346,7 @@ namespace SpaceInvaders.Views
                 }
             }
 
+            SyncBattleMusic();
             _viewModel.StartGameLoop();
         }
 
@@ -341,6 +354,10 @@ namespace SpaceInvaders.Views
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
+            if (!_isTransitioning)
+            {
+                App.GetService<IMusicService>()?.Stop();
+            }
             _activeTouches.Clear();
             _activeMapTouchId = null;
             if (ScoreBadge != null)
@@ -427,6 +444,45 @@ namespace SpaceInvaders.Views
             _ = _viewModel?.SaveDraftAsync();
         }
 
+        // Не возобновляем боевую музыку при возврате из фона, если игрок смотрит на оверлей паузы или карту
+        public bool ShouldResumeMusicOnAppResume()
+        {
+            if (_viewModel == null || _viewModel.IsMapScreenVisible)
+            {
+                return false;
+            }
+
+            return !_viewModel.IsPaused || _isPauseShopOpen;
+        }
+
+        private void SyncBattleMusic()
+        {
+            var music = App.GetService<IMusicService>();
+            if (music == null || _viewModel == null)
+            {
+                return;
+            }
+
+            if (_viewModel.IsMapScreenVisible)
+            {
+                music.Stop();
+                return;
+            }
+
+            if (_viewModel.IsPaused)
+            {
+                if (!_isPauseShopOpen)
+                {
+                    music.Pause();
+                }
+
+                return;
+            }
+
+            music.PlayBattleLoop();
+            music.Resume();
+        }
+
         private void OnRequestScorePulse()
         {
             Device.BeginInvokeOnMainThread(async () =>
@@ -497,6 +553,7 @@ namespace SpaceInvaders.Views
             if (_isTransitioning) return;
             _isTransitioning = true;
 
+            App.GetService<IMusicService>()?.Stop();
             await RootGrid.FadeTo(0, 260, Easing.CubicOut);
             await _navigation.ReplaceTopWithIntroAsync(true);
             _viewModel?.Dispose();
@@ -508,6 +565,7 @@ namespace SpaceInvaders.Views
             if (_isTransitioning) return;
             _isTransitioning = true;
 
+            App.GetService<IMusicService>()?.Stop();
             await RootGrid.FadeTo(0, 240, Easing.CubicOut);
             await _navigation.ReplaceTopWithIntroAsync(false);
             _viewModel?.Dispose();
@@ -519,6 +577,7 @@ namespace SpaceInvaders.Views
             if (_isTransitioning) return;
             _isTransitioning = true;
 
+            App.GetService<IMusicService>()?.Stop();
             if (_viewModel != null)
             {
                 await _viewModel.SaveDraftAsync();
@@ -629,10 +688,26 @@ namespace SpaceInvaders.Views
                 },
                 onOpenShop: () =>
                 {
-                    _ = _pausePanelHost.PushAsync(new ShopPanelView(() => _ = _pausePanelHost.PopAsync()));
+                    _isPauseShopOpen = true;
+                    App.GetService<IMusicService>()?.Resume();
+                    _ = _pausePanelHost.PushAsync(new ShopPanelView(() => _ = ClosePauseShopAsync()));
                 });
             debugPanel.AttachGameContext(_viewModel);
             await _pausePanelHost.PushAsync(debugPanel);
+        }
+
+        private async Task ClosePauseShopAsync()
+        {
+            _isPauseShopOpen = false;
+            if (_pausePanelHost != null && _pausePanelHost.IsOpen)
+            {
+                await _pausePanelHost.PopAsync();
+            }
+
+            if (_viewModel?.IsPaused == true)
+            {
+                App.GetService<IMusicService>()?.Pause();
+            }
         }
 
         // Сенсорное управление: либо прямой палец (свайп), либо экранные кнопки ◀ ▶ ОГОНЬ (мультитач)

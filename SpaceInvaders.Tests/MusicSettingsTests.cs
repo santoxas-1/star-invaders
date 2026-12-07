@@ -97,6 +97,30 @@ namespace SpaceInvaders.Tests
             Assert.IsTrue(MusicSettings.ShopGainFromPercent(90) <= 1.0, "Даже с прибавкой 20 % громкость упирается в 1.0");
         }
 
+        [DataTestMethod]
+        [DataRow(10)]
+        [DataRow(25)]
+        [DataRow(50)]
+        [DataRow(60)]
+        public void BattleGainFromPercent_IsFiftyPercentLouderThanMenu(int percent)
+        {
+            double menuGain = MusicSettings.GainFromPercent(percent);
+            double battleGain = MusicSettings.BattleGainFromPercent(percent);
+            double expected = Math.Min(1.0, menuGain * MusicSettings.BattleGainMultiplier);
+
+            Assert.AreEqual(expected, battleGain, 0.0005, "Бой должен звучать на 50 % громче меню в пределах потолка AudioTrack");
+            Assert.IsTrue(battleGain > menuGain, "Боевая тема громче темы меню при той же настройке ползунка");
+        }
+
+        [TestMethod]
+        public void BattleGainFromPercent_StopsAtVolumeCeiling()
+        {
+            Assert.AreEqual(0.0, MusicSettings.BattleGainFromPercent(0), 0.0001);
+            Assert.AreEqual(0.75, MusicSettings.BattleGainFromPercent(50), 0.0001);
+            Assert.AreEqual(1.0, MusicSettings.BattleGainFromPercent(100), 0.0001);
+            Assert.IsTrue(MusicSettings.BattleGainFromPercent(80) <= 1.0);
+        }
+
         [TestMethod]
         public void ShopGainFromPercent_IsSilentAtZero()
         {
