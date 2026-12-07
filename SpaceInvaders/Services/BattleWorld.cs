@@ -535,6 +535,22 @@ namespace SpaceInvaders.Services
             double cx = enemy.X + enemy.Width * 0.5;
             double cy = enemy.Y + enemy.Height * 0.5;
 
+            if (enemy.Type == EnemyType.ConvoyCargo)
+            {
+                var largeRule = DropTable.GetLargeRule();
+                int total = Rng != null
+                    ? Rng.Next(largeRule.MinAmount, largeRule.MaxAmount + 1)
+                    : (largeRule.MinAmount + largeRule.MaxAmount) / 2;
+                int part1 = Math.Max(10, total / 2);
+                int part2 = Math.Max(8, (total - part1) / 2);
+                int part3 = Math.Max(8, total - part1 - part2);
+                SpawnLootDrop(cx, cy, LootDropKind.Large, part1);
+                SpawnLootDrop(cx - 10.0, cy, LootDropKind.Medium, part2);
+                SpawnLootDrop(cx + 10.0, cy, LootDropKind.Medium, part3);
+                WaveDroppedAnyLoot = true;
+                return;
+            }
+
             if (DropTable.TryRollDrop(enemy, Rng, out LootDropKind kind, out int value))
             {
                 SpawnLootDrop(cx, cy, kind, value);

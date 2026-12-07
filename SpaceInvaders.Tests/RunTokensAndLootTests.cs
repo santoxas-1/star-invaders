@@ -265,7 +265,7 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void SectorExpeditionDirector_RespiteMaintenanceComplete_RequestsStationShop()
+        public void SectorExpeditionDirector_ShopNodeWarpComplete_RequestsStationShop()
         {
             var wallet = new RunWallet();
             var director = new SectorExpeditionDirector(wallet);
@@ -277,19 +277,22 @@ namespace SpaceInvaders.Tests
             DebugSettings.FreeMapTeleport = true;
 
             director.StartNewRun(world, arcade, player, seed: 77UL, spawnFirstWave: false);
-            var respite = director.Map.Nodes.First(n => n.Type == SectorType.Respite);
+            var shopNode = director.Map.Nodes.First(n => n.Type == SectorType.Shop);
             Assert.IsTrue(director.DebugExitToSectorMap(world));
-            Assert.IsTrue(director.TryDebugTeleportToNode(respite.Id, world, player));
-
-            Assert.AreEqual(ExpeditionPhase.RespiteOverlay, director.Phase);
-            Assert.AreEqual(0, wallet.Tokens);
 
             int openedStationKey = -1;
             director.OnRequestOpenStationShop += stationKey => openedStationKey = stationKey;
-            Assert.IsTrue(director.ChooseRespiteRepair(world, player));
 
-            Assert.AreEqual(respite.Id, openedStationKey);
+            Assert.IsTrue(director.TryDebugTeleportToNode(shopNode.Id, world, player));
+            Assert.AreEqual(ExpeditionPhase.WarpPulseToSector, director.Phase);
+            Assert.AreEqual(-1, openedStationKey);
+
+            player.Shield = 10;
+            director.FinishJumpIntoSector(world, arcade, player);
+
+            Assert.AreEqual(shopNode.Id, openedStationKey);
             Assert.AreEqual(ExpeditionPhase.SectorMap, director.Phase);
+            Assert.AreEqual(player.MaxShield, player.Shield, 0.01);
         }
 
         [TestMethod]

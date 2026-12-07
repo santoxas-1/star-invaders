@@ -17,6 +17,7 @@ namespace SpaceInvaders.Rendering.Game
             Register<ScoutEnemy>(new ScoutRenderer());
             Register<DiverEnemy>(new DiverRenderer());
             Register<TutorialBossEnemy>(new TutorialBossRenderer());
+            Register<ConvoyCargoEnemy>(new ConvoyCargoRenderer());
         }
 
         public void Register<TEnemy>(IEnemyRenderer renderer) where TEnemy : EnemyBase

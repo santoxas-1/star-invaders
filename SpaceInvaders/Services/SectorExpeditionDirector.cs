@@ -43,6 +43,10 @@ namespace SpaceInvaders.Services
         public double PhaseTimer { get; private set; }
         public List<RunBuffType> PendingBuffOffers { get; } = new List<RunBuffType>();
         public SectorClearSummary LastClearSummary { get; private set; }
+        public UnknownSignalKind ActiveUnknownSignal { get; private set; }
+        public bool IsUnknownSignalAmbush { get; private set; }
+        public int PendingAmbushRewardTokens { get; private set; }
+        public bool PendingAmbushGrantsBuff { get; private set; }
 
         private int _lastRewardedSectorWaveIndex;
 
@@ -66,6 +70,7 @@ namespace SpaceInvaders.Services
         public event Action<SectorClearSummary> OnSectorCleared;
         public event Action OnRunExtracted;
         public event Action<int> OnRequestOpenStationShop;
+        public event Action<UnknownSignalResolution> OnUnknownSignalResolved;
 
         public SectorExpeditionDirector(RunWallet wallet = null)
         {
@@ -87,6 +92,10 @@ namespace SpaceInvaders.Services
             PendingBuffOffers.Clear();
             PendingJumpTargetNodeId = 0;
             LastClearSummary = null;
+            ActiveUnknownSignal = UnknownSignalKind.DriftingCargo;
+            IsUnknownSignalAmbush = false;
+            PendingAmbushRewardTokens = 0;
+            PendingAmbushGrantsBuff = false;
             Phase = ExpeditionPhase.Combat;
             PhaseTimer = 0;
             SectorWaveIndex = 0;
@@ -117,6 +126,10 @@ namespace SpaceInvaders.Services
             PendingBuffOffers.Clear();
             PendingJumpTargetNodeId = 0;
             LastClearSummary = null;
+            ActiveUnknownSignal = UnknownSignalKind.DriftingCargo;
+            IsUnknownSignalAmbush = false;
+            PendingAmbushRewardTokens = 0;
+            PendingAmbushGrantsBuff = false;
             HasSeenMapIntroPan = false;
             PhaseTimer = 0;
             _lastRewardedSectorWaveIndex = 0;
@@ -242,6 +255,29 @@ namespace SpaceInvaders.Services
                         summary.HullHealPercent = 15;
                         break;
 
+                    case SectorType.Convoy:
+                        int convoyTokens = 25 + CurrentDistance * 3;
+                        Wallet?.Add(convoyTokens);
+                        summary.TokensEarned = convoyTokens;
+                        break;
+
+                    case SectorType.UnknownSignal:
+                        if (PendingAmbushRewardTokens > 0)
+                        {
+                            Wallet?.Add(PendingAmbushRewardTokens);
+                            summary.TokensEarned = PendingAmbushRewardTokens;
+                        }
+                        if (PendingAmbushGrantsBuff)
+                        {
+                            GenerateBuffOffers(3);
+                            summary.GrantsBuffChoice = PendingBuffOffers.Count > 0;
+                        }
+                        world.AddBonusScore(120 + CurrentDistance * 15);
+                        IsUnknownSignalAmbush = false;
+                        PendingAmbushRewardTokens = 0;
+                        PendingAmbushGrantsBuff = false;
+                        break;
+
                     case SectorType.Elite:
                         GenerateBuffOffers(3);
                         summary.GrantsBuffChoice = PendingBuffOffers.Count > 0;
@@ -335,22 +371,6 @@ namespace SpaceInvaders.Services
                 return false;
             }
 
-            if (target.Type == SectorType.Respite)
-            {
-                CurrentNodeId = target.Id;
-                if (!VisitedNodeIds.Contains(target.Id))
-                {
-                    VisitedNodeIds.Add(target.Id);
-                }
-                PendingJumpTargetNodeId = 0;
-                PendingBuffOffers.Clear();
-                Phase = ExpeditionPhase.RespiteOverlay;
-                PhaseTimer = 0;
-                OnZoneThemeChanged?.Invoke(CurrentZone);
-                OnStateChanged?.Invoke();
-                return true;
-            }
-
             int fromId = CurrentNodeId;
             PendingJumpTargetNodeId = target.Id;
             Phase = ExpeditionPhase.WarpPulseToSector;
@@ -383,6 +403,37 @@ namespace SpaceInvaders.Services
             }
             PendingJumpTargetNodeId = 0;
             PendingBuffOffers.Clear();
+            IsUnknownSignalAmbush = false;
+            PendingAmbushRewardTokens = 0;
+            PendingAmbushGrantsBuff = false;
+
+            if (target.Type == SectorType.Shop)
+            {
+                SectorWaveIndex = 0;
+                SectorWaveCount = 0;
+                Phase = ExpeditionPhase.SectorMap;
+                PhaseTimer = 0;
+                player.RestoreFullShield();
+                ApplyActiveSectorAndBuffs(player, world);
+                OnZoneThemeChanged?.Invoke(CurrentZone);
+                OnStateChanged?.Invoke();
+                OnRequestOpenStationShop?.Invoke(target.Id);
+                return;
+            }
+
+            if (target.Type == SectorType.UnknownSignal)
+            {
+                SectorWaveIndex = 0;
+                SectorWaveCount = 0;
+                ulong h = MapSeed ^ ((ulong)target.Id * 7919UL) ^ ((ulong)(LoopIndex + 1) * 104729UL);
+                ActiveUnknownSignal = (UnknownSignalKind)(h % 5UL);
+                Phase = ExpeditionPhase.UnknownSignalOverlay;
+                PhaseTimer = 0;
+                ApplyActiveSectorAndBuffs(player, world);
+                OnZoneThemeChanged?.Invoke(CurrentZone);
+                OnStateChanged?.Invoke();
+                return;
+            }
 
             int preservedScore = world.Score;
             world.Clear();
@@ -422,11 +473,10 @@ namespace SpaceInvaders.Services
             PendingBuffOffers.Clear();
             ApplyActiveSectorAndBuffs(player, world);
 
-            if (CurrentNode?.Type == SectorType.Respite)
+            if (CurrentNode?.Type == SectorType.UnknownSignal && SectorWaveCount == 0)
             {
                 Phase = ExpeditionPhase.SectorMap;
                 OnStateChanged?.Invoke();
-                OnRequestOpenStationShop?.Invoke(CurrentNodeId);
                 return true;
             }
 
@@ -441,49 +491,432 @@ namespace SpaceInvaders.Services
             return true;
         }
 
-        public bool ChooseRespiteRepair(BattleWorld world, Player player)
+        public IReadOnlyList<UnknownSignalOptionSpec> GetUnknownSignalOptions()
         {
-            if (!IsActive || Phase != ExpeditionPhase.RespiteOverlay || player == null)
+            switch (ActiveUnknownSignal)
             {
-                return false;
-            }
+                case UnknownSignalKind.DriftingCargo:
+                    return new[]
+                    {
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 0,
+                            TitleKey = "Signal_DriftingCargo_Opt0",
+                            TitleFallback = "Аккуратно забрать груз",
+                            HintKey = "Signal_DriftingCargo_Hint0",
+                            HintFallback = "Безопасно: +45 жетонов и +100 очков",
+                            IsRisky = false
+                        },
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 1,
+                            TitleKey = "Signal_DriftingCargo_Opt1",
+                            TitleFallback = "Взломать силовой отсек",
+                            HintKey = "Signal_DriftingCargo_Hint1",
+                            HintFallback = "Риск: возможна засада (1 волна) или −15% корпуса • Награда: +90 жетонов / усиление",
+                            IsRisky = true
+                        }
+                    };
 
-            player.HealHull(Math.Ceiling(player.MaxHp * 0.50));
-            player.RestoreFullShield();
-            ApplyActiveSectorAndBuffs(player, world);
-            Phase = ExpeditionPhase.SectorMap;
-            OnStateChanged?.Invoke();
-            OnRequestOpenStationShop?.Invoke(CurrentNodeId);
-            return true;
+                case UnknownSignalKind.DamagedRepairDrone:
+                    return new[]
+                    {
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 0,
+                            TitleKey = "Signal_RepairDrone_Opt0",
+                            TitleFallback = "Запустить авторемонт",
+                            HintKey = "Signal_RepairDrone_Hint0",
+                            HintFallback = "Безопасно: +25% корпуса и полный заряд щита",
+                            IsRisky = false
+                        },
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 1,
+                            TitleKey = "Signal_RepairDrone_Opt1",
+                            TitleFallback = "Разобрать на энергоячейки",
+                            HintKey = "Signal_RepairDrone_Hint1",
+                            HintFallback = "Безопасно: +50 жетонов",
+                            IsRisky = false
+                        },
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 2,
+                            TitleKey = "Signal_RepairDrone_Opt2",
+                            TitleFallback = "Перепрошить ядро дрона",
+                            HintKey = "Signal_RepairDrone_Hint2",
+                            HintFallback = "Риск: шанс засады (1 волна) • Награда: выбор 1 из 3 усилений",
+                            IsRisky = true
+                        }
+                    };
+
+                case UnknownSignalKind.SmugglerBeacon:
+                    return new[]
+                    {
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 0,
+                            TitleKey = "Signal_Smuggler_Opt0",
+                            TitleFallback = "Купить чёрный модуль (45 жетонов)",
+                            HintKey = "Signal_Smuggler_Hint0",
+                            HintFallback = "Обмен: −45 жетонов → выбор 1 из 3 усилений",
+                            RequiredTokens = 45,
+                            IsRisky = false
+                        },
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 1,
+                            TitleKey = "Signal_Smuggler_Opt1",
+                            TitleFallback = "Перехватить тайник силой",
+                            HintKey = "Signal_Smuggler_Hint1",
+                            HintFallback = "Бой: засада (1 волна) • Награда: +95 жетонов и +150 очков",
+                            IsRisky = true
+                        },
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 2,
+                            TitleKey = "Signal_Smuggler_Opt2",
+                            TitleFallback = "Пролететь мимо",
+                            HintKey = "Signal_Smuggler_Hint2",
+                            HintFallback = "Безопасно: полный щит и +120 очков",
+                            IsRisky = false
+                        }
+                    };
+
+                case UnknownSignalKind.AncientResonator:
+                    return new[]
+                    {
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 0,
+                            TitleKey = "Signal_Resonator_Opt0",
+                            TitleFallback = "Синхронизировать щиты",
+                            HintKey = "Signal_Resonator_Hint0",
+                            HintFallback = "Безопасно: +15% корпуса, полный щит и +150 очков",
+                            IsRisky = false
+                        },
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 1,
+                            TitleKey = "Signal_Resonator_Opt1",
+                            TitleFallback = "Выжать пиковую мощность",
+                            HintKey = "Signal_Resonator_Hint1",
+                            HintFallback = "Риск: разряд −15% корпуса или засада (1 волна) • Награда: усиление",
+                            IsRisky = true
+                        }
+                    };
+
+                default: // DistressSignal
+                    return new[]
+                    {
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 0,
+                            TitleKey = "Signal_Distress_Opt0",
+                            TitleFallback = "Откликнуться на маяк",
+                            HintKey = "Signal_Distress_Hint0",
+                            HintFallback = "Риск: возможна пиратская засада (1 волна) • Награда: +75 жетонов и +20% корпуса",
+                            IsRisky = true
+                        },
+                        new UnknownSignalOptionSpec
+                        {
+                            OptionIndex = 1,
+                            TitleKey = "Signal_Distress_Opt1",
+                            TitleFallback = "Снять телеметрию с дистанции",
+                            HintKey = "Signal_Distress_Hint1",
+                            HintFallback = "Безопасно: +35 жетонов и +100 очков",
+                            IsRisky = false
+                        }
+                    };
+            }
         }
 
-        public bool ChooseRespiteCalibrate(BattleWorld world, Player player)
+        public UnknownSignalResolution ChooseUnknownSignalOption(
+            int optionIndex,
+            BattleWorld world,
+            ArcadeWaveDirector arcade,
+            Player player)
         {
-            if (!IsActive || Phase != ExpeditionPhase.RespiteOverlay)
+            if (!IsActive || Phase != ExpeditionPhase.UnknownSignalOverlay || player == null)
             {
-                return false;
+                return null;
             }
 
-            PendingBuffOffers.Clear();
-            GenerateBuffOffers(3);
-            if (PendingBuffOffers.Count > 0)
+            var options = GetUnknownSignalOptions();
+            if (optionIndex < 0 || optionIndex >= options.Count)
             {
-                Phase = ExpeditionPhase.BuffChoiceOverlay;
-                OnStateChanged?.Invoke();
-                return true;
+                return null;
             }
 
-            // Все усиления уже собраны 4/4 — даём малый ремонт и бонус очков
-            if (player != null)
+            var spec = options[optionIndex];
+            if (spec.RequiredTokens > 0 && (Wallet == null || Wallet.Tokens < spec.RequiredTokens))
             {
-                player.HealHull(Math.Ceiling(player.MaxHp * 0.25));
-                player.RestoreFullShield();
+                return null;
             }
-            world?.AddBonusScore(150);
-            Phase = ExpeditionPhase.SectorMap;
+
+            var res = new UnknownSignalResolution { Succeeded = true };
+
+            switch (ActiveUnknownSignal)
+            {
+                case UnknownSignalKind.DriftingCargo:
+                    if (optionIndex == 0)
+                    {
+                        Wallet?.Add(45);
+                        world?.AddBonusScore(100);
+                        res.TokensDelta = 45;
+                        res.ScoreDelta = 100;
+                        res.SummaryText = "+45 жетонов • +100 очков";
+                    }
+                    else
+                    {
+                        int roll = RewardRng.Next(100);
+                        if (roll < 40)
+                        {
+                            Wallet?.Add(90);
+                            world?.AddBonusScore(200);
+                            res.TokensDelta = 90;
+                            res.ScoreDelta = 200;
+                            GenerateBuffOffers(3);
+                            res.RequestsBuffChoice = PendingBuffOffers.Count > 0;
+                            res.SummaryText = res.RequestsBuffChoice
+                                ? "+90 жетонов • Выбор усиления!"
+                                : "+90 жетонов • +200 очков";
+                        }
+                        else if (roll < 75)
+                        {
+                            StartUnknownSignalAmbush(world, arcade, player, rewardTokens: 90, grantsBuff: true);
+                            res.TriggeredAmbush = true;
+                            res.SummaryText = "Тревога! Пиратская засада!";
+                            OnUnknownSignalResolved?.Invoke(res);
+                            return res;
+                        }
+                        else
+                        {
+                            int dmg = ApplySafeHullPercentDamage(player, 0.15);
+                            Wallet?.Add(60);
+                            res.HullDelta = -dmg;
+                            res.TokensDelta = 60;
+                            res.SummaryText = $"Пробоина −{dmg} корпуса, но найдено +60 жетонов";
+                        }
+                    }
+                    break;
+
+                case UnknownSignalKind.DamagedRepairDrone:
+                    if (optionIndex == 0)
+                    {
+                        int heal = (int)Math.Ceiling(player.MaxHp * 0.25);
+                        player.HealHull(heal);
+                        player.RestoreFullShield();
+                        res.HullDelta = heal;
+                        res.RestoredShield = true;
+                        res.SummaryText = $"+{heal} корпуса • Щит восстановлен";
+                    }
+                    else if (optionIndex == 1)
+                    {
+                        Wallet?.Add(50);
+                        res.TokensDelta = 50;
+                        res.SummaryText = "+50 жетонов";
+                    }
+                    else
+                    {
+                        if (RewardRng.Next(100) < 60)
+                        {
+                            GenerateBuffOffers(3);
+                            res.RequestsBuffChoice = PendingBuffOffers.Count > 0;
+                            if (!res.RequestsBuffChoice)
+                            {
+                                Wallet?.Add(60);
+                                res.TokensDelta = 60;
+                                res.SummaryText = "+60 жетонов";
+                            }
+                            else
+                            {
+                                res.SummaryText = "Ядро расшифровано: выберите усиление!";
+                            }
+                        }
+                        else
+                        {
+                            StartUnknownSignalAmbush(world, arcade, player, rewardTokens: 45, grantsBuff: true);
+                            res.TriggeredAmbush = true;
+                            res.SummaryText = "Дрон подал сигнал тревоги — засада!";
+                            OnUnknownSignalResolved?.Invoke(res);
+                            return res;
+                        }
+                    }
+                    break;
+
+                case UnknownSignalKind.SmugglerBeacon:
+                    if (optionIndex == 0)
+                    {
+                        if (Wallet == null || !Wallet.TrySpend(45)) return null;
+                        res.TokensDelta = -45;
+                        GenerateBuffOffers(3);
+                        res.RequestsBuffChoice = PendingBuffOffers.Count > 0;
+                        if (!res.RequestsBuffChoice)
+                        {
+                            world?.AddBonusScore(300);
+                            res.ScoreDelta = 300;
+                            res.SummaryText = "+300 очков";
+                        }
+                        else
+                        {
+                            res.SummaryText = "Сделка закрыта: выберите усиление!";
+                        }
+                    }
+                    else if (optionIndex == 1)
+                    {
+                        StartUnknownSignalAmbush(world, arcade, player, rewardTokens: 95, grantsBuff: false);
+                        res.TriggeredAmbush = true;
+                        res.SummaryText = "Контрабандисты открыли огонь!";
+                        OnUnknownSignalResolved?.Invoke(res);
+                        return res;
+                    }
+                    else
+                    {
+                        player.RestoreFullShield();
+                        world?.AddBonusScore(120);
+                        res.RestoredShield = true;
+                        res.ScoreDelta = 120;
+                        res.SummaryText = "Щит заряжен • +120 очков";
+                    }
+                    break;
+
+                case UnknownSignalKind.AncientResonator:
+                    if (optionIndex == 0)
+                    {
+                        int heal = (int)Math.Ceiling(player.MaxHp * 0.15);
+                        player.HealHull(heal);
+                        player.RestoreFullShield();
+                        world?.AddBonusScore(150);
+                        res.HullDelta = heal;
+                        res.RestoredShield = true;
+                        res.ScoreDelta = 150;
+                        res.SummaryText = $"+{heal} корпуса • +150 очков";
+                    }
+                    else
+                    {
+                        int roll = RewardRng.Next(100);
+                        if (roll < 50)
+                        {
+                            GenerateBuffOffers(3);
+                            res.RequestsBuffChoice = PendingBuffOffers.Count > 0;
+                            if (!res.RequestsBuffChoice)
+                            {
+                                Wallet?.Add(70);
+                                res.TokensDelta = 70;
+                                res.SummaryText = "+70 жетонов";
+                            }
+                            else
+                            {
+                                res.SummaryText = "Резонатор настроен: выберите усиление!";
+                            }
+                        }
+                        else if (roll < 75)
+                        {
+                            int dmg = ApplySafeHullPercentDamage(player, 0.15);
+                            Wallet?.Add(65);
+                            res.HullDelta = -dmg;
+                            res.TokensDelta = 65;
+                            res.SummaryText = $"Энергоразряд −{dmg} корпуса • +65 жетонов";
+                        }
+                        else
+                        {
+                            StartUnknownSignalAmbush(world, arcade, player, rewardTokens: 50, grantsBuff: true);
+                            res.TriggeredAmbush = true;
+                            res.SummaryText = "Всплеск маяка привлёк патруль Роя!";
+                            OnUnknownSignalResolved?.Invoke(res);
+                            return res;
+                        }
+                    }
+                    break;
+
+                default: // DistressSignal
+                    if (optionIndex == 0)
+                    {
+                        if (RewardRng.Next(100) < 55)
+                        {
+                            int heal = (int)Math.Ceiling(player.MaxHp * 0.20);
+                            player.HealHull(heal);
+                            Wallet?.Add(75);
+                            world?.AddBonusScore(150);
+                            res.HullDelta = heal;
+                            res.TokensDelta = 75;
+                            res.ScoreDelta = 150;
+                            res.SummaryText = $"Транспорт спасён: +{heal} корпуса • +75 жетонов";
+                        }
+                        else
+                        {
+                            StartUnknownSignalAmbush(world, arcade, player, rewardTokens: 85, grantsBuff: false);
+                            res.TriggeredAmbush = true;
+                            res.SummaryText = "Ложный маяк! Налёт рейдеров!";
+                            OnUnknownSignalResolved?.Invoke(res);
+                            return res;
+                        }
+                    }
+                    else
+                    {
+                        Wallet?.Add(35);
+                        world?.AddBonusScore(100);
+                        res.TokensDelta = 35;
+                        res.ScoreDelta = 100;
+                        res.SummaryText = "+35 жетонов • +100 очков";
+                    }
+                    break;
+            }
+
+            ApplyActiveSectorAndBuffs(player, world);
+            Phase = res.RequestsBuffChoice ? ExpeditionPhase.BuffChoiceOverlay : ExpeditionPhase.SectorMap;
+            OnUnknownSignalResolved?.Invoke(res);
             OnStateChanged?.Invoke();
-            OnRequestOpenStationShop?.Invoke(CurrentNodeId);
-            return true;
+            return res;
+        }
+
+        private static int ApplySafeHullPercentDamage(Player player, double fraction)
+        {
+            if (player == null) return 0;
+            int raw = Math.Max(1, (int)Math.Round(player.MaxHp * fraction));
+            double nextHp = Math.Max(1.0, player.Hp - raw);
+            int applied = (int)Math.Round(player.Hp - nextHp);
+            player.Hp = nextHp;
+            return applied;
+        }
+
+        private void StartUnknownSignalAmbush(
+            BattleWorld world,
+            ArcadeWaveDirector arcade,
+            Player player,
+            int rewardTokens,
+            bool grantsBuff)
+        {
+            IsUnknownSignalAmbush = true;
+            PendingAmbushRewardTokens = Math.Max(0, rewardTokens);
+            PendingAmbushGrantsBuff = grantsBuff;
+
+            int preservedScore = world?.Score ?? 0;
+            if (world != null)
+            {
+                world.Clear();
+                world.RestoreScore(preservedScore);
+                world.IsEndlessAiEnabled = true;
+                world.IsLootEnabled = true;
+            }
+
+            SectorWaveIndex = 1;
+            SectorWaveCount = 1;
+            _lastRewardedSectorWaveIndex = 0;
+            TookHullDamageInSector = false;
+            SectorStartScore = preservedScore;
+            Phase = ExpeditionPhase.Combat;
+            PhaseTimer = 0;
+
+            ApplyActiveSectorAndBuffs(player, world);
+            if (world != null && arcade != null && CurrentNode != null)
+            {
+                arcade.SpawnSectorWave(world, CurrentNode, LoopIndex, 1, 1);
+            }
+
+            OnRequestStartArrival?.Invoke();
+            OnStateChanged?.Invoke();
         }
 
         public int ExtractWithBonus(BattleWorld world)
@@ -589,23 +1022,6 @@ namespace SpaceInvaders.Services
             if (target == null)
             {
                 return false;
-            }
-
-            if (target.Type == SectorType.Respite)
-            {
-                CurrentNodeId = target.Id;
-                if (!VisitedNodeIds.Contains(target.Id))
-                {
-                    VisitedNodeIds.Add(target.Id);
-                }
-                PendingJumpTargetNodeId = 0;
-                PendingBuffOffers.Clear();
-                Phase = ExpeditionPhase.RespiteOverlay;
-                PhaseTimer = 0;
-                ApplyActiveSectorAndBuffs(player, world);
-                OnZoneThemeChanged?.Invoke(CurrentZone);
-                OnStateChanged?.Invoke();
-                return true;
             }
 
             int fromId = CurrentNodeId;
@@ -847,7 +1263,11 @@ namespace SpaceInvaders.Services
                 ShopBranchLevels = Upgrades.ExportLevels(),
                 HasMultiBarrelModule = Upgrades.HasMultiBarrel,
                 HasChainArcModule = Upgrades.HasChainArc,
-                LastRewardedSectorWaveIndex = _lastRewardedSectorWaveIndex
+                LastRewardedSectorWaveIndex = _lastRewardedSectorWaveIndex,
+                ActiveUnknownSignalKind = (int)ActiveUnknownSignal,
+                IsUnknownSignalAmbush = IsUnknownSignalAmbush,
+                PendingAmbushRewardTokens = PendingAmbushRewardTokens,
+                PendingAmbushGrantsBuff = PendingAmbushGrantsBuff
             };
 
             for (int i = 0; i < PendingBuffOffers.Count; i++)
@@ -904,8 +1324,18 @@ namespace SpaceInvaders.Services
             }
 
             var current = CurrentNode;
-            SectorWaveCount = dto.SectorWaveCount > 0 ? dto.SectorWaveCount : Math.Max(1, current?.GetBaseWaveCount() ?? 3);
-            SectorWaveIndex = Math.Max(1, Math.Min(SectorWaveCount, dto.SectorWaveIndex));
+            ActiveUnknownSignal = Enum.IsDefined(typeof(UnknownSignalKind), dto.ActiveUnknownSignalKind)
+                ? (UnknownSignalKind)dto.ActiveUnknownSignalKind
+                : UnknownSignalKind.DriftingCargo;
+            IsUnknownSignalAmbush = dto.IsUnknownSignalAmbush;
+            PendingAmbushRewardTokens = Math.Max(0, dto.PendingAmbushRewardTokens);
+            PendingAmbushGrantsBuff = dto.PendingAmbushGrantsBuff;
+
+            int fallbackWaveCount = IsUnknownSignalAmbush ? 1 : (current?.GetBaseWaveCount() ?? 3);
+            SectorWaveCount = dto.SectorWaveCount > 0 ? dto.SectorWaveCount : fallbackWaveCount;
+            SectorWaveIndex = SectorWaveCount > 0
+                ? Math.Max(1, Math.Min(SectorWaveCount, dto.SectorWaveIndex))
+                : 0;
             TookHullDamageInSector = dto.TookHullDamageInSector;
             SectorStartScore = Math.Max(0, dto.SectorStartScore);
             HasSeenMapIntroPan = dto.HasSeenMapIntroPan;
@@ -948,6 +1378,10 @@ namespace SpaceInvaders.Services
                 restoredPhase = current?.Type == SectorType.Boss
                     ? ExpeditionPhase.BossExtractOverlay
                     : ExpeditionPhase.SectorMap;
+            }
+            else if (restoredPhase == ExpeditionPhase.UnknownSignalOverlay && current?.Type != SectorType.UnknownSignal)
+            {
+                restoredPhase = ExpeditionPhase.SectorMap;
             }
 
             Phase = restoredPhase;

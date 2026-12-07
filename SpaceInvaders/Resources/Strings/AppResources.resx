@@ -1064,14 +1064,32 @@
   <data name="Sector_Type_Elite_Reward" xml:space="preserve">
     <value>Очки ×1.5 • Выбор 1 из 3 усилений</value>
   </data>
-  <data name="Sector_Type_Respite" xml:space="preserve">
-    <value>Станция передышки</value>
+  <data name="Sector_Type_Shop" xml:space="preserve">
+    <value>Магазин станции</value>
   </data>
-  <data name="Sector_Type_Respite_Desc" xml:space="preserve">
-    <value>Безопасный маяк перед угрозой. Боя нет.</value>
+  <data name="Sector_Type_Shop_Desc" xml:space="preserve">
+    <value>Орбитальный торговец: прокачка систем, редкие модули и ремонт корпуса за жетоны.</value>
   </data>
-  <data name="Sector_Type_Respite_Reward" xml:space="preserve">
-    <value>Ремонт корпуса +50% или 1 усиление</value>
+  <data name="Sector_Type_Shop_Reward" xml:space="preserve">
+    <value>Торговля за жетоны • Заряд щита 100%</value>
+  </data>
+  <data name="Sector_Type_Convoy" xml:space="preserve">
+    <value>Охота за конвоем</value>
+  </data>
+  <data name="Sector_Type_Convoy_Desc" xml:space="preserve">
+    <value>Эскорт и бронированные грузовые корабли конвоя. Сбивайте грузовики до их ухода!</value>
+  </data>
+  <data name="Sector_Type_Convoy_Reward" xml:space="preserve">
+    <value>Очки ×1.25 • Повышенный фарм жетонов</value>
+  </data>
+  <data name="Sector_Type_UnknownSignal" xml:space="preserve">
+    <value>Неизвестный сигнал (?)</value>
+  </data>
+  <data name="Sector_Type_UnknownSignal_Desc" xml:space="preserve">
+    <value>Неопознанный сигнал в космосе: выбор из нескольких вариантов — награда, обмен или засада.</value>
+  </data>
+  <data name="Sector_Type_UnknownSignal_Reward" xml:space="preserve">
+    <value>Случайное событие (возможна засада)</value>
   </data>
   <data name="Sector_Type_Boss" xml:space="preserve">
     <value>Сектор-Босс</value>
@@ -1080,7 +1098,7 @@
     <value>Короткая разминка и 2-фазный Перехватчик Роя.</value>
   </data>
   <data name="Sector_Type_Boss_Reward" xml:space="preserve">
-    <value>Крупный бонус • +30% корпуса • Усиление</value>
+    <value>Крупный бонус • +250 жетонов • +30% корпуса • Усиление</value>
   </data>
 
   <data name="Sector_Mod_DriftingDebris_Name" xml:space="preserve">
@@ -1201,20 +1219,170 @@
   <data name="BuffChoice_Subtitle" xml:space="preserve">
     <value>Выберите 1 модуль на текущий вылет</value>
   </data>
-  <data name="Respite_Title" xml:space="preserve">
-    <value>СТАНЦИЯ ПЕРЕДЫШКИ</value>
+  <data name="Map_StepsToBossFormat" xml:space="preserve">
+    <value>ДО БОССА: {0}</value>
   </data>
-  <data name="Respite_Subtitle" xml:space="preserve">
-    <value>Корабль в безопасной зоне. Выберите обслуживание перед боссом:</value>
+  <data name="Map_AtBossLabel" xml:space="preserve">
+    <value>БОСС</value>
   </data>
-  <data name="Respite_RepairBtn" xml:space="preserve">
-    <value>РЕМОНТ КОРПУСА (+50%)</value>
+  <data name="Map_EventLabel" xml:space="preserve">
+    <value>Событие</value>
   </data>
-  <data name="Respite_CalibrateBtn" xml:space="preserve">
-    <value>КАЛИБРОВКА (+1 УСИЛЕНИЕ)</value>
+  <data name="Map_FoggedTitle" xml:space="preserve">
+    <value>Сектор в тумане войны</value>
   </data>
-  <data name="Respite_HullStatusFormat" xml:space="preserve">
-    <value>Корпус: {0}/{1} • Щит восстановлен</value>
+  <data name="Map_FoggedDesc" xml:space="preserve">
+    <value>Сектор за пределами радиуса сканера (2 шага). Подлетите ближе, чтобы распознать угрозу и награду.</value>
+  </data>
+  <data name="Map_ScoutFogged" xml:space="preserve">
+    <value>Сектор скрыт туманом войны (дальность сканера: 2 шага)</value>
+  </data>
+  <data name="Boss_Short_5" xml:space="preserve">
+    <value>БОСС: СТРАЖ</value>
+  </data>
+  <data name="Boss_Short_10" xml:space="preserve">
+    <value>БОСС: РАЗРУШИТЕЛЬ</value>
+  </data>
+  <data name="Boss_Short_15" xml:space="preserve">
+    <value>БОСС: ШТОРМОВОЙ</value>
+  </data>
+  <data name="Boss_Short_20" xml:space="preserve">
+    <value>БОСС: ВЛАДЫКА РОЯ</value>
+  </data>
+  <data name="Boss_NodeTitle_5" xml:space="preserve">
+    <value>Сектор-Босс • Страж рубежа</value>
+  </data>
+  <data name="Boss_NodeTitle_10" xml:space="preserve">
+    <value>Сектор-Босс • Разрушитель пояса</value>
+  </data>
+  <data name="Boss_NodeTitle_15" xml:space="preserve">
+    <value>Сектор-Босс • Штормовой флагман</value>
+  </data>
+  <data name="Boss_NodeTitle_20" xml:space="preserve">
+    <value>Сектор-Босс • Владыка Роя</value>
+  </data>
+  <data name="Boss_NodeDesc_5" xml:space="preserve">
+    <value>1 разминочная волна, затем 2-фазный Перехватчик Роя: прицельные залпы и быстрая перегрузка.</value>
+  </data>
+  <data name="Boss_NodeDesc_10" xml:space="preserve">
+    <value>Усиленный флагман Пояса обломков с плотными веерными атаками и высокой прочностью.</value>
+  </data>
+  <data name="Boss_NodeDesc_15" xml:space="preserve">
+    <value>Штормовой перехватчик с ускоренными фазами огня и серией бортовых залпов.</value>
+  </data>
+  <data name="Boss_NodeDesc_20" xml:space="preserve">
+    <value>Главный флагман Цитадели Роя. Победа открывает эвакуацию или переход на Новый круг!</value>
+  </data>
+  <data name="Signal_AmbushBanner" xml:space="preserve">
+    <value>Засада!</value>
+  </data>
+  <data name="Signal_HullTokensStatusFormat" xml:space="preserve">
+    <value>Корпус: {0}/{1} • Жетоны: {2}</value>
+  </data>
+  <data name="Signal_NeedTokensFormat" xml:space="preserve">
+    <value>Нужно {0} жетонов (не хватает {1})</value>
+  </data>
+  <data name="Signal_DriftingCargo_Title" xml:space="preserve">
+    <value>ДРЕЙФУЮЩИЙ КОНТЕЙНЕР</value>
+  </data>
+  <data name="Signal_DriftingCargo_Desc" xml:space="preserve">
+    <value>В обломках грузовой капсулы мерцают энергоячейки. Можно забрать наружный груз или рискнуть взломать силовой отсек.</value>
+  </data>
+  <data name="Signal_DriftingCargo_Opt0" xml:space="preserve">
+    <value>Аккуратно забрать груз</value>
+  </data>
+  <data name="Signal_DriftingCargo_Hint0" xml:space="preserve">
+    <value>Безопасно: +45 жетонов и +100 очков</value>
+  </data>
+  <data name="Signal_DriftingCargo_Opt1" xml:space="preserve">
+    <value>Взломать силовой отсек</value>
+  </data>
+  <data name="Signal_DriftingCargo_Hint1" xml:space="preserve">
+    <value>Риск: возможна засада (1 волна) или −15% корпуса • Награда: +90 жетонов / усиление</value>
+  </data>
+  <data name="Signal_RepairDrone_Title" xml:space="preserve">
+    <value>ПОВРЕЖДЁННЫЙ РЕМДРОН</value>
+  </data>
+  <data name="Signal_RepairDrone_Desc" xml:space="preserve">
+    <value>Автономный ремонтный дрон Роя дрейфует с повреждённым ядром. Реактор ещё тёплый.</value>
+  </data>
+  <data name="Signal_RepairDrone_Opt0" xml:space="preserve">
+    <value>Запустить авторемонт</value>
+  </data>
+  <data name="Signal_RepairDrone_Hint0" xml:space="preserve">
+    <value>Безопасно: +25% корпуса и полный заряд щита</value>
+  </data>
+  <data name="Signal_RepairDrone_Opt1" xml:space="preserve">
+    <value>Разобрать на энергоячейки</value>
+  </data>
+  <data name="Signal_RepairDrone_Hint1" xml:space="preserve">
+    <value>Безопасно: +50 жетонов</value>
+  </data>
+  <data name="Signal_RepairDrone_Opt2" xml:space="preserve">
+    <value>Перепрошить ядро дрона</value>
+  </data>
+  <data name="Signal_RepairDrone_Hint2" xml:space="preserve">
+    <value>Риск: шанс засады (1 волна) • Награда: выбор 1 из 3 усилений</value>
+  </data>
+  <data name="Signal_Smuggler_Title" xml:space="preserve">
+    <value>МАЯК КОНТРАБАНДИСТА</value>
+  </data>
+  <data name="Signal_Smuggler_Desc" xml:space="preserve">
+    <value>На зашифрованной частоте выходит теневой торговец — предлагает нелегальный модуль, но охраняет тайник.</value>
+  </data>
+  <data name="Signal_Smuggler_Opt0" xml:space="preserve">
+    <value>Купить чёрный модуль (45 жетонов)</value>
+  </data>
+  <data name="Signal_Smuggler_Hint0" xml:space="preserve">
+    <value>Обмен: −45 жетонов → выбор 1 из 3 усилений</value>
+  </data>
+  <data name="Signal_Smuggler_Opt1" xml:space="preserve">
+    <value>Перехватить тайник силой</value>
+  </data>
+  <data name="Signal_Smuggler_Hint1" xml:space="preserve">
+    <value>Бой: засада (1 волна) • Награда: +95 жетонов и +150 очков</value>
+  </data>
+  <data name="Signal_Smuggler_Opt2" xml:space="preserve">
+    <value>Пролететь мимо</value>
+  </data>
+  <data name="Signal_Smuggler_Hint2" xml:space="preserve">
+    <value>Безопасно: полный щит и +120 очков</value>
+  </data>
+  <data name="Signal_Resonator_Title" xml:space="preserve">
+    <value>ДРЕВНИЙ РЕЗОНАТОР</value>
+  </data>
+  <data name="Signal_Resonator_Desc" xml:space="preserve">
+    <value>Неизвестный кристаллический излучатель пульсирует в такт вашему щиту.</value>
+  </data>
+  <data name="Signal_Resonator_Opt0" xml:space="preserve">
+    <value>Синхронизировать щиты</value>
+  </data>
+  <data name="Signal_Resonator_Hint0" xml:space="preserve">
+    <value>Безопасно: +15% корпуса, полный щит и +150 очков</value>
+  </data>
+  <data name="Signal_Resonator_Opt1" xml:space="preserve">
+    <value>Выжать пиковую мощность</value>
+  </data>
+  <data name="Signal_Resonator_Hint1" xml:space="preserve">
+    <value>Риск: разряд −15% корпуса или засада (1 волна) • Награда: усиление</value>
+  </data>
+  <data name="Signal_Distress_Title" xml:space="preserve">
+    <value>СИГНАЛ БЕДСТВИЯ</value>
+  </data>
+  <data name="Signal_Distress_Desc" xml:space="preserve">
+    <value>Рация «Ареса-2» поймала прерывистый сигнал бедствия. Это может быть транспорт союзников или ловушка пиратов.</value>
+  </data>
+  <data name="Signal_Distress_Opt0" xml:space="preserve">
+    <value>Откликнуться на маяк</value>
+  </data>
+  <data name="Signal_Distress_Hint0" xml:space="preserve">
+    <value>Риск: возможна пиратская засада (1 волна) • Награда: +75 жетонов и +20% корпуса</value>
+  </data>
+  <data name="Signal_Distress_Opt1" xml:space="preserve">
+    <value>Снять телеметрию с дистанции</value>
+  </data>
+  <data name="Signal_Distress_Hint1" xml:space="preserve">
+    <value>Безопасно: +35 жетонов и +100 очков</value>
   </data>
   <data name="BossExtract_Title" xml:space="preserve">
     <value>БОСС ПОВЕРЖЕН!</value>
@@ -1239,16 +1407,16 @@
     <value>ЛЕГЕНДА КАРТЫ</value>
   </data>
   <data name="MapLegend_LinesTitle" xml:space="preserve">
-    <value>ТРАССЫ И УЗЛЫ</value>
+    <value>ТРАССЫ И ТУМАН ВОЙНЫ</value>
   </data>
   <data name="MapLegend_LinesDesc" xml:space="preserve">
-    <value>Сплошная голубая — пройденный путь • Пунктир и пульсация — доступно сейчас • Тусклые — недоступные ветки</value>
+    <value>Сплошная голубая — пройденный путь • Пунктир — доступно сейчас • При выборе узла подсвечивается маршрут вперёд • Туман скрывает сектора дальше 2 шагов (кроме Босса зоны)</value>
   </data>
   <data name="BuffList_Title" xml:space="preserve">
     <value>СБОРКА КОРАБЛЯ</value>
   </data>
   <data name="BuffList_Empty" xml:space="preserve">
-    <value>Усилений пока нет. Зачищайте Элитные сектора, Станции передышки и Боссов!</value>
+    <value>Усилений пока нет. Зачищайте Элитные сектора, Боссов и исследуйте Неизвестные сигналы!</value>
   </data>
   <data name="Common_Close" xml:space="preserve">
     <value>ЗАКРЫТЬ</value>

@@ -165,6 +165,19 @@ namespace SpaceInvaders.Services
                 scouts = Math.Min(8, 5 + (node.Layer >= 10 ? 2 : 0) + (loopIndex > 0 ? 1 : 0));
                 divers = node.Layer >= 10 ? 2 : 1;
             }
+            else if (node.Type == SectorType.Convoy)
+            {
+                // Конвой: лёгкий эскорт + бронированные грузовые корабли с золотыми жетонами
+                scouts = Math.Min(7, 4 + waveInSector + node.Layer / 5);
+                divers = waveInSector >= 2 ? 2 : 1;
+            }
+            else if (node.Type == SectorType.UnknownSignal)
+            {
+                // Засада в «Неизвестном сигнале»: 1 плотная короткая волна
+                scouts = Math.Min(8, 5 + node.Layer / 4);
+                divers = 2;
+                forceLeader = node.Layer >= 8;
+            }
             else if (node.Type == SectorType.Elite)
             {
                 scouts = Math.Min(12, 7 + waveInSector + Math.Min(3, node.Layer / 4));
@@ -204,6 +217,21 @@ namespace SpaceInvaders.Services
             if (divers > 0)
             {
                 SpawnDiversByFormation(world, formation, divers, diverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier, columnOffset: 0);
+            }
+
+            if (node.Type == SectorType.Convoy)
+            {
+                int cargoCount = waveInSector >= 2 ? 2 : 1;
+                double cargoHp = Math.Round(95.0 * hpMult, 1);
+                double cargoSpeed = 52.0 + Math.Min(20.0, node.Layer * 1.0);
+                for (int c = 0; c < cargoCount; c++)
+                {
+                    bool fromLeft = c % 2 == 0;
+                    double startX = fromLeft ? -42.0 - c * 28.0 : GameConfig.VirtualWidth + c * 28.0;
+                    double startY = 88.0 + c * 24.0;
+                    double vx = fromLeft ? cargoSpeed : -cargoSpeed;
+                    world.AddEnemy(new ConvoyCargoEnemy(startX, startY, vx, points: 120, maxHp: cargoHp));
+                }
             }
 
             if (node.Modifier == SectorEnvironmentModifier.DriftingDebris)

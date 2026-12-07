@@ -301,7 +301,11 @@ namespace SpaceInvaders.Tests
 
                 // Прыгаем с карты в следующий боевой сектор -> карта закрывается (false)
                 int nextNodeId = vm.Director.Expedition.CurrentNode.OutgoingNodeIds
-                    .First(id => vm.Director.Expedition.Map.GetNode(id)?.Type != SectorType.Respite);
+                    .First(id =>
+                    {
+                        var t = vm.Director.Expedition.Map.GetNode(id)?.Type;
+                        return t != SectorType.Shop && t != SectorType.UnknownSignal;
+                    });
                 Assert.IsTrue(vm.Director.Expedition.TryStartJumpToNode(nextNodeId, vm.Director.World, vm.Player));
                 CollectionAssert.AreEqual(new[] { true }, mapVisibilityChanges);
 
