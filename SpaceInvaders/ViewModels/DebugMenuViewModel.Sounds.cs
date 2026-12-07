@@ -11,6 +11,7 @@ namespace SpaceInvaders.ViewModels
     {
         private bool _musicPreviewStarted;
         private bool _savedMusicWasInBattle;
+        private bool _savedMusicWasOnMap;
         private int _savedBattlePositionFrames;
         private GameSoundId? _previewingMusicId;
         private string _soundsStatusMessage = string.Empty;
@@ -51,7 +52,7 @@ namespace SpaceInvaders.ViewModels
             string accept = Loc("Common_Ok", "OK");
             string cancel = Loc("Common_Cancel", "Отмена");
 
-            var music = new List<DebugSoundRowViewModel>(3)
+            var music = new List<DebugSoundRowViewModel>(4)
             {
                 CreateSoundRow(
                     GameSoundId.MusicMenu,
@@ -59,14 +60,19 @@ namespace SpaceInvaders.ViewModels
                     Loc("Debug_Sound_MusicMenu_Desc", "Звучит в главном меню, настройках, таблице рекордов и других экранах меню."),
                     dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel),
                 CreateSoundRow(
+                    GameSoundId.MusicMap,
+                    Loc("Debug_Sound_MusicMap_Title", "Музыка карты секторов"),
+                    Loc("Debug_Sound_MusicMap_Desc", "Звучит на звёздной карте и в «Неизвестном сигнале» (на уровне музыки меню)."),
+                    dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel),
+                CreateSoundRow(
                     GameSoundId.MusicShop,
                     Loc("Debug_Sound_MusicShop_Title", "Музыка космического магазина"),
-                    Loc("Debug_Sound_MusicShop_Desc", "Включается в магазине на станции передышки (сейчас +20% к музыке меню)."),
+                    Loc("Debug_Sound_MusicShop_Desc", "Включается в магазине на станции передышки (сейчас +20% к меню)."),
                     dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel),
                 CreateSoundRow(
                     GameSoundId.MusicBattle,
                     Loc("Debug_Sound_MusicBattle_Title", "Боевая музыка"),
-                    Loc("Debug_Sound_MusicBattle_Desc", "Звучит во время боя и обучения (сейчас +13% к музыке меню)."),
+                    Loc("Debug_Sound_MusicBattle_Desc", "Звучит во время боя и обучения (сейчас +13% от прежней базы)."),
                     dbUnit, defaultStatus, mutedStatus, multiplierFmt, ceilingWarn, promptHint, accept, cancel)
             };
 
@@ -222,6 +228,7 @@ namespace SpaceInvaders.ViewModels
             var music = App.GetService<IMusicService>();
             if (!_musicPreviewStarted)
             {
+                _savedMusicWasOnMap = _game != null && _game.IsMapScreenVisible;
                 _savedMusicWasInBattle = _game != null && !_game.IsMapScreenVisible;
                 _savedBattlePositionFrames = music?.BattlePositionFrames ?? 0;
                 _musicPreviewStarted = true;
@@ -231,6 +238,9 @@ namespace SpaceInvaders.ViewModels
             {
                 case GameSoundId.MusicMenu:
                     music?.PlayMenuLoop();
+                    break;
+                case GameSoundId.MusicMap:
+                    music?.PlayMapLoop();
                     break;
                 case GameSoundId.MusicShop:
                     music?.PlayShopLoop();
@@ -261,7 +271,11 @@ namespace SpaceInvaders.ViewModels
                 return;
             }
 
-            if (_savedMusicWasInBattle)
+            if (_savedMusicWasOnMap)
+            {
+                music.RestorePausedMap();
+            }
+            else if (_savedMusicWasInBattle)
             {
                 music.RestorePausedBattle(_savedBattlePositionFrames);
             }
@@ -273,6 +287,8 @@ namespace SpaceInvaders.ViewModels
             {
                 music.Stop();
             }
+            _savedMusicWasOnMap = false;
+            _savedMusicWasInBattle = false;
         }
 
         private void ResetAllSounds()

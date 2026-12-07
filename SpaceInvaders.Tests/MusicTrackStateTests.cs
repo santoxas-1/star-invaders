@@ -319,6 +319,32 @@ namespace SpaceInvaders.Tests
             }
         }
 
+        [TestMethod]
+        public void OpenAndCloseShop_FromMap_SwitchesToShopAndBackToMap()
+        {
+            var state = new MusicTrackState();
+            Assert.AreEqual(MusicTransitionAction.StartActive, state.RequestMap(hasLiveTrack: false, currentEnvelope: 0f));
+            Assert.AreEqual(MusicTrackKind.Map, state.ActiveTrack);
+
+            var enterShop = state.RequestShop(hasLiveTrack: true, currentEnvelope: 1f);
+            Assert.AreEqual(MusicTransitionAction.FadeOutToSwitch, enterShop);
+            Assert.AreEqual(MusicTrackKind.Shop, state.PendingTrack);
+            Assert.IsTrue(state.ResumeMapAfterShop);
+            Assert.IsFalse(state.ResumeBattleAfterShop);
+            Assert.IsFalse(state.ResumeMenuAfterShop);
+
+            Assert.IsTrue(state.CompletePendingSwitch());
+            Assert.AreEqual(MusicTrackKind.Shop, state.ActiveTrack);
+
+            var exitShop = state.ExitShop(hasLiveTrack: true, currentEnvelope: 1f);
+            Assert.AreEqual(MusicTransitionAction.FadeOutToSwitch, exitShop);
+            Assert.AreEqual(MusicTrackKind.Map, state.PendingTrack);
+            Assert.IsFalse(state.ResumeMapAfterShop);
+
+            Assert.IsTrue(state.CompletePendingSwitch());
+            Assert.AreEqual(MusicTrackKind.Map, state.ActiveTrack);
+        }
+
         private sealed class TestLocalizationService : ILocalizationService
         {
             public string CurrentLanguage { get; private set; } = "ru";

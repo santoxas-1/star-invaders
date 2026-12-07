@@ -189,7 +189,11 @@ namespace SpaceInvaders.Views
                 }
 
                 _lastIsMapScreenVisible = isMapVisible;
-                if (!isMapVisible)
+                if (isMapVisible)
+                {
+                    App.GetService<IMusicService>()?.SetMapPosition(0);
+                }
+                else
                 {
                     App.GetService<IMusicService>()?.SetBattlePosition(0);
                 }
@@ -212,10 +216,7 @@ namespace SpaceInvaders.Views
             }
             else if (e.PropertyName == nameof(GameViewModel.IsGameOver))
             {
-                if (!_viewModel.IsGameOver)
-                {
-                    SyncBattleMusic();
-                }
+                SyncBattleMusic();
 
                 Device.BeginInvokeOnMainThread(async () =>
                 {
@@ -490,10 +491,10 @@ namespace SpaceInvaders.Views
             App.GetService<IMusicService>()?.SetBattlePosition(0);
         }
 
-        // Не возобновляем боевую музыку при возврате из фона, если игрок смотрит на оверлей паузы, карту или событие
+        // Не возобновляем музыку при возврате из фона на экране поражения или поверх паузы
         public bool ShouldResumeMusicOnAppResume()
         {
-            if (_viewModel == null || _viewModel.IsMapScreenVisible || _viewModel.IsUnknownSignalVisible)
+            if (_viewModel == null || _viewModel.IsGameOver)
             {
                 return false;
             }
@@ -509,9 +510,14 @@ namespace SpaceInvaders.Views
                 return;
             }
 
-            if (_viewModel.IsMapScreenVisible || _viewModel.IsUnknownSignalVisible)
+            if (_viewModel.IsGameOver)
             {
                 music.Stop();
+                return;
+            }
+
+            if (_viewModel.IsStationShopVisible)
+            {
                 return;
             }
 
@@ -522,6 +528,13 @@ namespace SpaceInvaders.Views
                     music.PauseWithFade();
                 }
 
+                return;
+            }
+
+            if (_viewModel.IsMapScreenVisible)
+            {
+                music.PlayMapLoop();
+                music.Resume();
                 return;
             }
 

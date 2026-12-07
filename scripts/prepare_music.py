@@ -149,6 +149,7 @@ def build_battle_loop(
     intro_bars=8,
     body_bars=32,
     start_frame=None,
+    fade_in_ms=0.0,
     preview_wav=None,
     bitrate="192k",
 ):
@@ -170,6 +171,12 @@ def build_battle_loop(
         )
 
     clip = samples[start_frame:end_frame].copy()
+
+    if fade_in_ms > 0.0:
+        fade_frames = min(len(clip), int(round(SAMPLE_RATE * fade_in_ms / 1000.0)))
+        if fade_frames > 0:
+            t_in = np.linspace(0.0, 1.0, fade_frames)[:, None]
+            clip[:fade_frames] *= 0.5 * (1.0 - np.cos(math.pi * t_in))
 
     # Сшиваем конец тела с тем, что звучало прямо перед началом тела (tail before loop_start):
     # первый проход Вступление -> Тело остаётся 100% нетронутым, а прыжок с конца на loop_start
@@ -250,6 +257,7 @@ def main(argv):
     parser.add_argument("--intro-bars", type=int, default=8, help="Длина вступления в тактах (по умолчанию 8)")
     parser.add_argument("--body-bars", type=int, default=32, help="Длина зацикленного тела в тактах (по умолчанию 32)")
     parser.add_argument("--start-frame", type=int, default=None, help="Кадр начала первого такта (по умолчанию автодетект)")
+    parser.add_argument("--fade-in-ms", type=float, default=0.0, help="Плавный вход в начале обрезанного трека в мс (по умолчанию 0)")
     parser.add_argument("--bitrate", default="192k", help="Битрейт OGG Vorbis (по умолчанию 192k)")
     parser.add_argument("--preview-wav", default=None, help="Опционально сохранить WAV для прослушивания")
     args = parser.parse_args(argv)
@@ -269,6 +277,7 @@ def main(argv):
         intro_bars=args.intro_bars,
         body_bars=args.body_bars,
         start_frame=args.start_frame,
+        fade_in_ms=args.fade_in_ms,
         preview_wav=args.preview_wav,
         bitrate=args.bitrate,
     )

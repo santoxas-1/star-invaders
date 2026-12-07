@@ -1923,7 +1923,7 @@ Your personal scores are saved in My Records.</value>
     <value>Sound is muted by its switch — turn it on to preview.</value>
   </data>
   <data name="Debug_SoundsMusicSection" xml:space="preserve">
-    <value>BACKGROUND MUSIC (3)</value>
+    <value>BACKGROUND MUSIC (4)</value>
   </data>
   <data name="Debug_SoundsEffectsSection" xml:space="preserve">
     <value>EFFECTS &amp; UI SOUNDS (10)</value>
@@ -1955,6 +1955,12 @@ Your personal scores are saved in My Records.</value>
   <data name="Debug_Sound_MusicMenu_Desc" xml:space="preserve">
     <value>Plays in the main menu, settings, leaderboard, and other menu screens.</value>
   </data>
+  <data name="Debug_Sound_MusicMap_Title" xml:space="preserve">
+    <value>Sector Map Music</value>
+  </data>
+  <data name="Debug_Sound_MusicMap_Desc" xml:space="preserve">
+    <value>Plays on the star map and during Unknown Signal events (at menu music level).</value>
+  </data>
   <data name="Debug_Sound_MusicShop_Title" xml:space="preserve">
     <value>Orbital Shop Music</value>
   </data>
@@ -1971,7 +1977,7 @@ Your personal scores are saved in My Records.</value>
     <value>Player Shot</value>
   </data>
   <data name="Debug_Sound_PlayerShot_Desc" xml:space="preserve">
-    <value>Ship blaster sound in battle and tutorial (50% base; rapid micro-burst for 2–3 barrels).</value>
+    <value>Ship blaster sound in battle and tutorial (~40% base; rapid micro-burst for 2–3 barrels).</value>
   </data>
   <data name="Debug_Sound_EnemyHit_Title" xml:space="preserve">
     <value>Enemy Hit</value>
