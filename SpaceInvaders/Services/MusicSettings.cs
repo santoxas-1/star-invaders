@@ -99,8 +99,8 @@ namespace SpaceInvaders.Services
         // Магазин звучит громче меню на 20 %: торговая тема должна пробиваться через звуки боя
         public const float ShopGainMultiplier = 1.2f;
 
-        // Боевая музыка звучит громче меню на 50 %: драйв перестрелки и спокойное вступление не должны тонуть
-        public const float BattleGainMultiplier = 1.5f;
+        // Боевая музыка звучит громче меню на 35 % (после снижения на 10 % от прежнего уровня ×1,5)
+        public const float BattleGainMultiplier = 1.35f;
 
         // Громкость темы магазина: громкость меню по слайдеру ×1,2 с упором в предел AudioTrack
         public static float ShopGainFromPercent(int volumePercent)
@@ -108,7 +108,7 @@ namespace SpaceInvaders.Services
             return ScaledGainFromPercent(volumePercent, ShopGainMultiplier);
         }
 
-        // Громкость боевой темы: громкость меню по слайдеру ×1,5 с упором в предел AudioTrack
+        // Громкость боевой темы: громкость меню по слайдеру ×1,35 с упором в предел AudioTrack
         public static float BattleGainFromPercent(int volumePercent)
         {
             return ScaledGainFromPercent(volumePercent, BattleGainMultiplier);
