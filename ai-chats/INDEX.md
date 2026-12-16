@@ -1,6 +1,6 @@
 # INDEX — Архив чатов разработки Star Invaders (69 сессий)
 
-> Навигатор для быстрого поиска по истории разработки. Инструкция для ИИ-ассистента лежит в [`README_FOR_AI.md`](README_FOR_AI.md).
+> Навигатор для быстрого поиска по истории разработки. Инструкция для ИИ-ассистента (в т.ч. DSH + DeepSeek) — [`README_FOR_AI.md`](README_FOR_AI.md), шпаргалка старта для сокомандницы — [`ONBOARDING_FOR_TEAMMATE.md`](ONBOARDING_FOR_TEAMMATE.md).
 
 ## Общая сводка
 
