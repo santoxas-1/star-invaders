@@ -14,3 +14,9 @@
 
 Спецификации задач для ИИ лежат в `AGENTS/specs/` (см. оглавление [`AGENTS/specs/README.md`](AGENTS/specs/README.md)).
 Пользователь — студент, пишет по-русски, файлы в `AGENTS\` не читает: они для следующего ИИ.
+
+История разработки в **69 прошлых чатах (26.11–16.12.2026)** с ИИ-выжимками вынесена на отдельную ветку `docs/ai-chats` (папка `ai-chats/`, навигатор `ai-chats/INDEX.md`, памятка `ai-chats/README_FOR_AI.md`). Чтобы подтянуть её локально без переключения ветки (папка `ai-chats/` уже в `.gitignore`):
+```powershell
+git fetch origin docs/ai-chats
+git checkout origin/docs/ai-chats -- ai-chats
+```

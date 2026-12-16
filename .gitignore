@@ -28,6 +28,9 @@ SpaceInvaders.Android/Signing.local.props
 # Служебная локальная память ИИ-агента
 .mnemon/
 
+# Локально выгруженный архив прошлых чатов (источник — ветка docs/ai-chats)
+ai-chats/
+
 # Кэш Python-скриптов
 __pycache__/
 *.py[cod]
