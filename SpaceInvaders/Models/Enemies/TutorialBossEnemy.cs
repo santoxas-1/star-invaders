@@ -4,13 +4,12 @@ using SpaceInvaders.Services;
 namespace SpaceInvaders.Models.Enemies
 {
     // Тренировочный босс обучения (3 стадии, ротация залпов и перегрузка ядра)
-    public class TutorialBossEnemy : EnemyBase
+    public class TutorialBossEnemy : BossEnemyBase
     {
-        public int Phase { get; set; } = 1;
+        public override string DisplayNameKey => "Tut_Boss_Name";
         public double MoveDir { get; set; } = 1.0;
         public double ShootTimer { get; set; } = 1.35;
         public int AttackPatternIndex { get; set; }
-        public double ChargeProgress { get; set; }
 
         public TutorialBossEnemy(double x, double y, double width, double height, int points, double maxHp)
             : base(EnemyType.TutorialBoss, x, y, width, height, points, maxHp)

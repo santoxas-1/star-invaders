@@ -75,6 +75,7 @@ namespace SpaceInvaders.Services
         [DataMember] public PlayerDraftDto Player { get; set; }
         [DataMember] public List<EnemyDraftDto> Enemies { get; set; } = new List<EnemyDraftDto>();
         [DataMember] public List<BulletDraftDto> Bullets { get; set; } = new List<BulletDraftDto>();
+        [DataMember] public List<PelmeniProjectileDraftDto> PelmeniProjectiles { get; set; } = new List<PelmeniProjectileDraftDto>();
 
         // Поля схемы v7: Галактическая карта секторов и усиления экспедиции
         [DataMember] public SectorExpeditionDraftDto Expedition { get; set; }
@@ -229,6 +230,34 @@ namespace SpaceInvaders.Services
         [DataMember] public int AttackPatternIndex { get; set; }
         [DataMember] public double ChargeProgress { get; set; }
         [DataMember] public int ConvoyPassesRemaining { get; set; }
+
+        // Поля Хомяка-попрыгуна и Матрёны-Пельменницы (схема v12)
+        [DataMember] public int HopperMode { get; set; }
+        [DataMember] public bool IsSummoned { get; set; }
+        [DataMember] public bool CanSteal { get; set; }
+        [DataMember] public int NormalAttacksCompleted { get; set; }
+        [DataMember] public int StolenTokens { get; set; }
+        [DataMember] public bool IsHopping { get; set; }
+        [DataMember] public double HopElapsed { get; set; }
+        [DataMember] public double HopDuration { get; set; }
+        [DataMember] public double HopStartX { get; set; }
+        [DataMember] public double HopStartY { get; set; }
+        [DataMember] public double HopEndX { get; set; }
+        [DataMember] public double HopEndY { get; set; }
+        [DataMember] public double HopArcHeight { get; set; }
+        [DataMember] public double BossThrowTimer { get; set; }
+        [DataMember] public double BossDwellTimer { get; set; }
+        [DataMember] public bool BossIsJumping { get; set; }
+        [DataMember] public double BossJumpElapsed { get; set; }
+        [DataMember] public double BossJumpDuration { get; set; }
+        [DataMember] public double BossJumpStartX { get; set; }
+        [DataMember] public double BossJumpStartY { get; set; }
+        [DataMember] public double BossJumpEndX { get; set; }
+        [DataMember] public double BossJumpEndY { get; set; }
+        [DataMember] public double BossJumpArcHeight { get; set; }
+        [DataMember] public int PerchIndex { get; set; }
+        [DataMember] public bool SummonsTriggered { get; set; }
+        [DataMember] public double ScalingMultiplier { get; set; }
     }
 
     [DataContract]
@@ -245,6 +274,26 @@ namespace SpaceInvaders.Services
         [DataMember] public bool IsFromPlayer { get; set; }
     }
 
+    [DataContract]
+    public class PelmeniProjectileDraftDto
+    {
+        [DataMember] public int Kind { get; set; }
+        [DataMember] public double X { get; set; }
+        [DataMember] public double Y { get; set; }
+        [DataMember] public double Width { get; set; }
+        [DataMember] public double Height { get; set; }
+        [DataMember] public double VelocityX { get; set; }
+        [DataMember] public double VelocityY { get; set; }
+        [DataMember] public double Gravity { get; set; }
+        [DataMember] public double Damage { get; set; }
+        [DataMember] public double Hp { get; set; }
+        [DataMember] public double MaxHp { get; set; }
+        [DataMember] public double Age { get; set; }
+        [DataMember] public double FlightSeconds { get; set; }
+        [DataMember] public double LifetimeSeconds { get; set; }
+        [DataMember] public int SplitCount { get; set; }
+    }
+
     // Версионированный сериализатор черновика боя GameDraft с мягкой миграцией схем v1 -> v2
     public static class GameDraftSerializer
     {
@@ -258,6 +307,7 @@ namespace SpaceInvaders.Services
             payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
             if (payload.Enemies == null) payload.Enemies = new List<EnemyDraftDto>();
             if (payload.Bullets == null) payload.Bullets = new List<BulletDraftDto>();
+            if (payload.PelmeniProjectiles == null) payload.PelmeniProjectiles = new List<PelmeniProjectileDraftDto>();
 
             string json = SerializeJson(payload);
 
@@ -306,6 +356,7 @@ namespace SpaceInvaders.Services
 
                 if (payload.Enemies == null) payload.Enemies = new List<EnemyDraftDto>();
                 if (payload.Bullets == null) payload.Bullets = new List<BulletDraftDto>();
+                if (payload.PelmeniProjectiles == null) payload.PelmeniProjectiles = new List<PelmeniProjectileDraftDto>();
 
                 if (payload.SchemaVersion == 1)
                 {
@@ -355,6 +406,11 @@ namespace SpaceInvaders.Services
                 if (payload.SchemaVersion == 10)
                 {
                     MigrateV10ToV11(payload);
+                }
+
+                if (payload.SchemaVersion == 11)
+                {
+                    MigrateV11ToV12(payload);
                 }
 
                 if (!ValidatePayload(payload))
@@ -572,7 +628,17 @@ namespace SpaceInvaders.Services
                 payload.Expedition.PendingAmbushRewardTokens = 0;
                 payload.Expedition.PendingAmbushGrantsBuff = false;
             }
-            payload.SchemaVersion = GameDraft.CurrentSchemaVersion;
+            payload.SchemaVersion = 11;
+        }
+
+        // В v12 добавлены боевые состояния Хомяка-попрыгуна, Матрёны и их пельменных снарядов
+        private static void MigrateV11ToV12(GameDraftPayload payload)
+        {
+            if (payload.PelmeniProjectiles == null)
+            {
+                payload.PelmeniProjectiles = new List<PelmeniProjectileDraftDto>();
+            }
+            payload.SchemaVersion = 12;
         }
 
         private static bool ValidatePayload(GameDraftPayload payload)
@@ -699,6 +765,40 @@ namespace SpaceInvaders.Services
                     dto.ChargeProgress = boss.ChargeProgress;
                     break;
 
+                case HamsterHopperEnemy hamster:
+                    dto.HopperMode = (int)hamster.Mode;
+                    dto.IsSummoned = hamster.IsSummoned;
+                    dto.CanSteal = hamster.CanSteal;
+                    dto.NormalAttacksCompleted = hamster.NormalAttacksCompleted;
+                    dto.StolenTokens = hamster.StolenTokens;
+                    dto.StateTimer = hamster.StateTimer;
+                    dto.IsHopping = hamster.IsHopping;
+                    dto.HopElapsed = hamster.HopElapsed;
+                    dto.HopDuration = hamster.HopDuration;
+                    dto.HopStartX = hamster.HopStartX;
+                    dto.HopStartY = hamster.HopStartY;
+                    dto.HopEndX = hamster.HopEndX;
+                    dto.HopEndY = hamster.HopEndY;
+                    dto.HopArcHeight = hamster.HopArcHeight;
+                    break;
+
+                case MatryonaBossEnemy matryona:
+                    dto.BossPhase = matryona.Phase;
+                    dto.BossThrowTimer = matryona.ThrowTimer;
+                    dto.BossDwellTimer = matryona.DwellTimer;
+                    dto.BossIsJumping = matryona.IsJumping;
+                    dto.BossJumpElapsed = matryona.JumpElapsed;
+                    dto.BossJumpDuration = matryona.JumpDuration;
+                    dto.BossJumpStartX = matryona.JumpStartX;
+                    dto.BossJumpStartY = matryona.JumpStartY;
+                    dto.BossJumpEndX = matryona.JumpEndX;
+                    dto.BossJumpEndY = matryona.JumpEndY;
+                    dto.BossJumpArcHeight = matryona.JumpArcHeight;
+                    dto.PerchIndex = matryona.PerchIndex;
+                    dto.SummonsTriggered = matryona.SummonsTriggered;
+                    dto.ScalingMultiplier = matryona.ScalingMultiplier;
+                    break;
+
                 case ConvoyCargoEnemy convoy:
                     dto.CruiseVx = convoy.CruiseVx;
                     dto.HomeY = convoy.BaseY;
@@ -814,6 +914,58 @@ namespace SpaceInvaders.Services
                         ShootTimer = dto.ShootTimer,
                         AttackPatternIndex = dto.AttackPatternIndex,
                         ChargeProgress = dto.ChargeProgress
+                    };
+                    break;
+
+                case EnemyType.HamsterHopper:
+                {
+                    HamsterHopperMode mode = Enum.IsDefined(typeof(HamsterHopperMode), dto.HopperMode)
+                        ? (HamsterHopperMode)dto.HopperMode
+                        : HamsterHopperMode.Entering;
+                    var restoredHamster = new HamsterHopperEnemy(
+                        dto.X,
+                        dto.Y,
+                        dto.Width,
+                        dto.Height,
+                        dto.Points,
+                        dto.MaxHp,
+                        dto.IsSummoned)
+                    {
+                        Mode = mode,
+                        CanSteal = dto.CanSteal,
+                        NormalAttacksCompleted = dto.NormalAttacksCompleted,
+                        StolenTokens = dto.StolenTokens,
+                        StateTimer = dto.StateTimer,
+                        IsHopping = dto.IsHopping,
+                        HopElapsed = dto.HopElapsed,
+                        HopDuration = dto.HopDuration,
+                        HopStartX = dto.HopStartX,
+                        HopStartY = dto.HopStartY,
+                        HopEndX = dto.HopEndX,
+                        HopEndY = dto.HopEndY,
+                        HopArcHeight = dto.HopArcHeight
+                    };
+                    enemy = restoredHamster;
+                    break;
+                }
+
+                case EnemyType.MatryonaBoss:
+                    enemy = new MatryonaBossEnemy(dto.X, dto.Y, dto.Width, dto.Height, dto.Points, dto.MaxHp)
+                    {
+                        Phase = dto.BossPhase > 0 ? dto.BossPhase : 1,
+                        ThrowTimer = dto.BossThrowTimer,
+                        DwellTimer = dto.BossDwellTimer,
+                        IsJumping = dto.BossIsJumping,
+                        JumpElapsed = dto.BossJumpElapsed,
+                        JumpDuration = dto.BossJumpDuration,
+                        JumpStartX = dto.BossJumpStartX,
+                        JumpStartY = dto.BossJumpStartY,
+                        JumpEndX = dto.BossJumpEndX,
+                        JumpEndY = dto.BossJumpEndY,
+                        JumpArcHeight = dto.BossJumpArcHeight,
+                        PerchIndex = dto.PerchIndex,
+                        SummonsTriggered = dto.SummonsTriggered,
+                        ScalingMultiplier = dto.ScalingMultiplier > 0 ? dto.ScalingMultiplier : 1.0
                     };
                     break;
 

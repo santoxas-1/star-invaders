@@ -94,7 +94,8 @@ namespace SpaceInvaders.Services
                 RunTokens = director.Wallet.Tokens,
                 RunTokensEarned = director.Wallet.TotalEarned,
                 RunTokensSpent = director.Wallet.TotalSpent,
-                WaveDroppedAnyLoot = director.World.WaveDroppedAnyLoot
+                WaveDroppedAnyLoot = director.World.WaveDroppedAnyLoot,
+                PelmeniProjectiles = new System.Collections.Generic.List<PelmeniProjectileDraftDto>()
             };
 
             for (int i = 0; i < director.World.Enemies.Count; i++)
@@ -121,6 +122,30 @@ namespace SpaceInvaders.Services
                     Damage = b.Damage,
                     Kind = (int)b.Kind,
                     IsFromPlayer = b.IsFromPlayer
+                });
+            }
+
+            for (int i = 0; i < director.World.PelmeniProjectiles.Count; i++)
+            {
+                var p = director.World.PelmeniProjectiles[i];
+                if (p == null || !p.IsActive) continue;
+                payload.PelmeniProjectiles.Add(new PelmeniProjectileDraftDto
+                {
+                    Kind = (int)p.Kind,
+                    X = p.X,
+                    Y = p.Y,
+                    Width = p.Width,
+                    Height = p.Height,
+                    VelocityX = p.VelocityX,
+                    VelocityY = p.VelocityY,
+                    Gravity = p.Gravity,
+                    Damage = p.Damage,
+                    Hp = p.Hp,
+                    MaxHp = p.MaxHp,
+                    Age = p.Age,
+                    FlightSeconds = p.FlightSeconds,
+                    LifetimeSeconds = p.LifetimeSeconds,
+                    SplitCount = p.SplitCount
                 });
             }
 
@@ -205,6 +230,34 @@ namespace SpaceInvaders.Services
                 {
                     var b = payload.Bullets[i];
                     world.AddBullet(new Bullet(b.X, b.Y, b.Width, b.Height, b.VelocityY, b.IsFromPlayer, b.VelocityX, b.Damage, (BulletKind)b.Kind));
+                }
+            }
+
+            if (payload.PelmeniProjectiles != null)
+            {
+                for (int i = 0; i < payload.PelmeniProjectiles.Count; i++)
+                {
+                    var pelmenDto = payload.PelmeniProjectiles[i];
+                    if (pelmenDto == null) continue;
+                    world.AddPelmeni(new PelmeniProjectile
+                    {
+                        Kind = (PelmeniProjectileKind)pelmenDto.Kind,
+                        X = pelmenDto.X,
+                        Y = pelmenDto.Y,
+                        Width = pelmenDto.Width,
+                        Height = pelmenDto.Height,
+                        VelocityX = pelmenDto.VelocityX,
+                        VelocityY = pelmenDto.VelocityY,
+                        Gravity = pelmenDto.Gravity,
+                        Damage = pelmenDto.Damage,
+                        Hp = pelmenDto.Hp,
+                        MaxHp = pelmenDto.MaxHp,
+                        Age = pelmenDto.Age,
+                        FlightSeconds = pelmenDto.FlightSeconds,
+                        LifetimeSeconds = pelmenDto.LifetimeSeconds,
+                        SplitCount = pelmenDto.SplitCount,
+                        IsActive = true
+                    });
                 }
             }
 

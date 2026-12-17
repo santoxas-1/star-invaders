@@ -10,6 +10,7 @@ namespace SpaceInvaders.Models.Enemies
         Telegraphing,
         Diving,
         Overcharging,
+        Fleeing,
         Defeated
     }
 

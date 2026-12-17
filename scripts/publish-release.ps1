@@ -1,4 +1,4 @@
-﻿# Публикация подрелиза в GitHub Releases и ротация последних 5 подрелизов.
+# Публикация подрелиза в GitHub Releases и ротация последних 5 подрелизов.
 # Основные релизы вида v0.1, v0.2, v0.3, v0.6 не удаляются никогда.
 # Подрелизы вида 0.<chat>0<build> (например, 0.602, 0.605) хранятся в количестве не более 5
 # как локально в APK/, так и в GitHub Releases.
@@ -17,7 +17,12 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $apkDir = Join-Path $root 'APK'
 $versionPath = Join-Path $root 'version.json'
-$msbuildPath = 'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe'
+$msbuildCandidates = @(
+    'C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe',
+    'D:\visualstudio22\MSBuild\Current\Bin\MSBuild.exe'
+)
+$msbuildPath = $msbuildCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $msbuildPath) { $msbuildPath = $msbuildCandidates[0] }
 $javaSdkDir = 'C:\Program Files (x86)\Android\openjdk\jdk-17.0.14'
 
 function Parse-SubReleaseVersion([string]$text) {

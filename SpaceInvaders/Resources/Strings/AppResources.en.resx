@@ -312,6 +312,12 @@
   <data name="Tut_Boss_Name" xml:space="preserve">
     <value>SWARM INTERCEPTOR</value>
   </data>
+  <data name="Boss_Matryona_Name" xml:space="preserve">
+    <value>MATRYONA THE DUMPLING COOK</value>
+  </data>
+  <data name="Boss_Matryona_Tagline" xml:space="preserve">
+    <value>Terror of the Cosmic Kitchen</value>
+  </data>
   <data name="Game_Pause_Title" xml:space="preserve">
     <value>PAUSED</value>
   </data>

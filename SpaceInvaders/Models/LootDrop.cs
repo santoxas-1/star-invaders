@@ -93,6 +93,14 @@ namespace SpaceInvaders.Models
             {
                 rule = GetScoutRule();
             }
+            else if (enemy.Type == EnemyType.HamsterHopper)
+            {
+                if (enemy is HamsterHopperEnemy hamster && hamster.IsSummoned)
+                {
+                    return false;
+                }
+                rule = GetScoutRule();
+            }
             else
             {
                 return false;

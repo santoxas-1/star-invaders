@@ -21,6 +21,7 @@ namespace SpaceInvaders.Services
         public SectorType? BannerSectorType { get; private set; }
         public SectorEnvironmentModifier BannerSectorModifier { get; private set; }
         public bool BannerIsBossFight { get; private set; }
+        public bool BannerIsMatryonaFight { get; private set; }
 
         public bool HasPendingEchelon => RemainingReinforcementWaves > 0;
         public int InitialEchelonEnemyCount { get; private set; }
@@ -81,6 +82,7 @@ namespace SpaceInvaders.Services
             BannerSectorType = null;
             BannerSectorModifier = SectorEnvironmentModifier.None;
             BannerIsBossFight = false;
+            BannerIsMatryonaFight = false;
         }
 
         public void SetSectorBannerContext(
@@ -89,7 +91,8 @@ namespace SpaceInvaders.Services
             int totalWaves,
             SectorType? sectorType,
             SectorEnvironmentModifier modifier,
-            bool isBossFight = false)
+            bool isBossFight = false,
+            bool isMatryonaFight = false)
         {
             BannerSectorDistance = distance;
             BannerWaveInSector = waveInSector;
@@ -97,6 +100,7 @@ namespace SpaceInvaders.Services
             BannerSectorType = sectorType;
             BannerSectorModifier = modifier;
             BannerIsBossFight = isBossFight;
+            BannerIsMatryonaFight = isMatryonaFight;
         }
 
         // Спавн волны конкретного сектора Галактической карты с ритмом по типу узла и гарантированным коридором в Поясе
@@ -115,6 +119,8 @@ namespace SpaceInvaders.Services
 
             int distance = Math.Max(1, loopIndex * SectorMapGraph.DefaultLayersCount + node.Layer);
             bool isBossFight = node.Type == SectorType.Boss && waveInSector >= totalWavesInSector;
+            bool isMatryonaBossFight = isBossFight &&
+                node.Layer == BalanceService.Current.Config.Enemies.MatryonaBoss.BossLayer;
 
             WaveNumber = Math.Max(1, (distance - 1) * 3 + waveInSector);
             int aiWave = node.Type == SectorType.Elite
@@ -129,7 +135,7 @@ namespace SpaceInvaders.Services
             WaveFormationType formation = PickFormation(world.Rng);
             LastFormation = formation;
             WaveBannerTimer = WaveBannerDurationSeconds;
-            SetSectorBannerContext(distance, waveInSector, totalWavesInSector, node.Type, node.Modifier, isBossFight);
+            SetSectorBannerContext(distance, waveInSector, totalWavesInSector, node.Type, node.Modifier, isBossFight, isMatryonaBossFight);
 
             double hpMult = 1.0 + 0.08 * (node.Layer - 1) + 0.35 * Math.Max(0, loopIndex);
             if (node.Type == SectorType.Elite) hpMult *= 1.25;
@@ -218,6 +224,11 @@ namespace SpaceInvaders.Services
             if (divers > 0)
             {
                 SpawnDiversByFormation(world, formation, divers, diverHp, arcade.DiverPoints, diverCfg.Width, diverCfg.Height, aiTier, columnOffset: 0);
+            }
+
+            if (ShouldSpawnHamsterHopper(world, node, waveInSector, totalWavesInSector))
+            {
+                SpawnHamsterHopper(world, hpMult);
             }
 
             if (node.Type == SectorType.Convoy)
@@ -392,6 +403,13 @@ namespace SpaceInvaders.Services
 
         private static void SpawnSectorBoss(BattleWorld world, int layer, int loopIndex)
         {
+            var matryonaCfg = BalanceService.Current.Config.Enemies.MatryonaBoss;
+            if (layer == matryonaCfg.BossLayer)
+            {
+                SpawnMatryonaBoss(world, layer, loopIndex, matryonaCfg);
+                return;
+            }
+
             var bossCfg = BalanceService.Current.Config.Enemies.TutorialBoss;
             int layersPerZone = SectorMapGraph.LayersPerZone;
             double baseBossHp;
@@ -414,6 +432,83 @@ namespace SpaceInvaders.Services
                 Phase = 1,
                 IsInvulnerable = false,
                 ShootTimer = 1.15
+            });
+        }
+
+        private static void SpawnMatryonaBoss(BattleWorld world, int layer, int loopIndex, MatryonaBossBalance cfg)
+        {
+            double hp = Math.Round(cfg.Hp * (1.0 + 0.38 * Math.Max(0, loopIndex)), 1);
+            int points = cfg.Points + layer * 40 + Math.Max(0, loopIndex) * 400;
+            double x = (GameConfig.VirtualWidth - cfg.Width) * 0.5;
+            double hpMult = 1.0 + 0.08 * (layer - 1) + 0.35 * Math.Max(0, loopIndex);
+
+            world.EnemyAi.OnWaveStarted(0, Math.Max(3, layer), WaveFormationType.Line, waveHasLeader: false, world.Rng);
+            world.AddEnemy(new MatryonaBossEnemy(x, -cfg.Height - 28, cfg.Width, cfg.Height, points, hp)
+            {
+                BehaviorState = EnemyBehaviorState.Entering,
+                TargetX = x,
+                TargetY = cfg.PerchY,
+                Phase = 1,
+                IsInvulnerable = false,
+                ThrowTimer = cfg.FirstThrowDelaySeconds,
+                DwellTimer = cfg.Phase1JumpDwellSeconds,
+                PerchIndex = 1,
+                ScalingMultiplier = Math.Round(hpMult, 4)
+            });
+        }
+
+        private static bool ShouldSpawnHamsterHopper(BattleWorld world, SectorNode node, int waveInSector, int totalWavesInSector)
+        {
+            var cfg = BalanceService.Current.Config.Enemies.HamsterHopper;
+            if (node == null || node.Layer < cfg.FirstHamsterLayer)
+            {
+                return false;
+            }
+
+            bool supportedType = node.Type == SectorType.Patrol ||
+                                 node.Type == SectorType.Elite ||
+                                 node.Type == SectorType.UnknownSignal ||
+                                 node.Type == SectorType.Boss;
+            if (!supportedType)
+            {
+                return false;
+            }
+
+            if (node.Type == SectorType.Boss && waveInSector >= totalWavesInSector)
+            {
+                return false;
+            }
+
+            if (waveInSector <= 1)
+            {
+                return true;
+            }
+
+            return world.Rng != null && world.Rng.NextDouble() < cfg.SpawnChanceLaterWaves;
+        }
+
+        private static void SpawnHamsterHopper(BattleWorld world, double hpMult)
+        {
+            var cfg = BalanceService.Current.Config.Enemies.HamsterHopper;
+            var rng = world.Rng;
+            double x = 12.0 + (rng != null ? rng.NextDouble() : 0.5) * Math.Max(0.0, GameConfig.VirtualWidth - cfg.Width - 24.0);
+            double targetY = cfg.PerchMinY + (rng != null ? rng.NextDouble() : 0.5) * Math.Max(0.0, cfg.PerchMaxY - cfg.PerchMinY);
+            double hp = Math.Round(cfg.Hp * hpMult, 1);
+
+            world.AddEnemy(new HamsterHopperEnemy(
+                x,
+                -cfg.Height - 14.0,
+                cfg.Width,
+                cfg.Height,
+                cfg.Points,
+                hp)
+            {
+                BehaviorState = EnemyBehaviorState.Entering,
+                TargetX = x,
+                TargetY = targetY,
+                Mode = HamsterHopperMode.Entering,
+                CanSteal = true,
+                StateTimer = cfg.PerchPauseSeconds
             });
         }
 

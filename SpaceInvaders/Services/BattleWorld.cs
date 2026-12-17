@@ -15,7 +15,9 @@ namespace SpaceInvaders.Services
 
         public List<EnemyBase> Enemies { get; } = new List<EnemyBase>();
         public List<Bullet> Bullets { get; } = new List<Bullet>();
+        public List<PelmeniProjectile> PelmeniProjectiles { get; } = new List<PelmeniProjectile>();
         public List<Explosion> Explosions { get; } = new List<Explosion>();
+        public RunWallet Wallet { get; set; }
         public LootDropData[] LootDrops { get; } = new LootDropData[96];
         public int ActiveLootCount { get; private set; }
         public ChainArcEffect[] ChainArcs { get; } = new ChainArcEffect[16];
@@ -107,6 +109,7 @@ namespace SpaceInvaders.Services
         {
             Enemies.Clear();
             Bullets.Clear();
+            PelmeniProjectiles.Clear();
             Explosions.Clear();
             Array.Clear(LootDrops, 0, LootDrops.Length);
             ActiveLootCount = 0;
@@ -150,6 +153,14 @@ namespace SpaceInvaders.Services
             }
         }
 
+        public void AddPelmeni(PelmeniProjectile projectile)
+        {
+            if (projectile != null && PelmeniProjectiles.Count < 128)
+            {
+                PelmeniProjectiles.Add(projectile);
+            }
+        }
+
         public void AddExplosion(Explosion explosion)
         {
             if (explosion != null)
@@ -181,6 +192,11 @@ namespace SpaceInvaders.Services
                 {
                     Bullets[i].IsActive = false;
                 }
+            }
+
+            for (int i = 0; i < PelmeniProjectiles.Count; i++)
+            {
+                PelmeniProjectiles[i].IsActive = false;
             }
         }
 
@@ -272,6 +288,7 @@ namespace SpaceInvaders.Services
             EnemyAi.Step(enemyDt, this);
             UpdateEnemies(enemyDt, player);
             UpdateBullets(dt, player);
+            UpdatePelmeniProjectiles(dt, player);
             UpdateLootDrops(dt, player);
             UpdateChainArcs(dt);
             UpdateExplosions(dt);
@@ -367,6 +384,40 @@ namespace SpaceInvaders.Services
 
                 if (bullet.IsFromPlayer)
                 {
+                    bool interceptedByPelmen = false;
+                    for (int p = 0; p < PelmeniProjectiles.Count; p++)
+                    {
+                        var pelmen = PelmeniProjectiles[p];
+                        if (!pelmen.IsActive || !pelmen.IsShootable) continue;
+
+                        if (bullet.Intersects(pelmen.X - pelmen.Width * 0.5, pelmen.Y - pelmen.Height * 0.5, pelmen.Width, pelmen.Height))
+                        {
+                            bullet.IsActive = false;
+                            pelmen.Hp -= bullet.Damage;
+                            double hitX = pelmen.X;
+                            double hitY = pelmen.Y;
+                            Explosions.Add(new Explosion(hitX - 6, hitY - 6, 12, 12, 0.14));
+                            if (pelmen.Hp <= 0)
+                            {
+                                pelmen.IsActive = false;
+                                Explosions.Add(new Explosion(
+                                    pelmen.X - pelmen.Width * 0.5,
+                                    pelmen.Y - pelmen.Height * 0.5,
+                                    pelmen.Width + 8,
+                                    pelmen.Height + 8,
+                                    0.24));
+                            }
+                            Feel.OnEnemyHit(hitX, hitY, Rng);
+                            OnEnemyHit?.Invoke();
+                            interceptedByPelmen = true;
+                            break;
+                        }
+                    }
+                    if (interceptedByPelmen)
+                    {
+                        continue;
+                    }
+
                     for (int j = 0; j < Enemies.Count; j++)
                     {
                         var enemy = Enemies[j];
@@ -409,6 +460,109 @@ namespace SpaceInvaders.Services
                     }
                 }
             }
+        }
+
+        private void UpdatePelmeniProjectiles(double dt, Player player)
+        {
+            if (PelmeniProjectiles.Count == 0)
+            {
+                return;
+            }
+
+            double vw = GameConfig.VirtualWidth;
+            double vh = GameConfig.VirtualHeight > 0 ? GameConfig.VirtualHeight : 640.0;
+
+            for (int i = PelmeniProjectiles.Count - 1; i >= 0; i--)
+            {
+                var pelmen = PelmeniProjectiles[i];
+                if (!pelmen.IsActive)
+                {
+                    PelmeniProjectiles.RemoveAt(i);
+                    continue;
+                }
+
+                pelmen.Advance(dt);
+                bool remove = false;
+
+                if (player != null && player.IsAlive &&
+                    pelmen.Intersects(player.X + 7, player.Y + 6, player.Width - 14, player.Height - 12))
+                {
+                    pelmen.IsActive = false;
+                    DamagePlayer(player, pelmen.Damage);
+                    Explosions.Add(new Explosion(
+                        pelmen.X - pelmen.Width * 0.5,
+                        pelmen.Y - pelmen.Height * 0.5,
+                        pelmen.Width,
+                        pelmen.Height,
+                        0.20));
+                    remove = true;
+                }
+                else if (pelmen.Kind == PelmeniProjectileKind.Big &&
+                         pelmen.FlightSeconds > 0 &&
+                         pelmen.Age >= pelmen.FlightSeconds)
+                {
+                    pelmen.IsActive = false;
+                    SpawnSmallPelmeniFan(pelmen);
+                    remove = true;
+                }
+                else if (pelmen.Kind == PelmeniProjectileKind.Small &&
+                         pelmen.LifetimeSeconds > 0 &&
+                         pelmen.Age >= pelmen.LifetimeSeconds)
+                {
+                    pelmen.IsActive = false;
+                    remove = true;
+                }
+                else if (pelmen.Y > vh + 48.0 || pelmen.Y < -80.0 || pelmen.X < -60.0 || pelmen.X > vw + 60.0)
+                {
+                    pelmen.IsActive = false;
+                    remove = true;
+                }
+
+                if (remove)
+                {
+                    PelmeniProjectiles.RemoveAt(i);
+                }
+            }
+        }
+
+        private void SpawnSmallPelmeniFan(PelmeniProjectile source)
+        {
+            var cfg = BalanceService.Current.Config.Enemies.MatryonaBoss;
+            int count = Math.Max(1, cfg.SmallPelmeniCount);
+
+            for (int i = 0; i < count; i++)
+            {
+                double t = count == 1 ? 0.0 : (2.0 * i / (count - 1) - 1.0);
+                double vx = t * cfg.SmallPelmeniFanVelocityX;
+                double vy = cfg.SmallPelmeniLaunchVelocityY +
+                            (Math.Abs(t) < 0.001 ? cfg.SmallPelmeniCenterExtraVelocityY : 0.0);
+
+                PelmeniProjectiles.Add(new PelmeniProjectile
+                {
+                    Kind = PelmeniProjectileKind.Small,
+                    X = source.X,
+                    Y = source.Y,
+                    Width = cfg.SmallPelmeniWidth,
+                    Height = cfg.SmallPelmeniHeight,
+                    VelocityX = vx,
+                    VelocityY = vy,
+                    Gravity = cfg.SmallPelmeniGravity,
+                    Damage = cfg.SmallPelmeniDamage,
+                    Hp = 0,
+                    MaxHp = 0,
+                    FlightSeconds = 0,
+                    LifetimeSeconds = cfg.SmallPelmeniLifetimeSeconds,
+                    SplitCount = 0,
+                    IsActive = true
+                });
+            }
+
+            Explosions.Add(new Explosion(
+                source.X - source.Width * 0.5,
+                source.Y - source.Height * 0.5,
+                source.Width,
+                source.Height,
+                0.22));
         }
 
         public void DamagePlayer(Player player, double damage)
@@ -454,6 +608,7 @@ namespace SpaceInvaders.Services
             enemy.OnKilled(this);
             Feel.OnEnemyKilled(enemy, Rng);
             bool isLargeTarget = enemy.Type == EnemyType.TutorialBoss ||
+                                 enemy is MatryonaBossEnemy ||
                                  (enemy is AsteroidEnemy asteroid && asteroid.Kind == AsteroidKind.Large);
             OnEnemyKilled?.Invoke(isLargeTarget);
             TrySpawnLootForPlayerKill(enemy);
@@ -535,7 +690,9 @@ namespace SpaceInvaders.Services
 
         private void TrySpawnLootForPlayerKill(EnemyBase enemy)
         {
-            if (!IsLootEnabled || enemy == null || enemy.Type == EnemyType.TutorialBoss)
+            if (!IsLootEnabled || enemy == null ||
+                enemy.Type == EnemyType.TutorialBoss ||
+                enemy is MatryonaBossEnemy)
             {
                 return;
             }
