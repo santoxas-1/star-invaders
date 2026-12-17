@@ -15,6 +15,7 @@ namespace SpaceInvaders.Rendering
         private readonly EnemyRendererRegistry _enemyRegistry = new EnemyRendererRegistry();
         private readonly BattleEffectsRenderer _effectsRenderer = new BattleEffectsRenderer();
         private readonly GameHudRenderer _hudRenderer = new GameHudRenderer();
+        private readonly PelmeniProjectileRenderer _pelmeniRenderer = new PelmeniProjectileRenderer();
         private readonly SectorMapRenderer _mapRenderer;
 
         private float _animTime;
@@ -132,6 +133,7 @@ namespace SpaceInvaders.Rendering
             {
                 _effectsRenderer.DrawBullets(canvas, director, _palette);
                 _enemyRegistry.DrawAll(canvas, director, _palette, _animTime);
+                _pelmeniRenderer.Draw(canvas, director, _palette, _animTime);
                 _effectsRenderer.DrawEmpBeam(canvas, director, virtualHeight, _palette);
                 _effectsRenderer.DrawExplosions(canvas, director, _palette);
                 _effectsRenderer.DrawHitSparks(canvas, director, _palette);

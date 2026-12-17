@@ -312,6 +312,12 @@
   <data name="Tut_Boss_Name" xml:space="preserve">
     <value>ПЕРЕХВАТЧИК РОЯ</value>
   </data>
+  <data name="Boss_Matryona_Name" xml:space="preserve">
+    <value>МАТРЁНА-ПЕЛЬМЕННИЦА</value>
+  </data>
+  <data name="Boss_Matryona_Tagline" xml:space="preserve">
+    <value>Гроза космической кухни</value>
+  </data>
   <data name="Game_Pause_Title" xml:space="preserve">
     <value>ПАУЗА</value>
   </data>

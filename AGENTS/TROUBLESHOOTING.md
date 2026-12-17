@@ -372,3 +372,19 @@ error MSB3021: Unable to copy file "..." to "...". The process cannot access the
 **Симптом:** окну очков в бою (`ScoreBadge` в `GamePage.xaml`) выставляется `MinimumWidthRequest = 48 * unit`, но на экране плашка получается шириной с высоту (квадрат со скруглениями), а не капсула как у счётчика жетонов.
 **Причина:** `MinimumWidthRequest`, выставленный на `Frame` из кода уже после первой раскладки и внутри `Grid` с `HorizontalOptions="End"`, не учитывается — ширина считается только по содержимому плюс `Padding` (`~29 dp` для одной цифры).
 **Лечение:** не полагаться на `MinimumWidthRequest`; задавать ширину явно по формуле капсулы жетонов: `ScoreBadge.WidthRequest = Math.Max(HudCapsuleMetrics.MinWidth, HudCapsuleMetrics.BaseWidth + текст.Length * HudCapsuleMetrics.CharWidth) * unit`, `Padding = 0`, а пересчёт вызывать и при смене размера экрана, и в `OnViewModelPropertyChanged` по `nameof(GameViewModel.ScoreText)`.
+
+---
+
+## H. Новая рабочая машина (срез 2026-12-17)
+
+### H1. `git`/`dotnet restore` падают с TLS `SEC_E_NO_CREDENTIALS` или `NU1301`
+
+**Симптом:** `git clone` по HTTPS заканчивается `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS`, а `dotnet restore` — `NU1301 ... Authentication failed ... В пакете безопасности отсутствуют учетные данные`. При этом `gh api` работает.
+**Причина:** в ограниченной песочнице Windows TLS-клиент `schannel` не получает доступ к хранилищу сертификатов; для Git дополнительно закрыт сетевой путь `git-remote-https` через стандартный backend.
+**Лечение:** выполнять сетевые команды в обычной сессии с доступом к хранилищу сертификатов. Для Git этой машины достаточно `git -c http.sslBackend=openssl ...` (в рабочем клоне выполнено `git config http.sslBackend openssl`). `dotnet restore` вне песочницы прошёл; после него тесты запускаются с `--no-restore`, `DOTNET_CLI_HOME` можно направить в `.dotnet_home` внутри workspace, чтобы не писать в `C:\Users\<user>\.dotnet`.
+
+### H2. `publish-release.ps1` не находит MSBuild на этой машине
+
+**Симптом:** скрипт публикации ссылается на `C:\Program Files\Microsoft Visual Studio\2022\Community\MSBuild\Current\Bin\MSBuild.exe`, а на этой машине MSBuild 17.14 установлен в `D:\visualstudio22\MSBuild\Current\Bin\MSBuild.exe`; файла по старому пути нет.
+**Причина:** путь `C:\Program Files\...` зашит в скрипте из прежней машины.
+**Лечение:** `scripts/publish-release.ps1` теперь выбирает первый существующий путь из двух кандидатов (`C:\Program Files\...` и `D:\visualstudio22\...`). JDK 17 и Android SDK остались по путям из `AGENTS/SETUP.md` (`C:\Program Files (x86)\Android\openjdk\jdk-17.0.14`), их не меняли.

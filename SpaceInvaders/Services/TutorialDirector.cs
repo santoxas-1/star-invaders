@@ -96,6 +96,7 @@ namespace SpaceInvaders.Services
         public TutorialDirector(RunWallet wallet = null)
         {
             Wallet = wallet ?? new RunWallet();
+            World.Wallet = Wallet;
             Expedition = new SectorExpeditionDirector(Wallet);
             World.OnPlayerDestroyed += () => OnPlayerDestroyed?.Invoke();
             World.OnDiverTelegraphing += HandleDiverTelegraphing;
@@ -103,7 +104,20 @@ namespace SpaceInvaders.Services
             World.OnLootCollected += amount => Wallet.Add(amount);
         }
 
-        public TutorialBossEnemy ActiveBoss => _bossCoordinator.GetActiveBoss(World);
+        public BossEnemyBase ActiveBoss
+        {
+            get
+            {
+                for (int i = 0; i < World.Enemies.Count; i++)
+                {
+                    if (World.Enemies[i].IsAlive && World.Enemies[i] is BossEnemyBase boss)
+                    {
+                        return boss;
+                    }
+                }
+                return null;
+            }
+        }
 
         private bool IsDialogAndGapFinished(double? gapSeconds = null) =>
             !_isDialogTyping && DialogVisibleTimer <= 0 && _quietAfterDialogTimer >= (gapSeconds ?? QuietGapSeconds);
@@ -504,7 +518,7 @@ namespace SpaceInvaders.Services
 
         private void UpdateBossOverchargeStage(Player player)
         {
-            var boss = ActiveBoss;
+            var boss = _bossCoordinator.GetActiveBoss(World);
             if (boss == null) return;
 
             double chargeDuration = Math.Max(0.1, Timings.BossCoreChargeSeconds);

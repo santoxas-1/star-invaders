@@ -471,7 +471,7 @@ namespace SpaceInvaders.Tests
         }
 
         [TestMethod]
-        public void GameDraftSerializer_V11_PreservesUnknownSignalStateAndConvoyCargo()
+        public void GameDraftSerializer_CurrentSchema_PreservesUnknownSignalStateAndConvoyCargo()
         {
             var director = new TutorialDirector();
             var player = new Player(150, 480, 62, 44, 195, 100, 100);
@@ -486,7 +486,7 @@ namespace SpaceInvaders.Tests
 
             var draft = GameDraftSerializer.Serialize(director.ExportDraftPayload(player));
             Assert.IsNotNull(draft);
-            Assert.AreEqual(11, draft.SchemaVersion);
+            Assert.AreEqual(GameDraft.CurrentSchemaVersion, draft.SchemaVersion);
             Assert.IsTrue(GameDraftSerializer.TryDeserialize(draft, out var restoredPayload));
 
             var restoredCargo = restoredPayload.Enemies

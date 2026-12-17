@@ -149,6 +149,76 @@ namespace SpaceInvaders.Models
     }
 
     [DataContract]
+    public class HamsterHopperBalance
+    {
+        [DataMember(Name = "hp")] public double Hp { get; set; } = 80.0;
+        [DataMember(Name = "points")] public int Points { get; set; } = 55;
+        [DataMember(Name = "width")] public double Width { get; set; } = 44.0;
+        [DataMember(Name = "height")] public double Height { get; set; } = 42.0;
+        [DataMember(Name = "firstHamsterLayer")] public int FirstHamsterLayer { get; set; } = 7;
+        [DataMember(Name = "spawnChanceLaterWaves")] public double SpawnChanceLaterWaves { get; set; } = 0.35;
+        [DataMember(Name = "pelmeniDamage")] public double PelmeniDamage { get; set; } = 20.0;
+        [DataMember(Name = "pelmeniFlightSeconds")] public double PelmeniFlightSeconds { get; set; } = 1.3;
+        [DataMember(Name = "lobGravity")] public double LobGravity { get; set; } = 620.0;
+        [DataMember(Name = "pelmeniWidth")] public double PelmeniWidth { get; set; } = 14.0;
+        [DataMember(Name = "pelmeniHeight")] public double PelmeniHeight { get; set; } = 12.0;
+        [DataMember(Name = "perchMinY")] public double PerchMinY { get; set; } = 120.0;
+        [DataMember(Name = "perchMaxY")] public double PerchMaxY { get; set; } = 162.0;
+        [DataMember(Name = "enterSpeed")] public double EnterSpeed { get; set; } = 150.0;
+        [DataMember(Name = "hopDurationSeconds")] public double HopDurationSeconds { get; set; } = 0.9;
+        [DataMember(Name = "hopArcHeight")] public double HopArcHeight { get; set; } = 48.0;
+        [DataMember(Name = "perchPauseSeconds")] public double PerchPauseSeconds { get; set; } = 0.75;
+        [DataMember(Name = "attackWindupSeconds")] public double AttackWindupSeconds { get; set; } = 0.45;
+        [DataMember(Name = "normalAttacksBeforeTheft")] public int NormalAttacksBeforeTheft { get; set; } = 1;
+        [DataMember(Name = "stealTokens")] public int StealTokens { get; set; } = 20;
+        [DataMember(Name = "fleeSeconds")] public double FleeSeconds { get; set; } = 2.6;
+        [DataMember(Name = "fleeHopDurationSeconds")] public double FleeHopDurationSeconds { get; set; } = 0.55;
+    }
+
+    [DataContract]
+    public class MatryonaBossBalance
+    {
+        [DataMember(Name = "hp")] public double Hp { get; set; } = 2500.0;
+        [DataMember(Name = "points")] public int Points { get; set; } = 500;
+        [DataMember(Name = "width")] public double Width { get; set; } = 132.0;
+        [DataMember(Name = "height")] public double Height { get; set; } = 148.0;
+        [DataMember(Name = "bossLayer")] public int BossLayer { get; set; } = 12;
+        [DataMember(Name = "perchY")] public double PerchY { get; set; } = 72.0;
+        [DataMember(Name = "perchMarginX")] public double PerchMarginX { get; set; } = 22.0;
+        [DataMember(Name = "enterSpeed")] public double EnterSpeed { get; set; } = 120.0;
+        [DataMember(Name = "firstThrowDelaySeconds")] public double FirstThrowDelaySeconds { get; set; } = 1.05;
+        [DataMember(Name = "phase2HpRatio")] public double Phase2HpRatio { get; set; } = 0.55;
+        [DataMember(Name = "phase1JumpDwellSeconds")] public double Phase1JumpDwellSeconds { get; set; } = 1.25;
+        [DataMember(Name = "phase2JumpDwellSeconds")] public double Phase2JumpDwellSeconds { get; set; } = 0.85;
+        [DataMember(Name = "jumpDurationSeconds")] public double JumpDurationSeconds { get; set; } = 0.85;
+        [DataMember(Name = "jumpArcHeight")] public double JumpArcHeight { get; set; } = 44.0;
+        [DataMember(Name = "phase1ThrowIntervalSeconds")] public double Phase1ThrowIntervalSeconds { get; set; } = 2.1;
+        [DataMember(Name = "phase2ThrowIntervalSeconds")] public double Phase2ThrowIntervalSeconds { get; set; } = 1.35;
+        [DataMember(Name = "phase2FirstThrowDelaySeconds")] public double Phase2FirstThrowDelaySeconds { get; set; } = 0.95;
+        [DataMember(Name = "bigPelmeniWidth")] public double BigPelmeniWidth { get; set; } = 28.0;
+        [DataMember(Name = "bigPelmeniHeight")] public double BigPelmeniHeight { get; set; } = 24.0;
+        [DataMember(Name = "bigPelmeniHp")] public double BigPelmeniHp { get; set; } = 24.0;
+        [DataMember(Name = "bigPelmeniDamage")] public double BigPelmeniDamage { get; set; } = 26.0;
+        [DataMember(Name = "bigPelmeniFlightSeconds")] public double BigPelmeniFlightSeconds { get; set; } = 1.4;
+        [DataMember(Name = "bigPelmeniGravity")] public double BigPelmeniGravity { get; set; } = 620.0;
+        [DataMember(Name = "smallPelmeniCount")] public int SmallPelmeniCount { get; set; } = 3;
+        [DataMember(Name = "smallPelmeniWidth")] public double SmallPelmeniWidth { get; set; } = 14.0;
+        [DataMember(Name = "smallPelmeniHeight")] public double SmallPelmeniHeight { get; set; } = 12.0;
+        [DataMember(Name = "smallPelmeniDamage")] public double SmallPelmeniDamage { get; set; } = 16.0;
+        [DataMember(Name = "smallPelmeniGravity")] public double SmallPelmeniGravity { get; set; } = 260.0;
+        [DataMember(Name = "smallPelmeniFanVelocityX")] public double SmallPelmeniFanVelocityX { get; set; } = 82.0;
+        [DataMember(Name = "smallPelmeniLaunchVelocityY")] public double SmallPelmeniLaunchVelocityY { get; set; } = 48.0;
+        [DataMember(Name = "smallPelmeniCenterExtraVelocityY")] public double SmallPelmeniCenterExtraVelocityY { get; set; } = 28.0;
+        [DataMember(Name = "smallPelmeniLifetimeSeconds")] public double SmallPelmeniLifetimeSeconds { get; set; } = 2.0;
+        [DataMember(Name = "summonCount")] public int SummonCount { get; set; } = 2;
+        [DataMember(Name = "summonWidth")] public double SummonWidth { get; set; } = 34.0;
+        [DataMember(Name = "summonHeight")] public double SummonHeight { get; set; } = 32.0;
+        [DataMember(Name = "summonHp")] public double SummonHp { get; set; } = 40.0;
+        [DataMember(Name = "summonPoints")] public int SummonPoints { get; set; } = 30;
+        [DataMember(Name = "summonPelmeniDamage")] public double SummonPelmeniDamage { get; set; } = 14.0;
+    }
+
+    [DataContract]
     public class TutorialBossBalance
     {
         [DataMember(Name = "hp")] public double Hp { get; set; } = 3000.0;
@@ -182,6 +252,8 @@ namespace SpaceInvaders.Models
         [DataMember(Name = "scout")] public ScoutBalance Scout { get; set; } = new ScoutBalance();
         [DataMember(Name = "diver")] public DiverBalance Diver { get; set; } = new DiverBalance();
         [DataMember(Name = "tutorialBoss")] public TutorialBossBalance TutorialBoss { get; set; } = new TutorialBossBalance();
+        [DataMember(Name = "hamsterHopper")] public HamsterHopperBalance HamsterHopper { get; set; } = new HamsterHopperBalance();
+        [DataMember(Name = "matryonaBoss")] public MatryonaBossBalance MatryonaBoss { get; set; } = new MatryonaBossBalance();
     }
 
     [DataContract]

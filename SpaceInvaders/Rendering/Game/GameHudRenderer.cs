@@ -1,6 +1,7 @@
 using System;
 using SkiaSharp;
 using SpaceInvaders.Models;
+using SpaceInvaders.Models.Enemies;
 using SpaceInvaders.Services;
 
 namespace SpaceInvaders.Rendering.Game
@@ -22,6 +23,7 @@ namespace SpaceInvaders.Rendering.Game
         private int _cachedBannerSectorDistance = -1;
         private int _cachedBannerSectorWave = -1;
         private bool _cachedBannerBossFight;
+        private bool _cachedBannerMatryonaFight;
         private SectorType? _cachedBannerSectorType;
         private string _cachedBannerCulture;
         private string _cachedBannerTitle = string.Empty;
@@ -71,7 +73,7 @@ namespace SpaceInvaders.Rendering.Game
             float x = ((float)GameConfig.VirtualWidth - barW) * 0.5f;
             float y = director.IsTutorial ? 26f : 48f;
 
-            string bossTitle = LocalizationResourceManager.Instance["Tut_Boss_Name"];
+            string bossTitle = LocalizationResourceManager.Instance[boss.DisplayNameKey];
             palette.TextPaint.Color = new SKColor(240, 246, 252, 225);
             palette.TextPaint.TextSize = 10.5f;
             canvas.DrawText(bossTitle, (float)GameConfig.VirtualWidth * 0.5f, y - 5f, palette.TextPaint);
@@ -129,7 +131,7 @@ namespace SpaceInvaders.Rendering.Game
             UpdateWaveBannerCache(arcade);
 
             float slideY = elapsed < 0.22f ? -6f * (1f - alphaFactor) : 0f;
-            float boxW = arcade.BannerSectorType.HasValue ? 196f : 168f;
+            float boxW = arcade.BannerIsMatryonaFight ? 218f : (arcade.BannerSectorType.HasValue ? 196f : 168f);
             const float boxH = 34f;
             float x = ((float)GameConfig.VirtualWidth - boxW) * 0.5f;
             float y = 66f + slideY;
@@ -308,6 +310,7 @@ namespace SpaceInvaders.Rendering.Game
                 _cachedBannerSectorDistance == arcade.BannerSectorDistance &&
                 _cachedBannerSectorWave == arcade.BannerWaveInSector &&
                 _cachedBannerBossFight == arcade.BannerIsBossFight &&
+                _cachedBannerMatryonaFight == arcade.BannerIsMatryonaFight &&
                 _cachedBannerSectorType == arcade.BannerSectorType &&
                 string.Equals(_cachedBannerCulture, cultureKey, StringComparison.Ordinal))
             {
@@ -319,6 +322,7 @@ namespace SpaceInvaders.Rendering.Game
             _cachedBannerSectorDistance = arcade.BannerSectorDistance;
             _cachedBannerSectorWave = arcade.BannerWaveInSector;
             _cachedBannerBossFight = arcade.BannerIsBossFight;
+            _cachedBannerMatryonaFight = arcade.BannerIsMatryonaFight;
             _cachedBannerSectorType = arcade.BannerSectorType;
             _cachedBannerCulture = cultureKey;
 
@@ -326,9 +330,17 @@ namespace SpaceInvaders.Rendering.Game
             {
                 if (arcade.BannerIsBossFight)
                 {
-                    string bossFmt = GetLocalizedOrFallback(loc, "Game_SectorBossBannerFormat", "СЕКТОР {0} • БОСС");
-                    _cachedBannerTitle = string.Format(bossFmt, Math.Max(1, arcade.BannerSectorDistance));
-                    _cachedBannerSubtitle = GetLocalizedOrFallback(loc, "Tut_Boss_Name", "Перехватчик Роя");
+                    if (arcade.BannerIsMatryonaFight)
+                    {
+                        _cachedBannerTitle = GetLocalizedOrFallback(loc, "Boss_Matryona_Name", "МАТРЁНА-ПЕЛЬМЕННИЦА");
+                        _cachedBannerSubtitle = GetLocalizedOrFallback(loc, "Boss_Matryona_Tagline", "Гроза космической кухни");
+                    }
+                    else
+                    {
+                        string bossFmt = GetLocalizedOrFallback(loc, "Game_SectorBossBannerFormat", "СЕКТОР {0} • БОСС");
+                        _cachedBannerTitle = string.Format(bossFmt, Math.Max(1, arcade.BannerSectorDistance));
+                        _cachedBannerSubtitle = GetLocalizedOrFallback(loc, "Tut_Boss_Name", "Перехватчик Роя");
+                    }
                 }
                 else
                 {

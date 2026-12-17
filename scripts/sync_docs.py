@@ -328,8 +328,11 @@ def build_blocks(f: dict) -> Dict[str, Dict[str, str]]:
     sc = en["scout"]
     dv = en["diver"]
     bs = en["tutorialBoss"]
+    hm = en["hamsterHopper"]
+    mt = en["matryonaBoss"]
     p2_hp = int(round(bs["hp"] * bs["phase2HpRatio"]))
     p3_hp = int(round(bs["phase3HpThreshold"]))
+    mt_p2_hp = int(round(mt["hp"] * mt["phase2HpRatio"]))
 
     wiki_live_stats = "\n".join(
         [
@@ -358,6 +361,7 @@ def build_blocks(f: dict) -> Dict[str, Dict[str, str]]:
             "|:---:|---|:---:|:---:|:---:|---|",
             f"| <img src=\"../SpaceInvaders/Resources/Images/enemy_scout.png\" alt=\"Дрон-разведчик\" width=\"58\" /> | **Дрон-разведчик** | `{fmt_num(sc['hp'])}` | `{fmt_num(sc['bulletDamage'])}` | `{sc['points']}` | Держит строй и периодически стреляет плазмой вниз. |",
             f"| <img src=\"../SpaceInvaders/Resources/Images/enemy_diver.png\" alt=\"Камикадзе\" width=\"58\" /> | **Пикирующий камикадзе** | `{fmt_num(dv['hp'])}` | `{fmt_num(dv['ramDamage'])}` | `{dv['points']}` | Перед рывком подсвечивает траекторию пунктиром (`{fmt_num(dv['telegraphSeconds'])} с`) и срывается на таран — успей уйти в сторону. |",
+            f"| <img src=\"../SpaceInvaders/Resources/Images/enemy_hamster.png\" alt=\"Хомяк-попрыгун\" width=\"58\" /> | **Хомяк-попрыгун** | `{fmt_num(hm['hp'])}` | `{fmt_num(hm['pelmeniDamage'])}` | `{hm['points']}` | Со 2-й зоны скачет по дугам и бросает пельмени. После первой атаки пытается украсть `{hm['stealTokens']}` жетонов из кошелька и `{fmt_num(hm['fleeSeconds'])} с` удирает; успей сбить до кражи или побега. |",
             "",
             "---",
             "",
@@ -369,6 +373,19 @@ def build_blocks(f: dict) -> Dict[str, Dict[str, str]]:
             f"- **Фаза 1 (`{fmt_num(bs['hp'])}` → `{p2_hp}` HP):** патрулирует верх экрана, чередует веер из 3 лучей (`{fmt_num(bs['phase1FanDamage'])}` урона) и парный залп с крыльев (`{fmt_num(bs['phase1AimedDamage'])}` урона).",
             f"- **Фаза 2 (`{p2_hp}` → `{p3_hp}` HP):** ускоряется, атакует чаще (`{fmt_num(bs['phase2Damage'])}` урона: веер, дуплет и перекрёстный огонь).",
             f"- **Фаза 3 (ниже `{p3_hp}` HP):** перегружает ядро (временно неуязвим) и бьёт **ЭМИ-разрядом**, который выжигает щит в `0` и оставляет `{fmt_num(bs['empRemainHpCap'])}` прочности корпуса перед экстренным гиперпрыжком.",
+            "",
+            "<br clear=\"right\" />",
+            "",
+            "---",
+            "",
+            "## Матрёна-Пельменница — босс 12-го слоя",
+            "",
+            "<img align=\"right\" src=\"../SpaceInvaders/Resources/Images/boss_matryona.png\" alt=\"Матрёна-Пельменница\" width=\"130\" />",
+            "",
+            f"- **Прочность:** `{fmt_num(mt['hp'])}` на первом круге · **Награда:** как у прежнего босса 12-го слоя",
+            f"- **Первая фаза (100–55% HP):** прыгает между тремя насестами и раз в `{fmt_num(mt['phase1ThrowIntervalSeconds'])} с` бросает крупный пельмень по дуге. Его можно сбить (`{fmt_num(mt['bigPelmeniHp'])}` HP), иначе в конце полёта он делится на `{mt['smallPelmeniCount']}` мелких пельменя с уроном `{fmt_num(mt['smallPelmeniDamage'])}` каждый.",
+            f"- **Вторая фаза (ниже `{mt_p2_hp}` HP):** прыгает и бросает чаще (`{fmt_num(mt['phase2ThrowIntervalSeconds'])}` с), один раз выпускает из кастрюли `{mt['summonCount']}` хомячат-поварят с HP `{fmt_num(mt['summonHp'])}` и уроном пельменя `{fmt_num(mt['summonPelmeniDamage'])}`. Хомячата тоже умеют красть по `{hm['stealTokens']}` жетонов; при гибели Матрёны украденное возвращается.",
+            "- **Особенность:** Матрёна всегда уязвима — у неё нет неуязвимой перегрузки и ЭМИ. В обучении и на слоях 6, 18, 24 остаётся прежний Перехватчик Роя.",
             "",
             "<br clear=\"right\" />",
         ]

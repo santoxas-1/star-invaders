@@ -53,6 +53,32 @@ namespace SpaceInvaders.Services
             return true;
         }
 
+        // Кража из кошелька не считается покупкой и не увеличивает «потрачено»
+        public int StealTokens(int requestedAmount)
+        {
+            if (requestedAmount <= 0 || Tokens <= 0)
+            {
+                return 0;
+            }
+
+            int stolen = Math.Min(requestedAmount, Tokens);
+            Tokens -= stolen;
+            Changed?.Invoke();
+            return stolen;
+        }
+
+        // Возврат украденного не считается новым заработком
+        public void ReturnStolen(int amount)
+        {
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            Tokens = ClampTokens(Tokens + amount);
+            Changed?.Invoke();
+        }
+
         public void ResetForNewRun(int initialTokens = 0)
         {
             Tokens = ClampTokens(initialTokens);

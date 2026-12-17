@@ -18,6 +18,8 @@ namespace SpaceInvaders.Rendering.Game
             Register<DiverEnemy>(new DiverRenderer());
             Register<TutorialBossEnemy>(new TutorialBossRenderer());
             Register<ConvoyCargoEnemy>(new ConvoyCargoRenderer());
+            Register<HamsterHopperEnemy>(new HamsterHopperRenderer());
+            Register<MatryonaBossEnemy>(new MatryonaBossRenderer());
         }
 
         public void Register<TEnemy>(IEnemyRenderer renderer) where TEnemy : EnemyBase
